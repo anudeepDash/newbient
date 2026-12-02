@@ -60,6 +60,7 @@ import CompletedWorkSheet from './CompletedWorkSheet';
 import InviteGuestsSheet from './InviteGuestsSheet';
 import { clientSheetSpec, deliverablesSheetSpec, newbiIdOf } from './shortlistModel';
 import CampaignTickets from './CampaignTickets';
+import { BriefFilesList, ScriptPicksCard } from './BriefSummary';
 import { canGetTicket, passFor, passesByCreator, useCampaignPasses } from './ticketModel';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import { BrandMark, CampaignStatusPill, CampaignThumb, CheckBox, ConfirmSheet, ReferralTierBadge, Spinner, StageBadge } from './parts';
@@ -746,7 +747,8 @@ const CampaignManage = ({
                 <h3 className="text-[15px] font-bold">Brief</h3>
                 {campaign.description ? (
                     <div className="prose prose-sm mt-3 max-w-none text-gray-700 dark:prose-invert dark:text-zinc-300 [&_a]:text-sky-600" dangerouslySetInnerHTML={{ __html: stripPastedStyles(campaign.description) }} />
-                ) : <p className="mt-2 text-[13px] text-gray-500">No brief yet.</p>}
+                ) : !campaign.briefFiles?.length && <p className="mt-2 text-[13px] text-gray-500">No brief yet.</p>}
+                <BriefFilesList campaign={campaign} />
                 {tasks.length > 0 && (
                     <>
                         <h3 className="mt-6 text-[15px] font-bold">Deliverables</h3>
@@ -764,6 +766,7 @@ const CampaignManage = ({
                 <Button variant="secondary" onClick={() => onEdit(campaign)} className="mt-5 h-11"><Pencil size={14} /> Edit campaign</Button>
             </Card>
             <div className="space-y-4">
+                <ScriptPicksCard campaign={campaign} applicants={applicants} />
                 <Card className="rounded-2xl p-5">
                     <h3 className="mb-1 text-[15px] font-bold">Settings</h3>
                     <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">

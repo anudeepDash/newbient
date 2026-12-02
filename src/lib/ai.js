@@ -950,3 +950,16 @@ export const refineFieldContent = async (type, fieldLabel, currentContent, userI
     }
 };
 
+
+/**
+ * The numbered scripts in a campaign brief, when the brief doesn't label them
+ * "Script 1, Script 2…" (lib/campaignBrief.js finds those without AI).
+ * Returns [{ no, title, text }] with the brief's own wording, never invented.
+ */
+export const findBriefScripts = async (briefText) => {
+    const sys = 'You read influencer-marketing campaign briefs. List every distinct script, concept or content option the brief offers creators to choose from, in the order and numbering the brief uses. Copy each script\'s wording from the brief; never write or invent scripts. Return ONLY JSON: {"scripts":[{"no":1,"title":"short name from the brief","text":"the script as written"}]}. If the brief has no scripts to choose from, return {"scripts":[]}.';
+    const user = `Brief:\n"""\n${String(briefText || '').slice(0, 24000)}\n"""`;
+    const raw = await executeAIStrict(sys, user);
+    const parsed = extractJSON(raw);
+    return Array.isArray(parsed?.scripts) ? parsed.scripts : [];
+};

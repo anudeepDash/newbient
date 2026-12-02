@@ -37,6 +37,8 @@ import { applyMethodOf, formValuesFor, googleFormUrl } from './applyMethod';
 import { useT, t as translateNow } from '../../../i18n';
 import { useLocalizedCampaign } from '../../../i18n/useHinglish';
 import { sizedImage } from '../../../lib/image';
+import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
+import { BriefFiles, ScriptPicker } from './BriefExtras';
 
 /*
  * The campaign, shared by the sheet (opened over a list) and the full page
@@ -211,6 +213,10 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     const min = Number(campaign.minInstagramFollowers) || 0;
     const brief = isPresent(String(campaign.description || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')) ? linkifyContent(campaign.description) : null;
     const blocker = creator && !inCampaign && !tester ? blockerFor(campaign, creator, profile) : null;
+    // The brief's files (opened in the app) and the scripts shortlisted creators pick from.
+    const hasBriefFiles = cleanBriefFiles(campaign.briefFiles).length > 0;
+    const scripts = pickableScripts(source);
+    const scriptLocked = canWork && tasks.some(tk => submissionFor(tk, who)?.status === 'approved');
     // The next deliverable that's open for submissions (the team opens them one at a time; the deadline closes them).
     const statusOf = (tk) => submissionFor(tk, who)?.status || 'not_started';
     const nextTask = canWork ? tasks.find(tk => ['not_started', 'rejected'].includes(statusOf(tk)) && canSubmitTask(tk, statusOf(tk))) : null;
@@ -322,12 +328,15 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
 
             <TicketSlot campaign={campaign} creator={creator} />
 
-            {brief && (
+            {(brief || hasBriefFiles) && (
                 <section className="space-y-3">
                     <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('The brief')}</h2>
-                    <BriefText html={brief} />
+                    {brief && <BriefText html={brief} />}
+                    <BriefFiles campaign={campaign} />
                 </section>
             )}
+
+            <ScriptPicker campaign={campaign} scripts={scripts} canPick={canWork} picked={record?.script} locked={scriptLocked} />
 
             {tasks.length > 0 && (
                 <section className="space-y-3">
@@ -359,7 +368,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
                 </section>
             )}
 
-            {!brief && !tasks.length && (
+            {!brief && !hasBriefFiles && !tasks.length && (
                 <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} /> {t('The full brief is shared with picked creators.')}</p>
             )}
         </>

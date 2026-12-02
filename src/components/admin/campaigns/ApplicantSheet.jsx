@@ -28,6 +28,8 @@ import { StageBadge, Spinner, ReferralTierBadge } from './parts';
 import { creatorHandle, creatorPhotoOf, formatCount, formatDay, inr, taskTypeOf, waNumber } from './campaignModel';
 import { isRequiredTask } from '../../../lib/creator/tasks';
 import { sizedImage } from '../../../lib/image';
+import { useStore } from '../../../lib/store';
+import { scriptPickFor } from './BriefSummary';
 
 const SUB_STATUS = {
     not_started: { label: 'Not started', tone: 'gray' },
@@ -51,6 +53,7 @@ const ApplicantSheet = ({
     onSelect, onUnselect, onStage, onPay, onUnpay, onApprove, onRequestChanges, onMessage, onOpenProfile,
     ticket = null, onSendTicket, referralStanding = null,
 }) => {
+    const appSubmissions = useStore(s => s.appSubmissions);
     if (!entry) return <Sheet open={false} onClose={onClose} />;
     const { creator, stage, criteria, progress, payout } = entry;
     const handle = creatorHandle(creator);
@@ -136,6 +139,22 @@ const ApplicantSheet = ({
                         {referralStanding && <ReferralTierBadge standing={referralStanding} className="px-2.5 py-1 text-[12px]" />}
                     </div>
                 </section>
+
+                {campaign.scriptPick && selected && (() => {
+                    const pick = scriptPickFor(appSubmissions, campaign.id, creator);
+                    return (
+                        <section>
+                            <h3 className="mb-1.5 text-[13px] font-bold">Script</h3>
+                            {pick ? (
+                                <p className="flex items-center gap-2 text-[13.5px]">
+                                    <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-neon-green/15 px-1.5 text-[13px] font-bold tabular-nums text-emerald-700 dark:text-neon-green">{pick.no}</span>
+                                    <span className="font-semibold">{pick.title || `Script ${pick.no}`}</span>
+                                    {pick.at && <span className="text-[12px] text-gray-500">· picked {formatDay(pick.at)}</span>}
+                                </p>
+                            ) : <p className="text-[13px] text-amber-600 dark:text-amber-300">Hasn’t picked a script yet.</p>}
+                        </section>
+                    );
+                })()}
 
                 {(selected || progress.items.some(i => i.sub)) && (
                     <section>

@@ -41,6 +41,7 @@ const FormPage = lazy(() => import('./community/FormPage'));
 const PassPage = lazy(() => import('./passes/PassPage'));
 const TicketLinkPage = lazy(() => import('./passes/TicketLinkPage'));
 const CampaignApplyPage = lazy(() => import('./creator/campaign/apply/CampaignApplyPage'));
+const BriefPage = lazy(() => import('./creator/campaign/BriefPage'));
 const DeliverablesPage = lazy(() => import('./creator/campaign/apply/DeliverablesPage'));
 const FeedbackPage = lazy(() => import('./creator/campaign/feedback/FeedbackPage'));
 const PayoutDetailsPage = lazy(() => import('./creator/campaign/payout/PayoutDetailsPage'));
@@ -154,6 +155,8 @@ export const STANDALONE_ROUTES = [
     { path: 'forms/:id', Component: FormPage },
     // The open campaign application (no sign-in), shared instead of a Google Form.
     { path: 'c/:slug/apply', Component: CampaignApplyPage },
+    // A campaign's brief files, read in the app like an invoice (PDF, pictures, Office files).
+    { path: 'c/:id/brief', Component: BriefPage },
     // A creator's own deliverables page, from their personal WhatsApp link (no sign-in).
     { path: 'd/:token', Component: DeliverablesPage },
     // After a campaign: their feedback and testimonial form, from WhatsApp or email (no sign-in).

@@ -26,6 +26,8 @@ import { cleanPassTiers } from './ticketModel';
 import X from 'lucide-react/dist/esm/icons/x';
 import { AmbientColorField } from '../forms/kit';
 import { cleanAmbient } from '../../../lib/ambientColor';
+import { cleanBriefFiles, cleanScripts } from '../../../lib/campaignBrief';
+import BriefFilesEditor from './BriefFilesEditor';
 
 /*
  * Create / edit a campaign. Sections follow the order an admin thinks in:
@@ -51,6 +53,7 @@ const toStr = (v) => (v === undefined || v === null || v === '' || Number.isNaN(
 
 const blankForm = (uid) => ({
     title: '', brand: '', brandLogo: '', description: '', whatsappLink: '',
+    briefFiles: [], scripts: [], scriptPick: false,
     targetCity: 'Any', targetCollege: '', minInstagramFollowers: '', preferredNiches: [],
     reward: '', payoutPerCreator: '', totalSpots: '', spotsLeft: '',
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
@@ -68,6 +71,9 @@ const toForm = (c, { copy = false } = {}) => ({
     brand: c.brand || '',
     brandLogo: c.brandLogo || '',
     description: c.description || '',
+    briefFiles: cleanBriefFiles(c.briefFiles),
+    scripts: cleanScripts(c.scripts),
+    scriptPick: Boolean(c.scriptPick),
     whatsappLink: c.whatsappLink || '',
     targetCity: c.targetCity || 'Any',
     targetCollege: c.targetCollege && c.targetCollege !== 'Any' ? c.targetCollege : '',
@@ -121,6 +127,10 @@ const toPayload = (f) => ({
     brand: f.brand.trim(),
     brandLogo: f.brandLogo.trim(),
     description: f.description || '',
+    // Brief files creators open in the app (/c/:id/brief), and the scripts they pick from (lib/campaignBrief.js).
+    briefFiles: cleanBriefFiles(f.briefFiles),
+    scripts: cleanScripts(f.scripts),
+    scriptPick: Boolean(f.scriptPick && cleanScripts(f.scripts).length),
     whatsappLink: f.whatsappLink.trim(),
     targetCity: f.targetCity.trim() || 'Any',
     targetCollege: f.targetCollege.trim() || 'Any',
@@ -233,6 +243,8 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     }, [dirty, saving]);
 
     const set = (patch) => setForm(prev => ({ ...prev, ...patch }));
+    // The brief files editor sends a patch, or a function of the latest form (uploads finish one by one).
+    const setBrief = (patch) => setForm(prev => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
     const setTask = (index, patch) => setForm(prev => ({ ...prev, tasks: prev.tasks.map((t, i) => (i === index ? { ...t, ...patch } : t)) }));
 
     const upload = async (key, file, apply) => {
@@ -286,7 +298,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const validate = () => {
         const e = {};
         if (!form.title.trim()) e.title = 'Give the campaign a title.';
-        if (!stripHtml(form.description) && !/<img/i.test(form.description)) e.description = 'Write a short brief so creators know what this is.';
+        if (!stripHtml(form.description) && !/<img/i.test(form.description) && !form.briefFiles.length) e.description = 'Write a short brief or upload the brief file, so creators know what this is.';
         if (!form.reward.trim()) e.reward = 'Say what creators get (money, products, entry…).';
         const total = num(form.totalSpots);
         const left = num(form.spotsLeft);
@@ -461,6 +473,13 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                 <RichEditor value={form.description} onChange={(v) => set({ description: v })} placeholder="The brand, the goal, the tone, do's and don'ts…" minHeight={180} label="Campaign brief" stripStyles />
                                 {err('description')}
                             </div>
+                            <BriefFilesEditor
+                                files={form.briefFiles}
+                                scripts={form.scripts}
+                                scriptPick={form.scriptPick}
+                                onChange={setBrief}
+                                onUploadingChange={(busy) => setUploading(u => ({ ...u, briefFiles: busy }))}
+                            />
                             <Field label="WhatsApp group for shortlisted creators" optional hint="Sent in the shortlist welcome (email and WhatsApp), and shown as a button in the campaign.">
                                 <input className={fieldCls} value={form.whatsappLink} onChange={(e) => set({ whatsappLink: e.target.value })} placeholder="https://chat.whatsapp.com/…" inputMode="url" autoCapitalize="off" />
                             </Field>
@@ -770,7 +789,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                         <ul className="mt-2 space-y-1.5 text-gray-600 dark:text-zinc-300">
                             {[
                                 [Boolean(form.title.trim()), 'Title'],
-                                [Boolean(stripHtml(form.description)), 'Brief'],
+                                [Boolean(stripHtml(form.description) || form.briefFiles.length), 'Brief'],
                                 [form.tasks.length > 0, 'At least one deliverable'],
                                 [Boolean(form.reward.trim()), 'Reward'],
                                 [Boolean(form.thumbnail), 'Campaign image'],

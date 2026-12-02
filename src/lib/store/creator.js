@@ -79,6 +79,11 @@ export const createCreatorSlice = (set, get) => ({
             return { mySubmissions: { ...state.mySubmissions, [campaignId]: { ...prev, tasks: { ...(prev.tasks || {}), [taskId]: submission } } } };
         });
     },
+    // The script the creator just picked (or null), shown before the live read catches up.
+    noteMyScript: (campaignId, script) => {
+        if (!campaignId) return;
+        set(state => ({ mySubmissions: { ...state.mySubmissions, [campaignId]: { ...(state.mySubmissions[campaignId] || {}), script: script || null } } }));
+    },
     subscribeMySubmission: (campaignId) => {
         const uid = get().authUser?.uid;
         if (!uid || !campaignId || !db) return () => {};
