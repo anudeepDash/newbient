@@ -313,6 +313,14 @@
     ],
     "headers": [
         {
+            "source": "/assets/(.*)",
+            "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+        },
+        {
+            "source": "/((?!assets/).*)\\.(png|jpe?g|webp|gif|svg|ico|woff2?)",
+            "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+        },
+        {
             "source": "/(.*)",
             "has": [{ "type": "host", "value": "^admin\\.newbi\\.live$" }],
             "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]

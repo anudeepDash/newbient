@@ -86,8 +86,12 @@ const GiveawayPage = ({ overlay = false }) => {
     useEffect(() => {
         if (!g?.id) return undefined;
         loadBoard(g.id);
-        const id = setInterval(() => { if (document.visibilityState === 'visible') loadBoard(g.id); }, 30000);
-        return () => clearInterval(id);
+        // Every 2 minutes: each refresh is a paid edge request, and the board moves slowly.
+        const id = setInterval(() => { if (document.visibilityState === 'visible') loadBoard(g.id); }, 120000);
+        // Coming back to the tab shows a fresh board at once.
+        const onVisible = () => { if (document.visibilityState === 'visible') loadBoard(g.id); };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
     }, [g?.id, loadBoard]);
 
     useDynamicMeta({ page: 'giveaway', title: g?.name ? t('{name} | Giveaway', { name: g.name }) : undefined, description: g ? plainText(g.description).slice(0, 160) || undefined : undefined, image: g?.posterUrl || undefined });
