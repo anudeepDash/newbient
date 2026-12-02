@@ -21,6 +21,7 @@ export const BRAND_GREEN = '#39FF14';
  *   'company'     the logo with the company name (model.company: entertainment |
  *                 media | marketing) on a light band, for invoices, proposals,
  *                 contracts and receipts
+ *   'weekly'      the Weekly by Concert Zone logo and cyan accent, for the newsletter
  * Logos are served from the site (public/brand, public/weekly_logo_dark.png).
  * `ink` is the accent dark enough to read on white (neon green isn't).
  */
@@ -33,6 +34,13 @@ export const brandFor = (model = {}, origin = DEFAULT_ORIGIN) => {
         return {
             accent: COMPANY_ACCENT[company], onAccent: company === 'marketing' ? '#FFFFFF' : '#000000', ink: COMPANY_INK[company], headerBg: '#FFFFFF', headerClass: 'hdr-light',
             logo: `${origin}/brand/newbi-logo-${company}-email.png`, logoAlt: `Newbi ${company.charAt(0).toUpperCase()}${company.slice(1)}`, logoWidth: 132, logoHeight: 75, align: 'left',
+            note: '',
+        };
+    }
+    if (model.brand === 'weekly') {
+        return {
+            accent: '#00F2FF', onAccent: '#000000', ink: '#0e7490', headerBg: '#0A0A0A', headerClass: 'hdr-dark',
+            logo: `${origin}/weekly_logo_dark.png`, logoLight: `${origin}/weekly_logo_light.png`, logoAlt: 'Weekly by Concert Zone', logoWidth: 150, logoHeight: 44, align: 'left',
             note: '',
         };
     }
@@ -137,12 +145,37 @@ const button = (href, label, { bg, fg, border, cls, size = 16, pad = '17px 34px'
 /** File-type tile colours for the document card. */
 const DOC_TILE = { PDF: '#e11d48', INVOICE: '#ffffff', PROPOSAL: '#ffffff', AGREEMENT: '#ffffff', RECEIPT: '#ffffff' };
 
+/**
+ * A post card: { image, tag, title, text, url, label, compact }. Full width with
+ * the image on top, or `compact` with a small square thumbnail on the left.
+ */
+const storyCard = (story = {}, ctx) => {
+    if (!isPresent(story.title)) return '';
+    const href = safeUrl(story.url, ctx.origin);
+    const img = safeUrl(story.image, ctx.origin);
+    const link = (inner, style = '', cls = '') => (href ? `<a href="${esc(href)}" target="_blank"${cls ? ` class="${cls}"` : ''} style="text-decoration:none;${style}">${inner}</a>` : inner);
+    const tag = isPresent(story.tag) ? `<p class="acc" style="margin:0 0 6px;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:${ctx.accent}">${esc(story.tag)}</p>` : '';
+    const more = href ? `<a href="${esc(href)}" target="_blank" class="acc" style="font-size:13px;font-weight:800;color:${ctx.accent};text-decoration:none">${esc(story.label || 'Read the story')}&nbsp;&rarr;</a>` : '';
+    if (story.compact) {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="${CARD};margin:0 0 12px"><tr>
+${img ? `<td width="96" valign="middle" style="width:96px;padding:12px 0 12px 12px">${link(`<img src="${esc(img)}" alt="" width="84" height="84" style="display:block;width:84px;height:84px;object-fit:cover;border-radius:12px;border:0" />`)}</td>` : ''}
+<td valign="middle" style="padding:12px 16px">${tag}<p class="strong" style="margin:0 0 6px;font-size:15px;line-height:1.3;font-weight:800;color:#ffffff">${link(esc(story.title), 'color:#ffffff', 'strong')}</p>${more}</td>
+</tr></table>`;
+    }
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="${CARD};margin:0 0 22px;overflow:hidden">
+${img ? `<tr><td style="padding:0;font-size:0;line-height:0">${link(`<img src="${esc(img)}" alt="" width="536" style="display:block;width:100%;height:auto;border:0;border-radius:18px 18px 0 0" />`)}</td></tr>` : ''}
+<tr><td style="padding:18px 20px 20px">${tag}<p class="strong" style="margin:0 0 8px;font-size:20px;line-height:1.25;font-weight:900;color:#ffffff">${link(esc(story.title), 'color:#ffffff', 'strong')}</p>${isPresent(story.text) ? `<p class="txt" style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#d4d4d8">${para(story.text)}</p>` : ''}${more}</td></tr>
+</table>`;
+};
+
 const renderBlock = (block, ctx) => {
     if (!block) return '';
     if (block.p !== undefined) return isPresent(block.p) ? `<p class="txt" style="margin:0 0 20px;font-size:16px;line-height:1.7;color:#d4d4d8">${para(block.p)}</p>` : '';
     if (block.lead !== undefined) return isPresent(block.lead) ? `<p class="strong" style="margin:0 0 20px;font-size:17px;line-height:1.55;color:#ffffff">${para(block.lead)}</p>` : '';
     if (block.note !== undefined) return isPresent(block.note) ? `<p class="muted" style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#9ca3af">${para(block.note)}</p>` : '';
     if (block.quote !== undefined) return isPresent(block.quote) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td class="card txt" style="padding:16px 18px;border-left:3px solid ${ctx.accent};background:#11161f;border-radius:4px 14px 14px 4px;font-size:15px;line-height:1.6;color:#d4d4d8">${para(block.quote)}</td></tr></table>` : '';
+    if (block.section !== undefined) return isPresent(block.section) ? `<p class="muted" style="margin:8px 0 12px;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#9ca3af">${esc(block.section)}</p>` : '';
+    if (block.story) return storyCard(block.story, ctx);
     if (block.html !== undefined) return isPresent(block.html) ? `<div class="txt" style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#d4d4d8">${sanitizeHtml(block.html)}</div>` : '';
     if (block.list) {
         const items = block.list.filter(isPresent);
@@ -232,6 +265,13 @@ const blockText = (block, ctx) => {
     if (block.lead !== undefined) return isPresent(block.lead) ? String(block.lead) : '';
     if (block.note !== undefined) return isPresent(block.note) ? String(block.note) : '';
     if (block.quote !== undefined) return isPresent(block.quote) ? `"${block.quote}"` : '';
+    if (block.section !== undefined) return isPresent(block.section) ? String(block.section).toUpperCase() : '';
+    if (block.story) {
+        const st = block.story;
+        if (!isPresent(st.title)) return '';
+        const href = safeUrl(st.url, ctx.origin);
+        return [st.tag, st.title, st.compact ? '' : st.text, href ? `${st.label || 'Read the story'}: ${href}` : ''].filter(isPresent).join('\n');
+    }
     if (block.html !== undefined) return textOf(sanitizeHtml(block.html));
     if (block.list) return block.list.filter(isPresent).map(i => `- ${i}`).join('\n');
     if (block.steps) return block.steps.filter(r => Array.isArray(r) && isPresent(r[0])).map(([h, t], i) => `${i + 1}. ${h}${isPresent(t) ? `: ${t}` : ''}`).join('\n');

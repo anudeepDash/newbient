@@ -35,3 +35,93 @@ describe('email layout', () => {
         }
     });
 });
+
+describe('creator group invite', () => {
+    const base = { name: '{{first_name}}', city: 'Bengaluru', groupUrl: 'https://chat.whatsapp.com/abc' };
+
+    it('uses the shared layout with the join button and keeps the merge tag', () => {
+        const out = render('creator-group-invite', base, { origin: 'https://newbi.live' });
+        expect(out.subject).toBe('Your invite to the Newbi Bengaluru creator group');
+        expect(out.sender).toBe('creators');
+        expect(out.kind).toBe('marketing');
+        expect(out.html).toContain('https://chat.whatsapp.com/abc');
+        expect(out.html).toContain('Join the Bengaluru group');
+        expect(out.html).toContain('{{first_name}}');
+        expect(out.html).toContain('https://newbi.live/unsubscribe');
+        expect(out.html).not.toMatch(/WHAT DROPS INSIDE|LIVE HUB|Agency Cut/i);
+    });
+
+    it('lists other cities but not the one being invited to', () => {
+        const out = render('creator-group-invite', { ...base, otherGroups: [
+            { city: 'Bengaluru', groupUrl: 'https://chat.whatsapp.com/abc' },
+            { city: 'Mumbai', groupUrl: 'https://chat.whatsapp.com/mum' },
+            { city: 'Pune', groupUrl: 'https://chat.whatsapp.com/pune', isActive: false },
+        ] }, { origin: 'https://newbi.live' });
+        expect(out.html).toContain('Not in Bengaluru?');
+        expect(out.html).toContain('https://chat.whatsapp.com/mum');
+        expect(out.html).not.toContain('https://chat.whatsapp.com/pune');
+    });
+
+    it('uses the admin message in place of the intro, sanitised', () => {
+        const out = render('creator-group-invite', { ...base, messageHtml: '<p>Meetup this Saturday!</p><script>x()</script>' }, { origin: 'https://newbi.live' });
+        expect(out.html).toContain('Meetup this Saturday!');
+        expect(out.html).not.toContain('<script>');
+        expect(out.html).not.toContain('Here’s your invite');
+    });
+});
+
+describe('staff-written emails on the shared layout', () => {
+    const opts = { origin: 'https://newbi.live' };
+
+    it('inbox reply keeps the written body and the quoted message, no team sign-off', () => {
+        const out = render('message-reply', { subject: 'Re: your message to Newbi', headerText: 'Thanks for reaching out', messageHtml: '<p>Hi Sam,</p><blockquote>On Monday, Sam wrote:<br/>Hello</blockquote>' }, opts);
+        expect(out.subject).toBe('Re: your message to Newbi');
+        expect(out.kind).toBe('transactional');
+        expect(out.html).toContain('Thanks for reaching out');
+        expect(out.html).toContain('Sam wrote:');
+        expect(out.html).not.toContain('The newbi.live team');
+        expect(out.html).not.toContain('/unsubscribe');
+    });
+
+    it('mailing campaign has hero, category, button and an unsubscribe link the queue can personalise', () => {
+        const out = render('official-message', { subject: 'Hi {{first_name}}', headerText: 'Big news', messageHtml: '<p>Hello {{first_name}}</p>', category: 'UPDATES', heroImage: 'https://example.com/hero.jpg', ctaText: 'See it', ctaUrl: 'https://newbi.live/x' }, opts);
+        expect(out.kind).toBe('marketing');
+        expect(out.html).toContain('Big news');
+        expect(out.html).toContain('UPDATES');
+        expect(out.html).toContain('Hello {{first_name}}');
+        expect(out.html).toContain('https://newbi.live/x');
+        expect(out.html).toContain('https://newbi.live/unsubscribe');
+        expect(out.html).not.toContain('icons8');
+    });
+
+    it('mailing campaign drops the button when it has no link', () => {
+        const out = render('official-message', { headerText: 'Note', messageHtml: '<p>x</p>', ctaText: 'Go' }, opts);
+        expect(out.html).not.toContain('Go&nbsp;&nbsp;&rarr;');
+    });
+
+    it('weekly newsletter uses the Concert Zone brand with a featured story and highlights', () => {
+        const out = render('weekly-newsletter', {
+            summary: 'Featuring The Tour',
+            editorialHtml: '<p>Big week.</p>',
+            sponsorHtml: '<p>Brought to you by X</p>',
+            posts: [
+                { title: 'The Tour', tag: 'News', text: 'It is happening.', image: 'https://example.com/a.jpg', url: 'https://newbi.live/concertzone/news/the-tour' },
+                { title: 'Second story', tag: 'Gigs', thumb: 'https://example.com/b.jpg', url: 'https://newbi.live/concertzone/gigs/second' },
+            ],
+        }, opts);
+        expect(out.sender).toBe('weekly');
+        expect(out.html).toContain('/weekly_logo_dark.png');
+        expect(out.html).toContain('Featuring The Tour');
+        expect(out.html).toContain('https://newbi.live/concertzone/news/the-tour');
+        expect(out.html).toContain('Second story');
+        expect(out.html).toContain('Brought to you by X');
+        expect(out.html).toContain('https://newbi.live/unsubscribe');
+        expect(out.text).toContain('Read the story: https://newbi.live/concertzone/news/the-tour');
+    });
+
+    it('message-reply can be sent by staff from the admin', async () => {
+        const { STAFF_TEMPLATES } = await import('../api/_lib/mail/templates/index.js');
+        expect(STAFF_TEMPLATES.has('message-reply')).toBe(true);
+        expect(STAFF_TEMPLATES.has('official-message')).toBe(false);
+    });
+});

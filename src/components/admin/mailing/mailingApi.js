@@ -1,9 +1,10 @@
-import { generateOfficialHTML } from '../../../lib/email';
+import { renderEmailTemplate } from '../../../lib/emailTemplates';
 
 /*
- * Content helpers for the mailing screens. The composer HTML comes from
- * lib/email.js (merge tags are left in; the server fills them per person
- * when it sends the queued campaign).
+ * Content helpers for the mailing screens. The composer HTML is the shared
+ * email layout's official-message template (merge tags are left in; the
+ * server fills them and the unsubscribe link per person when it sends the
+ * queued campaign).
  */
 
 export const ALIASES = [
@@ -63,26 +64,20 @@ export const textToHtml = (text) => {
     return t.split(/\n{2,}/).map(p => `<p>${escapeText(p).replace(/\n/g, '<br>')}</p>`).join('');
 };
 
-/**
- * The data generateOfficialHTML expects. The hero image goes at the top of the
- * message body (lib/email.js already sizes body images for every client).
- */
-export const officialData = (mail, { preview = false } = {}) => {
-    const hero = String(mail.heroImage || '').trim();
-    const body = mail.messageBody || '';
-    return {
-        headerText: escapeText(mail.headerText),
-        messageBody: hero ? `<img src="${escapeText(hero)}" alt="" />${body}` : body,
-        category: escapeText(effectiveCategory(mail)),
-        ctaText: escapeText(mail.ctaText),
-        ctaUrl: normalizeUrl(mail.ctaUrl) || '#',
-        theme: mail.theme === 'dark' ? 'dark' : 'light',
-        preheader: mail.preheader || '',
-        isPreview: preview,
-    };
-};
+/** The data the official-message template expects (it escapes text itself). */
+export const officialData = (mail) => ({
+    subject: String(mail.subject || ''),
+    headerText: String(mail.headerText || ''),
+    messageHtml: mail.messageBody || '',
+    heroImage: String(mail.heroImage || '').trim(),
+    category: effectiveCategory(mail),
+    ctaText: String(mail.ctaText || '').trim(),
+    ctaUrl: normalizeUrl(mail.ctaUrl),
+    preheader: String(mail.preheader || ''),
+});
 
-export const buildOfficialHtml = (mail, opts) => generateOfficialHTML(officialData(mail, opts));
+/** The finished email html for a mailing campaign (the preview and what's queued). */
+export const buildOfficialHtml = (mail) => renderEmailTemplate('official-message', officialData(mail)).html;
 
 export const SAMPLE_PERSON = { name: 'Alex Rivera', firstName: 'Alex', email: 'alex@example.com', role: 'Member' };
 

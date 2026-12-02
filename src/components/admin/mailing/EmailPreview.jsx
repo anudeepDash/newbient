@@ -7,10 +7,17 @@ import { cn } from '../../../lib/utils';
 import { Avatar } from '../ui';
 
 /*
- * The real email (from lib/email.js) in a desktop or phone frame, with the
- * inbox line above it: sender, subject and the preview text people see before
- * opening. `theme` / `onThemeChange` switch the email between light and dark.
+ * The real email (the shared layout, api/_lib/mail/layout.js) in a desktop or
+ * phone frame, with the inbox line above it: sender, subject and the preview
+ * text people see before opening. The email follows the reader's light or dark
+ * mode; `theme` / `onThemeChange` preview it in each.
  */
+
+/** The layout's light-mode rules apply only under prefers-color-scheme: light. Force them on or off for the preview. */
+export const previewInScheme = (html, theme) => {
+    if (!html || (theme !== 'light' && theme !== 'dark')) return html;
+    return String(html).replace(/@media\s*\(prefers-color-scheme:\s*light\)/gi, theme === 'light' ? '@media all' : '@media not all');
+};
 
 /**
  * Sandboxed frame that always fits its content: it re-measures when images
@@ -90,7 +97,7 @@ const EmailPreview = ({ html, subject, preheader, fromName, fromEmail, theme, on
                     { v: 'mobile', Icon: Smartphone, text: 'Phone' },
                 ]} />
                 {onThemeChange && (
-                    <IconToggle label="Email colours" value={theme} onChange={onThemeChange} options={[
+                    <IconToggle label="Reader's mode" value={theme} onChange={onThemeChange} options={[
                         { v: 'light', Icon: Sun, text: 'Light' },
                         { v: 'dark', Icon: Moon, text: 'Dark' },
                     ]} />
@@ -113,7 +120,7 @@ const EmailPreview = ({ html, subject, preheader, fromName, fromEmail, theme, on
 
             <div className="flex justify-center overflow-hidden rounded-2xl border border-black/[0.06] bg-black/[0.03] p-2 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-3">
                 <div className={cn('w-full overflow-hidden rounded-xl bg-white transition-[max-width] duration-300', device === 'mobile' ? 'max-w-[375px]' : 'max-w-[680px]', theme === 'dark' && 'bg-black')}>
-                    <EmailFrame html={html} />
+                    <EmailFrame html={previewInScheme(html, theme)} />
                 </div>
             </div>
             {note && <p className="text-[12px] text-gray-500">{note}</p>}

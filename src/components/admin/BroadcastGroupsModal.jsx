@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useStore } from '../../lib/store';
 import { DEFAULT_CREATOR_GROUPS } from '../../lib/constants';
-import { generateCreatorGroupsBroadcastHTML } from '../../lib/email';
-import { queueCreatorGroupsBroadcast } from '../../lib/creatorGroupsMail';
+import { queueCreatorGroupsBroadcast, renderCreatorGroupInvite } from '../../lib/creatorGroupsMail';
 import { cn } from '../../lib/utils';
 import Send from 'lucide-react/dist/esm/icons/send';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
@@ -43,7 +42,7 @@ const inCity = (creator, cityFilter) => {
     return normC.includes(normFilter) || (normFilter === 'delhi' && normC.includes('delhi'));
 };
 
-const defaultSubject = (city) => `🔥 ${city === 'All' ? 'Official' : city} Creator WhatsApp Community is Live • Exclusive Invitation`;
+const defaultSubject = (city) => (city === 'All' ? 'Your invite to the Newbi creator group' : `Your invite to the Newbi ${city} creator group`);
 
 // The editor leaves "<br>" behind when cleared; treat that as no message so the standard invite is used.
 const cleanMessage = (html) => {
@@ -166,13 +165,18 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
     };
 
     const previewHtml = useMemo(() => {
-        return generateCreatorGroupsBroadcastHTML({
-            creatorName: 'Creator Name',
-            city: emailCity,
-            groupUrl: activeCityGroup.groupUrl,
-            customMessage: message,
-            availableGroups: activeGroups
-        });
+        try {
+            return renderCreatorGroupInvite({
+                name: 'Creator Name',
+                city: emailCity,
+                groupUrl: activeCityGroup.groupUrl,
+                messageHtml: message,
+                otherGroups: activeGroups,
+            }).html;
+        } catch (err) {
+            console.warn('Email preview failed:', err);
+            return '';
+        }
     }, [emailCity, activeCityGroup, message, activeGroups]);
 
     const pct = progress.total ? Math.round((progress.current / progress.total) * 100) : 0;

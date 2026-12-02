@@ -186,7 +186,7 @@ const MailingManager = () => {
         ctaText: fillTags(mail.ctaText, person),
         preheader: fillTags(mail.preheader, person),
     }), [mail, person]);
-    const previewHtml = useMemo(() => buildOfficialHtml(previewMail, { preview: true }), [previewMail]);
+    const previewHtml = useMemo(() => buildOfficialHtml(previewMail), [previewMail]);
     const [mobilePane, setMobilePane] = useState('edit');
 
     /* ---------- Checks ---------- */

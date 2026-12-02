@@ -307,8 +307,6 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
                     {
                         city: group.city,
                         groupUrl: group.groupUrl,
-                        customSubject: `Your invite to the Newbi ${group.city} Creator group`,
-                        customMessage: `You're invited to the Newbi ${group.city} Creator community on WhatsApp, where we share paid brand gigs, guestlist passes and meetups first.`,
                         availableGroups: [group],
                     }
                 );

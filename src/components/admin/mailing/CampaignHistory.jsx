@@ -128,8 +128,7 @@ const CampaignReport = ({ campaign, onClose, onReuse, onRetry, onDelete }) => {
         category: campaign.category || 'OFFICIAL',
         ctaText: campaign.ctaText,
         ctaUrl: campaign.ctaUrl,
-        theme: campaign.theme,
-    }, { preview: true }) : '');
+    }) : '');
     const retryable = canRetryCampaign(campaign);
     const pendingCount = (campaign.failedEmails || []).length + (campaign.unsentEmails || []).length;
     const inQueue = campaign.queue && ['scheduled', 'queued', 'sending', 'paused'].includes(state);

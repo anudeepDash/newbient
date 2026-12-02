@@ -1,8 +1,18 @@
-import { generateCreatorGroupsBroadcastHTML } from './email';
+import { renderEmailTemplate } from './emailTemplates';
 import { queueCampaign } from './mailApi';
 
 /**
- * Emails the creator WhatsApp-group announcement to a list of creators
+ * The creator-group invite email (server template creator-group-invite), as
+ * the admin previews it and as it goes out. `name` is the {{first_name}}
+ * merge tag when sending; the campaign queue fills it in per creator.
+ * `messageHtml` is the admin editor's HTML; the layout sanitises it.
+ */
+export const renderCreatorGroupInvite = ({ name = '{{first_name}}', city = '', groupUrl = '', messageHtml = '', otherGroups = [] } = {}) => (
+    renderEmailTemplate('creator-group-invite', { name, city, groupUrl, messageHtml, otherGroups })
+);
+
+/**
+ * Emails the creator WhatsApp-group invite to a list of creators
  * through the server queue (sent in batches, so the tab can close).
  * Resolves { success, queued, sentCount, campaignId, failed }.
  */
@@ -14,12 +24,11 @@ export const queueCreatorGroupsBroadcast = async (recipientList, {
     availableGroups = [],
 } = {}) => {
     try {
-        const subject = customSubject.trim() || `Official ${city ? `${city} ` : ''}Creator WhatsApp community is live`;
-        const html = generateCreatorGroupsBroadcastHTML({ creatorName: '{{first_name}}', city, groupUrl, customMessage, availableGroups });
+        const email = renderCreatorGroupInvite({ city, groupUrl, messageHtml: customMessage, otherGroups: availableGroups });
         const res = await queueCampaign({
             recipients: recipientList,
-            subject,
-            html,
+            subject: customSubject.trim() || email.subject,
+            html: email.html,
             accountType: 'creators',
             fromName: 'Newbi Creators',
             fromEmail: 'creators@newbi.live',

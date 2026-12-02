@@ -15,8 +15,7 @@ import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
-import { generateOfficialHTML } from '../../lib/email';
-import { sendStaffMail } from '../../lib/mailApi';
+import { sendComposedEmail } from '../../lib/mailApi';
 import { exportSubtitle } from '../../lib/xlsx';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import {
@@ -42,7 +41,7 @@ const FILTERS = [
     { value: 'archived', label: 'Archived' },
 ];
 
-const sendEmail = ({ to, cc, bcc, subject, html }) => sendStaffMail({ to, cc, bcc, subject, html, fromName: 'Newbi Entertainment' });
+const sendEmail = ({ to, cc, bcc, subject, template, data }) => sendComposedEmail({ to, cc, bcc, subject, template, data });
 
 const MessageManager = () => {
     useStoreSubscription(['messages']);
@@ -164,13 +163,11 @@ const MessageManager = () => {
             headerText: 'Thanks for reaching out',
             messageBody: `<p>Hi ${escapeHtml(first || 'there')},</p><p><br/></p><p>Best,<br/>${escapeHtml(user?.displayName || 'Team Newbi')}<br/>Newbi Entertainment</p>`
                 + `<blockquote style="margin:24px 0 0;padding:12px 16px;border-left:3px solid #ccc;color:#666;">On ${escapeHtml(formatDateTime(replyTo.createdAt) || 'an earlier date')}, ${escapeHtml(replyTo.name || replyTo.email)} wrote:<br/>${escapeHtml(replyTo.message || '').replace(/\n/g, '<br/>')}</blockquote>`,
-            theme: 'light',
         };
     }, [replyTo, user?.displayName]);
 
-    const buildReplyHtml = useCallback(({ headerText, messageBody, theme, preview }) => generateOfficialHTML({
-        headerText, messageBody, theme, category: 'Reply', ...(preview ? { isPreview: true } : {}),
-    }), []);
+    // The server template message-reply builds the email; the composer previews the same one.
+    const buildReplyData = useCallback(({ headerText, messageBody }) => ({ headerText, messageHtml: messageBody }), []);
 
     const sendReply = async (payload) => {
         await sendEmail(payload);
@@ -329,7 +326,8 @@ const MessageManager = () => {
                 subtitle={replyTo ? `To ${replyTo.name || replyTo.email}` : undefined}
                 initial={replyInitial}
                 resetKey={replyTo?.id}
-                buildHtml={buildReplyHtml}
+                template="message-reply"
+                buildData={buildReplyData}
                 onSend={sendReply}
                 successText="Reply sent."
             />
