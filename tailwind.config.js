@@ -33,11 +33,18 @@ export default {
       },
       animation: {
         'glow-pulse': 'glow-pulse 2s infinite',
+        // A page arriving (the app's tabs): a quick fade. Opacity only: a transform
+        // would make the page's fixed bars move with it while it plays.
+        'page-in': 'page-in 0.22s ease-out both',
       },
       keyframes: {
         'glow-pulse': {
           '0%, 100%': { opacity: 1 },
           '50%': { opacity: 0.5 },
+        },
+        'page-in': {
+          '0%': { opacity: 0 },
+          '100%': { opacity: 1 },
         },
       },
     },

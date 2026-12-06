@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import SearchX from 'lucide-react/dist/esm/icons/search-x';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
 import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import { BrandLayers, BRAND_GLASS, Button, GlassChip, MetaPill, PosterGlow, Sheet } from '../../components/app';
+import { BrandLayers, BRAND_GLASS, Button, GlassChip, MetaPill, PosterGlow, Sheet, SmoothImage } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { PageBody } from './PageHeader';
@@ -25,6 +25,15 @@ import { sizedImage } from '../../lib/image';
  * sections. Anything empty isn't shown.
  */
 
+/* Pixels the hero needs across. The list card's 960px copy (usually cached
+   by now) or the 160px one the poster glow loaded shows at once, and a
+   sharper copy fades in over it where the screen has the pixels for it. */
+const heroWidth = () => {
+    if (typeof window === 'undefined') return 960;
+    const need = Math.min(window.innerWidth, 768) * (window.devicePixelRatio || 1);
+    return need > 1100 ? 1600 : 960;
+};
+
 /* The poster, edge to edge, fading into the card; the kind icon stands in when there's none.
    ambientColor: the admin's glow colour (lib/ambientColor.js). */
 export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [] }) => {
@@ -35,7 +44,7 @@ export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [] }) =>
             <div className="absolute inset-0" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)' }}>
                 {image ? (
                     <>
-                        <img src={sizedImage(image, 1280)} alt="" className="relative h-full w-full object-cover" />
+                        <SmoothImage src={sizedImage(image, heroWidth())} placeholder={sizedImage(image, heroWidth() > 960 ? 960 : 160)} fetchPriority="high" className="relative h-full w-full object-cover" />
                         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.35)_100%)]" />
                     </>
                 ) : Icon ? (

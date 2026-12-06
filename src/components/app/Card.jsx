@@ -12,6 +12,7 @@ import { isPresent } from '../../lib/present';
 import BrandLayers, { BRAND_GLASS } from './BrandLayers';
 import { PosterGlow } from './AmbientBackdrop';
 import { sizedImage } from '../../lib/image';
+import SmoothImage from './SmoothImage';
 
 /*
  * The one card for the app: an aspect-video hero that fades into the body,
@@ -148,11 +149,13 @@ const Card = ({
             {...rootProps}
             style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
             className={cn(
-                'group flex h-full w-full select-none flex-col rounded-[1.75rem] text-left transition-[transform,box-shadow] duration-300',
+                // Pressed: in quickly; released: back out gently.
+                'group flex h-full w-full select-none flex-col rounded-[1.75rem] text-left transition-[transform,box-shadow] duration-300 ease-out active:duration-100',
                 BRAND_GLASS,
                 // Phones: no live blur per card (lists of them are heavy on iPhone Safari); a near-solid tint instead.
                 'max-sm:backdrop-blur-none max-sm:backdrop-saturate-100 max-sm:bg-white/85 dark:max-sm:bg-[#101219]',
-                interactive && 'cursor-pointer active:scale-[0.985] hover:-translate-y-0.5 hover:ring-emerald-500/40 dark:hover:ring-neon-green/40',
+                // Hover only where there is a pointer: on a phone a tap left the card lifted.
+                interactive && 'cursor-pointer active:scale-[0.975] [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:ring-emerald-500/40 dark:[@media(hover:hover)]:hover:ring-neon-green/40',
                 className
             )}
         >
@@ -182,12 +185,12 @@ const Card = ({
                 >
                     {image ? (
                         <>
-                            <img
+                            <SmoothImage
                                 src={sizedImage(image, 960)}
+                                placeholder={sizedImage(image, 160)}
                                 alt={imageAlt || title || ''}
                                 loading="lazy"
-                                decoding="async"
-                                className={cn('relative z-10 h-full w-full object-cover transition-transform duration-700', interactive && 'sm:group-hover:scale-105')}
+                                className={cn('relative z-10 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out', interactive && 'sm:group-hover:scale-105')}
                             />
                             <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.4)_100%)]" />
                         </>

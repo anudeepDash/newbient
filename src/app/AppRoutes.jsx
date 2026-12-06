@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Sheet } from '../components/app';
+import { ExpandedSkeleton } from './pages/ExpandedCard';
 import AppLayout from './AppLayout';
 import { appRoutes } from './modules';
 import AppNotFound from './pages/AppNotFound';
@@ -18,14 +20,33 @@ import LegacyRedirect from './redirects';
  */
 const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id'];
 
-// The campaign and guestlist sheets' code loads while the browser is idle, so a tap opens them at once.
-const prefetchCampaignPage = () => Promise.all([import('./creator/campaign/CampaignPage'), import('./community/GuestlistPage')]);
+// Every sheet's code loads while the browser is idle, so a tap opens it at once.
+const prefetchOverlayPages = () => Promise.all([
+    import('./creator/campaign/CampaignPage'),
+    import('./community/GuestlistPage'),
+    import('./tickets/EventPage'),
+    import('./community/GiveawayPage'),
+    import('./community/FormPage'),
+    import('./passes/PassPage'),
+]);
+
+/* A sheet tapped before its code arrived: the empty sheet slides up now, and
+   the page takes its place without a second slide (Sheet's hand-off). Without
+   this the whole app was swapped for the loading screen. */
+const OverlayLoading = () => {
+    const navigate = useNavigate();
+    return (
+        <Sheet open onClose={() => navigate(-1)} size="full" width="lg" header={<span className="sr-only">Loading</span>}>
+            <ExpandedSkeleton />
+        </Sheet>
+    );
+};
 
 const AppRoutes = () => {
     const location = useLocation();
     useEffect(() => {
         const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-        const id = idle(() => { prefetchCampaignPage().catch(() => {}); });
+        const id = idle(() => { prefetchOverlayPages().catch(() => {}); });
         return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
     }, []);
     const background = location.state?.backgroundLocation || null;
@@ -43,12 +64,14 @@ const AppRoutes = () => {
                 </Route>
             </Routes>
             {background && (
-                <Routes>
-                    {routes.filter(r => OVERLAY_PATHS.includes(r.path)).map(({ key, path, Component }) => (
-                        <Route key={key} path={path} element={<Component overlay />} />
-                    ))}
-                    <Route path="*" element={null} />
-                </Routes>
+                <Suspense fallback={<OverlayLoading />}>
+                    <Routes>
+                        {routes.filter(r => OVERLAY_PATHS.includes(r.path)).map(({ key, path, Component }) => (
+                            <Route key={key} path={path} element={<Component overlay />} />
+                        ))}
+                        <Route path="*" element={null} />
+                    </Routes>
+                </Suspense>
             )}
         </>
     );

@@ -171,12 +171,15 @@ const AppLayout = () => {
 
             {/* ── Page ── */}
             <main className="min-w-0 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pb-16 lg:pt-[4.5rem]">
-                {/* A page that crashes shows its error here, inside the shell; another tab clears it. */}
-                <ErrorBoundary inline resetKey={location.pathname}>
-                    <Suspense fallback={<PageFallback />}>
-                        <Outlet />
-                    </Suspense>
-                </ErrorBoundary>
+                {/* Each tab's page fades in when you switch to it (not on moves within a tab). */}
+                <div key={activeModule?.id || 'page'} className="motion-safe:animate-page-in">
+                    {/* A page that crashes shows its error here, inside the shell; another tab clears it. */}
+                    <ErrorBoundary inline resetKey={location.pathname}>
+                        <Suspense fallback={<PageFallback />}>
+                            <Outlet />
+                        </Suspense>
+                    </ErrorBoundary>
+                </div>
                 <AppFooter />
             </main>
 
