@@ -313,11 +313,17 @@
     ],
     "headers": [
         {
+            "source": "/m/(.*)",
+            "headers": [
+                { "key": "x-vercel-enable-rewrite-caching", "value": "1" }
+            ]
+        },
+        {
             "source": "/assets/(.*)",
             "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
         },
         {
-            "source": "/((?!assets/).*)\\.(png|jpe?g|webp|gif|svg|ico|woff2?)",
+            "source": "/((?!assets/|m/).*)\\.(png|jpe?g|webp|gif|svg|ico|woff2?)",
             "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
         },
         {
@@ -360,6 +366,10 @@
         }
     ],
     "rewrites": [
+        {
+            "source": "/m/:id([A-Za-z0-9_-]{8,64})/:file(w[0-9]{2,4}\\.webp|w[0-9]{2,4}\\.jpg)",
+            "destination": "https://firebasestorage.googleapis.com/v0/b/newbi-ent-v2.firebasestorage.app/o/media%2F:id%2F:file?alt=media"
+        },
         {
             "source": "/robots.txt",
             "has": [{ "type": "host", "value": "^admin\\.newbi\\.live$" }],

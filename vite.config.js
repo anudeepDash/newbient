@@ -88,7 +88,19 @@ export default defineConfig(({ mode }) => {
   const GEMINI_API_KEY = env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
   const OPENROUTER_API_KEY = env.VITE_OPENROUTER_API_KEY || env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
 
+  // Sized pictures are shown from /m/<id>/<file> (src/lib/image.js); in production
+  // vercel.json rewrites that to the bucket through Vercel's CDN. Same here, for dev and preview.
+  const mediaProxy = {
+    '^/m/[A-Za-z0-9_-]+/w[0-9]+\\.(webp|jpg)$': {
+      target: 'https://firebasestorage.googleapis.com',
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/m\/([^/]+)\/([^/?#]+).*$/, `/v0/b/${env.VITE_FIREBASE_STORAGE_BUCKET}/o/media%2F$1%2F$2?alt=media`),
+    },
+  };
+
   return {
+    server: { proxy: mediaProxy },
+    preview: { proxy: mediaProxy },
     plugins: [
       react(),
       landingPrerender(),

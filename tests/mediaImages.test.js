@@ -8,23 +8,26 @@ const SMALL = `${BASE}w800.webp?alt=media`; // an upload narrower than 960
 const JPG = `${BASE}w1600.jpg?alt=media`; // a browser that couldn't write WebP
 const CLOUD = 'https://res.cloudinary.com/dgtalrz4n/image/upload/v1712/poster.png';
 
+// Sized copies are shown through the CDN path on our own domains (vercel.json).
+const CDN = '/m/0123456789abcdef0123456789abcdef/';
+
 describe('sizedImage on Firebase uploads', () => {
     it('picks the smallest saved copy that is wide enough', () => {
-        expect(sizedImage(FB, 100)).toBe(`${BASE}w160.webp?alt=media`);
-        expect(sizedImage(FB, 480)).toBe(`${BASE}w480.webp?alt=media`);
-        expect(sizedImage(FB, 700)).toBe(`${BASE}w960.webp?alt=media`);
-        expect(sizedImage(FB, 1700)).toBe(FB);
-        expect(sizedImage(FB, 4000)).toBe(FB);
+        expect(sizedImage(FB, 100)).toBe(`${CDN}w160.webp`);
+        expect(sizedImage(FB, 480)).toBe(`${CDN}w480.webp`);
+        expect(sizedImage(FB, 700)).toBe(`${CDN}w960.webp`);
+        expect(sizedImage(FB, 1700)).toBe(`${CDN}w2000.webp`);
+        expect(sizedImage(FB, 4000)).toBe(`${CDN}w2000.webp`);
     });
 
     it('never asks for a copy wider than the upload has', () => {
-        expect(sizedImage(SMALL, 700)).toBe(SMALL);
-        expect(sizedImage(SMALL, 1600)).toBe(SMALL);
-        expect(sizedImage(SMALL, 300)).toBe(`${BASE}w480.webp?alt=media`);
+        expect(sizedImage(SMALL, 700)).toBe(`${CDN}w800.webp`);
+        expect(sizedImage(SMALL, 1600)).toBe(`${CDN}w800.webp`);
+        expect(sizedImage(SMALL, 300)).toBe(`${CDN}w480.webp`);
     });
 
     it('keeps the format the upload was saved in', () => {
-        expect(sizedImage(JPG, 400)).toBe(`${BASE}w480.jpg?alt=media`);
+        expect(sizedImage(JPG, 400)).toBe(`${CDN}w480.jpg`);
     });
 
     it('gives email.jpg for mail, push and link previews', () => {

@@ -11,6 +11,9 @@
  *   size is a separate derived image that counts against its quota, so widths
  *   are rounded up to a few fixed steps.
  *
+ * Firebase copies come back as /m/<id>/<file> (served through the CDN, see
+ * MEDIA_CDN_PREFIX below).
+ *
  * Pass the pixels needed on a 2x screen. Other hosts, data:/blob: previews,
  * SVG, GIF and PDF uploads, and Cloudinary links that already carry a
  * transformation come back unchanged.
@@ -25,6 +28,21 @@ export const MEDIA_EMAIL_WIDTH = 1200;
 
 // https://firebasestorage.googleapis.com/v0/b/<bucket>/o/media%2F<id>%2Fw<width>.<ext>?alt=media
 const FIREBASE_MEDIA = /^(https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/?#]+\/o\/media%2F[A-Za-z0-9_-]+%2F)w(\d+)\.(webp|jpg)\?alt=media$/;
+
+/*
+ * Sized copies are shown from /m/<id>/<file> on our own domains rather than
+ * from Firebase: vercel.json rewrites that path to the bucket and Vercel's CDN
+ * keeps each copy (they never change) at the edge nearest the visitor, so a
+ * picture comes from Mumbai instead of the US bucket after its first view.
+ * In development vite.config.js proxies the same path. Emails, push and link
+ * previews (sizedJpeg) keep the Firebase link: they are fetched from outside.
+ */
+export const MEDIA_CDN_PREFIX = '/m/';
+const FIREBASE_MEDIA_PARTS = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/?#]+\/o\/media%2F([A-Za-z0-9_-]+)%2F(w\d+\.(?:webp|jpg))\?alt=media$/;
+const viaCdn = (firebaseUrl) => {
+    const m = firebaseUrl.match(FIREBASE_MEDIA_PARTS);
+    return m ? `${MEDIA_CDN_PREFIX}${m[1]}/${m[2]}` : firebaseUrl;
+};
 
 const CLOUDINARY_IMAGE = /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//;
 const ALREADY_TRANSFORMED = /\/upload\/[^/]*(w_|h_|f_auto|q_auto)/;
@@ -50,7 +68,7 @@ const cloudinaryStep = (width) => STEPS.find((s) => s >= width) || STEPS[STEPS.l
 export const sizedImage = (src, width) => {
     if (typeof src !== 'string') return src;
     const firebase = firebaseSized(src, width);
-    if (firebase) return firebase;
+    if (firebase) return viaCdn(firebase);
     if (!CLOUDINARY_IMAGE.test(src)) return src;
     if (ALREADY_TRANSFORMED.test(src) || KEEP_AS_IS.test(src)) return src;
     return src.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_limit,w_${cloudinaryStep(width)}/`);
