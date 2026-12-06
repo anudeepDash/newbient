@@ -19,12 +19,88 @@ import { Badge, Button, Menu, MenuItem } from '../ui';
 import { Field, fieldCls, Choice } from '../uploads/UploadKit';
 import { taskWindow, taskWindowFields } from '../../../lib/creator/tasks';
 import RichEditor from '../RichEditor';
-import { TASK_TYPES, PLATFORMS, taskTypeOf, platformOf, formatDay, toDayInput, daysUntil } from './campaignModel';
+import { TASK_TYPES, PLATFORMS, taskTypeOf, platformOf, formatDay, toDayInput, daysUntil, stripHtml } from './campaignModel';
 import { Spinner } from './parts';
 import ThemedSelect from '../ThemedSelect';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles } from '../../../lib/campaignBrief';
 import BriefFilesEditor from './BriefFilesEditor';
+
+/*
+ * What's different in each city, for a campaign in two or more cities: instructions,
+ * dates and links. Empty fields use the main ones above. Creators only ever see their
+ * own city's version (lib/campaignCity.js).
+ */
+const CityDetails = ({ task, cities, set }) => {
+    const [city, setCity] = useState(cities[0]);
+    const current = cities.includes(city) ? city : cities[0];
+    const byCity = task.byCity || {};
+    const mine = byCity[current] || {};
+    const setField = (patch) => set({ byCity: { ...byCity, [current]: { ...mine, ...patch } } });
+    const changed = (c) => Object.values(byCity[c] || {}).some(v => stripHtml(String(v || '')) || /<img/i.test(String(v || '')));
+    const same = (v) => (v ? `Same as above: ${v}` : 'Same as above');
+    return (
+        <div className="space-y-3 rounded-2xl border border-black/[0.08] p-3 dark:border-white/[0.08]">
+            <div>
+                <span className="block text-[12px] font-bold text-gray-500">Different in each city <span className="font-medium">(optional)</span></span>
+                <p className="mt-0.5 text-[12px] text-gray-500">Change the instructions, dates or links for one city. Anything left empty uses what's above. Creators only see their own city's version.</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="City">
+                {cities.map(c => (
+                    <button
+                        key={c}
+                        type="button"
+                        role="tab"
+                        aria-selected={c === current}
+                        onClick={() => setCity(c)}
+                        className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                            c === current ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
+                    >
+                        {c}
+                        {changed(c) && <span className={cn('h-1.5 w-1.5 rounded-full', c === current ? 'bg-current' : accent('pink').dot)} aria-label="(changed)" />}
+                    </button>
+                ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={`Deadline in ${current}`} optional hint={task.deadline ? `Above: ${formatDay(task.deadline)}` : undefined}>
+                    <input className={fieldCls} type="date" value={toDayInput(mine.deadline)} onChange={(e) => setField({ deadline: e.target.value })} />
+                </Field>
+                {taskWindow(task) === 'upcoming' && (
+                    (task.openCities || []).includes(current) ? (
+                        <Field label={`Opens in ${current}`}>
+                            <p className={cn('flex h-12 items-center rounded-xl px-3.5 text-[13px] font-semibold', accent('green').soft, accent('green').text)}>Open in {current} now</p>
+                        </Field>
+                    ) : (
+                        <Field label={`Opens in ${current}`} optional hint={task.opensOn ? `Above: ${formatDay(task.opensOn)}` : 'Opens by itself at 9 AM that day'}>
+                            <input className={fieldCls} type="date" value={toDayInput(mine.opensOn)} onChange={(e) => setField({ opensOn: e.target.value })} />
+                        </Field>
+                    )
+                )}
+            </div>
+            <Field label="Ticket link" optional>
+                <input className={fieldCls} value={mine.ticketLink || ''} onChange={(e) => setField({ ticketLink: e.target.value })} placeholder={same(task.ticketLink)} inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            </Field>
+            <Field label="Google Form link" optional>
+                <input className={fieldCls} value={mine.googleFormLink || ''} onChange={(e) => setField({ googleFormLink: e.target.value })} placeholder={same(task.googleFormLink)} inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            </Field>
+            <Field label="Reference post" optional>
+                <input className={fieldCls} value={mine.referencePostUrl || ''} onChange={(e) => setField({ referencePostUrl: e.target.value })} placeholder={same(task.referencePostUrl)} inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            </Field>
+            <div>
+                <span className="mb-1 block text-[12px] font-bold text-gray-500">Instructions for {current} <span className="font-medium">(empty uses the ones above)</span></span>
+                <RichEditor
+                    key={current}
+                    value={mine.description || ''}
+                    onChange={(v) => setField({ description: v })}
+                    placeholder={`What's different in ${current}: the venue, the date, who to tag…`}
+                    minHeight={100}
+                    label={`Instructions for ${current}`}
+                    stripStyles
+                />
+            </div>
+        </div>
+    );
+};
 
 const TYPE_TONE = { story: 'pink', reel: 'violet', content_post: 'blue', visit_event: 'amber', custom: 'teal' };
 const selectCls = cn(fieldCls, 'cursor-pointer');
@@ -62,7 +138,7 @@ const LinkPair = ({ icon: Icon, tone, title, hint, label, url, onLabel, onUrl, l
  */
 const TaskCard = ({
     task, index, total, submissionsCount, open, onToggle, onChange, onMove, onDuplicate, onRemove, onShare,
-    onUploadAsset, uploading, onBriefChange, onBriefUploading,
+    onUploadAsset, uploading, onBriefChange, onBriefUploading, cities = [],
 }) => {
     const [showMore, setShowMore] = useState(false);
     const type = taskTypeOf(task.taskType);
@@ -88,6 +164,7 @@ const TaskCard = ({
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[12px] text-gray-500">
                             <span className="inline-flex items-center gap-1"><PlatformIcon size={12} /> {platformOf(task.platform).label}</span>
                             <span>{type.label}</span>
+                            {taskWindow(task) === 'upcoming' && (task.openCities || []).length > 0 && <span className="font-semibold text-emerald-700 dark:text-neon-green">Open in {task.openCities.join(', ')}</span>}
                             {taskWindow(task) === 'upcoming' && task.opensOn && <span>Opens {formatDay(task.opensOn)}</span>}
                             {task.deadline && (
                                 <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-600 dark:text-rose-300')}>
@@ -218,6 +295,8 @@ const TaskCard = ({
                             stripStyles
                         />
                     </div>
+
+                    {cities.length > 1 && <CityDetails task={task} cities={cities} set={set} />}
 
                     {onBriefChange && (
                         <div className="rounded-2xl bg-black/[0.02] p-3 dark:bg-white/[0.02]">

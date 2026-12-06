@@ -92,7 +92,7 @@ const AUTOMATIC = [
     { kind: 'feedback', label: 'Feedback request', when: 'The day after the event' },
 ];
 
-const SKIPPED = { ...SKIP_REASON, paid: 'already paid', on_outreach: 'on the outreach list (sent from there)', not_approved: 'not on the shortlist', not_applicant: 'already shortlisted', no_phone: 'no WhatsApp number', posts_in: 'already sent this post', already_sent: 'already got it', reminded: 'already reminded today', not_found: 'not found' };
+const SKIPPED = { ...SKIP_REASON, paid: 'already paid', on_outreach: 'on the outreach list (sent from there)', not_approved: 'not on the shortlist', not_applicant: 'already shortlisted', no_phone: 'no WhatsApp number', posts_in: 'already sent this post', not_open: 'not open in their city yet', already_sent: 'already got it', reminded: 'already reminded today', not_found: 'not found' };
 
 const last10 = (phone) => String(phone || '').replace(/\D/g, '').slice(-10);
 

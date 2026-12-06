@@ -26,6 +26,7 @@ import { enqueueJob, kindLive } from './outreachQueue.js';
 import { IN } from './postReminders.js';
 import { appCreatorsFor, appTaskJobData, dueLine, getsTaskLive, taskLiveData, taskLiveKind } from './postsOpen.js';
 import { taskWindow } from '../../src/lib/creator/tasks.js';
+import { taskInCity, openSomewhere } from '../../src/lib/campaignCity.js';
 
 export const MAX_TIMES = 5;
 const COLL = 'task_reminders';
@@ -59,7 +60,9 @@ const reminderData = (kind, task, campaign, slot) => (kind === 'task_reminder'
 export const queueTaskReminder = async ({ db = getDb(), campaignId, campaign, task, slot, appIds = null, creatorIds = null, createdBy = 'Newbi app' }) => {
     const kind = reminderKind();
     const out = { queued: 0, skipped: [], kind };
-    if (!kind || !task || taskWindow(task) !== 'open') return out;
+    // Open everywhere, or in some cities so far (then only creators there are reminded).
+    if (!kind || !task || !openSomewhere(task)) return out;
+    const openFor = (city) => taskWindow(taskInCity(task, campaign, city)) === 'open';
     const tid = String(task.id);
     // No ids: everyone. Otherwise only the people picked (outreach applications and app creators).
     const all = appIds === null && creatorIds === null;
@@ -73,7 +76,10 @@ export const queueTaskReminder = async ({ db = getDb(), campaignId, campaign, ta
         const a = app.data();
         if (!getsTaskLive(a)) { if (picked) out.skipped.push({ id: app.id, reason: !a.phone ? 'no_phone' : 'not_approved' }); continue; }
         if (IN.has(a.deliverables?.[tid]?.status)) { if (picked) out.skipped.push({ id: app.id, reason: 'posts_in' }); continue; }
-        const id = await enqueueJob(db, { id: `task_reminder_${campaignId}_${app.id}_${tid}_${slot}`.slice(0, 160), campaignId, appId: app.id, kind, createdBy, data });
+        if (!openFor(a.city)) { if (picked) out.skipped.push({ id: app.id, reason: 'not_open' }); continue; }
+        // A campaign in several cities: the deadline and brief as their city has them.
+        const mine = task.byCity ? reminderData(kind, taskInCity(task, campaign, a.city), campaign, slot) : data;
+        const id = await enqueueJob(db, { id: `task_reminder_${campaignId}_${app.id}_${tid}_${slot}`.slice(0, 160), campaignId, appId: app.id, kind, createdBy, data: mine });
         if (id) out.queued += 1;
         else if (picked) out.skipped.push({ id: app.id, reason: 'reminded' });
     }
@@ -81,9 +87,10 @@ export const queueTaskReminder = async ({ db = getDb(), campaignId, campaign, ta
     for (const c of creators) {
         if (c.skip) { if (picked) out.skipped.push({ id: c.id, reason: c.skip }); continue; }
         if (!c.owes.has(tid)) { if (picked) out.skipped.push({ id: c.id, reason: 'posts_in' }); continue; }
+        if (!openFor(c.city)) { if (picked) out.skipped.push({ id: c.id, reason: 'not_open' }); continue; }
         const id = await enqueueJob(db, {
             id: `task_reminder_${campaignId}_cr_${c.id}_${tid}_${slot}`.slice(0, 160),
-            campaignId, kind: 'template', createdBy, data: { ...appTaskJobData(kind, c, task, campaign, campaignId, data), reminder: true },
+            campaignId, kind: 'template', createdBy, data: { ...appTaskJobData(kind, c, taskInCity(task, campaign, c.city), campaign, campaignId, task.byCity ? reminderData(kind, taskInCity(task, campaign, c.city), campaign, slot) : data), reminder: true },
         });
         if (id) out.queued += 1;
         else if (picked) out.skipped.push({ id: c.id, reason: 'reminded' });
@@ -169,7 +176,7 @@ export const runTaskReminders = async ({ db = getDb(), now = Date.now() } = {}) 
         let result = { queued: 0, kind: null };
         let note;
         if (!campaign || !task) note = 'the task no longer exists';
-        else if (taskWindow(task) !== 'open') note = 'the task was closed';
+        else if (!openSomewhere(task)) note = taskWindow(task) === 'closed' ? 'the task was closed' : 'the task isn’t open yet';
         else if (late) note = 'missed (the worker didn’t run in time)';
         else {
             result = await queueTaskReminder({ db, campaignId: r.campaignId, campaign, task, slot: slotOf(r.at), createdBy: 'Task reminder' });

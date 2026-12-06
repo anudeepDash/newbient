@@ -32,6 +32,7 @@ import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { useT } from '../../i18n';
 import { useLocalizedCampaigns, useLocalizedFeed } from '../../i18n/useHinglish';
+import { creatorCity, showsInCity } from '../creator/useCreatorData';
 
 /*
  * Home, top to bottom:
@@ -95,7 +96,7 @@ const HomePage = () => {
     const profile = useAppStore(s => s.profile);
     const profileLoaded = useAppStore(s => s.profileLoaded);
     const openCampaigns = useAppStore(s => s.openCampaigns);
-    const campaigns = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
+    const allCampaigns = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
     const campaignsLoaded = useAppStore(s => s.campaignsLoaded);
     const feed = useLocalizedFeed(useAppStore(s => s.communityFeed));
     const feedLoaded = useAppStore(s => s.communityFeedLoaded);
@@ -110,6 +111,9 @@ const HomePage = () => {
     const signingIn = useLegacyStore(s => s.isAuthOpen);
     const missing = authUser && profileLoaded && !signingIn ? missingFields(profile, ONBOARDING_FIELDS) : [];
     const joined = new Set(creator?.joinedCampaigns || []);
+    // Your city's campaigns and the ones open everywhere (same rule as the Openings tab).
+    const city = creatorCity(creator, profile);
+    const campaigns = useMemo(() => allCampaigns.filter(c => showsInCity(c, city)), [allCampaigns, city]);
     const { shows, loaded: showsLoaded } = useUpcomingShows();
     // Guestlists live in Upcoming; the community rail is for gigs, giveaways and forms.
     const communityItems = useMemo(() => feed.filter(item => item.type !== 'guestlist'), [feed]);

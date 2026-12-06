@@ -6,6 +6,9 @@
  * set in the campaign editor). The mail worker (api/mail.js, 09:00 IST) then:
  *   - the day before, tells the creators group "your post can go up from tomorrow, Thursday, 12 November";
  *   - on the day, opens it (submissionsOpen) and tells anyone not told yet.
+ * In a campaign for several cities a city can have its own "Opens on" day (task.byCity):
+ * each city is told and opened on its day (task.openCities, lib/campaignCity.js), and the
+ * task opens everywhere once every city has.
  * When the team opens a deliverable by hand (Deliverables tab or the editor), the
  * posts-opened event tells them straight away ("…can go up from today").
  *
@@ -35,6 +38,8 @@ import { taskWindow, taskWindowFields } from '../../src/lib/creator/tasks.js';
 import { WAITING_ON_POSTS, IN, dayOf } from './postReminders.js';
 import { isOnShortlist } from '../../src/lib/outreach/status.js';
 import { briefSummary, linksLine, taskLinksOf } from '../../src/lib/outreach/taskBrief.js';
+import { taskInCity, cityOpenings } from '../../src/lib/campaignCity.js';
+import { matchedCampaignCity } from '../../src/lib/constants.js';
 
 const DAY = 86_400_000;
 const MAX_CAMPAIGNS = 300;
@@ -87,7 +92,7 @@ const postsOpenData = (task, campaign) => ({
  * WhatsApp). appIds narrows it to some people.
  * → { queued, skipped: [{ id, reason }], kind, off }
  */
-export const queueTaskLive = async ({ db = getDb(), campaignId, campaign, tasks, appIds = null, again = false, createdBy = 'Newbi app' }) => {
+export const queueTaskLive = async ({ db = getDb(), campaignId, campaign, tasks, appIds = null, again = false, createdBy = 'Newbi app', city = null }) => {
     const kind = taskLiveKind();
     const out = { queued: 0, skipped: [], kind, off: !kind };
     if (!tasks.length || !kind) return out;
@@ -101,10 +106,15 @@ export const queueTaskLive = async ({ db = getDb(), campaignId, campaign, tasks,
             if (appIds) out.skipped.push({ id: app.id, reason: !a.phone ? 'no_phone' : 'not_approved' });
             continue;
         }
+        // Opening in one city: only that city's creators.
+        if (city && matchedCampaignCity(campaign.targetCities?.length ? campaign.targetCities : campaign.targetCity, a.city) !== city) continue;
         for (const t of tasks) {
             if (IN.has(a.deliverables?.[String(t.id)]?.status)) { if (appIds) out.skipped.push({ id: app.id, reason: 'posts_in' }); continue; }
+            // Open in some cities so far: only creators there.
+            if (taskWindow(taskInCity(t, campaign, a.city)) !== 'open') { if (appIds) out.skipped.push({ id: app.id, reason: 'not_open' }); continue; }
             const jobKey = `task_live_${campaignId}_${app.id}_${t.id}`.slice(0, 140);
-            const data = taskDataFor(kind, t, campaign);
+            // A campaign in several cities: the brief and deadline as their city has them.
+            const data = taskDataFor(kind, taskInCity(t, campaign, a.city), campaign);
             const id = await enqueueJob(db, { id: jobKey, campaignId, appId: app.id, kind, createdBy, again, data });
             if (id) out.queued += 1;
             else if (appIds) out.skipped.push({ id: app.id, reason: 'already_sent' });
@@ -150,7 +160,7 @@ export const appCreatorsFor = async ({ db, campaignId, campaign, tasks, creatorI
                 : !toE164(phone) ? 'no_phone'
                     : outreachPhones.has(last10(phone)) ? 'on_outreach' : null;
         const owes = new Set(tasks.filter(t => !appSentIn(t, keys, subs)).map(t => String(t.id)));
-        return { id: d.id, name: c.name || c.displayName || c.fullName || '', phone, skip, owes };
+        return { id: d.id, name: c.name || c.displayName || c.fullName || '', phone, city: c.city || '', skip, owes };
     });
 };
 
@@ -180,9 +190,10 @@ export const queueTaskLiveApp = async ({ db = getDb(), campaignId, campaign, tas
         if (c.skip) { if (creatorIds) out.skipped.push({ id: c.id, reason: c.skip }); continue; }
         for (const t of tasks) {
             if (!c.owes.has(String(t.id))) { if (creatorIds) out.skipped.push({ id: c.id, reason: 'posts_in' }); continue; }
+            if (taskWindow(taskInCity(t, campaign, c.city)) !== 'open') { if (creatorIds) out.skipped.push({ id: c.id, reason: 'not_open' }); continue; }
             const id = await enqueueJob(db, {
                 id: `task_live_${campaignId}_cr_${c.id}_${t.id}`.slice(0, 140),
-                campaignId, kind: 'template', createdBy, again, data: appTaskJobData(kind, c, t, campaign, campaignId),
+                campaignId, kind: 'template', createdBy, again, data: appTaskJobData(kind, c, taskInCity(t, campaign, c.city), campaign, campaignId),
             });
             if (id) out.queued += 1;
             else if (creatorIds) out.skipped.push({ id: c.id, reason: 'already_sent' });
@@ -195,14 +206,16 @@ export const queueTaskLiveApp = async ({ db = getDb(), campaignId, campaign, tas
  * Queues the notice for everyone in the creators group still owing one of these posts. → how many
  * When a task opens today and campaign_task_live is approved, approved creators get the brief itself instead.
  */
-export const queuePostsOpen = async ({ db = getDb(), campaignId, campaign, tasks, day, opensAt }) => {
+export const queuePostsOpen = async ({ db = getDb(), campaignId, campaign, tasks, day, opensAt, city = null }) => {
     if (!tasks.length) return 0;
-    if (opensAt === 'today' && BRIEF_KINDS.has(taskLiveKind())) return (await queueTaskLive({ db, campaignId, campaign, tasks })).queued;
+    if (opensAt === 'today' && BRIEF_KINDS.has(taskLiveKind())) return (await queueTaskLive({ db, campaignId, campaign, tasks, city })).queued;
+    const cities = campaign.targetCities?.length ? campaign.targetCities : campaign.targetCity;
     const apps = await db.collection('campaigns').doc(campaignId).collection('applications').get();
     let queued = 0;
     for (const app of apps.docs) {
         const a = app.data();
         if (!WAITING_ON_POSTS.has(a.status) || !a.phone) continue;
+        if (city && matchedCampaignCity(cities, a.city) !== city) continue;
         const todo = tasks.filter(t => !IN.has(a.deliverables?.[String(t.id)]?.status));
         if (!todo.length) continue;
         const id = await enqueueJob(db, {
@@ -220,7 +233,7 @@ export const queuePostsOpen = async ({ db = getDb(), campaignId, campaign, tasks
     return queued;
 };
 
-/* The mail worker's daily run: heads-up for tomorrow's openings, and opens today's. */
+/* The mail worker's daily run: heads-up for tomorrow's openings, and opens today's (by city where a city has its own day). */
 export const runPostsOpen = async ({ db = getDb(), now = Date.now() } = {}) => {
     const today = istDate(new Date(now));
     const tomorrow = istDate(new Date(now + DAY));
@@ -229,24 +242,48 @@ export const runPostsOpen = async ({ db = getDb(), now = Date.now() } = {}) => {
     for (const doc of camps.docs) {
         const campaign = doc.data();
         if (String(campaign.status || '').toLowerCase() === 'draft') continue;
-        const scheduled = (campaign.tasks || []).filter(t => taskWindow(t) === 'upcoming' && dayOf(t.opensOn));
-        if (!scheduled.length) continue;
+        // [{ task, city, day }]: city null = the task opens everywhere that day.
+        const openings = (campaign.tasks || []).flatMap(t => cityOpenings(t, campaign).map(o => ({ task: t, ...o })));
+        if (!openings.length) continue;
+        // The task as that city's creators see it (their deadline and brief), or as it is.
+        const asIn = (o) => (o.city ? taskInCity(o.task, campaign, o.city) : o.task);
+        // One message per city and day, with that day's tasks.
+        const groups = (list) => {
+            const map = new Map();
+            list.forEach(o => { const k = `${o.city || ''}|${o.day}`; if (!map.has(k)) map.set(k, { city: o.city, day: o.day, tasks: [] }); map.get(k).tasks.push(asIn(o)); });
+            return [...map.values()];
+        };
 
-        const soon = scheduled.filter(t => dayOf(t.opensOn) === tomorrow);
-        report.told += await queuePostsOpen({ db, campaignId: doc.id, campaign, tasks: soon, day: tomorrow, opensAt: `tomorrow, ${formatDeadline(tomorrow) || tomorrow}` });
+        for (const g of groups(openings.filter(o => o.day === tomorrow))) {
+            report.told += await queuePostsOpen({ db, campaignId: doc.id, campaign, tasks: g.tasks, day: tomorrow, opensAt: `tomorrow, ${formatDeadline(tomorrow) || tomorrow}`, city: g.city });
+        }
 
-        const due = scheduled.filter(t => dayOf(t.opensOn) <= today);
+        const due = openings.filter(o => o.day <= today);
         if (!due.length) continue;
-        const ids = new Set(due.map(t => String(t.id)));
+        const everywhere = new Set(due.filter(o => !o.city).map(o => String(o.task.id)));
+        const byTask = new Map();
+        due.filter(o => o.city).forEach(o => byTask.set(String(o.task.id), [...(byTask.get(String(o.task.id)) || []), o.city]));
         await db.runTransaction(async (tx) => {
             const snap = await tx.get(doc.ref);
-            const tasks = (snap.data()?.tasks || []).map(t => (ids.has(String(t.id)) && taskWindow(t) === 'upcoming' ? { ...t, ...taskWindowFields('open') } : t));
+            const fresh = snap.data() || {};
+            const all = (fresh.targetCities?.length ? fresh.targetCities : String(fresh.targetCity || '').split(',')).map(c => String(c).trim()).filter(Boolean);
+            const tasks = (fresh.tasks || []).map((t) => {
+                const id = String(t.id);
+                if (taskWindow(t) !== 'upcoming') return t;
+                if (everywhere.has(id)) return { ...t, ...taskWindowFields('open') };
+                if (!byTask.has(id)) return t;
+                const openCities = [...new Set([...(t.openCities || []), ...byTask.get(id)])];
+                // Open in every city now: open it everywhere (which clears openCities).
+                return all.every(c => openCities.includes(c)) ? { ...t, ...taskWindowFields('open') } : { ...t, openCities };
+            });
             tx.update(doc.ref, { tasks });
         });
         report.opened += due.length;
         // Keyed by the "Opens on" day, so whoever got yesterday's heads-up isn't told twice.
-        for (const day of new Set(due.map(t => dayOf(t.opensOn)))) {
-            report.told += await queuePostsOpen({ db, campaignId: doc.id, campaign, tasks: due.filter(t => dayOf(t.opensOn) === day), day, opensAt: 'today' });
+        for (const g of groups(due)) {
+            // Just opened (the campaign read above is from before), so marked open for this message.
+            const tasks = g.tasks.map(t => ({ ...t, ...taskWindowFields('open') }));
+            report.told += await queuePostsOpen({ db, campaignId: doc.id, campaign, tasks, day: g.day, opensAt: 'today', city: g.city });
         }
     }
     return report;

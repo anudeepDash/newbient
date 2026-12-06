@@ -8,7 +8,8 @@ import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
-import { PREDEFINED_CITIES, CREATOR_NICHES, nicheKey } from '../../../lib/constants';
+import { PREDEFINED_CITIES, CREATOR_NICHES, nicheKey, isCampaignCityMatch, campaignCityList, normalizeCity } from '../../../lib/constants';
+import { cleanByCity } from '../../../lib/campaignCity';
 import { accent } from '../theme';
 import { Button, EmptyState, Card } from '../ui';
 import { Field, fieldCls, Toggle, Choice } from '../uploads/UploadKit';
@@ -51,10 +52,16 @@ const SECTIONS = [
 
 const toStr = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? '' : String(v));
 
+/* A stored campaign's cities as a list (the older ones have one city as text). "Any" etc. = none. */
+const campaignCities = (c) => {
+    const list = Array.isArray(c?.targetCities) && c.targetCities.length ? c.targetCities : campaignCityList(c?.targetCity);
+    return [...new Set(list.map(x => String(x).trim()).filter(x => x && !isCampaignCityMatch(x, '')))];
+};
+
 const blankForm = (uid) => ({
     title: '', brand: '', brandLogo: '', description: '', whatsappLink: '',
     briefFiles: [], scripts: [], scriptPick: false,
-    targetCity: 'Any', targetCollege: '', minInstagramFollowers: '', preferredNiches: [],
+    targetCity: 'Any', targetCities: [], showToAllCities: false, targetCollege: '', minInstagramFollowers: '', preferredNiches: [],
     reward: '', payoutPerCreator: '', totalSpots: '', spotsLeft: '',
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
     applyMethod: 'newbi', applyFormUrl: '', applyFormNeedsSignIn: false,
@@ -76,6 +83,8 @@ const toForm = (c, { copy = false } = {}) => ({
     scriptPick: Boolean(c.scriptPick),
     whatsappLink: c.whatsappLink || '',
     targetCity: c.targetCity || 'Any',
+    targetCities: campaignCities(c),
+    showToAllCities: Boolean(c.showToAllCities),
     targetCollege: c.targetCollege && c.targetCollege !== 'Any' ? c.targetCollege : '',
     minInstagramFollowers: Number(c.minInstagramFollowers) ? String(Number(c.minInstagramFollowers)) : '',
     preferredNiches: Array.isArray(c.preferredNiches) ? c.preferredNiches : [],
@@ -107,7 +116,7 @@ const toForm = (c, { copy = false } = {}) => ({
     tasks: (c.tasks || []).map((t, i) => ({
         ...t,
         // A copied campaign starts with its deliverables closed, like new ones.
-        ...(copy ? { id: newTaskId(), submissions: {}, completedBy: [], verifiedBy: [], submissionsOpen: false, submissionsClosed: false } : {}),
+        ...(copy ? { id: newTaskId(), submissions: {}, completedBy: [], verifiedBy: [], submissionsOpen: false, submissionsClosed: false, openCities: [] } : {}),
         title: t.title || '',
         taskType: t.taskType || 'custom',
         platform: t.platform || 'instagram',
@@ -135,7 +144,12 @@ const toPayload = (f) => ({
     scripts: cleanScripts(f.scripts),
     scriptPick: Boolean(f.scriptPick && cleanScripts(f.scripts).length),
     whatsappLink: f.whatsappLink.trim(),
-    targetCity: f.targetCity.trim() || 'Any',
+    // One or more cities (targetCities), with targetCity the same list as text ("Mumbai, Pune"),
+    // which every city check reads (isCampaignCityMatch splits it). Empty = anywhere.
+    targetCities: f.targetCities,
+    targetCity: f.targetCities.join(', ') || 'Any',
+    // A one-city campaign listed for creators everywhere too (they can open it; applying still needs the city).
+    showToAllCities: Boolean(f.showToAllCities && f.targetCities.length),
     targetCollege: f.targetCollege.trim() || 'Any',
     minInstagramFollowers: num(f.minInstagramFollowers) || 0,
     preferredNiches: f.preferredNiches,
@@ -181,6 +195,8 @@ const toPayload = (f) => ({
         briefFiles: cleanBriefFiles(t.briefFiles),
         scripts: cleanScripts(t.scripts),
         scriptPick: Boolean(t.scriptPick && cleanScripts(t.scripts).length),
+        // What differs by city (lib/campaignCity.js); only with two or more cities.
+        byCity: f.targetCities.length > 1 ? cleanByCity(t.byCity, f.targetCities) : {},
     })),
 });
 
@@ -209,7 +225,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const [announce, setAnnounce] = useState(true);
     const [removeTask, setRemoveTask] = useState(null);
     const [leaving, setLeaving] = useState(false);
-    const [otherCity, setOtherCity] = useState(false);
+    const [newCity, setNewCity] = useState('');
     // Upcoming events to link (plus the one already linked, even if it has passed).
     const eventOptions = useMemo(() => {
         const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -228,14 +244,12 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
             setForm(next);
             baseline.current = JSON.stringify(next);
             setReadyFor(campaign.id);
-            setOtherCity(Boolean(next.targetCity) && next.targetCity !== 'Any' && !PREDEFINED_CITIES.includes(next.targetCity));
             setAnnounce(!campaign.announcedAt);
         } else if (source && readyFor !== `copy:${source.id}`) {
             const next = { ...toForm(source, { copy: true }), createdBy: user?.uid || '' };
             setForm(next);
             baseline.current = JSON.stringify(blankForm(user?.uid));
             setReadyFor(`copy:${source.id}`);
-            setOtherCity(Boolean(next.targetCity) && next.targetCity !== 'Any' && !PREDEFINED_CITIES.includes(next.targetCity));
         }
     }, [isEdit, campaign, source, readyFor, user?.uid]);
 
@@ -398,7 +412,18 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const editReady = !isEdit || readyFor === campaign?.id;
     const primaryLabel = saving ? 'Saving…' : isEdit ? 'Save changes' : form.status === 'Open' ? 'Publish campaign' : form.status === 'Draft' ? 'Save draft' : 'Create campaign';
     const err = (key) => errors[key] && <p className="mt-1 text-[12px] font-semibold text-rose-600 dark:text-rose-300">{errors[key]}</p>;
-    const cityInList = form.targetCity === 'Any' || PREDEFINED_CITIES.includes(form.targetCity);
+    // Cities: none = anywhere in India; pick one or more (a city outside the list can be typed in).
+    const setCities = (list) => set({ targetCities: list, targetCity: list.join(', ') || 'Any' });
+    const toggleCity = (city) => setCities(form.targetCities.includes(city) ? form.targetCities.filter(c => c !== city) : [...form.targetCities, city]);
+    const addTypedCity = () => {
+        const city = newCity.trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
+        setNewCity('');
+        if (!city || isCampaignCityMatch(city, '')) return;
+        if (form.targetCities.some(c => normalizeCity(c) === normalizeCity(city))) return;
+        setCities([...form.targetCities, city]);
+    };
+    const pickableCities = PREDEFINED_CITIES.filter(c => !isCampaignCityMatch(c, ''));
+    const typedCities = form.targetCities.filter(c => !pickableCities.includes(c));
 
     return (
         <div className="pb-28 sm:pb-10">
@@ -525,6 +550,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                     onToggle={() => setOpenTask(o => (o === t.id ? null : t.id))}
                                     submissionsCount={submissionsCount(t)}
                                     onChange={setTask}
+                                    cities={form.targetCities}
                                     onMove={moveTask}
                                     onDuplicate={duplicateTask}
                                     onRemove={askRemoveTask}
@@ -555,30 +581,49 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
 
                     <BuilderCard id="cm-eligibility" title="Who can apply" hint="Applicants who meet these are marked as a match, and can be auto-selected">
                         <div className="space-y-4">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="City">
-                                    <ThemedSelect
-                                        className={cn(fieldCls, 'cursor-pointer')}
-                                        value={otherCity || !cityInList ? '__other' : form.targetCity}
-                                        onChange={(e) => {
-                                            if (e.target.value === '__other') { setOtherCity(true); set({ targetCity: cityInList ? '' : form.targetCity }); }
-                                            else { setOtherCity(false); set({ targetCity: e.target.value }); }
-                                        }}
-                                    >
-                                        <option value="Any">Anywhere in India</option>
-                                        {PREDEFINED_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                                        <option value="__other">Another city…</option>
-                                    </ThemedSelect>
-                                </Field>
-                                <Field label="Minimum Instagram followers" optional>
-                                    <input className={fieldCls} type="number" min="0" inputMode="numeric" value={form.minInstagramFollowers} onChange={(e) => set({ minInstagramFollowers: e.target.value })} placeholder="0 = anyone" />
-                                </Field>
+                            <div>
+                                <span className="mb-1 block text-[12px] font-bold text-gray-500">Cities</span>
+                                <p className="mb-2 text-[12px] text-gray-500">{form.targetCities.length ? `Creators in ${form.targetCities.join(', ')} can apply.` : 'Creators anywhere in India can apply. Pick one or more cities to limit it.'}</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {[{ id: '', label: 'Anywhere in India' }, ...pickableCities.map(c => ({ id: c, label: c })), ...typedCities.map(c => ({ id: c, label: c }))].map(({ id, label }) => {
+                                        const on = id ? form.targetCities.includes(id) : !form.targetCities.length;
+                                        return (
+                                            <button
+                                                key={id || 'anywhere'}
+                                                type="button"
+                                                aria-pressed={on}
+                                                onClick={() => (id ? toggleCity(id) : setCities([]))}
+                                                className={cn('h-9 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                                                    on ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
+                                            >
+                                                {label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-2 flex gap-2">
+                                    <input
+                                        className={cn(fieldCls, 'h-10 text-[14px]')}
+                                        value={newCity}
+                                        onChange={(e) => setNewCity(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTypedCity(); } }}
+                                        placeholder="Another city, e.g. Nagpur"
+                                        aria-label="Add another city"
+                                    />
+                                    <Button variant="secondary" onClick={addTypedCity} disabled={!newCity.trim()} className="h-10 shrink-0">Add</Button>
+                                </div>
                             </div>
-                            {(otherCity || !cityInList) && (
-                                <Field label="City name">
-                                    <input className={fieldCls} value={form.targetCity} onChange={(e) => set({ targetCity: e.target.value })} placeholder="e.g. Chandigarh" autoFocus={otherCity && !form.targetCity} />
-                                </Field>
+                            {form.targetCities.length > 0 && (
+                                <Toggle
+                                    label="Show to creators in every city"
+                                    hint={`Creators only see campaigns for their own city and for anywhere. Turn on to list this one for everyone too. Only creators in ${form.targetCities.join(', ')} can apply.`}
+                                    checked={form.showToAllCities}
+                                    onChange={(v) => set({ showToAllCities: v })}
+                                />
                             )}
+                            <Field label="Minimum Instagram followers" optional>
+                                <input className={fieldCls} type="number" min="0" inputMode="numeric" value={form.minInstagramFollowers} onChange={(e) => set({ minInstagramFollowers: e.target.value })} placeholder="0 = anyone" />
+                            </Field>
                             <Field label="College or university" optional hint="For campus campaigns. Leave empty for everyone.">
                                 <input className={fieldCls} value={form.targetCollege} onChange={(e) => set({ targetCollege: e.target.value })} placeholder="e.g. Delhi University" />
                             </Field>

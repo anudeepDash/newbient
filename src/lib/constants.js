@@ -279,14 +279,30 @@ export const normalizeCity = (cityStr = '') => {
     return raw;
 };
 
+const ANYWHERE_CITIES = ['any', 'all', 'universal', 'pan-india', 'global', 'remote', '', 'national', 'any hub', 'others', 'pan-india / remote'];
+
+/* A campaign's cities: an array, or one string with the cities separated by commas
+ * ("Mumbai, Pune, Delhi NCR"; a single city is the older one-city campaign). */
+export const campaignCityList = (campCity) => (Array.isArray(campCity) ? campCity : String(campCity || '').split(','))
+    .map(c => String(c || '').trim())
+    .filter(Boolean);
+
+/* The campaign city the creator's city belongs to ("Bangalore" → "Bengaluru"), or null. */
+export const matchedCampaignCity = (campCity, creatorCity) => {
+    if (!creatorCity) return null;
+    return campaignCityList(campCity).find(c => !ANYWHERE_CITIES.includes(c.toLowerCase()) && isCampaignCityMatch(c, creatorCity)) || null;
+};
+
 export const isCampaignCityMatch = (campCity, creatorCity) => {
-    if (!campCity) return true;
-    const c = String(campCity).trim().toLowerCase();
-    if (['any', 'all', 'universal', 'pan-india', 'global', 'remote', '', 'national', 'any hub', 'others', 'pan-india / remote'].includes(c)) {
+    if (!campCity || (Array.isArray(campCity) && !campCity.length)) return true;
+    const list = campaignCityList(campCity);
+    if (list.length > 1) return list.some(c => isCampaignCityMatch(c, creatorCity));
+    const c = String(list[0] || '').trim().toLowerCase();
+    if (ANYWHERE_CITIES.includes(c)) {
         return true;
     }
     if (!creatorCity) return false;
-    const normCamp = normalizeCity(campCity);
+    const normCamp = normalizeCity(list[0]);
     const normCreator = normalizeCity(creatorCity);
     if (!normCreator) return false;
     if (normCamp === normCreator) return true;

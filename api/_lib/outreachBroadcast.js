@@ -35,6 +35,7 @@ import { manualSlot, queueTaskReminder, reminderKind } from './taskReminders.js'
 import { isWhatsAppConfigured } from './whatsapp.js';
 import { isOnShortlist } from '../../src/lib/outreach/status.js';
 import { taskWindow } from '../../src/lib/creator/tasks.js';
+import { openSomewhere } from '../../src/lib/campaignCity.js';
 import { groupCodeOf } from '../../src/lib/outreach/whatsappTemplate.js';
 
 /*
@@ -91,12 +92,12 @@ export const handleWaSend = async (req, res, { db, actor, startWorker }) => {
     if (kind === 'task_reminder') {
         const task = (campaign.tasks || []).find(t => String(t.id) === str(b.taskId, 60));
         if (!task) return send(res, 400, { success: false, error: 'Choose a task.' });
-        if (taskWindow(task) !== 'open') return send(res, 409, { success: false, error: 'This task isn’t open, so there’s nothing to remind them about.' });
+        if (!openSomewhere(task)) return send(res, 409, { success: false, error: 'This task isn’t open, so there’s nothing to remind them about.' });
         result = await queueTaskReminder({ db, campaignId, campaign, task, slot: manualSlot(), appIds: ids, creatorIds, createdBy });
     } else if (kind === 'task_live') {
         const task = (campaign.tasks || []).find(t => String(t.id) === str(b.taskId, 60));
         if (!task) return send(res, 400, { success: false, error: 'Choose a task.' });
-        if (taskWindow(task) !== 'open') return send(res, 409, { success: false, error: 'Open this task first (Deliverables), then send it.' });
+        if (!openSomewhere(task)) return send(res, 409, { success: false, error: 'Open this task first (Deliverables), then send it.' });
         result = ids.length ? await queueTaskLive({ db, campaignId, campaign, tasks: [task], appIds: ids, again: true, createdBy }) : { queued: 0, skipped: [] };
         if (creatorIds.length) {
             const app = await queueTaskLiveApp({ db, campaignId, campaign, tasks: [task], creatorIds, again: true, createdBy });

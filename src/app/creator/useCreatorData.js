@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { useAppStore } from '../../lib/store/appStore';
 import { taskProgress } from '../../lib/creator/tasks';
 import { isPresent } from '../../lib/present';
+import { isCampaignCityMatch } from '../../lib/constants';
+import { campaignForCity } from '../../lib/campaignCity';
 
 /*
  * What the creator pages read. Everything is the signed-in creator's own
@@ -34,9 +36,16 @@ export const matchesCollege = (campaign, creator, profile) => {
 /* The city campaigns are matched against: the profile's (where people change it), else the creator doc's. Same as the server. */
 export const creatorCity = (creator, profile) => profile?.city || creator?.city || null;
 
+/* Which open campaigns a creator is shown: ones for their city, ones open everywhere, and ones
+ * the team set to show in every city (showToAllCities: seen everywhere, applying still needs the
+ * city). With no city known yet, all of them, so nobody is left with an empty list. */
+export const showsInCity = (campaign, city) =>
+    !city || campaign?.showToAllCities === true || isCampaignCityMatch(campaign?.targetCity, city);
+
 /* Campaigns you applied to or were picked for, open or not, with your progress on each. */
 export function useMyCampaigns(creator) {
     const authUser = useAppStore(s => s.authUser);
+    const profile = useAppStore(s => s.profile);
     const open = useAppStore(s => s.openCampaigns);
     const byId = useAppStore(s => s.campaignsById);
     const records = useAppStore(s => s.mySubmissions);
@@ -61,11 +70,13 @@ export function useMyCampaigns(creator) {
     return useMemo(() => ids
         .map(id => openById.get(id) || byId[id])
         .filter(Boolean)
+        // Your city's dates and details, for a campaign in several cities.
+        .map(campaign => campaignForCity(campaign, creatorCity(creator, profile)))
         .map(campaign => ({
             campaign,
             shortlisted: isShortlisted(creator, campaign.id),
             progress: taskProgress(campaign, creatorWho(creator, authUser, records[campaign.id])),
-        })), [ids, openById, byId, records, creator, authUser]);
+        })), [ids, openById, byId, records, creator, authUser, profile]);
 }
 
 export function useReferrals(enabled) {

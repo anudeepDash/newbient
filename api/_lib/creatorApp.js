@@ -42,6 +42,7 @@ import {
 } from './instagram.js';
 import { NICHE_IDS, COLLAB_IDS, BIO_MAX, GENDER_IDS, isCollegeNiche } from '../../src/lib/creator/options.js';
 import { isCampaignCityMatch } from '../../src/lib/constants.js';
+import { taskInCity } from '../../src/lib/campaignCity.js';
 import { findMatches, readProof, checkMergeable, describeAccount, mergeAccounts, MergeError } from './accountMerge.js';
 import { lookupPerson, checkAdminMerge, linkCreatorProfile, setProfileEmail } from './adminAccounts.js';
 import { isStaffCaller, staffRoleOf } from './mailing.js';
@@ -848,8 +849,10 @@ const handleCampaignSubmit = async (req, res, { db, token }) => {
     const tester = isTesterRole(role);
     if (!creatorSnap || !campSnap.exists) return send(res, 404, { success: false, error: 'Campaign not found.' });
     const creator = creatorSnap.data();
-    const task = (campSnap.data().tasks || []).find(t => String(t.id) === taskId);
-    if (!task) return send(res, 404, { success: false, error: 'This deliverable no longer exists.' });
+    const found = (campSnap.data().tasks || []).find(t => String(t.id) === taskId);
+    if (!found) return send(res, 404, { success: false, error: 'This deliverable no longer exists.' });
+    // A campaign in several cities: the form link as the creator's city has it.
+    const task = taskInCity(found, campSnap.data(), creator.city);
     const phase = taskWindow(task);
     if (phase === 'upcoming') return send(res, 409, { success: false, code: 'task_closed', error: 'This deliverable isn’t open for submissions yet. We’ll let you know when it is.' });
     // Only shortlisted creators work on (and submit) deliverables; applying isn't enough.

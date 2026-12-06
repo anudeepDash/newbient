@@ -21,7 +21,7 @@ import BrandLayers, { BRAND_GLASS } from '../../../components/app/BrandLayers';
 import { cn } from '../../../lib/utils';
 import { compactCount, creatorPassId, creatorPhoto, handleOf } from '../format';
 import { Notice, StatusChip, SubTabs } from '../ui';
-import { useMyCampaigns, useReferrals } from '../useCreatorData';
+import { useMyCampaigns, useReferrals, showsInCity } from '../useCreatorData';
 import OpeningsTab from './OpeningsTab';
 import DeliverablesTab from './DeliverablesTab';
 import ReferralsTab from './ReferralsTab';
@@ -194,7 +194,9 @@ const BecomeCreator = () => {
     const t = useT();
     const location = useLocation();
     const openCampaigns = useAppStore(s => s.openCampaigns);
-    const campaigns = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
+    const city = useAppStore(s => s.profile?.city) || null;
+    const localized = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
+    const campaigns = useMemo(() => localized.filter(c => showsInCity(c, city)), [localized, city]);
     const loaded = useAppStore(s => s.campaignsLoaded);
     return (
         <>

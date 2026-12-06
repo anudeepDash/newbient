@@ -36,8 +36,9 @@ export const taskWindow = (task = {}) => {
     if (isTaskClosed(task)) return 'closed';
     return isTaskOpen(task) ? 'open' : 'upcoming';
 };
-/* The fields that put a deliverable in that state (campaign editor, Deliverables tab). */
-export const taskWindowFields = (phase) => ({ submissionsOpen: phase !== 'upcoming', submissionsClosed: phase === 'closed' });
+/* The fields that put a deliverable in that state (campaign editor, Deliverables tab). Setting it by
+ * hand applies everywhere, so it also clears the cities it had opened in on their own (openCities). */
+export const taskWindowFields = (phase) => ({ submissionsOpen: phase !== 'upcoming', submissionsClosed: phase === 'closed', openCities: [] });
 
 /*
  * Deliverables that just opened between two versions of a campaign's tasks: from

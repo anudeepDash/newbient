@@ -648,7 +648,9 @@ const CampaignManage = ({
                                         {task.deadline && <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-600 dark:text-rose-300')}>Due {formatDay(task.deadline)}</span>}
                                         <span>{approved} of {rows.length} approved</span>
                                         {pending.length > 0 && <span className="font-semibold text-amber-600 dark:text-amber-300">{pending.length} to review</span>}
-                                        {{ open: <Badge tone="green">Open for submissions</Badge>, upcoming: <Badge tone="gray">Not open yet</Badge>, closed: <Badge tone="gray">Closed</Badge> }[taskWindow(task)]}
+                                        {taskWindow(task) === 'upcoming' && (task.openCities || []).length > 0
+                                            ? <Badge tone="green">{`Open in ${task.openCities.join(', ')}`}</Badge>
+                                            : { open: <Badge tone="green">Open for submissions</Badge>, upcoming: <Badge tone="gray">Not open yet</Badge>, closed: <Badge tone="gray">Closed</Badge> }[taskWindow(task)]}
                                     </span>
                                 </span>
                             </button>
@@ -661,7 +663,7 @@ const CampaignManage = ({
                                     disabled={busy}
                                     className="h-10"
                                 >
-                                    {{ open: <><Lock size={14} /> Close</>, upcoming: <><Unlock size={14} /> Open submissions</>, closed: <><Unlock size={14} /> Reopen</> }[taskWindow(task)]}
+                                    {{ open: <><Lock size={14} /> Close</>, upcoming: <><Unlock size={14} /> {(task.openCities || []).length ? 'Open everywhere' : 'Open submissions'}</>, closed: <><Unlock size={14} /> Reopen</> }[taskWindow(task)]}
                                 </Button>
                                 {pending.length > 1 && (
                                     <Button size="sm" variant="success" onClick={() => askApproveAll(task, pending.map(r => ({ entry: r.a, task })))} className="h-10"><CheckCheck size={14} /> Approve all {pending.length}</Button>

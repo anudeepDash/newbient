@@ -17,6 +17,7 @@ import { useAppStore } from '../../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
 import { isPresent } from '../../../lib/present';
 import { isCampaignCityMatch } from '../../../lib/constants';
+import { campaignForCity } from '../../../lib/campaignCity';
 import { linkifyContent } from '../../../lib/taskLinks';
 import { canSubmitTask, submissionFor, taskProgress, taskWindow } from '../../../lib/creator/tasks';
 import { copyToClipboard } from '../../../lib/clipboard';
@@ -108,14 +109,17 @@ const blockerFor = (campaign, creator, profile) => {
 
 const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClose }) => {
     const t = useT();
-    // Hinglish title, brief and task text when the site is in Hinglish (English until it's ready).
-    const campaign = useLocalizedCampaign(source);
+    const profile = useAppStore(s => s.profile);
+    const creator = useAppStore(s => s.creatorProfile);
+    // Hinglish title, brief and task text when the site is in Hinglish (English until it's ready),
+    // and each deliverable as your city has it (a campaign in several cities can differ by city).
+    const localized = useLocalizedCampaign(source);
+    const myCity = creatorCity(creator, profile);
+    const campaign = useMemo(() => campaignForCity(localized, myCity), [localized, myCity]);
     const location = useLocation();
     const navigate = useNavigate();
     const gate = useAuthGate();
     const authUser = useAppStore(s => s.authUser);
-    const profile = useAppStore(s => s.profile);
-    const creator = useAppStore(s => s.creatorProfile);
     const creatorLoaded = useAppStore(s => s.creatorLoaded);
     const records = useAppStore(s => s.mySubmissions);
     const subscribeMySubmission = useAppStore(s => s.subscribeMySubmission);

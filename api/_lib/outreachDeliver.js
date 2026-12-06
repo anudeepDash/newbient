@@ -37,6 +37,7 @@ import {
     deliverablesFor, validateSubmission, deliverableSummary, preEventApproved, ticketRuleOf,
     validatePayout, PAYOUT_METHODS, validatePayoutDetails, hasPayoutDetails, payoutDestination,
 } from '../../src/lib/outreach/deliverables.js';
+import { campaignForCity } from '../../src/lib/campaignCity.js';
 
 const send = (res, status, body) => res.status(status).json(body);
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -101,7 +102,8 @@ const creatorView = ({ campaign, app }, settings = {}) => ({
     },
     firstName: firstNameOf(app.fullName),
     instagramHandle: app.instagramHandle || '',
-    tasks: deliverablesFor(campaign).map(t => {
+    // A campaign in several cities: the deliverables as the creator's city has them.
+    tasks: deliverablesFor(campaignForCity(campaign, app.city)).map(t => {
         const sub = app.deliverables?.[t.id] || null;
         return {
             ...t,
@@ -190,7 +192,7 @@ export const handleCreatorSubmit = async (req, res, { db, rateLimit, now = nowIs
     // Only shortlisted creators send their posts; applying isn't enough.
     if (!isOnShortlist(ctx.app.status)) return send(res, 409, { success: false, code: 'not_shortlisted', error: 'You can send your posts once you’re shortlisted.' });
     const taskId = str(req.body?.taskId, 120);
-    const task = TASK_ID.test(taskId) ? deliverablesFor(ctx.campaign).find(t => t.id === taskId) : null;
+    const task = TASK_ID.test(taskId) ? deliverablesFor(campaignForCity(ctx.campaign, ctx.app.city)).find(t => t.id === taskId) : null;
     if (!task) return send(res, 404, { success: false, error: 'This deliverable no longer exists.' });
     if (!task.open) return send(res, 409, { success: false, code: 'task_closed', error: 'This post isn’t open yet. We’ll tell you when to send it.' });
     const { ok, value, errors } = validateSubmission(task, req.body || {});

@@ -16,6 +16,8 @@ import { enqueueJob } from './outreachQueue.js';
 import { deliverablesFor } from '../../src/lib/outreach/deliverables.js';
 import { formatDeadline } from '../../src/lib/outreach/template.js';
 import { approvedSummary } from '../../src/lib/outreach/whatsappTemplate.js';
+import { campaignForCity } from '../../src/lib/campaignCity.js';
+import { campaignCityList } from '../../src/lib/constants.js';
 
 // In the creators group, posts not all approved yet.
 export const WAITING_ON_POSTS = new Set(['message_sent', 'replied', 'joined']);
@@ -44,16 +46,23 @@ export const runPostReminders = async ({ db = getDb(), now = Date.now() } = {}) 
     for (const doc of camps.docs) {
         const campaign = doc.data();
         if (String(campaign.status || '').toLowerCase() === 'draft') continue;
+        // A campaign in several cities can have a different deadline per city (tasks[].byCity):
+        // the days due in any city decide whether to look, each creator's own city what they get.
         const days = dueDays(campaign);
-        const todo = [['post_due', tomorrow], ['post_overdue', yesterday]].filter(([, day]) => days[day]);
+        const perCity = campaign.tasks?.some?.(t => t?.byCity && Object.keys(t.byCity).length);
+        const anyDays = perCity
+            ? Object.assign({}, days, ...campaignCityList(campaign.targetCities?.length ? campaign.targetCities : campaign.targetCity).map(c => dueDays(campaignForCity(campaign, c))))
+            : days;
+        const todo = [['post_due', tomorrow], ['post_overdue', yesterday]].filter(([, day]) => anyDays[day]);
         if (!todo.length) continue;
         report.campaigns += 1;
         const apps = await doc.ref.collection('applications').get();
         for (const app of apps.docs) {
             const a = app.data();
             if (!WAITING_ON_POSTS.has(a.status) || !a.phone) continue;
+            const mine = perCity ? dueDays(campaignForCity(campaign, a.city)) : days;
             for (const [kind, day] of todo) {
-                const missing = days[day].filter(t => !IN.has(a.deliverables?.[t.id]?.status));
+                const missing = (mine[day] || []).filter(t => !IN.has(a.deliverables?.[t.id]?.status));
                 if (!missing.length) continue;
                 const id = await enqueueJob(db, {
                     id: `${kind}_${doc.id}_${app.id}_${day}`.slice(0, 140),

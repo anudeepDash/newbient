@@ -27,6 +27,7 @@ import { canTransition, canSystemTransition } from '../../src/lib/outreach/statu
 import { templateParamsFor, renderTemplatePreview, WA_TEMPLATES, STOP_PAYLOAD, toldInAppOnly, groupCodeOf } from '../../src/lib/outreach/whatsappTemplate.js';
 import { maskPhone } from '../../src/lib/outreach/normalize.js';
 import { taskWindow } from '../../src/lib/creator/tasks.js';
+import { taskInCity, openSomewhere } from '../../src/lib/campaignCity.js';
 
 export const BACKOFF_MIN = [1, 5, 30, 120];
 export const MAX_ATTEMPTS = BACKOFF_MIN.length + 1;
@@ -311,7 +312,8 @@ const loadContext = async (db, job) => {
         // A task's message to a creator shortlisted in the app (api/_lib/postsOpen.js): pointless once the task closes.
         if (job.data?.creatorId && job.campaignId && (job.data.taskIds || []).length) {
             const camp = await db.collection('campaigns').doc(String(job.campaignId)).get();
-            if (!camp.exists || !(camp.data().tasks || []).some(t => job.data.taskIds.includes(String(t.id)) && taskWindow(t) === 'open')) return { skip: 'task_closed' };
+            // Open everywhere, or in some cities so far (who gets it was checked when it was queued).
+            if (!camp.exists || !(camp.data().tasks || []).some(t => job.data.taskIds.includes(String(t.id)) && openSomewhere(t))) return { skip: 'task_closed' };
         }
         return { custom: true };
     }
@@ -358,7 +360,7 @@ const loadContext = async (db, job) => {
     if (job.kind === 'group_invite' && !groupCodeOf(groupLinkOf(job, settings, campaign))) return { skip: 'no_group_link' };
     if (job.kind === 'not_selected' && app.status !== 'applied') return { skip: 'status_changed' };
     // A task's own message (task_live, or posts_open sent for a task opened today) is pointless once the task closes.
-    if ((['task_live', 'task_brief', 'task_reminder'].includes(job.kind) || (job.kind === 'posts_open' && job.data?.opensAt === 'today')) && !(campaign.tasks || []).some(t => (job.data?.taskIds || []).includes(String(t.id)) && taskWindow(t) === 'open')) return { skip: 'task_closed' };
+    if ((['task_live', 'task_brief', 'task_reminder'].includes(job.kind) || (job.kind === 'posts_open' && job.data?.opensAt === 'today')) && !(campaign.tasks || []).some(t => (job.data?.taskIds || []).includes(String(t.id)) && taskWindow(taskInCity(t, campaign, app.city)) === 'open')) return { skip: 'task_closed' };
     if (spec.button === 'link' && !submitToken(job.campaignId, job.appId)) return { skip: 'no_link_secret' };
     // A deadline reminder (or posting-opens notice) is pointless once the posts it was about are in.
     if (['post_due', 'post_overdue', 'posts_open', 'task_live', 'task_brief', 'task_reminder'].includes(job.kind)

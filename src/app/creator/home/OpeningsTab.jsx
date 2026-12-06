@@ -8,12 +8,13 @@ import { Card } from '../../../components/app';
 import { campaignCard } from '../../cards';
 import { CardGrid, CardSkeleton, EmptyState } from '../../pages/parts';
 import { ChoiceChip } from '../ui';
-import { isInCampaign, matchesCollege, creatorCity } from '../useCreatorData';
+import { isInCampaign, matchesCollege, creatorCity, showsInCity } from '../useCreatorData';
 import { isTesterRole } from '../../../constants/roles';
 import { useT } from '../../../i18n';
 import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
 
-/* Openings: open campaigns you can apply to. Campaigns for another college are left out. */
+/* Openings: open campaigns for your city and for everywhere. Campaigns for another college, or
+ * for another city (unless the team set them to show in every city), are left out. */
 const OpeningsTab = ({ creator }) => {
     const t = useT();
     const location = useLocation();
@@ -25,8 +26,8 @@ const OpeningsTab = ({ creator }) => {
     const [filter, setFilter] = useState('all');
 
     const tester = isTesterRole(useAppStore(s => s.authUser?.role));
-    const available = useMemo(() => campaigns.filter(c => tester || matchesCollege(c, creator, profile)), [campaigns, creator, profile, tester]);
     const city = creatorCity(creator, profile);
+    const available = useMemo(() => campaigns.filter(c => tester || (matchesCollege(c, creator, profile) && showsInCity(c, city))), [campaigns, creator, profile, tester, city]);
     const filters = [
         { id: 'all', label: t('All') },
         { id: 'new', label: t('Not applied') },
