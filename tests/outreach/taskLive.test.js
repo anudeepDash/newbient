@@ -299,9 +299,18 @@ describe('task reminders', () => {
         const at = new Date(Date.now() + HOUR).toISOString();
         await call('outreach-task-reminders', { campaignId: 'c1', taskId: 's1', times: [at] });
         const c = db.store.get('campaigns/c1');
-        db.store.set('campaigns/c1', { ...c, tasks: c.tasks.map(t => ({ ...t, submissionsOpen: false })) });
+        db.store.set('campaigns/c1', { ...c, tasks: c.tasks.map(t => ({ ...t, submissionsClosed: true })) });
         expect(await runTaskReminders({ db, now: Date.parse(at) + 60_000 })).toEqual({ slots: 1, queued: 0 });
         expect(db.store.get('campaigns/c1/private/outreach').taskReminderLog.s1[0].note).toBe('the task was closed');
+    });
+
+    it('sends nothing for a task set back to not open yet, and says so', async () => {
+        const at = new Date(Date.now() + HOUR).toISOString();
+        await call('outreach-task-reminders', { campaignId: 'c1', taskId: 's1', times: [at] });
+        const c = db.store.get('campaigns/c1');
+        db.store.set('campaigns/c1', { ...c, tasks: c.tasks.map(t => ({ ...t, submissionsOpen: false })) });
+        expect(await runTaskReminders({ db, now: Date.parse(at) + 60_000 })).toEqual({ slots: 1, queued: 0 });
+        expect(db.store.get('campaigns/c1/private/outreach').taskReminderLog.s1[0].note).toBe('the task isn’t open yet');
     });
 
     it('goes as the task message again while the reminder template waits for Meta', async () => {
