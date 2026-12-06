@@ -8,6 +8,10 @@
  *   campaign.scripts     [{ no, title, text }]          numbered as in the brief
  *   campaign.scriptPick  true → shortlisted creators pick one script
  *   campaigns/{id}/submissions/{uid}.script  { no, title, at }  the creator's pick
+ *
+ * Each deliverable (campaign.tasks[]) can carry the same three fields: its own
+ * brief files and scripts. A pick for a deliverable is saved at
+ *   campaigns/{id}/submissions/{uid}.taskScripts[taskId]  { no, title, at }
  */
 
 export const MAX_BRIEF_FILES = 10;
@@ -61,13 +65,22 @@ export const cleanScripts = (scripts) => {
         .slice(0, MAX_SCRIPTS);
 };
 
-/** The scripts creators can pick from, or [] when picking is off. */
-export const pickableScripts = (campaign) => (campaign?.scriptPick ? cleanScripts(campaign.scripts) : []);
+/** The scripts creators can pick from (a campaign's or a deliverable's), or [] when picking is off. */
+export const pickableScripts = (holder) => (holder?.scriptPick ? cleanScripts(holder.scripts) : []);
+
+/** The deliverable with this id, or null. */
+export const taskById = (campaign, taskId) => (campaign?.tasks || []).find(t => String(t?.id) === String(taskId)) || null;
+
+/** A creator's pick from their submissions record: the campaign's (no taskId) or a deliverable's. */
+export const scriptPickOf = (record, taskId) => (taskId ? record?.taskScripts?.[String(taskId)] : record?.script) || null;
 
 export const scriptLabel = (s) => (s ? `Script ${s.no}${s.title ? ` · ${s.title}` : ''}` : '');
 
-/** The in-app viewer for a campaign's brief files (index 0 is the first). */
-export const briefViewPath = (campaignId, index = 0) => `/c/${encodeURIComponent(campaignId)}/brief${index ? `?f=${index + 1}` : ''}`;
+/** The in-app viewer for a campaign's brief files, or a deliverable's with taskId (index 0 is the first). */
+export const briefViewPath = (campaignId, index = 0, taskId = null) => {
+    const query = [taskId ? `task=${encodeURIComponent(taskId)}` : null, index ? `f=${index + 1}` : null].filter(Boolean).join('&');
+    return `/c/${encodeURIComponent(campaignId)}/brief${query ? `?${query}` : ''}`;
+};
 
 export const fileSizeLabel = (bytes) => {
     const n = Number(bytes) || 0;

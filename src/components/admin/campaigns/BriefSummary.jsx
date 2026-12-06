@@ -5,40 +5,51 @@ import Presentation from 'lucide-react/dist/esm/icons/presentation';
 import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import { useStore } from '../../../lib/store';
+import { cn } from '../../../lib/utils';
 import { Card } from '../ui';
 import { appUrl } from '../../../app/host';
-import { briefFileKind, briefViewPath, cleanBriefFiles, cleanScripts, fileSizeLabel } from '../../../lib/campaignBrief';
+import { briefFileKind, briefViewPath, cleanBriefFiles, cleanScripts, fileSizeLabel, scriptPickOf } from '../../../lib/campaignBrief';
 import { creatorKeys, isSelected } from './campaignModel';
 
 /*
  * The campaign's Brief tab: the brief files (opened the way creators see
  * them, in the app) and, when creators pick scripts, who picked which.
- * Picks are on campaigns/{id}/submissions/{uid}.script (store: appSubmissions).
+ * Picks are on campaigns/{id}/submissions/{uid}.script, and taskScripts[taskId]
+ * for a deliverable's own scripts (store: appSubmissions).
  */
 
 const KIND_ICON = { pdf: FileText, image: ImageIcon, office: Presentation, other: Paperclip };
 
-/** A creator's script pick on this campaign, or null. */
-export const scriptPickFor = (appSubmissions, campaignId, creator) => {
+/** A creator's script pick on this campaign (or on one deliverable, with taskId), or null. */
+export const scriptPickFor = (appSubmissions, campaignId, creator, taskId = null) => {
     const records = appSubmissions?.[campaignId] || {};
     for (const key of creatorKeys(creator)) {
-        if (records[key]?.script?.no) return records[key].script;
+        const pick = scriptPickOf(records[key], taskId);
+        if (pick?.no) return pick;
     }
     return null;
 };
 
-export const BriefFilesList = ({ campaign }) => {
-    const files = cleanBriefFiles(campaign.briefFiles);
+/** Where creators pick scripts: the campaign itself, then each deliverable with its own scripts. */
+export const scriptSources = (campaign) => [
+    ...(campaign?.scriptPick && cleanScripts(campaign.scripts).length ? [{ taskId: null, label: 'Campaign brief', scripts: cleanScripts(campaign.scripts) }] : []),
+    ...(campaign?.tasks || [])
+        .filter(t => t?.scriptPick && cleanScripts(t.scripts).length)
+        .map((t, i) => ({ taskId: String(t.id), label: t.title || `Deliverable ${i + 1}`, scripts: cleanScripts(t.scripts) })),
+];
+
+export const BriefFilesList = ({ campaign, task = null }) => {
+    const files = cleanBriefFiles((task || campaign).briefFiles);
     if (!files.length) return null;
     return (
-        <div className="mt-4 space-y-2">
-            <p className="text-[12px] font-bold text-gray-500">Brief files</p>
+        <div className={cn(task ? 'mt-1.5 space-y-1.5 pl-3.5' : 'mt-4 space-y-2')}>
+            {!task && <p className="text-[12px] font-bold text-gray-500">Brief files</p>}
             {files.map((f, i) => {
                 const Icon = KIND_ICON[briefFileKind(f)];
                 return (
                     <a
                         key={`${f.url}-${i}`}
-                        href={appUrl(briefViewPath(campaign.id, i))}
+                        href={appUrl(briefViewPath(campaign.id, i, task?.id))}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex min-h-12 items-center gap-3 rounded-xl border border-black/10 px-3 py-2 transition-colors hover:bg-black/[0.03] dark:border-white/10 dark:hover:bg-white/[0.04]"
@@ -54,29 +65,22 @@ export const BriefFilesList = ({ campaign }) => {
     );
 };
 
-export const ScriptPicksCard = ({ campaign, applicants }) => {
-    const appSubmissions = useStore(s => s.appSubmissions);
-    const scripts = cleanScripts(campaign.scripts);
-    const { byNo, waiting } = useMemo(() => {
-        const map = new Map();
-        const notYet = [];
-        (applicants || []).filter(a => !a.orphan && isSelected(campaign, a.creator)).forEach((a) => {
-            const pick = scriptPickFor(appSubmissions, campaign.id, a.creator);
-            if (!pick) { notYet.push(a); return; }
-            if (!map.has(pick.no)) map.set(pick.no, []);
-            map.get(pick.no).push(a);
-        });
-        return { byNo: map, waiting: notYet };
-    }, [applicants, appSubmissions, campaign]);
-
-    if (!campaign.scriptPick || !scripts.length) return null;
+/* One list of scripts (the campaign's or a deliverable's): who picked each, and who hasn't yet. */
+const PickList = ({ campaign, applicants, appSubmissions, source }) => {
+    const chosen = (applicants || []).filter(a => !a.orphan && isSelected(campaign, a.creator));
+    const byNo = new Map();
+    const waiting = [];
+    chosen.forEach((a) => {
+        const pick = scriptPickFor(appSubmissions, campaign.id, a.creator, source.taskId);
+        if (!pick) { waiting.push(a); return; }
+        if (!byNo.has(pick.no)) byNo.set(pick.no, []);
+        byNo.get(pick.no).push(a);
+    });
     const name = (a) => a.creator.name || (a.creator.instagram ? `@${String(a.creator.instagram).replace(/^@/, '')}` : 'Creator');
     return (
-        <Card className="rounded-2xl p-5">
-            <h3 className="text-[15px] font-bold">Script picks</h3>
-            <p className="mb-3 text-[12px] text-gray-500">Shortlisted creators pick in the app. They can change it until their work is approved.</p>
+        <div>
             <ul className="space-y-2.5">
-                {scripts.map((s) => {
+                {source.scripts.map((s) => {
                     const people = byNo.get(s.no) || [];
                     return (
                         <li key={s.no} className="rounded-xl border border-black/[0.07] p-3 dark:border-white/[0.08]">
@@ -95,6 +99,26 @@ export const ScriptPicksCard = ({ campaign, applicants }) => {
                     <span className="font-bold text-amber-600 dark:text-amber-300">Not picked yet ({waiting.length}):</span> {waiting.map(name).join(', ')}
                 </p>
             )}
+        </div>
+    );
+};
+
+export const ScriptPicksCard = ({ campaign, applicants }) => {
+    const appSubmissions = useStore(s => s.appSubmissions);
+    const sources = useMemo(() => scriptSources(campaign), [campaign]);
+    if (!sources.length) return null;
+    return (
+        <Card className="rounded-2xl p-5">
+            <h3 className="text-[15px] font-bold">Script picks</h3>
+            <p className="mb-3 text-[12px] text-gray-500">Shortlisted creators pick in the app, and can change it until that work is approved.</p>
+            <div className="space-y-5">
+                {sources.map(source => (
+                    <section key={source.taskId || 'campaign'}>
+                        {sources.length > 1 && <p className="mb-2 text-[12px] font-bold text-gray-500">{source.label}</p>}
+                        <PickList campaign={campaign} applicants={applicants} appSubmissions={appSubmissions} source={source} />
+                    </section>
+                ))}
+            </div>
         </Card>
     );
 };

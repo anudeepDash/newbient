@@ -48,3 +48,16 @@ describe('brief model', () => {
         expect(briefViewPath('abc', 1)).toBe('/c/abc/brief?f=2');
     });
 });
+
+describe('deliverable briefs', () => {
+    it('links to a deliverable’s files and reads its pick', async () => {
+        const { briefViewPath: path, scriptPickOf, taskById } = await import('../src/lib/campaignBrief.js');
+        expect(path('abc', 0, 't 1')).toBe('/c/abc/brief?task=t%201');
+        expect(path('abc', 2, 't1')).toBe('/c/abc/brief?task=t1&f=3');
+        const record = { script: { no: 1 }, taskScripts: { t1: { no: 4 } } };
+        expect(scriptPickOf(record)).toEqual({ no: 1 });
+        expect(scriptPickOf(record, 't1')).toEqual({ no: 4 });
+        expect(scriptPickOf(record, 't2')).toBeNull();
+        expect(taskById({ tasks: [{ id: 7, title: 'Reel' }] }, '7').title).toBe('Reel');
+    });
+});

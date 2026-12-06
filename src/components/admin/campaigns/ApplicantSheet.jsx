@@ -29,7 +29,7 @@ import { creatorHandle, creatorPhotoOf, formatCount, formatDay, inr, taskTypeOf,
 import { isRequiredTask } from '../../../lib/creator/tasks';
 import { sizedImage } from '../../../lib/image';
 import { useStore } from '../../../lib/store';
-import { scriptPickFor } from './BriefSummary';
+import { scriptPickFor, scriptSources } from './BriefSummary';
 
 const SUB_STATUS = {
     not_started: { label: 'Not started', tone: 'gray' },
@@ -140,21 +140,28 @@ const ApplicantSheet = ({
                     </div>
                 </section>
 
-                {campaign.scriptPick && selected && (() => {
-                    const pick = scriptPickFor(appSubmissions, campaign.id, creator);
-                    return (
-                        <section>
-                            <h3 className="mb-1.5 text-[13px] font-bold">Script</h3>
-                            {pick ? (
-                                <p className="flex items-center gap-2 text-[13.5px]">
-                                    <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-neon-green/15 px-1.5 text-[13px] font-bold tabular-nums text-emerald-700 dark:text-neon-green">{pick.no}</span>
-                                    <span className="font-semibold">{pick.title || `Script ${pick.no}`}</span>
-                                    {pick.at && <span className="text-[12px] text-gray-500">· picked {formatDay(pick.at)}</span>}
-                                </p>
-                            ) : <p className="text-[13px] text-amber-600 dark:text-amber-300">Hasn’t picked a script yet.</p>}
-                        </section>
-                    );
-                })()}
+                {selected && scriptSources(campaign).length > 0 && (
+                    <section>
+                        <h3 className="mb-1.5 text-[13px] font-bold">Scripts</h3>
+                        <ul className="space-y-1.5">
+                            {scriptSources(campaign).map((source) => {
+                                const pick = scriptPickFor(appSubmissions, campaign.id, creator, source.taskId);
+                                return (
+                                    <li key={source.taskId || 'campaign'} className="flex flex-wrap items-center gap-2 text-[13.5px]">
+                                        {scriptSources(campaign).length > 1 && <span className="w-full text-[12px] text-gray-500">{source.label}</span>}
+                                        {pick ? (
+                                            <>
+                                                <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-neon-green/15 px-1.5 text-[13px] font-bold tabular-nums text-emerald-700 dark:text-neon-green">{pick.no}</span>
+                                                <span className="font-semibold">{pick.title || `Script ${pick.no}`}</span>
+                                                {pick.at && <span className="text-[12px] text-gray-500">· picked {formatDay(pick.at)}</span>}
+                                            </>
+                                        ) : <span className="text-[13px] text-amber-600 dark:text-amber-300">Hasn’t picked a script yet.</span>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                )}
 
                 {(selected || progress.items.some(i => i.sub)) && (
                     <section>

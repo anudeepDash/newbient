@@ -115,6 +115,9 @@ const toForm = (c, { copy = false } = {}) => ({
         deadline: t.deadline || '',
         taskLinks: t.taskLinks || [],
         creativeAssets: t.creativeAssets || [],
+        briefFiles: cleanBriefFiles(t.briefFiles),
+        scripts: cleanScripts(t.scripts),
+        scriptPick: Boolean(t.scriptPick),
         order: t.order ?? i,
     })),
 });
@@ -174,6 +177,10 @@ const toPayload = (f) => ({
         title: (t.title || '').trim() || `Deliverable ${i + 1}`,
         order: i,
         taskLinks: (t.taskLinks || []).filter(l => String(l.url || '').trim()),
+        // The deliverable's own brief files and scripts (lib/campaignBrief.js).
+        briefFiles: cleanBriefFiles(t.briefFiles),
+        scripts: cleanScripts(t.scripts),
+        scriptPick: Boolean(t.scriptPick && cleanScripts(t.scripts).length),
     })),
 });
 
@@ -245,6 +252,15 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const set = (patch) => setForm(prev => ({ ...prev, ...patch }));
     // The brief files editor sends a patch, or a function of the latest form (uploads finish one by one).
     const setBrief = (patch) => setForm(prev => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
+    // The same for one deliverable's brief, found by id (it may move while a file uploads).
+    const setTaskBrief = (taskId, patch) => setForm(prev => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => {
+            if (String(t.id) !== String(taskId)) return t;
+            const current = { briefFiles: t.briefFiles || [], scripts: t.scripts || [], scriptPick: Boolean(t.scriptPick) };
+            return { ...t, ...(typeof patch === 'function' ? patch(current) : patch) };
+        }),
+    }));
     const setTask = (index, patch) => setForm(prev => ({ ...prev, tasks: prev.tasks.map((t, i) => (i === index ? { ...t, ...patch } : t)) }));
 
     const upload = async (key, file, apply) => {
@@ -514,6 +530,8 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                     onRemove={askRemoveTask}
                                     onShare={isEdit && campaign?.tasks?.some(x => String(x.id) === String(t.id)) ? (taskId) => onCopyTaskLink(taskId) : null}
                                     uploading={Boolean(uploading[`task-${t.id}`])}
+                                    onBriefChange={(patch) => setTaskBrief(t.id, patch)}
+                                    onBriefUploading={(busy) => setUploading(u => ({ ...u, [`taskbrief-${t.id}`]: busy }))}
                                     onUploadAsset={(index, file) => upload(`task-${t.id}`, file, (url) => setForm(prev => ({
                                         ...prev,
                                         tasks: prev.tasks.map((x, j) => (j === index ? { ...x, creativeAssets: [...(x.creativeAssets || []), url] } : x)),

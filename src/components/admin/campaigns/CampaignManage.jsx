@@ -754,10 +754,13 @@ const CampaignManage = ({
                         <h3 className="mt-6 text-[15px] font-bold">Deliverables</h3>
                         <ul className="mt-2 space-y-1.5">
                             {tasks.map((t, i) => (
-                                <li key={t.id || i} className="flex items-center gap-2 text-[13px]">
-                                    <span className={cn('h-1.5 w-1.5 rounded-full', accent('pink').dot)} />
-                                    <span className="font-semibold">{t.title}</span>
-                                    <span className="text-gray-500">{[platformOf(t.platform).label, !isRequiredTask(t) ? 'optional' : null, t.deadline ? `due ${formatDay(t.deadline)}` : null].filter(Boolean).join(' · ')}</span>
+                                <li key={t.id || i} className="text-[13px]">
+                                    <div className="flex items-center gap-2">
+                                        <span className={cn('h-1.5 w-1.5 rounded-full', accent('pink').dot)} />
+                                        <span className="font-semibold">{t.title}</span>
+                                        <span className="text-gray-500">{[platformOf(t.platform).label, !isRequiredTask(t) ? 'optional' : null, t.deadline ? `due ${formatDay(t.deadline)}` : null].filter(Boolean).join(' · ')}</span>
+                                    </div>
+                                    <BriefFilesList campaign={campaign} task={t} />
                                 </li>
                             ))}
                         </ul>

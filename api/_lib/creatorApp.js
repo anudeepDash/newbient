@@ -11,7 +11,7 @@
  *   ?action=creator-apply    POST {...}       the application (status decided here)
  *   ?action=campaign-apply   POST { campaignId }
  *   ?action=campaign-submit  POST { campaignId, taskId, contentLink, proofUrl, note }
- *   ?action=campaign-script  POST { campaignId, scriptNo }  a shortlisted creator picks a script from the brief (null clears it)
+ *   ?action=campaign-script  POST { campaignId, taskId?, scriptNo }  a shortlisted creator picks a script from the brief, or a deliverable's brief (null clears it)
  *   ?action=creator-self-delete POST {}       the signed-in creator deletes their own creator profile
  *   ?action=creator-gender   POST { gender }  saves just the gender (the one-tap card for older creators)
  *   ?action=creator-sync-profile POST {}      copies name, city and phone from users/{uid} onto the creator profile
@@ -51,7 +51,7 @@ import { taskWindow } from '../../src/lib/creator/tasks.js';
 import { FieldPath } from 'firebase-admin/firestore';
 import { tellPhoneChanged } from './securityAlerts.js';
 import { saveMedia } from './media.js';
-import { pickableScripts } from '../../src/lib/campaignBrief.js';
+import { pickableScripts, taskById } from '../../src/lib/campaignBrief.js';
 
 /* The app's own origin (links in emails, the OAuth fallback). PUBLIC_APP_URL overrides it on previews. */
 const APP_URL = (process.env.PUBLIC_APP_URL || 'https://app.newbi.live').replace(/\/+$/, '');
@@ -889,13 +889,16 @@ const handleCampaignSubmit = async (req, res, { db, token }) => {
 
 /*
  * A shortlisted creator's pick from the brief's scripts (campaign.scripts, with
- * campaign.scriptPick on). Saved on their submissions record as
- * script: { no, title, at }, where the team sees it. They can change it until
- * one of their deliverables is approved; scriptNo null clears it.
+ * campaign.scriptPick on), or with taskId from one deliverable's own scripts.
+ * Saved on their submissions record as script: { no, title, at }, or
+ * taskScripts[taskId] for a deliverable, where the team sees it. A campaign
+ * pick can change until any of their deliverables is approved, a deliverable's
+ * until that deliverable is approved; scriptNo null clears it.
  */
-const handleCampaignScript = async (req, res, { db, token }) => {
+export const handleCampaignScript = async (req, res, { db, token }) => {
     if (req.method !== 'POST') return send(res, 405, { success: false, error: 'Method not allowed' });
     const campaignId = str(req.body?.campaignId, 120);
+    const taskId = str(req.body?.taskId, 120) || null;
     const raw = req.body?.scriptNo;
     const clear = raw === null || raw === '' || raw === undefined;
     const scriptNo = clear ? null : Math.round(Number(raw));
@@ -908,8 +911,10 @@ const handleCampaignScript = async (req, res, { db, token }) => {
     if (!(creatorSnap.data().shortlistedCampaigns || []).includes(campaignId)) {
         return send(res, 403, { success: false, code: 'not_shortlisted', error: 'Only shortlisted creators pick a script.' });
     }
-    const scripts = pickableScripts(campSnap.data());
-    if (!scripts.length) return send(res, 409, { success: false, error: 'This campaign isn’t taking script picks.' });
+    const task = taskId ? taskById(campSnap.data(), taskId) : null;
+    if (taskId && !task) return send(res, 404, { success: false, error: 'This deliverable no longer exists.' });
+    const scripts = pickableScripts(task || campSnap.data());
+    if (!scripts.length) return send(res, 409, { success: false, error: task ? 'This deliverable isn’t taking script picks.' : 'This campaign isn’t taking script picks.' });
     const script = clear ? null : scripts.find(sc => sc.no === scriptNo);
     if (!clear && !script) return send(res, 400, { success: false, field: 'scriptNo', error: `There’s no script ${scriptNo} in the brief. Pick one of ${scripts.map(sc => sc.no).join(', ')}.` });
 
@@ -919,19 +924,22 @@ const handleCampaignScript = async (req, res, { db, token }) => {
     const result = await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         const tasks = snap.exists ? snap.data()?.tasks || {} : {};
-        if (Object.values(tasks).some(t => t?.status === 'approved')) return { locked: true };
+        const approved = taskId ? tasks[taskId]?.status === 'approved' : Object.values(tasks).some(t => t?.status === 'approved');
+        if (approved) return { locked: true };
         tx.set(ref, {
             uid: token.uid,
             creatorDocId: creatorSnap.id,
             creatorId: creatorSnap.data().creatorId || null,
             campaignId,
-            script: value || FieldValue.delete(),
+            ...(taskId
+                ? { taskScripts: { [taskId]: value || FieldValue.delete() } }
+                : { script: value || FieldValue.delete() }),
             updatedAt: at,
         }, { merge: true });
         return { locked: false };
     });
-    if (result.locked) return send(res, 409, { success: false, code: 'locked', error: 'Your work for this campaign is already approved, so your script can’t change now. Message the team if you need to.' });
-    return send(res, 200, { success: true, script: value });
+    if (result.locked) return send(res, 409, { success: false, code: 'locked', error: `${taskId ? 'This deliverable' : 'Your work for this campaign'} is already approved, so your script can’t change now. Message the team if you need to.` });
+    return send(res, 200, { success: true, script: value, taskId });
 };
 
 /*

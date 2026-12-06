@@ -38,7 +38,12 @@ const KIND_LABEL = { pdf: 'PDF', image: 'Picture', office: 'Document', other: 'F
 
 const nextNo = (scripts) => (scripts.reduce((n, s) => Math.max(n, Number(s.no) || 0), 0) || 0) + 1;
 
-const BriefFilesEditor = ({ files = [], scripts = [], scriptPick = false, onChange, onUploadingChange }) => {
+const BriefFilesEditor = ({
+    files = [], scripts = [], scriptPick = false, onChange, onUploadingChange,
+    // The campaign's brief, or a deliverable's ("Task brief files").
+    filesLabel = 'Brief files',
+    filesHint = 'PDF, pictures, Word, PowerPoint or Excel. Creators open them inside Newbi, without downloading.',
+}) => {
     const addToast = useStore(s => s.addToast);
     const inputRef = useRef(null);
     const [uploading, setUploading] = useState(0); // files still uploading
@@ -139,8 +144,8 @@ const BriefFilesEditor = ({ files = [], scripts = [], scriptPick = false, onChan
             {/* Files */}
             <div className="space-y-2">
                 <div>
-                    <p className="text-[13px] font-bold">Brief files</p>
-                    <p className="text-[12px] text-gray-500">PDF, pictures, Word, PowerPoint or Excel. Creators open them inside Newbi, without downloading.</p>
+                    <p className="text-[13px] font-bold">{filesLabel}</p>
+                    <p className="text-[12px] text-gray-500">{filesHint}</p>
                 </div>
                 {files.map((f, i) => {
                     const kind = briefFileKind(f);

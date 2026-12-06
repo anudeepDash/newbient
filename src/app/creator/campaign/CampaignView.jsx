@@ -361,6 +361,8 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
                                     onMarkSubmitted={markSubmitted}
                                     marking={marking === String(task.id)}
                                     highlight={String(task.id) === String(initialTaskId)}
+                                    campaign={campaign}
+                                    scriptPick={record?.taskScripts?.[String(task.id)] || null}
                                 />
                             );
                         })}

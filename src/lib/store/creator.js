@@ -79,10 +79,16 @@ export const createCreatorSlice = (set, get) => ({
             return { mySubmissions: { ...state.mySubmissions, [campaignId]: { ...prev, tasks: { ...(prev.tasks || {}), [taskId]: submission } } } };
         });
     },
-    // The script the creator just picked (or null), shown before the live read catches up.
-    noteMyScript: (campaignId, script) => {
+    // The script the creator just picked (or null), for the campaign or one deliverable, shown before the live read catches up.
+    noteMyScript: (campaignId, script, taskId = null) => {
         if (!campaignId) return;
-        set(state => ({ mySubmissions: { ...state.mySubmissions, [campaignId]: { ...(state.mySubmissions[campaignId] || {}), script: script || null } } }));
+        set(state => {
+            const prev = state.mySubmissions[campaignId] || {};
+            const next = taskId
+                ? { ...prev, taskScripts: { ...(prev.taskScripts || {}), [String(taskId)]: script || null } }
+                : { ...prev, script: script || null };
+            return { mySubmissions: { ...state.mySubmissions, [campaignId]: next } };
+        });
     },
     subscribeMySubmission: (campaignId) => {
         const uid = get().authUser?.uid;

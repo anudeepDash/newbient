@@ -18,6 +18,8 @@ import { dueLabel } from '../format';
 import { ToneChip } from '../ui';
 import { useT } from '../../../i18n';
 import { sizedImage } from '../../../lib/image';
+import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
+import { BriefFiles, ScriptPicker } from './BriefExtras';
 
 /*
  * One deliverable: what to make, its links, and (for shortlisted creators) its status and submit buttons.
@@ -87,7 +89,7 @@ const YourSubmission = ({ submission }) => {
     );
 };
 
-const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMarkSubmitted, marking, highlight }) => {
+const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMarkSubmitted, marking, highlight, campaign = null, scriptPick = null }) => {
     const t = useT();
     const required = isRequiredTask(task);
     const type = typeOf(task);
@@ -106,6 +108,9 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
         return isPresent(cleaned?.replace(/<[^>]+>/g, '')) ? linkifyContent(cleaned) : null;
     }, [task.description, allLinks]);
     const meta = STATUS[status];
+    // This deliverable's own brief files and scripts (set in the campaign editor).
+    const hasFiles = Boolean(campaign) && cleanBriefFiles(task.briefFiles).length > 0;
+    const scripts = campaign ? pickableScripts(task) : [];
     const caption = String(task.captionScript || '').trim();
     const [copied, setCopied] = useState(false);
     const copyCaption = () => copyToClipboard(caption).then(ok => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); } });
@@ -141,7 +146,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
             </div>
 
             {/* The deliverable's own brief, caption and extra links, lined up under the title. */}
-            {showBrief && (description || caption || links.length > 1) && (
+            {showBrief && (description || caption || links.length > 1 || hasFiles || scripts.length > 0) && (
                 <div className="space-y-3 pl-[3.25rem]">
                     {description && <div className="nb-brief nb-brief-sm break-words" dangerouslySetInnerHTML={{ __html: description }} />}
                     {caption && (
@@ -154,6 +159,10 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                         </div>
                     )}
                     {links.length > 1 && <TaskLinks links={links} />}
+                    {hasFiles && <BriefFiles campaign={campaign} task={task} />}
+                    {scripts.length > 0 && (
+                        <ScriptPicker campaign={campaign} task={task} scripts={scripts} canPick={canSubmit} picked={scriptPick} locked={status === 'approved'} />
+                    )}
                 </div>
             )}
 

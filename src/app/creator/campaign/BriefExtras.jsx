@@ -19,16 +19,17 @@ import { Notice } from '../ui';
 import { useT } from '../../../i18n';
 
 /*
- * On the campaign page: the brief files (each opens inside the app, at
- * /c/:id/brief) and the script picker for shortlisted creators.
+ * On the campaign page, and under each deliverable: the brief files (each
+ * opens inside the app, at /c/:id/brief, ?task= for a deliverable's) and the
+ * script picker for shortlisted creators.
  */
 
 const KIND_ICON = { pdf: FileText, image: ImageIcon, office: Presentation, other: Paperclip };
 const KIND_LABEL = { pdf: 'PDF', image: 'Picture', office: 'Document', other: 'File' };
 
-export const BriefFiles = ({ campaign }) => {
+export const BriefFiles = ({ campaign, task = null }) => {
     const t = useT();
-    const files = cleanBriefFiles(campaign.briefFiles);
+    const files = cleanBriefFiles((task || campaign).briefFiles);
     if (!files.length) return null;
     return (
         <ul className="space-y-2">
@@ -38,7 +39,7 @@ export const BriefFiles = ({ campaign }) => {
                 return (
                     <li key={`${f.url}-${i}`}>
                         <Link
-                            to={appPath(briefViewPath(campaign.id, i))}
+                            to={appPath(briefViewPath(campaign.id, i, task?.id))}
                             className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-white/70 px-3.5 py-2.5 ring-1 ring-inset ring-black/[0.07] transition-colors hover:bg-white dark:bg-white/[0.04] dark:ring-white/[0.08] dark:hover:bg-white/[0.07]"
                         >
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neon-green/15 text-emerald-700 dark:text-neon-green"><Icon size={18} /></span>
@@ -99,7 +100,7 @@ const ScriptCard = ({ script, picked, disabled, busy, onPick }) => {
  * its number; everyone else sees what they'd choose from. Locked once any of
  * their deliverables is approved (the server checks this too).
  */
-export const ScriptPicker = ({ campaign, scripts, canPick, picked, locked }) => {
+export const ScriptPicker = ({ campaign, task = null, scripts, canPick, picked, locked }) => {
     const t = useT();
     const addToast = useLegacyStore(s => s.addToast);
     const [typed, setTyped] = useState('');
@@ -117,10 +118,10 @@ export const ScriptPicker = ({ campaign, scripts, canPick, picked, locked }) => 
         }
         setError('');
         setBusy(n);
-        const res = await callCreatorApi('campaign-script', { campaignId: campaign.id, scriptNo: n });
+        const res = await callCreatorApi('campaign-script', { campaignId: campaign.id, scriptNo: n, ...(task ? { taskId: String(task.id) } : {}) });
         setBusy(null);
         if (!res.ok) { setError(res.error || t('Please try again.')); return; }
-        useAppStore.getState().noteMyScript(campaign.id, res.data.script);
+        useAppStore.getState().noteMyScript(campaign.id, res.data.script, task ? String(task.id) : null);
         setTyped('');
         addToast?.(t('The team can see your pick.'), 'success', { title: t('Script {no} picked', { no: n }) });
     };
@@ -128,14 +129,18 @@ export const ScriptPicker = ({ campaign, scripts, canPick, picked, locked }) => 
     return (
         <section className="space-y-3">
             <div>
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Scripts')}</h2>
+                {task
+                    ? <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Scripts for this deliverable')}</h4>
+                    : <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Scripts')}</h2>}
                 <p className="mt-1 text-[14px] text-gray-600 dark:text-zinc-400">
                     {!canPick
                         ? t('Shortlisted creators pick one of these {count} scripts.', { count: scripts.length })
                         : locked
-                            ? t('Your work is approved, so your script is set.')
+                            ? (task ? t('This deliverable is approved, so its script is set.') : t('Your work is approved, so your script is set.'))
                             : pickedNo !== null
-                                ? t('You picked script {no}. You can change it until your work is approved.', { no: pickedNo })
+                                ? (task
+                                ? t('You picked script {no}. You can change it until this deliverable is approved.', { no: pickedNo })
+                                : t('You picked script {no}. You can change it until your work is approved.', { no: pickedNo }))
                                 : t('Pick the script you’ll shoot: tap it, or type its number from the brief.')}
                 </p>
             </div>

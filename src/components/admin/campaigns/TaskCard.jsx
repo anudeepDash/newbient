@@ -23,6 +23,8 @@ import { TASK_TYPES, PLATFORMS, taskTypeOf, platformOf, formatDay, toDayInput, d
 import { Spinner } from './parts';
 import ThemedSelect from '../ThemedSelect';
 import { sizedImage } from '../../../lib/image';
+import { cleanBriefFiles } from '../../../lib/campaignBrief';
+import BriefFilesEditor from './BriefFilesEditor';
 
 const TYPE_TONE = { story: 'pink', reel: 'violet', content_post: 'blue', visit_event: 'amber', custom: 'teal' };
 const selectCls = cn(fieldCls, 'cursor-pointer');
@@ -60,7 +62,7 @@ const LinkPair = ({ icon: Icon, tone, title, hint, label, url, onLabel, onUrl, l
  */
 const TaskCard = ({
     task, index, total, submissionsCount, open, onToggle, onChange, onMove, onDuplicate, onRemove, onShare,
-    onUploadAsset, uploading,
+    onUploadAsset, uploading, onBriefChange, onBriefUploading,
 }) => {
     const [showMore, setShowMore] = useState(false);
     const type = taskTypeOf(task.taskType);
@@ -93,6 +95,8 @@ const TaskCard = ({
                                 </span>
                             )}
                             {linkCount > 0 && <span>{linkCount} link{linkCount === 1 ? '' : 's'}</span>}
+                            {cleanBriefFiles(task.briefFiles).length > 0 && <span>{cleanBriefFiles(task.briefFiles).length} brief file{cleanBriefFiles(task.briefFiles).length === 1 ? '' : 's'}</span>}
+                            {task.scriptPick && (task.scripts || []).length > 0 && <span>{task.scripts.length} script{task.scripts.length === 1 ? '' : 's'}</span>}
                             {submissionsCount > 0 && <span className="font-semibold text-amber-600 dark:text-amber-300">{submissionsCount} submitted</span>}
                         </span>
                     </span>
@@ -214,6 +218,20 @@ const TaskCard = ({
                             stripStyles
                         />
                     </div>
+
+                    {onBriefChange && (
+                        <div className="rounded-2xl bg-black/[0.02] p-3 dark:bg-white/[0.02]">
+                            <BriefFilesEditor
+                                files={task.briefFiles || []}
+                                scripts={task.scripts || []}
+                                scriptPick={Boolean(task.scriptPick)}
+                                onChange={onBriefChange}
+                                onUploadingChange={onBriefUploading}
+                                filesLabel="Task brief"
+                                filesHint="This deliverable's own brief: PDF, pictures, Word, PowerPoint or Excel. Creators open it inside Newbi, under this deliverable."
+                            />
+                        </div>
+                    )}
 
                     <div>
                         <span className="mb-1 block text-[12px] font-bold text-gray-500">Reference images <span className="font-medium">(optional)</span></span>

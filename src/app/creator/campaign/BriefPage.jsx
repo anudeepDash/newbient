@@ -11,13 +11,14 @@ import PdfDocumentViewer from '../../../components/ui/PdfDocumentViewer';
 import { useAppStore } from '../../../lib/store/appStore';
 import useDynamicMeta from '../../../hooks/useDynamicMeta';
 import { cn } from '../../../lib/utils';
-import { briefFileKind, cleanBriefFiles, fileSizeLabel } from '../../../lib/campaignBrief';
+import { briefFileKind, cleanBriefFiles, fileSizeLabel, taskById } from '../../../lib/campaignBrief';
 import { appPath } from '../../host';
 import { EmptyState } from '../../pages/parts';
 import { useT } from '../../../i18n';
 
 /*
- * /c/:id/brief (?f=2 for the second file): a campaign's brief files, read
+ * /c/:id/brief (?f=2 for the second file, ?task=<id> for a deliverable's own
+ * brief): a campaign's brief files, read
  * inside the app like an invoice or proposal. PDFs page through in the same
  * viewer, pictures show full width, Word / PowerPoint / Excel files open in
  * Microsoft's online viewer. Download is there, but never needed.
@@ -96,14 +97,23 @@ const BriefPage = () => {
     const { id } = useParams();
     const [params, setParams] = useSearchParams();
     const campaign = useCampaign(id);
-    const files = cleanBriefFiles(campaign?.briefFiles);
+    const taskId = params.get('task');
+    const task = taskId ? taskById(campaign, taskId) : null;
+    const files = cleanBriefFiles((taskId ? task : campaign)?.briefFiles);
     const index = Math.min(Math.max(0, (Number(params.get('f')) || 1) - 1), Math.max(0, files.length - 1));
     const file = files[index];
 
-    useDynamicMeta(campaign ? { title: `${t('Brief')} · ${campaign.title || ''}`.trim(), image: campaign.thumbnail || undefined } : { page: 'campaign' });
+    useDynamicMeta(campaign ? { title: `${task?.title || t('Brief')} · ${campaign.title || ''}`.trim(), image: campaign.thumbnail || undefined } : { page: 'campaign' });
     useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
 
-    const back = appPath(`/c/${encodeURIComponent(id)}`);
+    const back = appPath(`/c/${encodeURIComponent(id)}${taskId ? `?taskId=${encodeURIComponent(taskId)}` : ''}`);
+    const where = task ? [task.title || t('Deliverable'), campaign?.title] : [t('Brief'), campaign?.title];
+    const showFile = (i) => {
+        const next = {};
+        if (taskId) next.task = taskId;
+        if (i) next.f = String(i + 1);
+        setParams(next, { replace: true });
+    };
 
     if (campaign === undefined) {
         return <div className="mx-auto max-w-3xl px-4 py-10"><div className="h-[70dvh] animate-pulse rounded-3xl bg-black/[0.05] dark:bg-white/[0.05]" /></div>;
@@ -114,7 +124,7 @@ const BriefPage = () => {
                 <EmptyState
                     icon={SearchX}
                     title={campaign ? t('No brief file yet') : t('Campaign not found')}
-                    message={campaign ? t('The team hasn’t added a brief file to this campaign.') : t('It may have ended or the link is wrong.')}
+                    message={campaign ? (taskId ? t('The team hasn’t added a brief file to this deliverable.') : t('The team hasn’t added a brief file to this campaign.')) : t('It may have ended or the link is wrong.')}
                     action={<Button variant="secondary" to={campaign ? back : appPath('/creator')}>{campaign ? t('Back to the campaign') : t('See open campaigns')}</Button>}
                 />
             </div>
@@ -132,7 +142,7 @@ const BriefPage = () => {
                     <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neon-green/15 text-emerald-700 dark:text-neon-green sm:flex"><FileText size={17} /></span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-[14.5px] font-bold leading-tight">{file.name}</p>
-                        <p className="truncate text-[12px] leading-tight text-gray-500 dark:text-zinc-400">{[t('Brief'), campaign.title, fileSizeLabel(file.size)].filter(Boolean).join(' · ')}</p>
+                        <p className="truncate text-[12px] leading-tight text-gray-500 dark:text-zinc-400">{[...where, fileSizeLabel(file.size)].filter(Boolean).join(' · ')}</p>
                     </div>
                     <button type="button" onClick={() => download(file)} aria-label={t('Download')} title={t('Download')}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-black/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.07]">
@@ -145,7 +155,7 @@ const BriefPage = () => {
                             <button
                                 key={`${f.url}-${i}`}
                                 type="button"
-                                onClick={() => setParams(i ? { f: String(i + 1) } : {}, { replace: true })}
+                                onClick={() => showFile(i)}
                                 className={cn('h-9 max-w-[14rem] shrink-0 truncate rounded-full px-3.5 text-[13px] font-bold ring-1 ring-inset transition-colors',
                                     i === index ? 'bg-gray-900 text-white ring-gray-900 dark:bg-white dark:text-black dark:ring-white' : 'bg-white/60 text-gray-700 ring-black/[0.08] hover:bg-white dark:bg-white/[0.05] dark:text-zinc-300 dark:ring-white/10')}
                             >
