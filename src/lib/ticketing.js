@@ -35,6 +35,20 @@ export const TICKET_DELIVERY = [
 ];
 export const ticketDeliveryOf = (event) => (TICKET_DELIVERY.some(d => d.value === event?.ticketDelivery) ? event.ticketDelivery : 'qr');
 
+/**
+ * Who presents the show: [{ name, logo }] (up to 4), from the event's `presenters`, else its older
+ * single `organizer` name and `organizerLogo`. Logos are https links only.
+ */
+export const presentersOf = (event) => {
+    const https = (v) => (/^https:\/\/\S+$/i.test(String(v || '').trim()) ? String(v).trim() : '');
+    const text = (v) => String(v ?? '').trim().slice(0, 60);
+    const list = (Array.isArray(event?.presenters) ? event.presenters : [])
+        .map(p => ({ name: text(p?.name), logo: https(p?.logo) }))
+        .filter(p => p.name || p.logo);
+    if (list.length) return list.slice(0, 4);
+    return text(event?.organizer) ? [{ name: text(event.organizer), logo: https(event?.organizerLogo) }] : [];
+};
+
 export const BASE_TIER_ID = 'base';
 export const MAX_TICKETS_PER_TIER = 10;
 // Older orders may still read this name; checkout limits now come from tierMaxPerOrder.

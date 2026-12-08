@@ -157,6 +157,24 @@ const TierCard = ({ tier, index, count, sold, onChange, onMove, onRemove }) => {
     );
 };
 
+// A presenter: their logo (uploaded) and name, in the order the event page lists them.
+const PresenterRow = ({ presenter, index, count, onChange, onMove, onRemove, onUpload, uploading }) => (
+    <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
+        <label className="relative flex h-16 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 text-gray-400 dark:border-white/10" aria-label="Logo">
+            {presenter.logo ? <img src={sizedImage(presenter.logo, 240)} alt="" className="h-full w-full object-contain" /> : <span className="flex flex-col items-center text-[11px] font-semibold"><Upload size={15} />Logo</span>}
+            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
+            <input type="file" accept="image/*" className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
+        </label>
+        <input className={cn(fieldCls, 'min-w-0 flex-1')} value={presenter.name} maxLength={60} onChange={(e) => onChange({ ...presenter, name: e.target.value })} placeholder="Astrohm" aria-label="Presenter name" />
+        <div className="flex shrink-0">
+            <IconButton label="Move up" onClick={() => onMove(-1)} disabled={index === 0}><ArrowUp size={15} /></IconButton>
+            <IconButton label="Move down" onClick={() => onMove(1)} disabled={index === count - 1}><ArrowDown size={15} /></IconButton>
+            {presenter.logo && <IconButton label="Remove logo" onClick={() => onChange({ ...presenter, logo: '' })}><EyeOff size={15} /></IconButton>}
+            <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
+        </div>
+    </div>
+);
+
 // One line-up entry. The event page lists them in this order, so the arrows move them up and down.
 const ArtistRow = ({ artist, index, count, onChange, onMove, onRemove, onUpload, uploading }) => (
     <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
@@ -376,9 +394,24 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                         <Field label="About the event" optional>
                             <textarea className={cn(areaCls, 'min-h-[140px]')} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What's the night about, the vibe, the music…" />
                         </Field>
-                        <Field label="Presented by" optional>
-                            <input className={fieldCls} value={form.organizer} onChange={(e) => set({ organizer: e.target.value })} placeholder="Newbi Entertainment" />
-                        </Field>
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[13px] font-bold">Presented by <span className="font-normal text-gray-500">(optional)</span></span>
+                                {form.presenters.length < 4 && (
+                                    <Button variant="secondary" size="sm" className="h-10" onClick={() => setList('presenters', l => [...l, { id: newRowId('presenter'), name: '', logo: '' }])}><Plus size={14} /> Add presenter</Button>
+                                )}
+                            </div>
+                            <p className="text-[12px] text-gray-500">With a logo, the event page and every QR ticket show just the logo; without one, the name. A square or wide logo on a plain background works best.</p>
+                            {form.presenters.length === 0 && <p className="text-[13px] text-gray-500">None added. The event page says “Presented by Newbi Entertainment”.</p>}
+                            {form.presenters.map((p, i) => (
+                                <PresenterRow key={p.id} presenter={p} index={i} count={form.presenters.length}
+                                    uploading={uploading === `presenter-${p.id}`}
+                                    onChange={(next) => setList('presenters', l => l.map((x, j) => (j === i ? next : x)))}
+                                    onMove={(d) => moveIn('presenters', i, d)}
+                                    onRemove={() => setList('presenters', l => l.filter((_, j) => j !== i))}
+                                    onUpload={(f) => upload(f, `presenter-${p.id}`, (url) => setList('presenters', l => l.map(x => (x.id === p.id ? { ...x, logo: url } : x))))} />
+                            ))}
+                        </div>
                     </Card>
 
                     <Card id="when" title="Date and time" hint="India time">

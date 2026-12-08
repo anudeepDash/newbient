@@ -96,3 +96,21 @@ describe('promotion areas', () => {
         expect(cleanArea({ states: ['Atlantis'] }, 'Lucknow').states).toEqual([]);
     });
 });
+
+import { presentersOf } from '../src/lib/ticketing.js';
+import { fromEvent, toPayload, EMPTY_SALE } from '../src/components/admin/ticketing/saleModel.js';
+
+describe('presenters', () => {
+    it('reads the list, else the older single organizer', () => {
+        expect(presentersOf({ organizer: 'Astrohm', organizerLogo: 'https://x.test/l.png' })).toEqual([{ name: 'Astrohm', logo: 'https://x.test/l.png' }]);
+        expect(presentersOf({ presenters: [{ name: 'A', logo: 'http://insecure' }, { name: '', logo: '' }] })).toEqual([{ name: 'A', logo: '' }]);
+        expect(presentersOf({})).toEqual([]);
+    });
+    it('saves the list with organizer kept for older screens', () => {
+        expect(fromEvent({ organizer: 'Astrohm' }).presenters.map(p => p.name)).toEqual(['Astrohm']);
+        const out = toPayload({ ...EMPTY_SALE(), title: 'X', presenters: [{ name: 'Astrohm', logo: 'https://a.test/l.png' }, { name: 'Cult', logo: '' }, { name: '', logo: '' }] });
+        expect(out.presenters).toEqual([{ name: 'Astrohm', logo: 'https://a.test/l.png' }, { name: 'Cult', logo: '' }]);
+        expect(out.organizer).toBe('Astrohm × Cult');
+        expect(out.organizerLogo).toBe('https://a.test/l.png');
+    });
+});

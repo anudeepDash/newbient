@@ -1489,6 +1489,7 @@ const staffListAction = async (db, body, caller) => {
  *   POST order-passes-state   { eventId }                         → { passes, usedPages }
  *   POST order-passes-qr      { eventId, refs: [segment ref] }    → { results }
  *   POST order-passes-sheet   { eventId, uploadId?, rows: [{ ref, storagePath, filename, size, provider, pageKeys }] } → { results }
+ *   POST order-passes-resend  { eventId, refs }                   → { results }  (sends a pass already sent, again)
  *   POST order-upload-pdf     { eventId, ref, data (base64 PDF), filename } → { storagePath, filename, size }
  */
 
@@ -1689,6 +1690,29 @@ const orderPassesSheetAction = async (db, body, caller) => {
     return { success: true, results };
 };
 
+/* Sends buyers their pass again, as it is (the QR pass, or the partner's ticket with its PDF). Only passes already sent. */
+const orderPassesResendAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const eventId = str(body.eventId, 128);
+    if (!idOk(eventId)) throw new PassError('VALIDATION', 'Missing event.');
+    const refs = [...new Set((Array.isArray(body.refs) ? body.refs : []).map(r => refFromCode(r)).filter(isPassRef))].slice(0, MAX_BATCH);
+    if (!refs.length) throw new PassError('VALIDATION', 'Choose who gets their tickets again.');
+    const results = await runLimited(refs, 3, async (ref) => {
+        try {
+            const pass = await loadPass(db, ref);
+            if (!pass || pass.source !== 'order' || pass.eventId !== eventId) return { ref, outcome: 'failed', error: 'Not a pass for this event' };
+            if (pass.status === 'revoked') return { ref, outcome: 'skipped', error: 'This pass was cancelled.' };
+            if (!pass.segment && !pass.externalTicket && pass.qr === false) return { ref, outcome: 'skipped', error: 'Only a confirmation so far' };
+            const delivery = await deliverSegmentPass(db, ref);
+            return { ref, outcome: 'resent', channels: channelSummary(delivery || {}) };
+        } catch (err) {
+            console.warn('[PASSES] order-passes-resend:', ref, err.message);
+            return { ref, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not send' };
+        }
+    });
+    return { success: true, results };
+};
+
 const orderUploadPdfAction = async (db, body, caller) => {
     requireStaff(caller);
     const eventId = str(body.eventId, 128);
@@ -1731,9 +1755,10 @@ const ACTIONS = {
     'order-passes-state': orderPassesStateAction,
     'order-passes-qr': orderPassesQrAction,
     'order-passes-sheet': orderPassesSheetAction,
+    'order-passes-resend': orderPassesResendAction,
     'order-upload-pdf': orderUploadPdfAction,
 };
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-upload-pdf']);
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);

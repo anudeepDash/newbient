@@ -25,7 +25,7 @@ import Navigation from 'lucide-react/dist/esm/icons/navigation';
 import { Button, CARD_TYPES, Field, Section, Stat, StatRow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
-import { eventSaleState, eventTiers } from '../../lib/ticketing';
+import { eventSaleState, eventTiers, presentersOf } from '../../lib/ticketing';
 import { eventVenueMap } from '../../lib/venueMap';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { useAppStore } from '../../lib/store/appStore';
@@ -166,6 +166,7 @@ const EventPage = ({ overlay = false }) => {
     const factOf = (key) => facts.find(f => f.key === key)?.value || null;
     const detailFacts = facts.filter(f => !TILE_FACTS.includes(f.key));
     const lineup = lineupOf(event);
+    const presenters = presentersOf(event);
     const terms = termsOf(event);
     const things = (Array.isArray(event.thingsToKnow) ? event.thingsToKnow : []).filter(isPresent);
     const faqs = (Array.isArray(event.faqs) ? event.faqs : []).filter(f => isPresent(f?.q));
@@ -215,6 +216,19 @@ const EventPage = ({ overlay = false }) => {
                         <Stat label={t('Age')} value={factOf('age')} icon={ShieldCheck} />
                         <Stat label={t('Duration')} value={factOf('duration')} icon={Timer} />
                     </StatRow>
+                    {presenters.length > 0 && (
+                        // Who presents the show: each one's logo, or their name when there's no logo.
+                        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" aria-label={t('Presented by')}>
+                            <span className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">{t('Presented by')}</span>
+                            {presenters.map((p, i) => (p.logo ? (
+                                <span key={`${p.name}-${i}`} title={p.name || undefined} className="flex h-11 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
+                                    <img src={sizedImage(p.logo, 200)} alt={p.name || t('Presenter logo')} className="h-full w-full object-contain" loading="lazy" />
+                                </span>
+                            ) : (
+                                <span key={`${p.name}-${i}`} className="text-[14px] font-bold">{p.name}</span>
+                            )))}
+                        </div>
+                    )}
                 </ExpandedTitle>
 
                 {myPasses.length > 0 && (
@@ -325,7 +339,7 @@ const EventPage = ({ overlay = false }) => {
                     </Section>
                 )}
 
-                <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-500">{t('Presented by {name}', { name: event.organizer || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
+                <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-500">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
             </ExpandedPage>
 
             <TicketSheet event={event} open={bookOpen} onClose={closeBooking} startTier={startTier} />

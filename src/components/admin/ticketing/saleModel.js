@@ -1,4 +1,4 @@
-import { MAX_PER_ORDER_CAP, ticketDeliveryOf } from '../../../lib/ticketing';
+import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf } from '../../../lib/ticketing';
 import { normalizeVenueMap } from '../../../lib/venueMap';
 import { cleanAmbient } from '../../../lib/ambientColor';
 
@@ -8,7 +8,8 @@ import { cleanAmbient } from '../../../lib/ambientColor';
  *
  *   The show      title, category, genres[], image (the one 16:9 banner, also
  *                 written to hubImage so every screen shows the same picture),
- *                 organizer, description, lineup[{ name, role, image,
+ *                 presenters[{ name, logo }] (organizer = their names, organizerLogo = the first logo,
+ *                 for older screens), description, lineup[{ name, role, image,
  *                 instagram }], gallery[]
  *   When          date, time, endTime, doorsOpen ('HH:mm')
  *   Where         location (venue), venueAddress, city, locationUrl
@@ -33,6 +34,12 @@ const money = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 const moneyOrNull = (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : money(v));
 const lines = (text) => str(text).split('\n').map(s => s.trim()).filter(Boolean);
 const httpsOrBlank = (v) => (/^https:\/\/\S+$/i.test(str(v).trim()) ? str(v).trim() : '');
+
+/* The presenters as saved: the list, plus organizer and organizerLogo for screens that read only those. */
+const presenterFields = (rows = []) => {
+    const presenters = presentersOf({ presenters: rows });
+    return { presenters, organizer: presenters.map(p => p.name).filter(Boolean).join(' × '), organizerLogo: presenters.find(p => p.logo)?.logo || '' };
+};
 
 export const AGE_LIMITS = ['', 'All ages', '12+', '16+', '18+', '21+', '25+'];
 export const SEATING = [
@@ -84,6 +91,7 @@ export const fromEvent = (e = {}) => {
         image: str(e.hubImage || e.image || e.poster),
         ambientColor: cleanAmbient(e.ambientColor),
         organizer: str(e.organizer),
+        presenters: presentersOf(e).map(p => ({ id: newRowId('presenter'), name: p.name, logo: p.logo })),
         description: str(e.description),
         lineup: (Array.isArray(e.lineup) && e.lineup.length
             ? e.lineup
@@ -222,7 +230,7 @@ export const toPayload = (form) => {
         image: form.image.trim(),
         hubImage: form.image.trim(),
         ambientColor: cleanAmbient(form.ambientColor),
-        organizer: form.organizer.trim(),
+        ...presenterFields(form.presenters),
         description: form.description.trim(),
         lineup: form.lineup.filter(a => a.name.trim()).map(a => ({
             name: a.name.trim().slice(0, 80),

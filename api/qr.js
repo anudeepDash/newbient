@@ -19,7 +19,9 @@ const sendTicket = async (req, res) => {
         const pass = snap.exists ? { ...snap.data(), ref } : null;
         // No pass record (older guestlists) or no QR on it: the plain code, as these messages always had.
         if (!pass || pass.status === 'revoked' || pass.qr === false) throw new Error('no QR pass');
-        png = await renderTicketPng(ticketFromPass(pass));
+        // The event, for its presenters (and their logos) as they are now.
+        const evSnap = /^[\w-]{1,128}$/.test(String(pass.eventId || '')) ? await getDb().collection('upcoming_events').doc(pass.eventId).get().catch(() => null) : null;
+        png = await renderTicketPng(ticketFromPass(pass, evSnap?.exists ? evSnap.data() : null));
     } catch (err) {
         console.warn('[QR] ticket picture failed, sending the plain code:', ref, err.message);
         png = await QRCode.toBuffer(ref, { width: 1080, margin: 6 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import FileStack from 'lucide-react/dist/esm/icons/files';
+import RotateCw from 'lucide-react/dist/esm/icons/rotate-cw';
 import Send from 'lucide-react/dist/esm/icons/send';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
@@ -82,6 +83,8 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     const [provider, setProvider] = useState('District');
     const [progress, setProgress] = useState(null); // { done, total, label }
     const [results, setResults] = useState(null);
+    const [again, setAgain] = useState(() => new Set());
+    const [againSearch, setAgainSearch] = useState('');
 
     const tiers = useMemo(() => (event ? eventTiers(event) : []), [event]);
     const segments = useMemo(() => orderSegments(orders, tiers), [orders, tiers]);
@@ -131,6 +134,37 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
         addToast(`${out.sent} QR ${out.sent === 1 ? 'pass' : 'passes'} sent${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
         load();
     };
+
+    // ── send again: people who already have a QR pass or a partner ticket ──
+    const sentSegments = segments.filter(covered);
+    useEffect(() => { setAgain(new Set()); }, [state]);
+    const aq = againSearch.trim().toLowerCase();
+    const againList = aq ? sentSegments.filter(s => [s.order?.customerName, s.order?.customerEmail, s.order?.customerPhone, s.ref, s.tierName].some(v => String(v || '').toLowerCase().includes(aq))) : sentSegments;
+    const toggleAgain = (ref) => setAgain(set => { const n = new Set(set); if (n.has(ref)) n.delete(ref); else n.add(ref); return n; });
+
+    const sendAgain = async () => {
+        const refs = [...again];
+        const out = { sent: 0, skipped: 0, failed: [] };
+        setProgress({ done: 0, total: refs.length, label: 'Sending tickets again' });
+        for (let i = 0; i < refs.length; i += BATCH) {
+            const r = await passesPost('order-passes-resend', { eventId: event.id, refs: refs.slice(i, i + BATCH) }, { timeoutMs: 90000 });
+            if (!r.ok) { out.failed.push(...refs.slice(i, i + BATCH).map(ref => ({ ref, error: r.error }))); continue; }
+            r.data.results.forEach((x) => {
+                if (x.outcome === 'failed') out.failed.push(x); else if (x.outcome === 'skipped') out.skipped += 1; else out.sent += 1;
+            });
+            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: 'Sending tickets again' });
+        }
+        setProgress(null);
+        setResults(out);
+        addToast(`Sent again to ${out.sent} ${out.sent === 1 ? 'buyer' : 'buyers'}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
+        load();
+    };
+    const confirmAgain = () => ask({
+        title: `Send ${again.size} ${again.size === 1 ? 'ticket' : 'tickets'} again?`,
+        body: 'Each person gets the same ticket they already have (the QR pass, or the partner’s PDF) again, by email, WhatsApp and in the app. Nothing new is issued.',
+        confirmLabel: 'Send again',
+        action: sendAgain,
+    });
 
     // ── ticket sheets ──
     const used = useMemo(() => new Set(state?.usedPages || []), [state]);
@@ -240,7 +274,9 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
                     </div>
                 </div>
             ) : <span className="mr-auto" />}
-            {mode === 'qr'
+            {mode === 'again'
+                ? <Button variant="accent" className="h-11" onClick={confirmAgain} disabled={!state || busy || !again.size}>{busy ? <Spinner /> : <RotateCw size={14} />} {again.size ? `Send ${again.size} again` : 'Send again'}</Button>
+                : mode === 'qr'
                 ? <Button variant="accent" className="h-11" onClick={confirmQr} disabled={!state || busy || !qrTargets.length}>{busy ? <Spinner /> : <QrCode size={14} />} {qrTargets.length ? `Send ${qrTargets.length} QR ${qrTargets.length === 1 ? 'pass' : 'passes'}` : 'Send QR passes'}</Button>
                 : <Button variant="accent" className="h-11" onClick={confirmSheets} disabled={!state || busy || !plan.give.length}>{busy ? <Spinner /> : <Send size={14} />} {plan.give.length ? `Send to ${plan.give.length} ${plan.give.length === 1 ? 'buyer' : 'buyers'}` : 'Send tickets'}</Button>}
         </div>
@@ -261,7 +297,7 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
                         <Stat value={partnerHave} label="have a partner ticket" tone="green" />
                     </div>
 
-                    <SegmentedTabs value={mode} onChange={(v) => !busy && setMode(v)} items={[{ value: 'qr', label: 'Newbi QR passes', icon: QrCode }, { value: 'sheets', label: 'Ticket sheets', icon: FileStack }]} />
+                    <SegmentedTabs value={mode} onChange={(v) => !busy && setMode(v)} items={[{ value: 'qr', label: 'Newbi QR passes', icon: QrCode }, { value: 'sheets', label: 'Ticket sheets', icon: FileStack }, { value: 'again', label: 'Send again', icon: RotateCw }]} />
 
                     {segments.length === 0 && <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-[13px] text-gray-500 dark:bg-white/[0.04]">No paid orders yet.</p>}
 
@@ -378,6 +414,42 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
                                             </ul>
                                         </details>
                                     )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {mode === 'again' && (
+                        <div className="space-y-3">
+                            <p className="text-[13px] text-gray-500">Send people the ticket they already have, again: if they lost the message, changed phones or the email didn’t arrive. Nothing new is issued.</p>
+                            {sentSegments.length === 0 ? (
+                                <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-[13px] text-gray-500 dark:bg-white/[0.04]">Nobody has a QR pass or a partner ticket yet.</p>
+                            ) : (
+                                <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                    <div className="flex flex-wrap items-center gap-2 border-b border-black/[0.06] p-2 dark:border-white/[0.08]">
+                                        <input className={cn(fieldCls, 'min-w-[180px] flex-1')} value={againSearch} onChange={(e) => setAgainSearch(e.target.value)} placeholder="Search name, phone, email or pass code" aria-label="Search people" />
+                                        <Button variant="ghost" size="sm" className="h-10" onClick={() => setAgain(set => (againList.every(x => set.has(x.ref)) ? new Set([...set].filter(r => !againList.some(x => x.ref === r))) : new Set([...set, ...againList.map(x => x.ref)])))}>
+                                            {againList.length && againList.every(x => again.has(x.ref)) ? 'Untick these' : `Tick ${againList.length === sentSegments.length ? 'all' : 'these'} (${againList.length})`}
+                                        </Button>
+                                    </div>
+                                    <ul className="max-h-[360px] divide-y divide-black/[0.05] overflow-y-auto dark:divide-white/[0.06]">
+                                        {againList.map((sg) => {
+                                            const p = passByRef.get(sg.ref);
+                                            return (
+                                                <li key={sg.ref}>
+                                                    <label className="flex min-h-[52px] cursor-pointer items-center gap-3 px-3 py-2">
+                                                        <input type="checkbox" className="h-4 w-4 shrink-0 accent-emerald-500" checked={again.has(sg.ref)} onChange={() => toggleAgain(sg.ref)} disabled={busy} />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="block truncate text-[14px] font-semibold">{nameOf(sg)}</span>
+                                                            <span className="block truncate text-[12px] text-gray-500">{sg.tierName} · {sg.ref}</span>
+                                                        </span>
+                                                        <Badge tone={p?.partner ? 'gray' : 'green'}>{p?.partner ? (p.partner.provider || 'Partner ticket') : 'QR pass'}</Badge>
+                                                        {(p?.whatsapp === 'failed' || p?.email === 'failed') && <Badge tone="red">Last send failed</Badge>}
+                                                    </label>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
                                 </div>
                             )}
                         </div>
