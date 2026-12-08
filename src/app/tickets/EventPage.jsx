@@ -218,15 +218,16 @@ const EventPage = ({ overlay = false }) => {
                     </StatRow>
                     {presenters.length > 0 && (
                         // Who presents the show: each one's logo, or their name when there's no logo.
-                        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" aria-label={t('Presented by')}>
-                            <span className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">{t('Presented by')}</span>
+                        <div className="mt-5" aria-label={t('Presented by')}>
+                            <p className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">{t('Presented by')}</p>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                             {presenters.map((p, i) => (p.logo ? (
-                                <span key={`${p.name}-${i}`} title={p.name || undefined} className="flex h-11 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
-                                    <img src={sizedImage(p.logo, 200)} alt={p.name || t('Presenter logo')} className="h-full w-full object-contain" loading="lazy" />
-                                </span>
+                                <img key={`${p.name}-${i}`} src={sizedImage(p.logo, 320)} alt={p.name || t('Presenter logo')} title={p.name || undefined}
+                                    className="h-14 w-auto max-w-[200px] shrink-0 object-contain" loading="lazy" />
                             ) : (
                                 <span key={`${p.name}-${i}`} className="text-[14px] font-bold">{p.name}</span>
                             )))}
+                            </div>
                         </div>
                     )}
                 </ExpandedTitle>

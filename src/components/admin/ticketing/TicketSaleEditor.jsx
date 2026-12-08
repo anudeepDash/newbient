@@ -157,10 +157,29 @@ const TierCard = ({ tier, index, count, sold, onChange, onMove, onRemove }) => {
     );
 };
 
+/* Any picture (PNG, SVG, WebP, JPEG) → a PNG blob at most maxW wide, keeping transparency. */
+const toTransparentPng = (file, maxW) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+        const w0 = image.naturalWidth || 800;
+        const h0 = image.naturalHeight || 400;
+        const scale = Math.min(1, maxW / w0);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w0 * scale));
+        canvas.height = Math.max(1, Math.round(h0 * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the logo'))), 'image/png');
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read the logo')); };
+    image.src = url;
+});
+
 // A presenter: their logo (uploaded) and name, in the order the event page lists them.
 const PresenterRow = ({ presenter, index, count, onChange, onMove, onRemove, onUpload, uploading }) => (
     <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
-        <label className="relative flex h-16 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 text-gray-400 dark:border-white/10" aria-label="Logo">
+        <label className="relative flex h-16 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#14171f] p-2 text-zinc-400" aria-label="Logo" title="As it looks on the ticket">
             {presenter.logo ? <img src={sizedImage(presenter.logo, 240)} alt="" className="h-full w-full object-contain" /> : <span className="flex flex-col items-center text-[11px] font-semibold"><Upload size={15} />Logo</span>}
             {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
             <input type="file" accept="image/*" className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
@@ -266,6 +285,23 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
         } catch (err) {
             console.error(err);
             addToast('Check your connection and try again.', 'error', { title: 'Image not uploaded' });
+        } finally {
+            setUploading('');
+        }
+    };
+    // Presenter logos are kept as one transparent PNG (at most 800 wide), so the ticket picture can draw them as they
+    // are: the usual WebP copies can't be read there, and the JPEG copy has a white background.
+    const uploadLogo = async (file, key, apply) => {
+        if (!file?.type?.startsWith('image/')) { addToast('Pick an image file, like a PNG or SVG.', 'warning'); return; }
+        setUploading(key);
+        try {
+            const png = await toTransparentPng(file, 800);
+            const url = await useStore.getState().uploadFile(new File([png], 'logo.png', { type: 'image/png' }), { resize: false });
+            if (!url) throw new Error('No URL');
+            apply(url);
+        } catch (err) {
+            console.error(err);
+            addToast('Check your connection and try again.', 'error', { title: 'Logo not uploaded' });
         } finally {
             setUploading('');
         }
@@ -401,7 +437,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                                     <Button variant="secondary" size="sm" className="h-10" onClick={() => setList('presenters', l => [...l, { id: newRowId('presenter'), name: '', logo: '' }])}><Plus size={14} /> Add presenter</Button>
                                 )}
                             </div>
-                            <p className="text-[12px] text-gray-500">With a logo, the event page and every QR ticket show just the logo; without one, the name. A square or wide logo on a plain background works best.</p>
+                            <p className="text-[12px] text-gray-500">With a logo, the event page and every QR ticket show just the logo; without one, the name. Upload a logo with a transparent background (PNG or SVG); it shows as it is, on the dark ticket.</p>
                             {form.presenters.length === 0 && <p className="text-[13px] text-gray-500">None added. The event page says “Presented by Newbi Entertainment”.</p>}
                             {form.presenters.map((p, i) => (
                                 <PresenterRow key={p.id} presenter={p} index={i} count={form.presenters.length}
@@ -409,7 +445,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                                     onChange={(next) => setList('presenters', l => l.map((x, j) => (j === i ? next : x)))}
                                     onMove={(d) => moveIn('presenters', i, d)}
                                     onRemove={() => setList('presenters', l => l.filter((_, j) => j !== i))}
-                                    onUpload={(f) => upload(f, `presenter-${p.id}`, (url) => setList('presenters', l => l.map(x => (x.id === p.id ? { ...x, logo: url } : x))))} />
+                                    onUpload={(f) => uploadLogo(f, `presenter-${p.id}`, (url) => setList('presenters', l => l.map(x => (x.id === p.id ? { ...x, logo: url } : x))))} />
                             ))}
                         </div>
                     </Card>

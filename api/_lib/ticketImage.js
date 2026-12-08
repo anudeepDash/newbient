@@ -56,9 +56,10 @@ const clean = (s, max = 80) => {
 };
 
 /* The event picture as a data URI (JPEG or PNG only, under 4 MB), or null. */
-export const fetchImageUri = async (rawUrl, fetchImpl = fetch) => {
-    // Uploads are WebP, which the renderer can't read; their JPEG copy (email.jpg) can.
-    const url = toOgImage(rawUrl, APP_ORIGIN)?.url || rawUrl;
+export const fetchImageUri = async (rawUrl, fetchImpl = fetch, { jpegCopy = true } = {}) => {
+    // Uploads are WebP, which the renderer can't read; their JPEG copy (email.jpg) can. Logos skip that (it has a
+    // white background): they're uploaded as transparent PNGs, and an older WebP-only logo isn't drawn.
+    const url = jpegCopy ? toOgImage(rawUrl, APP_ORIGIN)?.url || rawUrl : rawUrl;
     if (!/^https:\/\//i.test(String(url || ''))) return null;
     try {
         const ctrl = new AbortController();
@@ -80,15 +81,14 @@ const detail = (label, value, { accent = false, grow = 1 } = {}) => h('div', {
 }, h('div', { fontFamily: 'Inter', fontWeight: 700, fontSize: 20, letterSpacing: 3, color: MUTED }, label.toUpperCase()),
 h('div', { marginTop: 6, fontFamily: 'Outfit', fontWeight: 800, fontSize: accent ? 40 : 32, lineHeight: 1.1, color: accent ? GREEN : '#ffffff' }, value));
 
-/* "PRESENTED BY" with each presenter's logo on a white tile (their name when there's no logo). */
+/* "PRESENTED BY" with each presenter's logo as it is, on the dark ticket (their name when there's no logo). */
 const presenterBlock = (presenters = [], logos = []) => {
     if (!presenters.length) return h('div', {});
     return h('div', { flexDirection: 'column', flexShrink: 1 },
         h('div', { fontFamily: 'Inter', fontWeight: 700, fontSize: 16, letterSpacing: 3, color: MUTED }, 'PRESENTED BY'),
-        h('div', { marginTop: 8, gap: 10, alignItems: 'center', flexWrap: 'wrap' },
+        h('div', { marginTop: 14, gap: 10, alignItems: 'center', flexWrap: 'wrap' },
             presenters.map((p, i) => (logos[i]
-                ? h('div', { width: presenters.length > 2 ? 86 : 112, height: 58, padding: 6, borderRadius: 12, background: '#ffffff', alignItems: 'center', justifyContent: 'center' },
-                    img(logos[i], { width: '100%', height: '100%', objectFit: 'contain' }))
+                ? img(logos[i], { width: presenters.length > 2 ? 140 : presenters.length === 2 ? 200 : 330, height: presenters.length > 2 ? 66 : presenters.length === 2 ? 76 : 86, objectFit: 'contain', objectPosition: 'left top' })
                 : h('div', { fontFamily: 'Outfit', fontWeight: 700, fontSize: 24, color: '#ffffff' }, clean(p.name, 24))))));
 };
 
@@ -129,7 +129,7 @@ export const ticketTree = (t, { qr, picture, logos = [] }) => {
                     h('div', { fontFamily: 'Inter', fontWeight: 700, fontSize: 18, letterSpacing: 3, color: MUTED }, 'PASS CODE'),
                     h('div', { marginTop: 4, fontFamily: 'Outfit', fontWeight: 800, fontSize: t.ref.length > 10 ? 46 : 52, letterSpacing: 2, color: '#ffffff' }, t.ref),
                     h('div', { marginTop: 10, fontFamily: 'Inter', fontWeight: 500, fontSize: 24, color: MUTED }, `${t.holder || 'Ticket holder'}  •  Show this at the entrance`),
-                    h('div', { marginTop: 18, alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
+                    h('div', { marginTop: 30, alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
                         presenterBlock(t.presenters, logos),
                         h('div', { flexDirection: 'column', alignItems: 'flex-end' },
                             img(logoUri(), { width: 120, height: 58 }),
@@ -148,7 +148,7 @@ export const renderTicketPng = async (t, { fetchImpl } = {}) => {
     const [qr, picture, logos] = await Promise.all([
         QRCode.toDataURL(ticket.ref, { width: 600, margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }),
         fetchImageUri(t.image, fetchImpl),
-        Promise.all(ticket.presenters.map(p => (p.logo ? fetchImageUri(p.logo, fetchImpl) : null))),
+        Promise.all(ticket.presenters.map(p => (p.logo ? fetchImageUri(p.logo, fetchImpl, { jpegCopy: false }) : null))),
     ]);
     // A presenter whose logo can't be read shows their name instead; one with neither is left out.
     const keep = ticket.presenters.map((p, i) => (logos[i] || p.name ? i : -1)).filter(i => i >= 0);
