@@ -13,6 +13,7 @@ import BrandLayers, { BRAND_GLASS } from './BrandLayers';
 import { PosterGlow } from './AmbientBackdrop';
 import { sizedImage } from '../../lib/image';
 import SmoothImage from './SmoothImage';
+import { brandThumb } from '../../lib/brandThumbs';
 
 /*
  * The one card for the app: an aspect-video hero that fades into the body,
@@ -114,7 +115,7 @@ export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false
 
 const Card = ({
     type = 'event',
-    image,
+    image: imageProp,
     imageAlt,
     /* The glow colour behind the poster (lib/ambientColor.js); blank samples the poster. */
     ambientColor,
@@ -137,6 +138,8 @@ const Card = ({
     className,
 }) => {
     const kind = CARD_TYPES[type] || CARD_TYPES.event;
+    // No picture yet: Newbi logo artwork (lib/brandThumbs), the same one for the same title.
+    const image = imageProp || brandThumb(title);
     const text = stripHtml(description);
     const shownChips = [{ icon: kind.icon }, ...(chips || []).filter(c => c && isPresent(c.label))];
     const shownMeta = (meta || []).filter(m => m && isPresent(m.label));

@@ -6,8 +6,14 @@ import { appUrl } from '../app/host';
  */
 export const gigPath = (id) => `/gig/${encodeURIComponent(String(id || ''))}`;
 
-/* The full link to share (app.newbi.live/gig/ID; this origin in dev and previews). */
-export const gigUrl = (id) => {
-    const url = appUrl(gigPath(id));
+/* A full app link to share, from anywhere (the admin included): app.newbi.live/<path>, or this origin in dev and previews. */
+export const appShareUrl = (path) => {
+    const url = appUrl(path);
     return /^https?:\/\//.test(url) ? url : `${window.location.origin}${url}`;
 };
+
+/* The full link to share (app.newbi.live/gig/ID). */
+export const gigUrl = (id) => appShareUrl(gigPath(id));
+
+/* A form's page in the app. Forms aren't listed either: they're shared by link (Admin → Forms → Copy link). */
+export const formUrl = (id) => appShareUrl(`/forms/${encodeURIComponent(String(id || ''))}`);

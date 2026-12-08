@@ -49,4 +49,33 @@ export default {
     'Shows, guestlists and giveaways': 'Shows, guestlists aur giveaways',
     'See your passes': 'Apne passes dekho',
     'Giveaways and more': 'Giveaways aur bahut kuch',
+
+    // Explore (events home)
+    '₹{amount} onwards': '₹{amount} se shuru',
+    'Free · get on the list': 'Free · list mein naam daalo',
+    'Free to enter': 'Free entry',
+    'Choose your city': 'Apna city chuno',
+    'What’s on in': 'Kya chal raha hai',
+    'Search shows, venues, cities': 'Shows, venues, cities search karo',
+    'Nothing matches': 'Kuch match nahi hua',
+    'Try another date or city, or clear the filters.': 'Koi aur date ya city try karo, ya filters hata do.',
+    'Nothing in {city} yet. Try all cities.': '{city} mein abhi kuch nahi. Saare cities dekho.',
+    'Next 7 days': 'Agle 7 din',
+
+    // Explore smart search
+    'Ask for anything: “hip-hop this weekend”': 'Kuch bhi poocho: “is weekend hip-hop”',
+    'Listening… say what you’re in the mood for': 'Sun rahe hain… bolo kya mood hai',
+    'Search or ask Newbi': 'Search karo ya Newbi se poocho',
+    'Search by voice': 'Bol ke search karo',
+    'Allow the microphone for this site to search by voice.': 'Bol ke search karne ke liye is site ko microphone allow karo.',
+    'Hip-hop this weekend under ₹1,000': '₹1,000 ke andar is weekend hip-hop',
+    'Something free on Sunday': 'Sunday ko kuch free',
+    'A big festival next month': 'Agle mahine koi bada festival',
+    'Chill indie night with friends': 'Dosto ke saath chill indie night',
+    'Newbi’s picks': 'Newbi ke picks',
+    'Finding the right shows for you…': 'Tumhare liye sahi shows dhoondh rahe hain…',
+    'Here’s what fits.': 'Yeh rahe tumhare liye.',
+    'Nothing fits that yet. Try something broader.': 'Abhi isse match karta kuch nahi. Thoda broad try karo.',
+    'Press enter and Newbi will pick the best matches.': 'Enter dabao, Newbi best matches chun dega.',
+    'Smart search is busy right now. Showing plain results instead.': 'Smart search abhi busy hai. Normal results dikha rahe hain.',
 };

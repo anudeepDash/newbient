@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { getFirestore } from 'firebase-admin/firestore';
 import { verifyToken } from './_lib/auth.js';
+import { EXPLORE_AI_ACTIONS, handleExploreSearch } from './_lib/exploreSearch.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // NEWBI AI BACKEND PROXY v2.0
@@ -157,6 +158,53 @@ const MAX_PROMPT_CHARS = 200000;
 // platform cuts the function off, and are never routed to keyless public AIs.
 const STRICT_DEADLINE_MS = 50000;
 
+// ── Small JSON answers for public features (Explore's AI search) ─────────
+// Gemini first (discovered models), then two OpenRouter models, within a
+// deadline. Returns the text, or null when nothing answered.
+const PUBLIC_DEADLINE_MS = 20000;
+async function generateJson(systemPrompt, userPrompt) {
+    const startedAt = Date.now();
+    const late = () => Date.now() - startedAt > PUBLIC_DEADLINE_MS;
+    if (ai) {
+        const models = await discoverModels();
+        if (!(models.length === 1 && models[0] === '__KEY_DEAD__')) {
+            for (const model of models.slice(0, 3)) {
+                if (late()) break;
+                try {
+                    const response = await ai.models.generateContent({
+                        model,
+                        contents: userPrompt,
+                        config: { systemInstruction: systemPrompt, responseMimeType: 'application/json', temperature: 0.2 },
+                    });
+                    if (response.text) return response.text;
+                } catch (e) {
+                    console.warn(`[AI PROXY] public ${model}:`, String(e?.message || e).slice(0, 120));
+                }
+            }
+        }
+    }
+    if (OPENROUTER_API_KEY && OPENROUTER_API_KEY.length > 10) {
+        for (const model of ['google/gemini-2.0-flash-001', 'openai/gpt-4o-mini']) {
+            if (late()) break;
+            try {
+                const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENROUTER_API_KEY}`, 'HTTP-Referer': 'https://newbi.live', 'X-Title': 'Newbi Entertainment' },
+                    body: JSON.stringify({ model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }], max_tokens: 1200, response_format: { type: 'json_object' } }),
+                });
+                if (r.ok) {
+                    const data = await r.json();
+                    const text = data.choices?.[0]?.message?.content;
+                    if (text) return text;
+                }
+            } catch (e) {
+                console.warn(`[AI PROXY] public openrouter ${model}:`, String(e?.message || e).slice(0, 120));
+            }
+        }
+    }
+    return null;
+}
+
 // ── Main Handler ────────────────────────────────────────────────────────
 
 export default async function handler(req, res) {
@@ -194,6 +242,12 @@ export default async function handler(req, res) {
             console.error(`[AI PROXY] Health Check Error [Correlation ID: ${correlationId}]:`, e);
             return res.status(500).json({ status: 'error', error: 'Internal server error', correlationId });
         }
+    }
+
+    // Explore's AI search: open to everyone, with its own fixed prompt and rate limit (api/_lib/exploreSearch.js).
+    if (req.method === 'POST' && EXPLORE_AI_ACTIONS.has(req.body?.action)) {
+        const token = await verifyToken(req).catch(() => null);
+        return handleExploreSearch(req, res, { db: getFirestore(), token, generate: generateJson });
     }
 
     const decodedToken = await verifyToken(req);

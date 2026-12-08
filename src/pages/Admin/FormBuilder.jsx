@@ -22,6 +22,7 @@ import FormRenderer from '../../components/admin/forms/FormRenderer';
 import { FieldPalette, QuestionCard } from '../../components/admin/forms/BuilderParts';
 import { builderProblems, copyField, newField, starterFields } from '../../components/admin/forms/formSchema';
 import { AmbientColorField, ColorDots, EditorBar, PhoneBar, useConfirm, useImageField, useUnsavedWarning } from '../../components/admin/forms/kit';
+import { formUrl } from '../../lib/gigLink';
 
 const EMPTY = {
     title: '',
@@ -220,7 +221,7 @@ const FormBuilder = () => {
                 }
             }
             setDirty(false);
-            const link = `${window.location.origin}/forms/${savedId}`;
+            const link = formUrl(savedId);
             addToast(id ? 'Form saved.' : 'Form published.', 'success', { action: { label: 'Copy link', onClick: () => copyToClipboard(link) } });
             navigate('/admin/forms');
         } catch (err) {

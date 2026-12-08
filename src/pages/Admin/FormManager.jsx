@@ -32,6 +32,7 @@ import { FORM_STATE_LABEL, formState, isNativeForm } from '../../components/admi
 import { countFormResponses } from '../../components/admin/forms/formResponses';
 import { formatDateTime, formatDay, toDate, useConfirm } from '../../components/admin/forms/kit';
 import { sizedImage } from '../../lib/image';
+import { formUrl } from '../../lib/gigLink';
 
 const FILTERS = ['all', 'live', 'filling', 'closed'];
 const FILTER_LABEL = { all: 'All', live: 'Live', filling: 'Filling fast', closed: 'Closed' };
@@ -102,7 +103,8 @@ const FormManager = () => {
     }, [enriched, filter, search, sort]);
 
     // ── actions ──
-    const linkOf = (f) => `${window.location.origin}/forms/${f.id}`;
+    // The app's form page (forms aren't listed in the app; this link is how people get there).
+    const linkOf = (f) => formUrl(f.id);
     const copyLink = async (f) => {
         const ok = await copyToClipboard(linkOf(f));
         if (ok) addToast('Form link copied.', 'success');

@@ -53,8 +53,8 @@ const FormPage = ({ overlay = false }) => {
     const url = useMemo(() => embedUrl(form, email), [form, email]);
     const native = Array.isArray(form?.fields) && form.fields.length > 0;
     const closed = String(form?.activeLabel || form?.status || '').toLowerCase() === 'closed';
-    const close = useCloseExpanded(appPath('/explore'));
-    const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;
+    const close = useCloseExpanded(appPath('/'));
+    const back = !overlay ? <BackButton to={appPath('/')}>{t('Home')}</BackButton> : null;
 
     if (!form) {
         return (

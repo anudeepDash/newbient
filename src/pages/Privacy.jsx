@@ -58,6 +58,7 @@ const sections = [
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
                     'Giveaway entries: your name, contact details, city, college, Instagram handle, your answer, tasks and referral points. The top entries’ names and scores, and the winner’s name, are shown on the giveaway page.',
+                    'Searches in Explore: when you use the smart search, the words you type or say go to our AI provider to find shows (see Service providers). Voice search uses your browser’s own speech recognition, which may send the audio to the browser maker (Google in Chrome, Apple in Safari); we only receive the text. The microphone is only used when you tap it.',
                     'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in or a streak bonus), and your balance. Points are not money and are only ever used inside Newbi.',
                     'Volunteer gig applications, form responses (whatever the form asks, including uploaded files), newsletter sign-ups, and enquiries you send us through the contact form.',
                     'WhatsApp messages you send to our number, including photos and voice notes. We store the text and keep a reference to media files held by Meta; we don’t keep a copy of the files.',
@@ -164,7 +165,7 @@ const sections = [
                     ['Cloudinary', 'Storing images and files you upload, such as profile photos, post screenshots and payment screenshots.'],
                     ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
-                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and translating our public listings into Hinglish. Your account data isn’t sent to them.'],
+                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, translating our public listings into Hinglish, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and ConcertZone pages. They load only if you allow embedded videos, and these services may then set their own cookies.'],
                 ]} />
                 <P>

@@ -37,8 +37,8 @@ import { creatorCity, showsInCity, useMyCampaigns } from '../creator/useCreatorD
  *   the daily streak · the ways in (until you've done them) · finish your profile
  *   your passes · upcoming shows (tickets or the guestlist) and creator campaigns:
  *   the ones you're in, then the ones open to you, new ones marked (creators see
- *   campaigns first, everyone else upcoming first) · giveaways and forms
- *   (guestlists are in Upcoming; gigs are link-only) · the WhatsApp community.
+ *   campaigns first, everyone else upcoming first) · giveaways (guestlists are
+ *   in Upcoming; gigs and forms are link-only) · the WhatsApp community.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
 
@@ -125,7 +125,8 @@ const HomePage = () => {
     }, [mineAll, mineCampaigns, campaigns]);
     const { shows, loaded: showsLoaded } = useUpcomingShows();
     // Guestlists live in Upcoming; the community rail is for gigs, giveaways and forms.
-    const communityItems = useMemo(() => feed.filter(item => item.type !== 'guestlist' && item.type !== 'gig'), [feed]);
+    // Giveaways only: guestlists are in Upcoming; gigs and forms are shared as links, never listed.
+    const communityItems = useMemo(() => feed.filter(item => item.type === 'giveaway'), [feed]);
     // Creators see campaigns first; everyone else sees what's on first.
     const isCreator = Boolean(creator) || Boolean(profile?.capabilities?.creator);
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
@@ -220,7 +221,7 @@ const HomePage = () => {
 
             {(!feedLoaded || communityItems.length > 0) && (
                 <section className="space-y-3">
-                    <SectionHeader title={t('Giveaways and more')} to={appPath('/explore')} />
+                    <SectionHeader title={t('Giveaways')} to={`${appPath('/explore')}?type=giveaway`} />
                     {!feedLoaded ? (
                         <Rail><CardSkeleton /><CardSkeleton /></Rail>
                     ) : (

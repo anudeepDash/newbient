@@ -255,7 +255,7 @@ export const PAGES = {
     explore: {
         site: 'app', path: '/explore', image: 'app',
         title: 'Explore — What’s on at Newbi',
-        description: 'Shows with tickets, guestlists, giveaways and forms from Newbi, in one place.',
+        description: 'Shows with tickets, guestlists and giveaways from Newbi, in one place.',
     },
     // A volunteer gig's own page: gigs are shared as links only (/gig/:id).
     gig: {
