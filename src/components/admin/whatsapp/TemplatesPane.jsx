@@ -25,7 +25,7 @@ const GROUPS = {
 
 // Ours that Meta doesn't have yet, so they can be sent for review from here when WhatsApp Manager won't open.
 const SUBMITTABLE = [
-    { name: 'qr_ticket_ready', title: 'QR ticket (new, with the ticket picture)', note: 'The QR ticket message for every QR pass: the designed ticket picture with its QR code on top, then the event, date, venue, ticket and pass code, with Open pass. Replaces pass_ready and pass_confirmed once you switch it on with WHATSAPP_TEMPLATE_QR_TICKET_READY.' },
+    { name: 'ticket_booking_qr', title: 'QR ticket: booking confirmed, with the ticket picture', note: 'The QR ticket message for every QR pass, worded as a booking confirmation so Meta keeps it as Utility: the buyer’s ticket picture with its QR code on top, then the event, date, venue, ticket and booking reference, with View ticket. Switch it on with WHATSAPP_TEMPLATE_TICKET_BOOKING_QR.' },
     { name: 'pass_ready', title: 'QR ticket with the ticket picture', note: 'Every QR pass (ticket orders, guestlists, Send passes): the designed ticket picture with its QR code on top, then when, where, which ticket and the pass code, with Open pass. Replaces pass_confirmed once you switch it on with WHATSAPP_TEMPLATE_PASS_READY.' },
     { name: 'booking_confirmed', title: 'Booking confirmed, no QR code', note: 'Ticket sales set to Confirmation: the event’s picture, the details and the booking reference. Until it’s on, these buyers get “You’re on the list”. Switch it on with WHATSAPP_TEMPLATE_BOOKING_CONFIRMED.' },
     { name: 'pass_ticket_qr_v2', title: 'Ticket with QR code', note: 'The ticket message with the QR code as its picture. Switch it on with WHATSAPP_TEMPLATE_PASS_TICKET_QR_V2 once Meta approves it.' },

@@ -30,6 +30,7 @@ const IMAGE_HEADERS = {
     // The event's own picture (else the pass card), with the QR code behind Open pass / no QR code at all.
     pass_ready: 'wa-pass',
     qr_ticket_ready: 'wa-pass',
+    ticket_booking_qr: 'wa-pass',
     booking_confirmed: 'wa-pass',
     campaign_ticket_link: 'wa-ticket',
     creator_approved: 'wa-approved',

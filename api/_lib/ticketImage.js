@@ -104,7 +104,11 @@ export const ticketTree = (t, { qr, picture, logos = [] }) => {
         h('div', { flexDirection: 'column', width: IN, height: H - 72, borderRadius: 44, background: CARD, border: `2px solid ${LINE}`, overflow: 'hidden' },
             // The event's poster, uncropped, with the kind of ticket on a small label.
             h('div', { position: 'relative', width: IN, height: PH, background: '#0f2a1a' },
-                picture ? img(picture, { position: 'absolute', top: 0, left: 0, width: IN, height: PH, objectFit: 'contain' }) : null,
+                picture ? img(picture, { position: 'absolute', top: 0, left: 0, width: IN, height: PH, objectFit: 'contain' })
+                    // No poster: the newbi.live mark and "ENTRY TICKET" on the dark green panel.
+                    : h('div', { position: 'absolute', top: 0, left: 0, width: IN, height: PH, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundImage: 'radial-gradient(circle at 30% 20%, rgba(61,240,61,0.22) 0%, rgba(15,42,26,0) 60%)' },
+                        img(logoUri(), { width: 300, height: 146 }),
+                        h('div', { marginTop: 22, fontFamily: 'Inter', fontWeight: 700, fontSize: 26, letterSpacing: 10, color: 'rgba(255,255,255,0.7)' }, 'ENTRY TICKET')),
                 h('div', { position: 'absolute', bottom: 22, left: 28, padding: '10px 20px', borderRadius: 999, background: GREEN, color: INK, fontFamily: 'Inter', fontWeight: 700, fontSize: 20, letterSpacing: 3 }, clean(t.kind || 'Ticket', 20).toUpperCase())),
             // What, when, where.
             h('div', { flexDirection: 'column', padding: '26px 44px 0' },

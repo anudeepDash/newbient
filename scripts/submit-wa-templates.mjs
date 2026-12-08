@@ -339,6 +339,8 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
     },
     {
+        // REJECTED by Meta on 9 Dec 2026 as "Incorrect category" (its sample was a promotional event poster):
+        // replaced by ticket_booking_qr below. Kept as the record of what was submitted.
         // The QR ticket (pass-confirmed in api/_lib/notify.js), made new on 9 Dec 2026 under a fresh name: the
         // ticket picture as the header (api/qr.js?ticket=: poster, day, category, tickets, name, presenters, QR
         // and pass code), the details, and "Open pass" (app.newbi.live/p/<code>). Takes over from pass_ready and
@@ -348,6 +350,17 @@ export const TEMPLATES = [
         samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
         header: { image: 'public/og/wa-ticket-sample.png' },
         buttons: [pass('NB-7K2QXM')],
+    },
+    {
+        // The QR ticket (pass-confirmed in api/_lib/notify.js), after qr_ticket_ready was rejected as "Incorrect
+        // category". Written as a plain booking confirmation (like the approved pass_ticket_qr_v2), and reviewed
+        // with a neutral sample ticket (no event poster, nothing promotional). At send time the header is the
+        // buyer's own ticket picture (api/qr.js?ticket=). Switch on with WHATSAPP_TEMPLATE_TICKET_BOOKING_QR. Utility.
+        name: 'ticket_booking_qr',
+        body: "✅ *Booking confirmed, {{1}}*\n\n*Event:* {{2}}\n*Date:* {{3}}\n*Venue:* {{4}}\n*Ticket:* {{5}}\n*Booking reference:* {{6}}\n\nYour ticket with its QR code is attached above. Show it at the entrance. The button below opens your ticket any time.",
+        samples: ['Riya', 'Newbi Live Night', 'Sat, 19 Dec · 8:00 PM', 'The Grand Hall, Pune', '2× General Admission', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-ticket-booking-sample.png' },
+        buttons: [{ type: 'URL', text: 'View ticket', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
     },
 ];
 
