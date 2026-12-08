@@ -12,8 +12,9 @@ import { isBrandThumb } from '../../lib/brandThumbs';
 
 /*
  * The big swipeable posters at the top of Explore: promoted and featured
- * shows first (exploreItems.pickFeatured). Each slide is the poster with its
- * date, title, place and price over a dark fade. It moves on by itself every
+ * shows first (exploreItems.pickFeatured). Each slide is the whole poster
+ * (16:9, never cropped or covered), with its date, title, place, price and
+ * Book on a dark panel under it. It moves on by itself every
  * few seconds, stops for a while once someone touches it, and never moves
  * for people who ask for reduced motion. The glow behind it takes the
  * current poster's colour.
@@ -26,31 +27,34 @@ const Slide = ({ item, eager }) => {
     const t = useT();
     const when = whenLabel(item);
     const where = [item.venue, item.city].filter(Boolean).join(', ');
+    // The panel under the poster takes a little of the poster's own colour.
+    const tint = item.ambientColor ? { backgroundImage: `linear-gradient(180deg, ${item.ambientColor}33 0%, transparent 70%)` } : undefined;
     return (
         <Link
             to={item.to}
             state={item.linkState}
-            className="group relative block aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-[#0b0d12] ring-1 ring-inset ring-white/10 sm:aspect-[16/10]"
+            className="group flex h-full w-full flex-col overflow-hidden rounded-[1.75rem] bg-[#0f1117] ring-1 ring-inset ring-white/10"
         >
-            {item.image ? (
-                <SmoothImage
-                    src={sizedImage(item.image, 960)}
-                    placeholder={sizedImage(item.image, 160)}
-                    alt=""
-                    loading={eager ? 'eager' : 'lazy'}
-                    // Newbi logo artwork (no poster yet) is wide: show all of it at the top instead of cropping it.
-                    className={cn('h-full w-full transition-transform duration-700 group-hover:scale-[1.03]', isBrandThumb(item.image) ? 'object-contain object-top' : 'object-cover')}
-                />
-            ) : <PosterFallback kind={item.kind} />}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-            <div className="absolute left-3.5 top-3.5"><FlagChip item={item} /></div>
-            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+            {/* The whole poster: event banners are 16:9, so nothing is cropped and no text covers it. */}
+            <div className="relative aspect-video w-full overflow-hidden bg-[#0b0d12]">
+                {item.image ? (
+                    <SmoothImage
+                        src={sizedImage(item.image, 960)}
+                        placeholder={sizedImage(item.image, 160)}
+                        alt=""
+                        loading={eager ? 'eager' : 'lazy'}
+                        className={cn('h-full w-full transition-transform duration-700 group-hover:scale-[1.03]', isBrandThumb(item.image) ? 'object-contain' : 'object-cover')}
+                    />
+                ) : <PosterFallback kind={item.kind} />}
+                <div className="absolute left-3 top-3"><FlagChip item={item} /></div>
+            </div>
+            <div className="flex flex-1 flex-col p-4 text-white sm:p-5" style={tint}>
                 {when && <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-neon-green">{when}</p>}
-                <p className="mt-1.5 line-clamp-2 font-heading text-[24px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[28px]">{item.title}</p>
-                {where && <p className="mt-1.5 flex items-center gap-1.5 truncate text-[13px] text-zinc-300"><MapPin size={13} className="shrink-0" /><span className="truncate">{where}</span></p>}
-                <div className="mt-3.5 flex items-center justify-between gap-3">
+                <p className="mt-1 line-clamp-2 font-heading text-[21px] font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[24px]">{item.title}</p>
+                {where && <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-zinc-400"><MapPin size={13} className="shrink-0" /><span className="truncate">{where}</span></p>}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
                     <span className="text-[14px] font-bold">{item.priceLabel}</span>
-                    <span className="flex h-10 items-center gap-1.5 rounded-full bg-neon-green px-4 font-heading text-[13px] font-bold text-black">
+                    <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-neon-green px-4 font-heading text-[13px] font-bold text-black">
                         {item.kind === 'shows' ? t('Book') : t('Open')} <ArrowRight size={15} />
                     </span>
                 </div>
@@ -121,7 +125,7 @@ const FeaturedCarousel = ({ items }) => {
                         role="group"
                         aria-roledescription="slide"
                         aria-label={t('{n} of {total}', { n: i + 1, total: items.length })}
-                        className="w-[86%] shrink-0 snap-center sm:w-[62%] lg:w-[48%]"
+                        className="flex w-[86%] shrink-0 snap-center sm:w-[62%] lg:w-[48%]"
                     >
                         <Slide item={item} eager={i === 0} />
                     </div>

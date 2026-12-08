@@ -239,7 +239,7 @@ const EventPage = ({ overlay = false }) => {
                         <ChevronRight size={18} className="shrink-0" />
                     </Link>
                 )}
-                {isPresent(event.ticketingDescription) && <Notice tone="info">{event.ticketingDescription}</Notice>}
+                {/* The note above the tickets (Edit sale → Tickets) shows only where tickets are picked (PickTickets). */}
 
                 <Section title={t('Details')}>
                     <div className={`divide-y divide-black/[0.05] px-4 dark:divide-white/[0.06] ${ROW}`}>
