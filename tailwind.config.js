@@ -40,8 +40,6 @@ export default {
         'sheet-up': 'sheet-up 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards',
         'dialog-in': 'dialog-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) backwards',
         'shade-in': 'shade-in 0.3s ease-out backwards',
-        // The phone tab bar's active pill.
-        'pill-in': 'pill-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards',
       },
       keyframes: {
         'glow-pulse': {
@@ -63,10 +61,6 @@ export default {
         'shade-in': {
           '0%': { opacity: 0 },
           '100%': { opacity: 1 },
-        },
-        'pill-in': {
-          '0%': { opacity: 0, transform: 'scale(0.82)' },
-          '100%': { opacity: 1, transform: 'scale(1)' },
         },
       },
     },

@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Bell from 'lucide-react/dist/esm/icons/bell';
@@ -99,6 +99,22 @@ const AppLayout = () => {
 
     useEffect(() => { setBellOpen(false); }, [location.pathname]);
 
+    /* A tab's page fades in once it's on screen. Not by re-mounting the page (a
+       key): that gave every tab switch a new Suspense boundary, so a tab whose
+       code wasn't downloaded yet showed the full N. splash instead of keeping
+       the current page up. Opacity on the GPU, via the Web Animations API. */
+    const pageFadeRef = useRef(null);
+    const fadedModule = useRef(null);
+    const moduleId = moduleForPath(path)?.id || null;
+    // Before paint, so the new page never flashes at full opacity first.
+    useLayoutEffect(() => {
+        const previous = fadedModule.current;
+        fadedModule.current = moduleId;
+        if (previous === null || previous === moduleId) return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        pageFadeRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }, [moduleId]);
+
     const tabs = useMemo(() => visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), [isCreator, isCampus]);
     const activeModule = moduleForPath(path);
     // A campaign (and its brief), guestlist, giveaway, form, show (ticket), feedback, payout details or event payment page has its own bottom bar; the tab pill steps aside there on phones.
@@ -171,10 +187,13 @@ const AppLayout = () => {
 
             {/* ── Page ── */}
             <main className="min-w-0 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pb-16 lg:pt-[4.5rem]">
-                {/* Each tab's page fades in when you switch to it (not on moves within a tab). */}
-                <div key={activeModule?.id || 'page'} className="motion-safe:animate-page-in">
+                {/* Each tab's page fades in when you switch to it (pageFadeRef, below). */}
+                <div ref={pageFadeRef}>
                     {/* A page that crashes shows its error here, inside the shell; another tab clears it. */}
                     <ErrorBoundary inline resetKey={location.pathname}>
+                        {/* The same boundary for every tab: a tab switch is a transition, so the
+                            current page stays up while the next one's code downloads, and the
+                            N. splash only shows on the first load. */}
                         <Suspense fallback={<PageFallback />}>
                             <Outlet />
                         </Suspense>
@@ -208,24 +227,23 @@ const AppLayout = () => {
                                 aria-current={active ? 'page' : undefined}
                                 aria-label={active ? undefined : t(label)}
                                 className={cn(
-                                    // Colour only: animating padding re-lays out the bar on every frame while the new page renders.
-                                    'relative flex h-12 items-center justify-center rounded-full transition-colors duration-200',
+                                    'relative flex h-12 items-center justify-center rounded-full transition-[padding,color] duration-300',
                                     // Under 360px the five tabs plus a label don't fit, so the active tab is icon-only there too.
                                     active ? 'gap-2 pl-4 pr-5 text-gray-900 max-[359px]:w-12 max-[359px]:px-0 dark:text-white' : 'w-12 text-gray-500 active:scale-95 dark:text-zinc-400'
                                 )}
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                             >
                                 {active && (
-                                    // Pops in where it lands (scale and fade on the GPU) instead of a JavaScript slide that dropped frames.
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] motion-safe:animate-pill-in dark:bg-white/[0.14] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
+                                    <motion.span
+                                        layoutId="app-tab-pill"
+                                        transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                                        className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] dark:bg-white/[0.14] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
                                     />
                                 )}
                                 <span className="relative">
                                     <Icon size={21} strokeWidth={active ? 2.3 : 1.9} className={active ? 'text-emerald-600 dark:text-neon-green' : undefined} />
                                 </span>
-                                {active && <span className="relative whitespace-nowrap text-[14px] font-bold motion-safe:animate-page-in max-[359px]:sr-only">{t(module.tab.label)}</span>}
+                                {active && <span className="relative whitespace-nowrap text-[14px] font-bold max-[359px]:sr-only">{t(module.tab.label)}</span>}
                             </Link>
                         );
                     })}
