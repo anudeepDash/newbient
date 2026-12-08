@@ -6,11 +6,13 @@ import { callCreatorApi, uploadProof } from '../api';
 import { FormBlock, Notice, TextArea } from '../ui';
 import { useT } from '../../../i18n';
 import { sizedImage } from '../../../lib/image';
+import { submitNeeds } from '../../../lib/creator/tasks';
 
 /*
- * Submit (or resubmit) one deliverable: a link to the post, a screenshot, or
- * both, plus an optional note. It goes to the server, which writes
- * campaigns/{id}/submissions/{uid} with status "submitted".
+ * Submit (or resubmit) one deliverable, plus an optional note. A reel asks only for
+ * its link, a story only for a screenshot, anything else for a link, a screenshot or
+ * both. It goes to the server, which writes campaigns/{id}/submissions/{uid} with
+ * status "submitted".
  */
 const SubmitTaskSheet = ({ open, onClose, campaign, task, current, onSubmitted }) => {
     const t = useT();
@@ -21,6 +23,9 @@ const SubmitTaskSheet = ({ open, onClose, campaign, task, current, onSubmitted }
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const fileRef = useRef(null);
+    const needs = submitNeeds(task);
+    const askLink = needs !== 'screenshot';
+    const askShot = needs !== 'link';
 
     useEffect(() => {
         if (!open) return;
@@ -47,13 +52,16 @@ const SubmitTaskSheet = ({ open, onClose, campaign, task, current, onSubmitted }
     };
 
     const submit = async () => {
-        const url = link.trim();
-        if (!url && !file && !current?.proofUrl) return setError(t('Add the link to your post or a screenshot.'));
+        const url = askLink ? link.trim() : '';
+        const hasShot = Boolean(file || current?.proofUrl);
+        if (needs === 'link' && !url) return setError(t('Paste the link to your reel.'));
+        if (needs === 'screenshot' && !hasShot) return setError(t('Add a screenshot of your story.'));
+        if (!url && !hasShot) return setError(t('Add the link to your post or a screenshot.'));
         if (url && !/^https?:\/\//i.test(url)) return setError(t('Paste the full link, starting with https://'));
         setBusy(true);
         setError(null);
-        let proofUrl = current?.proofUrl || '';
-        if (file) {
+        let proofUrl = askShot ? current?.proofUrl || '' : '';
+        if (askShot && file) {
             try {
                 proofUrl = await uploadProof(file);
             } catch {
@@ -82,34 +90,42 @@ const SubmitTaskSheet = ({ open, onClose, campaign, task, current, onSubmitted }
                 {current?.status === 'rejected' && current.rejectionReason && (
                     <Notice tone="warn" title={t('What to change')}>{current.rejectionReason}</Notice>
                 )}
-                <TextInput
-                    label={t('Link to your post')}
-                    value={link}
-                    onChange={(e) => setLink(e.target.value)}
-                    placeholder="https://www.instagram.com/p/…"
-                    inputMode="url"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    type="url"
-                />
-                <FormBlock label={t('Screenshot')} hint={t('For stories, or to show views and reach.')}>
-                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pick} />
-                    {preview || current?.proofUrl ? (
-                        <div className="relative w-32 overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1]">
-                            <img src={preview || sizedImage(current.proofUrl, 720)} alt={t('Your screenshot')} className="aspect-[9/16] w-full object-cover" />
-                            <button
-                                type="button"
-                                onClick={() => { setFile(null); setPreview(null); if (fileRef.current) fileRef.current.value = ''; fileRef.current?.click(); }}
-                                className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"
-                                aria-label={t('Choose another screenshot')}
-                            >
-                                <X size={15} />
-                            </button>
-                        </div>
-                    ) : (
-                        <Button variant="secondary" icon={ImagePlus} onClick={() => fileRef.current?.click()}>{t('Add screenshot')}</Button>
-                    )}
-                </FormBlock>
+                {askLink && (
+                    <TextInput
+                        label={needs === 'link' ? t('Link to your reel') : t('Link to your post')}
+                        hint={needs === 'link' ? t('Open your reel on Instagram, tap Share, then Copy link, and paste it here.') : undefined}
+                        value={link}
+                        onChange={(e) => setLink(e.target.value)}
+                        placeholder={needs === 'link' ? 'https://www.instagram.com/reel/…' : 'https://www.instagram.com/p/…'}
+                        inputMode="url"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        type="url"
+                    />
+                )}
+                {askShot && (
+                    <FormBlock
+                        label={needs === 'screenshot' ? t('Screenshot of your story') : t('Screenshot')}
+                        hint={needs === 'screenshot' ? t('Take it while your story is up, with the tags and the link sticker showing.') : t('For stories, or to show views and reach.')}
+                    >
+                        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pick} />
+                        {preview || current?.proofUrl ? (
+                            <div className="relative w-32 overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1]">
+                                <img src={preview || sizedImage(current.proofUrl, 720)} alt={t('Your screenshot')} className="aspect-[9/16] w-full object-cover" />
+                                <button
+                                    type="button"
+                                    onClick={() => { setFile(null); setPreview(null); if (fileRef.current) fileRef.current.value = ''; fileRef.current?.click(); }}
+                                    className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"
+                                    aria-label={t('Choose another screenshot')}
+                                >
+                                    <X size={15} />
+                                </button>
+                            </div>
+                        ) : (
+                            <Button variant="secondary" icon={ImagePlus} onClick={() => fileRef.current?.click()}>{t('Add screenshot')}</Button>
+                        )}
+                    </FormBlock>
+                )}
                 <FormBlock label={t('Note for the team (optional)')}>
                     <TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} rows={3} placeholder={t('Anything we should know')} />
                 </FormBlock>

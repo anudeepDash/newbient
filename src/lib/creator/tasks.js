@@ -18,6 +18,34 @@ export const isRequiredTask = (task = {}) => {
 export const requiredTasks = (tasks = []) => (tasks || []).filter(isRequiredTask);
 
 /*
+ * What kind of deliverable it is: its taskType, or failing that its title.
+ * One of 'reel', 'story', 'content_post', 'visit_event', or null.
+ */
+const KINDS = ['content_post', 'story', 'reel', 'visit_event'];
+export const deliverableKind = (task = {}) => {
+    const kind = String(task?.taskType || '').toLowerCase();
+    if (KINDS.includes(kind)) return kind;
+    const title = String(task?.title || '').toLowerCase();
+    if (/reel|short|video/.test(title)) return 'reel';
+    if (/stor(y|ies)/.test(title)) return 'story';
+    if (/post|photo|feed/.test(title)) return 'content_post';
+    if (/event|visit|attend/.test(title)) return 'visit_event';
+    return null;
+};
+
+/*
+ * What a creator sends for a deliverable, so the submit form asks for one clear thing:
+ * a reel needs the link to it ('link'), a story a screenshot of it ('screenshot',
+ * since a story is gone in a day and its link proves nothing), anything else either ('either').
+ */
+export const submitNeeds = (task = {}) => {
+    const kind = deliverableKind(task);
+    if (kind === 'reel') return 'link';
+    if (kind === 'story') return 'screenshot';
+    return 'either';
+};
+
+/*
  * Whether creators can submit a deliverable yet. The team opens deliverables one
  * at a time (campaign editor, or the Deliverables tab); until then creators see
  * it with "Opens soon" and the server refuses submissions. New deliverables start

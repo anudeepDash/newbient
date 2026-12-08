@@ -48,7 +48,7 @@ import { lookupPerson, checkAdminMerge, linkCreatorProfile, setProfileEmail } fr
 import { isStaffCaller, staffRoleOf } from './mailing.js';
 import { isTesterRole } from '../../src/constants/roles.js';
 import { sendShortlistWelcome } from './mail/events.js';
-import { taskWindow } from '../../src/lib/creator/tasks.js';
+import { taskWindow, submitNeeds } from '../../src/lib/creator/tasks.js';
 import { FieldPath } from 'firebase-admin/firestore';
 import { tellPhoneChanged } from './securityAlerts.js';
 import { saveMedia } from './media.js';
@@ -860,6 +860,10 @@ const handleCampaignSubmit = async (req, res, { db, token }) => {
         return send(res, 403, { success: false, code: 'not_shortlisted', error: 'Only shortlisted creators can submit for this campaign.' });
     }
     if (via === 'google_form' && !isHttpUrl(task.googleFormLink)) return send(res, 400, { success: false, error: 'This deliverable has no Google Form. Add a link or a screenshot.' });
+    // A reel needs its link; a story needs a screenshot.
+    const needs = via === 'app' ? submitNeeds(task) : 'either';
+    if (needs === 'link' && !contentLink) return send(res, 400, { success: false, field: 'contentLink', error: 'Paste the link to your reel.' });
+    if (needs === 'screenshot' && !proofUrl) return send(res, 400, { success: false, error: 'Add a screenshot of your story.' });
 
     const ref = db.collection('campaigns').doc(campaignId).collection('submissions').doc(token.uid);
     const submission = {

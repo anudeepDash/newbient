@@ -10,7 +10,7 @@ import Lock from 'lucide-react/dist/esm/icons/lock';
 import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { isPresent } from '../../../lib/present';
-import { canSubmitTask, isRequiredTask, taskWindow } from '../../../lib/creator/tasks';
+import { canSubmitTask, deliverableKind, isRequiredTask, submitNeeds, taskWindow } from '../../../lib/creator/tasks';
 import { cleanTaskDescription, extractTaskActionLinks, linkifyContent } from '../../../lib/taskLinks';
 import TaskLinks from './TaskLinks';
 import { Button } from '../../../components/app';
@@ -38,16 +38,7 @@ const TYPES = {
     visit_event: { label: 'Event visit', icon: MapPin },
 };
 
-const typeOf = (task) => {
-    const kind = String(task?.taskType || '').toLowerCase();
-    if (TYPES[kind]) return TYPES[kind];
-    const title = String(task?.title || '').toLowerCase();
-    if (/reel|short|video/.test(title)) return TYPES.reel;
-    if (/stor(y|ies)/.test(title)) return TYPES.story;
-    if (/post|photo|feed/.test(title)) return TYPES.content_post;
-    if (/event|visit|attend/.test(title)) return TYPES.visit_event;
-    return null;
-};
+const typeOf = (task) => TYPES[deliverableKind(task)] || null;
 
 const STATUS = {
     submitted: { label: 'In review', tone: 'blue' },
@@ -103,6 +94,8 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
     const allLinks = useMemo(() => extractTaskActionLinks(task), [task]);
     const links = useMemo(() => (canSend ? allLinks : allLinks.filter(l => l.type !== 'google_form')), [allLinks, canSend]);
     const withForm = canSend && hasSubmitForm(task);
+    // A reel is sent as its link, a story as a screenshot, anything else either way.
+    const needs = submitNeeds(task);
     const description = useMemo(() => {
         const cleaned = cleanTaskDescription(task.description || '', allLinks);
         return isPresent(cleaned?.replace(/<[^>]+>/g, '')) ? linkifyContent(cleaned) : null;
@@ -189,7 +182,11 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                             </Button>
                         )}
                         <Button size="sm" variant="secondary" icon={Upload} onClick={() => onSubmit(task)}>
-                            {status === 'submitted' ? t('Add a link or screenshot') : t('Send a link instead')}
+                            {needs === 'link'
+                                ? (status === 'submitted' ? t('Add your reel link') : t('Send the reel link instead'))
+                                : needs === 'screenshot'
+                                    ? (status === 'submitted' ? t('Add your story screenshot') : t('Send a screenshot instead'))
+                                    : (status === 'submitted' ? t('Add a link or screenshot') : t('Send a link instead'))}
                         </Button>
                     </div>
                 ) : (
@@ -199,7 +196,11 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                         icon={Upload}
                         onClick={() => onSubmit(task)}
                     >
-                        {status === 'rejected' ? t('Resubmit') : status === 'submitted' ? t('Update submission') : t('Submit')}
+                        {status === 'rejected' ? t('Resubmit')
+                            : status === 'submitted' ? t('Update submission')
+                                : needs === 'link' ? t('Submit reel link')
+                                    : needs === 'screenshot' ? t('Submit story screenshot')
+                                        : t('Submit')}
                     </Button>
                 )
             )}
