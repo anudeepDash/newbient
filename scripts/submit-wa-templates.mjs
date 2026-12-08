@@ -338,6 +338,17 @@ export const TEMPLATES = [
         header: { image: 'public/og/wa-pass-v1.jpg' },
         buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
     },
+    {
+        // The QR ticket (pass-confirmed in api/_lib/notify.js), made new on 9 Dec 2026 under a fresh name: the
+        // ticket picture as the header (api/qr.js?ticket=: poster, day, category, tickets, name, presenters, QR
+        // and pass code), the details, and "Open pass" (app.newbi.live/p/<code>). Takes over from pass_ready and
+        // pass_confirmed once WHATSAPP_TEMPLATE_QR_TICKET_READY is set. A booking the person made, so Utility.
+        name: 'qr_ticket_ready',
+        body: "🎟️ *Your ticket is here, {{1}}*\n\n*Event:* {{2}}\n*Date:* {{3}}\n*Venue:* {{4}}\n*Ticket:* {{5}}\n*Pass code:* {{6}}\n\nYour ticket with its QR code is in the picture above. Show it at the entrance; each QR code lets in the people on the ticket. Tap *Open pass* to see it any time, even without internet.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-ticket-sample.png' },
+        buttons: [pass('NB-7K2QXM')],
+    },
 ];
 
 /* What Meta checks before review: numbered variables in order, one sample each, none at the edges or touching. */

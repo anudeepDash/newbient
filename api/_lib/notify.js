@@ -65,6 +65,7 @@ const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(
 const passTemplate = (d) => {
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
+    if (isTemplateLive('qr_ticket_ready')) return 'qr_ticket_ready';
     return isTemplateLive('pass_ready') ? 'pass_ready' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed';
 };
 const atTheDoor = (d) => (d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
@@ -85,14 +86,14 @@ export const EVENTS = {
             //   guestlist / RSVP  → guestlist_rsvp_confirmed ("You're on the list", no QR)
             //   confirmation      → booking_confirmed (event picture, booking reference, no QR), else
             //                       guestlist_rsvp_confirmed (it already says there's no QR code), else pass_confirmed
-            //   QR pass           → pass_ready (event picture, Open pass), else pass_ticket_qr_v2 (QR as the picture),
-            //                       else pass_confirmed
+            //   QR pass           → qr_ticket_ready, else pass_ready (both: the ticket picture, Open pass), else
+            //                       pass_ticket_qr_v2, else pass_confirmed (with the ticket picture as its header)
             template: (d) => passTemplate(d),
             build: (d) => {
                 const t = passTemplate(d);
-                if (t === 'pass_ready' || t === 'booking_confirmed') {
-                    // pass_ready carries the ticket picture (QR and all); booking_confirmed the event's picture.
-                    return { ...(t === 'pass_ready' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                if (t === 'qr_ticket_ready' || t === 'pass_ready' || t === 'booking_confirmed') {
+                    // The QR tickets carry the ticket picture (QR and all); booking_confirmed the event's picture.
+                    return { ...(t !== 'booking_confirmed' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
                 if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] };
                 return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: passButton(d) };
