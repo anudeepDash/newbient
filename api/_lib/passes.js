@@ -42,14 +42,15 @@
  */
 import crypto from 'node:crypto';
 import { getStorage } from 'firebase-admin/storage';
-import { getDb, FieldValue, nowIso } from './db.js';
+import { getDb, FieldValue, nowIso, istDate } from './db.js';
 import { verifyToken } from './auth.js';
 import { notify } from './notify.js';
 import { isStaffCaller, normalizeEmail } from './mailing.js';
 import { makeSignedToken, readSignedToken } from './linkSign.js';
 import { toE164 } from './whatsapp.js';
 import { cleanAmbient, firstAmbient } from '../../src/lib/ambientColor.js';
-import { ticketDeliveryOf } from '../../src/lib/ticketing.js';
+import { ticketDeliveryOf, eventTiers, SOLD_STATUSES } from '../../src/lib/ticketing.js';
+import { orderSegments, dayDate, eventDates, isMultiDay } from '../../src/lib/ticketSegments.js';
 
 export const APP_ORIGIN = (process.env.PUBLIC_APP_URL || 'https://app.newbi.live').replace(/\/+$/, '');
 export const passUrl = (ref) => `${APP_ORIGIN}/p/${encodeURIComponent(ref)}`;
@@ -775,7 +776,8 @@ const publicPass = (pass, { full = false } = {}) => {
         ref: pass.ref,
         source: pass.source,
         sourceId: pass.source === 'campaign' ? pass.sourceId : undefined,
-        status: pass.status,
+        // A pass for every day of the show is "checked in" only on the day it was scanned.
+        status: pass.multiDay && pass.status === 'checked_in' && !pass.checkIns?.[istDate()] ? 'issued' : pass.status,
         qty: Number(pass.qty) > 0 ? Number(pass.qty) : undefined,
         plusOneNames: full && Array.isArray(pass.plusOneNames) && pass.plusOneNames.length ? pass.plusOneNames : undefined,
         tier: pass.tier || undefined,
@@ -1405,11 +1407,17 @@ const checkinAction = async (db, body, caller) => {
         if (pass.source === 'order' && linked && ['pending', 'rejected'].includes(String(linked.status))) {
             return { success: true, found: true, valid: false, reason: linked.status === 'pending' ? 'unpaid' : 'rejected', message: linked.status === 'pending' ? "Payment hasn't been verified yet." : 'This order was cancelled.', data };
         }
-        if (pass.status === 'checked_in' || linked?.attended || linked?.isScanned) {
-            return { success: true, found: true, valid: true, scanned: true, reason: 'already', message: 'Already checked in.', data: { ...data, previousAt: pass.checkedInAt || linked?.attendedAt || linked?.scannedAt || null } };
+        // One pass per ticket type (pass.segment) is checked in on its own, not by its order's other passes;
+        // a ticket for every day of the show (multiDay) gets in once a day.
+        const today = istDate();
+        const already = pass.multiDay
+            ? Boolean(pass.checkIns?.[today])
+            : pass.status === 'checked_in' || (!pass.segment && (linked?.attended || linked?.isScanned));
+        if (already) {
+            return { success: true, found: true, valid: true, scanned: true, reason: 'already', message: pass.multiDay ? 'Already checked in today.' : 'Already checked in.', data: { ...data, previousAt: (pass.multiDay ? pass.checkIns?.[today] : null) || pass.checkedInAt || linked?.attendedAt || linked?.scannedAt || null } };
         }
         const now = nowIso();
-        tx.update(passRef, { status: 'checked_in', checkedInAt: now, checkedInBy: caller.email || caller.uid });
+        tx.update(passRef, { status: 'checked_in', checkedInAt: now, checkedInBy: caller.email || caller.uid, ...(pass.multiDay ? { [`checkIns.${today}`]: now } : {}) });
         if (linkedRef && linked) tx.update(linkedRef, pass.source === 'order' ? { isScanned: true, scannedAt: now, attended: true, attendedAt: now } : { attended: true, attendedAt: now });
         return { success: true, found: true, valid: true, scanned: false, reason: 'admitted', message: 'Entry granted.', data, pass };
     });
@@ -1468,6 +1476,236 @@ const staffListAction = async (db, body, caller) => {
 
 /* ---------- routing ---------- */
 
+/* ---------- passes for ticket buyers, sent before the show ----------
+ *
+ * Ticketing → an event → Send passes (src/components/admin/ticketing/SendPassesSheet.jsx). Buyers who got a
+ * confirmation (or anyone) get one pass per ticket type they bought (src/lib/ticketSegments.js): a Newbi QR
+ * pass, or the partner's ticket (a page or pages cut from the sheet the team uploaded, e.g. District's),
+ * sent by email as an attachment and on WhatsApp. The pass code is the booking reference for the order's
+ * first ticket type and NB-ABC123-2, -3… for the others, so sending again lands on the same pass.
+ *
+ *   POST order-passes-state   { eventId }                         → { passes, usedPages }
+ *   POST order-passes-qr      { eventId, refs: [segment ref] }    → { results }
+ *   POST order-passes-sheet   { eventId, uploadId?, rows: [{ ref, storagePath, filename, size, provider, pageKeys }] } → { results }
+ *   POST order-upload-pdf     { eventId, ref, data (base64 PDF), filename } → { storagePath, filename, size }
+ */
+
+const loadSale = async (db, eventId) => {
+    if (!idOk(eventId)) throw new PassError('VALIDATION', 'Missing event.');
+    const snap = await db.collection('upcoming_events').doc(eventId).get();
+    if (!snap.exists) throw new PassError('NOT_FOUND', 'Event not found.', 404);
+    const event = { id: snap.id, ...snap.data() };
+    const tiers = eventTiers(event);
+    const orders = (await db.collection('ticket_orders').where('eventId', '==', eventId).get()).docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(o => SOLD_STATUSES.includes(String(o.status)));
+    return { event, tiers, segments: orderSegments(orders, tiers) };
+};
+
+/* The pass's event details, on the right day for a one-day ticket of a multi-day show. */
+const segmentEvent = (event, seg) => compact({
+    title: event.title,
+    date: seg.day.n ? dayDate(event.date, seg.day.n) || toIso(event.date) : toIso(event.date),
+    time: event.time,
+    venue: event.location || event.venue,
+    city: event.city,
+    mapUrl: mapLink(event.locationUrl),
+    image: event.hubImage || event.image,
+    ambientColor: cleanAmbient(event.ambientColor),
+});
+
+/**
+ * Makes or updates the pass for one order's ticket type. mode 'qr': a Newbi QR pass; 'external': the
+ * partner's ticket (ticket = { kind: 'pdf', storagePath, filename, size, provider, pageKeys }).
+ * → { ref, outcome: 'issued' | 'upgraded' | 'updated' | 'exists' | 'unchanged' | 'skipped', error? }
+ */
+const upsertSegmentPass = async (db, { event, tiers, seg, mode, ticket = null, staffEmail }) => {
+    const ref = seg.ref;
+    if (!isPassRef(ref)) return { ref, outcome: 'skipped', error: 'This order has no booking reference.' };
+    const passRef = db.collection('passes').doc(ref);
+    const o = seg.order;
+    const allDays = seg.day.key === 'all' && isMultiDay(tiers);
+    const now = nowIso();
+    const segment = { index: seg.index, tierId: seg.tierId, tierName: seg.tierName, dayKey: seg.day.key, day: seg.day.label };
+    const base = {
+        eventId: event.id,
+        holderUid: o.userId || null,
+        holderName: str(o.customerName, 120),
+        holderEmail: normalizeEmail(o.customerEmail || o.email) || '',
+        holderPhone: toE164(o.customerPhone) || '',
+        source: 'order',
+        sourceId: o.id,
+        segment,
+        qty: seg.people,
+        tier: seg.tierName,
+        // A ticket for every day of the show is scanned once a day (checkIns.{date}).
+        multiDay: allDays,
+        days: allDays ? eventDates(event, tiers) : null,
+        event: segmentEvent(event, seg),
+        updatedAt: now,
+    };
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(passRef);
+        const cur = snap.exists ? snap.data() : null;
+        if (cur?.status === 'revoked') return { ref, outcome: 'skipped', error: 'This pass was cancelled.' };
+        if (cur && cur.sourceId && cur.sourceId !== o.id) return { ref, outcome: 'skipped', error: 'This pass code belongs to another order.' };
+        if (mode === 'qr') {
+            if (cur?.segment && cur.qr !== false) return { ref, outcome: 'exists' };
+            if (cur?.externalTicket) return { ref, outcome: 'skipped', error: 'Already has a partner ticket' };
+            const patch = { ...base, qr: true, mode: 'qr', qrIssuedAt: now, externalTicket: null };
+            if (cur) tx.set(passRef, patch, { merge: true });
+            else tx.set(passRef, { ...patch, ref, status: 'issued', issuedAt: now, issuedBy: staffEmail || 'staff' });
+            return { ref, outcome: cur ? 'upgraded' : 'issued' };
+        }
+        if (cur?.externalTicket?.storagePath && cur.externalTicket.storagePath === ticket.storagePath) return { ref, outcome: 'unchanged' };
+        const patch = { ...base, qr: false, mode: 'external', externalTicket: { ...ticket, updatedAt: now } };
+        if (cur) tx.set(passRef, patch, { merge: true });
+        else tx.set(passRef, { ...patch, ref, status: 'issued', issuedAt: now, issuedBy: staffEmail || 'staff' });
+        return { ref, outcome: cur?.externalTicket ? 'updated' : 'issued' };
+    });
+};
+
+/* Sends one buyer's pass for a ticket type: the QR pass (pass-confirmed), or the partner's ticket with its PDF (order-ticket). */
+const deliverSegmentPass = async (db, ref) => {
+    const pass = await loadPass(db, ref);
+    if (!pass) return null;
+    const version = Number(pass.deliveryVersion || 0) + 1;
+    await db.collection('passes').doc(ref).set({ deliveryVersion: version, lastDeliveryAt: nowIso() }, { merge: true });
+    const to = { email: pass.holderEmail, phone: pass.holderPhone, name: pass.holderName };
+    const common = {
+        name: pass.holderName,
+        eventName: pass.event?.title,
+        date: pass.event?.date,
+        time: pass.event?.time,
+        venue: pass.event?.venue,
+        mapUrl: pass.event?.mapUrl || '',
+        tier: pass.tier,
+        qty: pass.qty,
+        image: pass.event?.image || '',
+        source: 'order',
+    };
+    if (!pass.externalTicket) {
+        return notify('pass-confirmed', pass.holderUid || null, { ...common, ref, mode: 'qr', passUrl: passUrl(ref) }, {
+            to, ref: { collection: 'passes', id: ref }, idempotencyKey: `orderpass_${ref}_v${version}`,
+        });
+    }
+    const ext = pass.externalTicket;
+    const ticketToken = makeSignedToken({ r: ref }, TICKET_LINK_TTL);
+    const data = { ...common, ref, provider: ext.provider || '', ticketToken, ticketUrl: ticketToken ? ticketLinkUrl(ticketToken) : passUrl(ref), hasPdf: false, pdfFilename: ext.filename || 'tickets.pdf' };
+    const attachments = [];
+    if (ext.kind === 'pdf' && ext.storagePath) {
+        try {
+            const [buf] = await bucket().file(ext.storagePath).download();
+            if (buf.length <= 8 * 1024 * 1024) {
+                attachments.push({ filename: ext.filename || 'tickets.pdf', content: buf.toString('base64'), encoding: 'base64', contentType: 'application/pdf' });
+                data.hasPdf = true;
+            }
+            data.whatsappDocumentUrl = await signedFileUrl(ext.storagePath, META_FETCH_TTL_MS, ext.filename);
+        } catch (err) {
+            console.warn('[PASSES] order ticket PDF not readable:', err.message);
+        }
+    }
+    return notify('order-ticket', pass.holderUid || null, data, {
+        to, ref: { collection: 'passes', id: ref }, attachments: attachments.length ? attachments : undefined, idempotencyKey: `orderticket_${ref}_v${version}`,
+    });
+};
+
+const orderPassesStateAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const eventId = str(body.eventId, 128);
+    if (!idOk(eventId)) throw new PassError('VALIDATION', 'Missing event.');
+    const snap = await db.collection('passes').where('eventId', '==', eventId).get();
+    const passes = snap.docs.map(d => ({ ...d.data(), ref: d.id })).filter(p => p.source === 'order');
+    const usedPages = [...new Set(passes.flatMap(p => (Array.isArray(p.externalTicket?.pageKeys) ? p.externalTicket.pageKeys : [])))];
+    return {
+        success: true,
+        usedPages,
+        passes: passes.map(p => compact({
+            ref: p.ref, orderId: p.sourceId, status: p.status, mode: p.mode || 'qr', qr: p.qr !== false, segment: p.segment ? true : undefined,
+            partner: p.externalTicket ? compact({ provider: p.externalTicket.provider, filename: p.externalTicket.filename }) : undefined,
+            email: p.delivery?.email?.status, whatsapp: p.delivery?.whatsapp?.status, sentAt: p.lastDeliveryAt,
+        })),
+    };
+};
+
+const segmentsFor = (segments, refs) => {
+    const want = new Set((Array.isArray(refs) ? refs : []).map(r => refFromCode(r)).filter(isPassRef));
+    return segments.filter(s => want.has(s.ref)).slice(0, MAX_BATCH);
+};
+
+const orderPassesQrAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const { event, tiers, segments } = await loadSale(db, str(body.eventId, 128));
+    const picked = segmentsFor(segments, body.refs);
+    if (!picked.length) throw new PassError('VALIDATION', 'Choose who gets passes.');
+    const results = await runLimited(picked, 3, async (seg) => {
+        try {
+            const { ref, outcome, error } = await upsertSegmentPass(db, { event, tiers, seg, mode: 'qr', staffEmail: caller.email });
+            if (['exists', 'skipped'].includes(outcome)) return { ref, outcome: 'skipped', error: error || 'Already has a QR pass' };
+            const delivery = await deliverSegmentPass(db, ref);
+            return { ref, outcome, channels: channelSummary(delivery || {}) };
+        } catch (err) {
+            console.warn('[PASSES] order-passes-qr:', seg.ref, err.message);
+            return { ref: seg.ref, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not issue' };
+        }
+    });
+    return { success: true, results };
+};
+
+const orderPassesSheetAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const { event, tiers, segments } = await loadSale(db, str(body.eventId, 128));
+    const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, MAX_BATCH);
+    if (!rows.length) throw new PassError('VALIDATION', 'No tickets to send.');
+    const bySegment = new Map(segments.map(s => [s.ref, s]));
+    const results = await runLimited(rows, 3, async (row) => {
+        const ref = refFromCode(row?.ref);
+        const seg = bySegment.get(ref);
+        try {
+            if (!seg) return { ref, outcome: 'failed', error: 'Not a paid order of this event' };
+            const path = str(row.storagePath, 500);
+            if (!path.startsWith(`tickets/events/${event.id}/`) || path.includes('..')) return { ref, outcome: 'failed', error: 'The PDF wasn’t uploaded for this event.' };
+            const [exists] = await bucket().file(path).exists();
+            if (!exists) return { ref, outcome: 'failed', error: 'The PDF is missing. Upload it again.' };
+            const ticket = compact({
+                kind: 'pdf', storagePath: path, filename: safeFileName(row.filename || path.split('/').pop()),
+                size: Number(row.size) > 0 ? Math.floor(Number(row.size)) : undefined,
+                provider: str(row.provider, 80), qty: seg.count, tier: seg.tierName,
+                pageKeys: (Array.isArray(row.pageKeys) ? row.pageKeys : []).map(k => str(k, 40)).filter(Boolean).slice(0, 50),
+                uploadId: idOk(body.uploadId) ? body.uploadId : undefined,
+            });
+            const { outcome, error } = await upsertSegmentPass(db, { event, tiers, seg, mode: 'external', ticket, staffEmail: caller.email });
+            if (outcome === 'unchanged' || outcome === 'skipped') return { ref, outcome: 'skipped', error: error || 'Already sent' };
+            const delivery = await deliverSegmentPass(db, ref);
+            return { ref, outcome, channels: channelSummary(delivery || {}) };
+        } catch (err) {
+            console.warn('[PASSES] order-passes-sheet:', ref, err.message);
+            return { ref, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not send' };
+        }
+    });
+    return { success: true, results };
+};
+
+const orderUploadPdfAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const eventId = str(body.eventId, 128);
+    const ref = refFromCode(body.ref);
+    if (!idOk(eventId) || !isPassRef(ref)) throw new PassError('VALIDATION', 'Missing event or pass.');
+    const b64 = String(body.data || '').replace(/^data:application\/pdf;base64,/, '');
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length) throw new PassError('VALIDATION', 'The PDF is empty.');
+    if (buf.length > MAX_PDF_BYTES) throw new PassError('TOO_LARGE', 'One buyer’s tickets must be under 3 MB.', 413);
+    if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new PassError('VALIDATION', 'That file isn’t a PDF.');
+    const filename = safeFileName(body.filename);
+    const storagePath = `tickets/events/${eventId}/${ref}/${Date.now().toString(36)}-${filename}`;
+    await bucket().file(storagePath).save(buf, {
+        resumable: false,
+        contentType: 'application/pdf',
+        metadata: { cacheControl: 'private, max-age=0', metadata: { eventId, ref, uploadedBy: caller.email || caller.uid } },
+    });
+    return { success: true, storagePath, filename, size: buf.length };
+};
+
 const ACTIONS = {
     guestlist: guestlistAction,
     'register-guestlist': registerGuestlist,
@@ -1487,8 +1725,12 @@ const ACTIONS = {
     revoke: revokeAction,
     checkin: checkinAction,
     'confirm-waitlist': confirmWaitlistAction,
+    'order-passes-state': orderPassesStateAction,
+    'order-passes-qr': orderPassesQrAction,
+    'order-passes-sheet': orderPassesSheetAction,
+    'order-upload-pdf': orderUploadPdfAction,
 };
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list']);
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-upload-pdf']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);

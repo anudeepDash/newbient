@@ -5,6 +5,7 @@ import Sheet from '../Sheet';
 import { Button, Badge, SearchInput } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { Spinner } from '../campaigns/parts';
+import ThemedSelect from '../ThemedSelect';
 import { callOutreach } from '../campaigns/outreach/outreachApi';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -37,6 +38,15 @@ export const parseNumbers = (text) => String(text || '').split('\n').map((line) 
     return phone.replace(/\D/g, '').length >= 10 ? { phone, name: m[2].trim().slice(0, 80) } : null;
 }).filter(Boolean);
 
+/* A toggle chip for a city or state. onClick gets the new on/off. */
+const Chip = ({ on, onClick, disabled, children }) => (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={() => onClick(!on)}
+        className={cn('min-h-[36px] rounded-full border px-3 text-[13px] font-semibold transition-colors disabled:opacity-50',
+            on ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-800 dark:border-neon-green/50 dark:bg-neon-green/[0.08] dark:text-neon-green' : 'border-black/10 text-gray-700 dark:border-white/10 dark:text-zinc-300')}>
+        {children}
+    </button>
+);
+
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
 
 const preview = (kind, facts, note) => (kind === 'offer'
@@ -57,18 +67,27 @@ const PromoteSheet = ({ open, onClose, event }) => {
     const [showAll, setShowAll] = useState(false);
     const [extraText, setExtraText] = useState('');
     const [sending, setSending] = useState(false);
+    // Where: the event's city, its whole state, nearby states, and any other cities.
+    const [area, setArea] = useState({ cities: [], states: [] });
+    const [cityText, setCityText] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const load = async () => {
+    const load = async (nextArea = area) => {
         setLoadError('');
-        const r = await callOutreach('event-promo-audience', { eventId: event.id });
+        setLoading(true);
+        const r = await callOutreach('event-promo-audience', { eventId: event.id, area: nextArea });
+        setLoading(false);
         if (r.ok) setData(r.data); else setLoadError(r.error);
     };
+    const changeArea = (next) => { setArea(next); load(next); };
 
     useEffect(() => {
         if (!open || !event?.id) return;
         setData(null); setKind('listing'); setNote(''); setExtraText(''); setSearch(''); setShowAll(false); setSkipTold(true);
         setSources(new Set(SOURCES.map(s => s.key)));
-        load();
+        const start = { cities: event.city ? [event.city] : [], states: [] };
+        setArea(start); setCityText('');
+        load(start);
     }, [open, event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const people = useMemo(() => data?.people || [], [data]);
@@ -92,7 +111,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
     const doSend = async () => {
         setSending(true);
         const r = await callOutreach('event-promo-send', {
-            eventId: event.id, kind, note, keys: [...picked], extra, again: !skipTold,
+            eventId: event.id, area, kind, note, keys: [...picked], extra, again: !skipTold,
         });
         setSending(false);
         if (!r.ok) { addToast(r.error, 'error', { title: 'Not sent' }); return; }
@@ -116,7 +135,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
             <p className="mr-auto text-[12px] text-gray-500">
                 {rate ? `Goes out at ${rate.perMinute} a minute, up to ${rate.dailyCap} a day (${rate.sentToday} sent today). The rest wait for the next day.` : ''}
             </p>
-            <Button variant="accent" className="h-11" onClick={send} disabled={!data || !live || !total || tooShort || sending}>
+            <Button variant="accent" className="h-11" onClick={send} disabled={!data || !live || !total || tooShort || sending || loading || (!area.cities.length && !area.states.length)}>
                 {sending ? <Spinner /> : <Send size={14} />} {total ? `Send to ${total}` : 'Send'}
             </Button>
         </div>
@@ -147,8 +166,63 @@ const PromoteSheet = ({ open, onClose, event }) => {
                     </div>
 
                     <div className="space-y-3">
+                        <p className="text-[13px] font-bold">Where</p>
+                        {(() => {
+                            const home = data.region?.state;
+                            const inHome = Boolean(home && area.states.includes(home));
+                            const setStates = (states) => changeArea({ ...area, states });
+                            const toggleState = (st, on) => setStates(on ? [...new Set([...area.states, st])] : area.states.filter(x => x !== st));
+                            const others = area.cities.filter(c => c.toLowerCase() !== String(event.city || '').toLowerCase());
+                            const addCities = () => {
+                                const add = cityText.split(',').map(c => c.trim()).filter(Boolean);
+                                if (!add.length) return;
+                                setCityText('');
+                                changeArea({ ...area, cities: [...new Set([...area.cities, ...add])] });
+                            };
+                            return (
+                                <div className="space-y-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
+                                    <div className="flex flex-wrap gap-2">
+                                        {event.city && (
+                                            <Chip on={area.cities.some(c => c.toLowerCase() === event.city.toLowerCase())} disabled={loading}
+                                                onClick={(on) => changeArea({ ...area, cities: on ? [...new Set([event.city, ...area.cities])] : area.cities.filter(c => c.toLowerCase() !== event.city.toLowerCase()) })}>
+                                                {event.city}
+                                            </Chip>
+                                        )}
+                                        {home && <Chip on={inHome} disabled={loading} onClick={(on) => toggleState(home, on)}>All of {home}</Chip>}
+                                    </div>
+                                    {home && data.region.nearby.length > 0 && (
+                                        <div>
+                                            <p className="mb-1.5 text-[12px] font-semibold text-gray-500">Nearby states</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {data.region.nearby.map(st => <Chip key={st} on={area.states.includes(st)} disabled={loading} onClick={(on) => toggleState(st, on)}>{st}</Chip>)}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        <Field label="Another state" optional>
+                                            <ThemedSelect className={fieldCls} value="" disabled={loading} onChange={(e) => e.target.value && toggleState(e.target.value, true)}>
+                                                <option value="">Add a state…</option>
+                                                {(data.region?.states || []).filter(st => !area.states.includes(st)).map(st => <option key={st} value={st}>{st}</option>)}
+                                            </ThemedSelect>
+                                        </Field>
+                                        <Field label="More cities" optional hint="Comma between cities, then Enter">
+                                            <input className={fieldCls} value={cityText} disabled={loading} onChange={(e) => setCityText(e.target.value)}
+                                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCities(); } }} onBlur={addCities} placeholder="Kanpur, Varanasi" />
+                                        </Field>
+                                    </div>
+                                    {(others.length > 0 || area.states.some(st => st !== home && !data.region?.nearby?.includes(st))) && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {others.map(c => <Chip key={c} on disabled={loading} onClick={() => changeArea({ ...area, cities: area.cities.filter(x => x !== c) })}>{c} ✕</Chip>)}
+                                            {area.states.filter(st => st !== home && !data.region?.nearby?.includes(st)).map(st => <Chip key={st} on disabled={loading} onClick={() => toggleState(st, false)}>{st} ✕</Chip>)}
+                                        </div>
+                                    )}
+                                    {!area.cities.length && !area.states.length && <p className="text-[12px] text-amber-700 dark:text-amber-300">Pick at least one city or state.</p>}
+                                </div>
+                            );
+                        })()}
                         <div className="flex flex-wrap items-baseline gap-2">
-                            <p className="text-[13px] font-bold">People in {data.event.city}</p>
+                            <p className="text-[13px] font-bold">People there</p>
+                            {loading && <Spinner />}
                             <span className="text-[12px] text-gray-500">{people.length} with a verified WhatsApp number{toldCount ? ` · ${toldCount} already got this message` : ''}</span>
                         </div>
                         <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -178,7 +252,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                                                 <input type="checkbox" className="h-4 w-4 shrink-0 accent-emerald-500" checked={picked.has(p.key)} onChange={() => toggle(p.key)} />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-[14px] font-semibold">{p.name || first(p.name)}</span>
-                                                    <span className="block truncate text-[12px] text-gray-500">{p.phone}{p.city ? ` · ${p.city}` : ''}</span>
+                                                    <span className="block truncate text-[12px] text-gray-500">{p.phone}{p.city ? ` · ${p.city}` : ''}{p.state && p.state !== data.region?.state ? `, ${p.state}` : ''}</span>
                                                 </span>
                                                 <span className="flex shrink-0 flex-wrap justify-end gap-1">
                                                     {p.sources.map(s => <Badge key={s} tone="gray">{SOURCE_LABEL[s]}</Badge>)}
@@ -194,7 +268,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                             </div>
                         ) : (
                             <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-[13px] text-gray-500 dark:bg-white/[0.04]">
-                                {people.length ? 'Nobody left with these filters.' : `Nobody in ${data.event.city} has a verified WhatsApp number yet. Add numbers below.`}
+                                {people.length ? 'Nobody left with these filters.' : 'Nobody there has a verified WhatsApp number yet. Widen the area or add numbers below.'}
                             </p>
                         )}
                     </div>

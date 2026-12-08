@@ -81,6 +81,23 @@ export const EVENTS = {
             link: passLink(d),
         }),
     },
+    // A buyer's tickets from the ticketing partner's sheet (Ticketing → Send passes), the PDF attached.
+    'order-ticket': {
+        email: 'always',
+        whatsapp: {
+            mode: 'always',
+            // The PDF as the message's document; "Open ticket" opens app.newbi.live/t/<token>. Sent once
+            // WHATSAPP_TEMPLATE_ORDER_TICKET_PDF is set (Meta approved it); email goes out regardless.
+            template: () => 'order_ticket_pdf',
+            build: (d) => ({
+                header: d.whatsappDocumentUrl ? { type: 'document', link: d.whatsappDocumentUrl, filename: d.pdfFilename || 'tickets.pdf' } : null,
+                bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See ticket', short(`${Number(d.qty) > 1 ? `${d.qty}× ` : ''}${d.tier || 'Ticket'}`, 60)],
+                buttons: d.ticketToken ? [{ index: 0, param: d.ticketToken }] : [],
+            }),
+        },
+        push: (d) => ({ title: `Your tickets for ${short(eventOf(d), 30)}`, body: `${join(when(d), d.tier) || 'In your email'}. Show the QR code on each ticket at the entrance.`, link: d.ticketUrl || passLink(d), tag: `ticket-${d.ref || eventOf(d)}` }),
+        inApp: (d) => ({ title: `Tickets ready: ${eventOf(d)}`, message: `${d.tier ? `${d.tier}. ` : ''}Your tickets are in your email. Show the QR code on each one at the entrance.`, type: 'ticket', link: d.ticketUrl || passLink(d) }),
+    },
     'campaign-ticket': {
         email: 'always',
         whatsapp: {

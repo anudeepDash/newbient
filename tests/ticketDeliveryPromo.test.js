@@ -41,3 +41,58 @@ describe('venue map floor plans', () => {
         expect(normalizeVenueMap({ h: heightForImage(1600, 900), background: { url: plan }, elements: [] }).h).toBe(560);
     });
 });
+
+import { dayOfTier, matchPageTier, orderSegments, groupSegments, allocatePages, segmentRef, eventDates } from '../src/lib/ticketSegments.js';
+import { stateOfCity, nearbyStates, inArea, cleanArea } from '../src/lib/indiaRegions.js';
+
+describe('ticket segments', () => {
+    const names = ['Student Pass – Day 1', 'GA – Day 1', 'GA – Day 2', 'VIP Standing – Day 1', 'Season Pass'];
+    const tiers = names.map((name, i) => ({ id: `t${i}`, name, description: i === 4 ? 'Both days, 19–20 Dec' : '' }));
+    it('reads the day from the ticket type', () => {
+        expect(tiers.map(t => dayOfTier(t).label)).toEqual(['Day 1', 'Day 1', 'Day 2', 'Day 1', 'All days']);
+        expect(eventDates({ date: '2026-12-19T16:00' }, tiers)).toEqual(['2026-12-19', '2026-12-20']);
+    });
+    it('matches sheet pages to the right type and day', () => {
+        expect(matchPageTier('DISTRICT PINNACA GA DAY 2 20 DEC', tiers)?.id).toBe('t2');
+        expect(matchPageTier('Pinnaca VIP STANDING Day 1', tiers)?.id).toBe('t3');
+        expect(matchPageTier('Student pass · Day 1 · General Access', tiers)?.id).toBe('t0');
+        expect(matchPageTier('SEASON PASS', tiers)?.id).toBe('t4');
+        expect(matchPageTier('nothing here', tiers)).toBeNull();
+    });
+    it('gives each order one pass per type and hands out pages fairly', () => {
+        const orders = [
+            { id: 'o1', bookingRef: 'NB-AAAAAA', status: 'confirmed', createdAt: '1', items: [{ id: 't1', name: 'GA – Day 1', count: 2 }, { id: 't2', name: 'GA – Day 2', count: 1 }] },
+            { id: 'o2', bookingRef: 'NB-BBBBBB', status: 'confirmed', createdAt: '2', items: [{ id: 't1', name: 'GA – Day 1', count: 1 }] },
+            { id: 'o3', bookingRef: 'NB-CCCCCC', status: 'pending', items: [{ id: 't1', count: 1 }] },
+        ];
+        const segs = orderSegments(orders, tiers);
+        expect(segs.map(s => s.ref)).toEqual(['NB-AAAAAA', 'NB-AAAAAA-2', 'NB-BBBBBB']);
+        expect(segmentRef('nb-aaaaaa', 2)).toBe('NB-AAAAAA-3');
+        expect(groupSegments(segs, tiers).map(d => d.day.label)).toEqual(['Day 1', 'Day 2']);
+        const plan = allocatePages(segs, [{ id: 1, tierId: 't1' }, { id: 2, tierId: 't1' }, { id: 3, tierId: 't2' }]);
+        expect(plan.give.map(g => [g.segment.ref, g.pages])).toEqual([['NB-AAAAAA', [1, 2]], ['NB-AAAAAA-2', [3]]]);
+        expect(plan.short).toEqual({ t1: 1 });
+        const again = allocatePages(segs, [{ id: 9, tierId: 't1' }], { done: new Set(['NB-AAAAAA']) });
+        expect(again.give.map(g => g.segment.ref)).toEqual(['NB-BBBBBB']);
+    });
+});
+
+describe('promotion areas', () => {
+    it('finds states from typed cities', () => {
+        expect(stateOfCity('Lucknow')).toBe('Uttar Pradesh');
+        expect(stateOfCity('bangalore')).toBe('Karnataka');
+        expect(stateOfCity('Navi Mumbai')).toBe('Maharashtra');
+        expect(stateOfCity('Somewhere')).toBeNull();
+        expect(nearbyStates('Uttar Pradesh')).toContain('Delhi');
+    });
+    it('reaches people in the cities or the states picked', () => {
+        const match = (a, b) => a.toLowerCase() === b.toLowerCase();
+        const area = cleanArea({ cities: ['Lucknow'], states: ['Delhi'] });
+        expect(inArea(area, 'Lucknow', match)).toBe(true);
+        expect(inArea(area, 'New Delhi', match)).toBe(true);
+        expect(inArea(area, 'Kanpur', match)).toBe(false);
+        expect(inArea(cleanArea({ states: ['Uttar Pradesh'] }), 'Kanpur', match)).toBe(true);
+        expect(cleanArea({}, 'Lucknow')).toEqual({ cities: ['Lucknow'], states: [] });
+        expect(cleanArea({ states: ['Atlantis'] }, 'Lucknow').states).toEqual([]);
+    });
+});

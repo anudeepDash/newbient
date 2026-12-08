@@ -305,6 +305,17 @@ export const TEMPLATES = [
         ],
         footer: MEMBER_FOOTER,
     },
+    {
+        // A buyer's tickets from the ticketing partner (e.g. District), cut from the sheet the team uploaded
+        // (Ticketing → Send passes → Ticket sheets): the PDF as the document header, "Open ticket" to the
+        // ticket page (app.newbi.live/t/<signed token>). A booking the person made, so Utility.
+        name: 'order_ticket_pdf',
+        body: "🎟️ *Your tickets are here, {{1}}*\n\n*Event:* {{2}}\n*Date:* {{3}}\n*Ticket:* {{4}}\n\nYour tickets are in the PDF above. Show the QR code on each ticket at the entrance. Tap *Open ticket* to see them any time.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec', '2× GA – Day 1'],
+        header: { document: 'public/og/wa-ticket-sample.pdf' },
+        buttons: [{ type: 'URL', text: 'Open ticket', url: `${APP}/t/{{1}}`, example: [`${APP}/t/sample-token`] }],
+        footer: MEMBER_FOOTER,
+    },
 ];
 
 /* What Meta checks before review: numbered variables in order, one sample each, none at the edges or touching. */
@@ -329,6 +340,7 @@ export const payloadFor = (t, headerHandle = null) => ({
     category: t.category || 'UTILITY',
     components: [
         ...(t.header?.image ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [headerHandle || 'HANDLE'] } }] : []),
+        ...(t.header?.document ? [{ type: 'HEADER', format: 'DOCUMENT', example: { header_handle: [headerHandle || 'HANDLE'] } }] : []),
         { type: 'BODY', text: t.body, example: { body_text: [t.samples] } },
         { type: 'FOOTER', text: t.footer || MEMBER_FOOTER },
         ...(t.buttons?.length ? [{ type: 'BUTTONS', buttons: t.buttons }] : []),
@@ -361,7 +373,7 @@ export const uploadHeaderSample = async ({ token, version }, { bytes, type, file
 
 const uploadSample = (auth, file) => uploadHeaderSample(auth, {
     bytes: fs.readFileSync(file),
-    type: /\.png$/i.test(file) ? 'image/png' : 'image/jpeg',
+    type: /\.pdf$/i.test(file) ? 'application/pdf' : /\.png$/i.test(file) ? 'image/png' : 'image/jpeg',
     fileName: file.split('/').pop(),
 });
 
@@ -406,8 +418,8 @@ const main = async () => {
     for (const t of TEMPLATES.filter(x => !only || x.name === only)) {
         if (have.has(t.name)) { console.log(`– ${t.name}: already in Meta (${have.get(t.name)}), skipped`); continue; }
         let handle = null;
-        if (t.header?.image) {
-            try { handle = await uploadSample({ token, version }, t.header.image); } catch (err) { console.log(`✗ ${t.name}: ${err.message}`); continue; }
+        if (t.header?.image || t.header?.document) {
+            try { handle = await uploadSample({ token, version }, t.header.image || t.header.document); } catch (err) { console.log(`✗ ${t.name}: ${err.message}`); continue; }
         }
         const res = await fetch(base, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(payloadFor(t, handle)) });
         const out = await res.json();

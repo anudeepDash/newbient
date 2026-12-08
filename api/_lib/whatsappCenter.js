@@ -431,12 +431,13 @@ const handleSubmitTemplate = async (req, res) => {
     const existing = (have.data || []).find(x => x.name === t.name);
     if (existing) return send(res, 200, { success: true, already: true, status: existing.status });
     let handle = null;
-    if (t.header?.image) {
-        const file = t.header.image.replace(/^public\//, '');
+    if (t.header?.image || t.header?.document) {
+        // The sample Meta reviews the template with: a picture, or a PDF for a document header.
+        const file = (t.header.image || t.header.document).replace(/^public\//, '');
         const img = await fetch(`${APP_ORIGIN}/${file}`);
-        if (!img.ok) return send(res, 502, { success: false, error: 'Couldn’t load the sample picture.' });
+        if (!img.ok) return send(res, 502, { success: false, error: 'Couldn’t load the sample file.' });
         try {
-            handle = await uploadHeaderSample(auth, { bytes: Buffer.from(await img.arrayBuffer()), type: /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', fileName: file.split('/').pop() });
+            handle = await uploadHeaderSample(auth, { bytes: Buffer.from(await img.arrayBuffer()), type: /\.pdf$/i.test(file) ? 'application/pdf' : /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', fileName: file.split('/').pop() });
         } catch (err) { return send(res, 502, { success: false, error: err.message }); }
     }
     const out = await (await fetch(base, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payloadFor(t, handle)) })).json().catch(() => ({}));

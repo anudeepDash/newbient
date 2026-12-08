@@ -21,6 +21,8 @@ import Share2 from 'lucide-react/dist/esm/icons/share-2';
 import Link2 from 'lucide-react/dist/esm/icons/link-2';
 import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
+import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
+import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
 import ShareDraftsSheet from '../../components/admin/share/ShareDraftsSheet';
 import { APP_ORIGIN } from '../../app/host';
@@ -312,6 +314,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [sharing, setSharing] = useState(false);
     const [saleEditor, setSaleEditor] = useState(null); // { event } | { event: null } for a new ticket sale
     const [promoting, setPromoting] = useState(false);
+    const [sendingPasses, setSendingPasses] = useState(false);
 
     const events = useOperationalEvents();
     // A standalone list posted to the home page merges into that event; old links still land.
@@ -456,10 +459,14 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             <div className="mb-5 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                     <Button variant="ghost" onClick={closeEvent} className="-ml-2 h-10"><ArrowLeft size={15} /> All events</Button>
-                    <div className="ml-auto flex items-center gap-2">
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                         {/* Every ticketed event's sale (details, ticket types, venue map, payments) is edited here. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSaleEditor({ event })}><Pencil size={14} /> Edit sale</Button>
+                        )}
+                        {/* Real tickets before the show: Newbi QR passes, or the partner's ticket sheets split per buyer. */}
+                        {!isScanner && event.isTicketed && event.source === 'event' && (
+                            <Button variant="secondary" className="h-11" onClick={() => setSendingPasses(true)}><QrCode size={14} /> Send passes</Button>
                         )}
                         {/* A WhatsApp message about this show to people in its city (and numbers the team adds). */}
                         {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
@@ -511,6 +518,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                 } : null}
             />
             <PromoteSheet open={promoting} onClose={() => setPromoting(false)} event={event} />
+            <SendPassesSheet open={sendingPasses} onClose={() => setSendingPasses(false)} event={event} orders={orders} />
             {editorSheet}
             {saleSheet}
         </AdminCommunityHubLayout>

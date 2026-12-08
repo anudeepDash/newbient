@@ -6,13 +6,14 @@
  *   event_new_listing   "a new show is coming to <city>": event, when, where, price
  *   event_ticket_offer  the team's own line (an offer, a code, "last few left"), event, when, where
  *
- *   POST ?action=event-promo-audience { eventId }
- *     → { event, people: [{ key, name, phone, city, sources: ['user'|'creator'|'buyer'], told: { listing, offer } }],
+ *   POST ?action=event-promo-audience { eventId, area?: { cities: [], states: [] } }
+ *     → { event, area, region: { state, nearby, states }, people: [{ key, name, phone, city, state, sources: ['user'|'creator'|'buyer'], told: { listing, offer } }],
  *         skipped: { whatsappOff, optedOut, noNumber }, live: { listing, offer }, rate }
- *     People in the event's city with a verified WhatsApp number: app accounts, registered creators, and
- *     anyone who bought a ticket to an earlier show in that city. Numbers that replied STOP, and people who
- *     turned WhatsApp off in the app, aren't listed.
- *   POST ?action=event-promo-send { eventId, kind: 'listing'|'offer', note?, keys: [key], extra: [{ phone, name }], again? }
+ *     People in the area (default: the event's city) with a verified WhatsApp number: app accounts,
+ *     registered creators, and anyone who bought a ticket to an earlier show there. The area can be
+ *     whole states (the event's, nearby ones) and more cities (src/lib/indiaRegions.js). Numbers that
+ *     replied STOP, and people who turned WhatsApp off in the app, aren't listed.
+ *   POST ?action=event-promo-send { eventId, area?, kind: 'listing'|'offer', note?, keys: [key], extra: [{ phone, name }], again? }
  *     → { queued, skipped: { already, noNumber, optedOut, whatsappOff, notListed } }
  *     keys: people from the audience the team ticked. extra: other numbers the team typed or pasted.
  *
@@ -27,6 +28,7 @@ import { enqueueJob, kickWorker, rateStatus, runQueue } from './outreachQueue.js
 import { contactIdFor } from './outreachThreads.js';
 import { firstName, formatDate } from './mail/layout.js';
 import { isCampaignCityMatch } from '../../src/lib/constants.js';
+import { cleanArea, inArea, nearbyStates, stateOfCity, STATE_NAMES } from '../../src/lib/indiaRegions.js';
 import { STOP_PAYLOAD } from '../../src/lib/outreach/whatsappTemplate.js';
 import { eventTiers, eventSaleState, SOLD_STATUSES } from '../../src/lib/ticketing.js';
 
@@ -79,9 +81,10 @@ const loadEvent = async (db, eventId) => {
 };
 
 /* Everyone in the event's city we may message: app accounts, creators and earlier buyers, one row per number. */
-const cityAudience = async (db, event) => {
+const cityAudience = async (db, event, rawArea = null) => {
     const city = str(event.city, 80);
-    const inCity = (c) => Boolean(city && c && isCampaignCityMatch(city, c));
+    const area = cleanArea(rawArea, city);
+    const inCity = (c) => Boolean(c && inArea(area, c, (a, b) => Boolean(a) && isCampaignCityMatch(a, b)));
     const [usersSnap, creatorsSnap, eventsSnap, optSnap] = await Promise.all([
         db.collection('users').select('name', 'displayName', 'phone', 'phoneNumber', 'phoneVerified', 'isPhoneVerified', 'city', 'channelPrefs').get(),
         db.collection('creators').select('name', 'displayName', 'phone', 'whatsapp', 'isPhoneVerified', 'city', 'profileStatus', 'deletedAt', 'channelPrefs', 'uid').get(),
@@ -89,11 +92,12 @@ const cityAudience = async (db, event) => {
         db.collection('creator_contacts').where('whatsappOptOut.at', '>', '').select().get().catch(() => ({ docs: [] })),
     ]);
     const optedOut = new Set(optSnap.docs.map(d => d.id));
+    const eventCity = new Map(eventsSnap.docs.map(d => [d.id, d.data().city || '']));
     const cityEvents = eventsSnap.docs.filter(d => d.id !== event.id && inCity(d.data().city)).map(d => d.id);
     const orders = [];
     for (let i = 0; i < cityEvents.length; i += 30) {
         const snap = await db.collection('ticket_orders').where('eventId', 'in', cityEvents.slice(i, i + 30))
-            .select('customerName', 'customerPhone', 'status', 'userId').get().catch(() => ({ docs: [] }));
+            .select('customerName', 'customerPhone', 'status', 'userId', 'eventId').get().catch(() => ({ docs: [] }));
         orders.push(...snap.docs.map(d => d.data()).filter(o => SOLD_STATUSES.includes(String(o.status))));
     }
 
@@ -111,7 +115,7 @@ const cityAudience = async (db, event) => {
             if (!cur.name && name) cur.name = name;
             return;
         }
-        byPhone.set(phone, { key: phone.slice(1), phone, name: str(name, 80), city: str(personCity, 60), sources: [source] });
+        byPhone.set(phone, { key: phone.slice(1), phone, name: str(name, 80), city: str(personCity, 60), state: stateOfCity(personCity) || '', sources: [source] });
     };
 
     usersSnap.docs.forEach((d) => {
@@ -130,9 +134,9 @@ const cityAudience = async (db, event) => {
     // Buyers gave their number for an earlier show in this city (and get a Stop button on every message).
     orders.forEach((o) => {
         if (o.userId && offUids.has(o.userId)) return;
-        add(toE164(o.customerPhone), { name: o.customerName, city, source: 'buyer', uid: o.userId || null });
+        add(toE164(o.customerPhone), { name: o.customerName, city: eventCity.get(o.eventId) || city, source: 'buyer', uid: o.userId || null });
     });
-    return { people: [...byPhone.values()], skipped, optedOut };
+    return { people: [...byPhone.values()], skipped, optedOut, area };
 };
 
 /* Which of these numbers already got each message for this event. */
@@ -158,13 +162,16 @@ const handleAudience = async (req, res, { db }) => {
     const event = await loadEvent(db, str(req.body?.eventId, 128));
     if (!event) return send(res, 404, { success: false, error: 'Event not found.' });
     if (!str(event.city)) return send(res, 409, { success: false, error: 'Add the event’s city first (Ticket sales → The show → Where).' });
-    const { people, skipped } = await cityAudience(db, event);
+    const { people, skipped, area } = await cityAudience(db, event, req.body?.area);
     const told = await toldState(db, event.id, people.map(p => p.phone));
+    const state = stateOfCity(event.city);
     people.forEach((p) => { p.told = told.get(p.phone) || {}; });
     people.sort((a, b) => a.name.localeCompare(b.name));
     return send(res, 200, {
         success: true,
         event: { id: event.id, title: event.title || '', city: event.city || '', sale: eventSaleState(event).state, facts: promoFacts(event) },
+        area,
+        region: { state: state || '', nearby: state ? nearbyStates(state) : [], states: STATE_NAMES },
         people,
         skipped,
         live: { listing: isWhatsAppConfigured() && isTemplateLive(PROMO_TEMPLATES.listing), offer: isWhatsAppConfigured() && isTemplateLive(PROMO_TEMPLATES.offer) },
@@ -197,7 +204,7 @@ const handleSend = async (req, res, { db, actor }) => {
     const recipients = [];
     if (keys.length) {
         // Checked again here: only people who are still in the city's list can be sent to by key.
-        const { people } = await cityAudience(db, event);
+        const { people } = await cityAudience(db, event, b.area);
         const byKey = new Map(people.map(p => [p.key, p]));
         keys.forEach((k) => {
             const p = byKey.get(k);
@@ -237,7 +244,7 @@ const handleSend = async (req, res, { db, actor }) => {
     }
     if (out.queued) {
         await db.collection('upcoming_events').doc(event.id).collection('promo_log').doc().set({
-            kind, template, note: kind === 'offer' ? note : null, queued: out.queued, skipped: out.skipped,
+            kind, template, note: kind === 'offer' ? note : null, area: cleanArea(b.area, event.city), queued: out.queued, skipped: out.skipped,
             by: actor.actorEmail || null, at: new Date().toISOString(),
         }).catch(() => {});
         const req2 = { headers: { host: new URL(APP_URL).host } };
