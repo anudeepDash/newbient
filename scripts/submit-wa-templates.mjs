@@ -317,13 +317,15 @@ export const TEMPLATES = [
         footer: MEMBER_FOOTER,
     },
     {
-        // A pass with a QR code is ready (pass-confirmed in api/_lib/notify.js): the event's own picture as the
-        // header, what, when, where and which ticket, and "Open pass" for the QR code (app.newbi.live/p/<code>).
+        // A pass with a QR code is ready (pass-confirmed in api/_lib/notify.js): the ticket picture as the header
+        // (api/qr.js?ticket=: poster, details and the QR code), what, when, where and which ticket, and "Open pass"
+        // (app.newbi.live/p/<code>).
         // Replaces pass_confirmed and pass_ticket_qr_v2 once WHATSAPP_TEMPLATE_PASS_READY is set. Utility.
         name: 'pass_ready',
-        body: "✅ *You're in, {{1}}!*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Pass code: {{6}}\n\nTap *Open pass* for your QR code and show it at the entrance. It opens without internet too.",
+        body: "✅ *You're in, {{1}}!*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Pass code: {{6}}\n\nYour ticket is above. Show its QR code at the entrance. Tap *Open pass* to see it any time, even without internet.",
         samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
-        header: { image: 'public/og/wa-pass-v1.jpg' },
+        // The sample is a real ticket picture (api/_lib/ticketImage.js), so Meta reviews what people get.
+        header: { image: 'public/og/wa-ticket-sample.png' },
         buttons: [pass('NB-7K2QXM')],
     },
     {
