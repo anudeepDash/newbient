@@ -184,6 +184,9 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
         qty: getsWhat === 'guestlist' ? Number(order.people) || Number(order.quantity) || 1 : undefined,
         source: 'order',
         passUrl: ref ? passUrl(ref) : '',
+        city: ev.city || '',
+        // The event's picture: the WhatsApp message's header and the email's banner.
+        image: ev.hubImage || ev.image || '',
     };
     const delivery = await notify(template, order.userId || null, data, {
         to: { email, phone: order.customerPhone, name: order.customerName },

@@ -25,6 +25,8 @@ const GROUPS = {
 
 // Ours that Meta doesn't have yet, so they can be sent for review from here when WhatsApp Manager won't open.
 const SUBMITTABLE = [
+    { name: 'pass_ready', title: 'Pass ready, with the event picture', note: 'Every QR pass (ticket orders, guestlists, Send passes): the event’s picture, when, where, which ticket and the pass code, with Open pass for the QR code. Replaces pass_confirmed once you switch it on with WHATSAPP_TEMPLATE_PASS_READY.' },
+    { name: 'booking_confirmed', title: 'Booking confirmed, no QR code', note: 'Ticket sales set to Confirmation: the event’s picture, the booking reference and “give your name at the entrance”. Until it’s on, these buyers get “You’re on the list”. Switch it on with WHATSAPP_TEMPLATE_BOOKING_CONFIRMED.' },
     { name: 'pass_ticket_qr_v2', title: 'Ticket with QR code', note: 'The ticket message with the QR code as its picture. Switch it on with WHATSAPP_TEMPLATE_PASS_TICKET_QR_V2 once Meta approves it.' },
     { name: 'campaign_task_live', title: 'Task is live (with the brief)', note: 'Sent when you open a campaign task: what to do, its links and due date, with the creator’s task link. Switch it on with WHATSAPP_TEMPLATE_CAMPAIGN_TASK_LIVE once Meta approves it.' },
     { name: 'campaign_task_brief', title: 'Task is live (shorter)', note: 'Replaces “Task is live”: task, due date and the brief in one line, with the creator’s task link for the full brief and links. Switch it on with WHATSAPP_TEMPLATE_CAMPAIGN_TASK_BRIEF once Meta approves it.' },

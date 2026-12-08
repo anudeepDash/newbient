@@ -47,6 +47,24 @@ const rupees = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en
 const rsvpTemplate = (d) => (d.mode === 'rsvp' || d.mode === 'guestlist') && isTemplateLive('guestlist_rsvp_confirmed');
 // Ticket orders sold as a confirmation or a guestlist place: no QR code anywhere.
 const noQr = (d) => ['rsvp', 'confirmation', 'guestlist'].includes(d.mode);
+// "2× GA – Day 1", "GA – Day 1, Fan Pit – Day 1", else how many people.
+const ticketLine = (d) => {
+    const items = (Array.isArray(d.items) ? d.items : []).filter(i => i?.name);
+    if (items.length) return items.map(i => `${Number(i.count) > 1 ? `${i.count}× ` : ''}${i.name}`).join(', ');
+    if (d.tier) return `${Number(d.qty) > 1 ? `${d.qty}× ` : ''}${d.tier}`;
+    return Number(d.qty) > 1 ? `${d.qty} people` : '1 person';
+};
+// "Ekana Football Stadium, Lucknow" (the city only when the venue doesn't already say it).
+const placeLine = (d) => {
+    const venue = String(d.venue || '').trim();
+    const city = String(d.city || '').trim();
+    return venue && city && !venue.toLowerCase().includes(city.toLowerCase()) ? `${venue}, ${city}` : venue || city;
+};
+const passTemplate = (d) => {
+    if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
+    if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
+    return isTemplateLive('pass_ready') ? 'pass_ready' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed';
+};
 const atTheDoor = (d) => (d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
 const extraGuests = (d) => Math.max(0, (Number(d.qty) || 1) - 1);
 // "Riya Sharma + 1": the name the door checks on an RSVP list.
@@ -61,12 +79,21 @@ export const EVENTS = {
         email: 'always',
         whatsapp: {
             mode: 'always',
-            // RSVP lists have no QR code, so they get guestlist_rsvp_confirmed once it's approved.
-            // The QR-header ticket once Meta approves it (WHATSAPP_TEMPLATE_PASS_TICKET_QR_V2), else the plain one.
-            template: (d) => (rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : !noQr(d) && isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed'),
-            build: (d) => (rsvpTemplate(d)
-                ? { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] }
-                : { softHeader: d.ref && !noQr(d) ? { type: 'image', link: `${PASS_ORIGIN}/api/qr?text=${encodeURIComponent(d.ref)}&size=600&margin=4` } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: d.ref ? [{ index: 0, param: d.ref }] : [] }),
+            // Which message, newest approved first:
+            //   guestlist / RSVP  → guestlist_rsvp_confirmed ("You're on the list", no QR)
+            //   confirmation      → booking_confirmed (event picture, booking reference, no QR), else
+            //                       guestlist_rsvp_confirmed (it already says there's no QR code), else pass_confirmed
+            //   QR pass           → pass_ready (event picture, Open pass), else pass_ticket_qr_v2 (QR as the picture),
+            //                       else pass_confirmed
+            template: (d) => passTemplate(d),
+            build: (d) => {
+                const t = passTemplate(d);
+                if (t === 'pass_ready' || t === 'booking_confirmed') {
+                    return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                }
+                if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] };
+                return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: `${PASS_ORIGIN}/api/qr?text=${encodeURIComponent(d.ref)}&size=600&margin=4` } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: passButton(d) };
+            },
         },
         push: (d) => ({
             title: d.mode === 'guestlist' || d.mode === 'rsvp' ? `On the list: ${short(eventOf(d), 32)}` : d.mode === 'confirmation' ? `Booked: ${short(eventOf(d), 36)}` : `Your pass for ${short(eventOf(d), 30)}`,

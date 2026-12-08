@@ -1578,6 +1578,7 @@ const deliverSegmentPass = async (db, ref) => {
         date: pass.event?.date,
         time: pass.event?.time,
         venue: pass.event?.venue,
+        city: pass.event?.city,
         mapUrl: pass.event?.mapUrl || '',
         tier: pass.tier,
         qty: pass.qty,

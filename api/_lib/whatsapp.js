@@ -27,6 +27,9 @@ const RETRY_DELAYS_MIN = [5, 30, 120];
 const IMAGE_HEADERS = {
     pass_confirmed: 'wa-pass',
     pass_ticket_qr_v2: 'wa-pass',
+    // The event's own picture (else the pass card), with the QR code behind Open pass / no QR code at all.
+    pass_ready: 'wa-pass',
+    booking_confirmed: 'wa-pass',
     campaign_ticket_link: 'wa-ticket',
     creator_approved: 'wa-approved',
     campaign_invite: 'wa-invite',

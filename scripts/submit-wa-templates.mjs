@@ -316,6 +316,26 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'Open ticket', url: `${APP}/t/{{1}}`, example: [`${APP}/t/sample-token`] }],
         footer: MEMBER_FOOTER,
     },
+    {
+        // A pass with a QR code is ready (pass-confirmed in api/_lib/notify.js): the event's own picture as the
+        // header, what, when, where and which ticket, and "Open pass" for the QR code (app.newbi.live/p/<code>).
+        // Replaces pass_confirmed and pass_ticket_qr_v2 once WHATSAPP_TEMPLATE_PASS_READY is set. Utility.
+        name: 'pass_ready',
+        body: "✅ *You're in, {{1}}!*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Pass code: {{6}}\n\nTap *Open pass* for your QR code and show it at the entrance. It opens without internet too.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-pass-v1.jpg' },
+        buttons: [pass('NB-7K2QXM')],
+    },
+    {
+        // A booking confirmed without a QR code (the sale's "What buyers get" is Confirmation): the event's
+        // picture, the booking reference, and what to do at the door. Used instead of pass_confirmed (which
+        // talks about a QR code) once WHATSAPP_TEMPLATE_BOOKING_CONFIRMED is set. Utility.
+        name: 'booking_confirmed',
+        body: "✅ *Booking confirmed, {{1}}*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Booking reference: {{6}}\n\nNo QR code needed: give your name or this booking reference at the entrance. If entry passes are issued, we'll send them here before the show.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-pass-v1.jpg' },
+        buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+    },
 ];
 
 /* What Meta checks before review: numbered variables in order, one sample each, none at the edges or touching. */
