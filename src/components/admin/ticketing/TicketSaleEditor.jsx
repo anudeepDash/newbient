@@ -11,12 +11,12 @@ import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import Sheet from '../Sheet';
 import ThemedSelect from '../ThemedSelect';
 import { Button, Badge } from '../ui';
-import { Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
+import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { ImageSlot } from '../events/EditorParts';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { callTicketApi } from '../../../lib/ticketApi';
-import { computeAvailability } from '../../../lib/ticketing';
+import { computeAvailability, TICKET_DELIVERY } from '../../../lib/ticketing';
 import { tierColor } from '../../../lib/venueMap';
 import { APP_ORIGIN } from '../../../app/host';
 import VenueMapBuilder from './VenueMapBuilder';
@@ -157,7 +157,8 @@ const TierCard = ({ tier, index, count, sold, onChange, onMove, onRemove }) => {
     );
 };
 
-const ArtistRow = ({ artist, onChange, onRemove, onUpload, uploading }) => (
+// One line-up entry. The event page lists them in this order, so the arrows move them up and down.
+const ArtistRow = ({ artist, index, count, onChange, onMove, onRemove, onUpload, uploading }) => (
     <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
         <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black/5 text-gray-400 dark:bg-white/5" aria-label="Photo">
             {artist.image ? <img src={sizedImage(artist.image, 160)} alt="" className="h-full w-full object-cover" /> : <Upload size={16} />}
@@ -169,7 +170,11 @@ const ArtistRow = ({ artist, onChange, onRemove, onUpload, uploading }) => (
             <input className={fieldCls} value={artist.role} onChange={(e) => onChange({ ...artist, role: e.target.value })} placeholder="DJ · Headliner · Host" aria-label="Role" />
             <input className={fieldCls} value={artist.instagram} onChange={(e) => onChange({ ...artist, instagram: e.target.value })} placeholder="@instagram" aria-label="Instagram" autoCapitalize="off" autoCorrect="off" />
         </div>
-        <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
+        <div className="flex shrink-0 flex-col sm:flex-row">
+            <IconButton label="Move up" onClick={() => onMove(-1)} disabled={index === 0}><ArrowUp size={15} /></IconButton>
+            <IconButton label="Move down" onClick={() => onMove(1)} disabled={index === count - 1}><ArrowDown size={15} /></IconButton>
+            <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
+        </div>
     </div>
 );
 
@@ -286,13 +291,15 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
         }
     };
 
-    const moveTier = (i, d) => setList('tiers', list => {
+    // Swap a row with its neighbour (d = -1 up, 1 down) in a list: ticket types, the line-up.
+    const moveIn = (key, i, d) => setList(key, list => {
         const next = [...list];
         const j = i + d;
         if (j < 0 || j >= next.length) return list;
         [next[i], next[j]] = [next[j], next[i]];
         return next;
     });
+    const moveTier = (i, d) => moveIn('tiers', i, d);
 
     const paidTiers = form.tiers.some(t => Number(t.price) > 0);
     const previewUrl = editing ? `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}` : null;
@@ -408,12 +415,13 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                         </Field>
                     </Card>
 
-                    <Card id="lineup" title="Line-up" hint="Artists, DJs and hosts, with a photo"
+                    <Card id="lineup" title="Line-up" hint="Artists, DJs and hosts, with a photo. The event page lists them in this order; use the arrows to move them."
                         action={<Button variant="secondary" size="sm" className="h-10" onClick={() => setList('lineup', l => [...l, { id: newRowId('artist'), name: '', role: '', image: '', instagram: '' }])}><Plus size={14} /> Add</Button>}>
                         {form.lineup.length === 0 ? (
                             <p className="text-[13px] text-gray-500">No one added. The line-up section is hidden until you add someone.</p>
                         ) : form.lineup.map((a, i) => (
-                            <ArtistRow key={a.id} artist={a}
+                            <ArtistRow key={a.id} artist={a} index={i} count={form.lineup.length}
+                                onMove={(d) => moveIn('lineup', i, d)}
                                 uploading={uploading === `artist-${a.id}`}
                                 onChange={(next) => setList('lineup', l => l.map((x, j) => (j === i ? next : x)))}
                                 onRemove={() => setList('lineup', l => l.filter((_, j) => j !== i))}
@@ -471,6 +479,15 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                             <div className="sm:col-span-2">
                                 <Toggle label="Pause sales" hint="Nobody can buy until you switch this off. The page stays up." checked={form.salesPaused} onChange={(v) => set({ salesPaused: v })} />
                             </div>
+                        </div>
+                        <div className="space-y-2">
+                            <p className="text-[13px] font-bold">What buyers get</p>
+                            <Choice value={form.delivery} onChange={(v) => set({ delivery: v })} options={TICKET_DELIVERY} />
+                            <p className="text-[12px] text-gray-500">{form.delivery === 'guestlist'
+                                ? 'Their name (as “Name + guests” for more than one) goes on the guestlist. They’re told by email, on WhatsApp and in the app. Nothing to scan: the door checks the name on the check-in list.'
+                                : form.delivery === 'confirmation'
+                                    ? 'They get a confirmation with their booking reference, without a QR code. The door checks the name or reference on the check-in list.'
+                                    : 'They get a ticket with a QR code by email, on WhatsApp and in the app. The gate scans it.'}</p>
                         </div>
                         <Field label="Note above the tickets" optional>
                             <input className={fieldCls} value={form.ticketingDescription} onChange={(e) => set({ ticketingDescription: e.target.value })} placeholder="Prices go up on 1 Nov. Kids under 5 enter free." />

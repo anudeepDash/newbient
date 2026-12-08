@@ -1,4 +1,4 @@
-import { MAX_PER_ORDER_CAP } from '../../../lib/ticketing';
+import { MAX_PER_ORDER_CAP, ticketDeliveryOf } from '../../../lib/ticketing';
 import { normalizeVenueMap } from '../../../lib/venueMap';
 import { cleanAmbient } from '../../../lib/ambientColor';
 
@@ -16,7 +16,8 @@ import { cleanAmbient } from '../../../lib/ambientColor';
  *                 petFriendly, accessible, parking, dressCode }, thingsToKnow[], faqs[{ q, a }]
  *   Tickets       ticketCategories[] (see eventTiers in src/lib/ticketing.js),
  *                 ticketCapacity, maxPerOrder, salesStart, salesEnd, salesPaused,
- *                 ticketingDescription (a note over the tickets), ticketingRules (terms)
+ *                 ticketingDescription (a note over the tickets), ticketingRules (terms),
+ *                 ticketDelivery ('qr' | 'confirmation' | 'guestlist': what buyers get)
  *   Map           venueMap (src/lib/venueMap.js)
  *   Payments      payments { upi, gateway, requireProof }, upiId, upiName, upiMerchant, upiMerchantCode, qrCodeUrl
  *   Where shown   showOnSite, showInApp, listed (false: only people with the link)
@@ -141,6 +142,7 @@ export const fromEvent = (e = {}) => {
         salesPaused: e.salesPaused === true,
         ticketingDescription: str(e.ticketingDescription),
         ticketingRules: str(e.ticketingRules),
+        delivery: ticketDeliveryOf(e),
 
         venueMap: normalizeVenueMap(e.venueMap),
         showVenueMap: e.hideVenueMap !== true,
@@ -267,6 +269,7 @@ export const toPayload = (form) => {
         salesPaused: Boolean(form.salesPaused),
         ticketingDescription: form.ticketingDescription.trim(),
         ticketingRules: form.ticketingRules.trim(),
+        ticketDelivery: ticketDeliveryOf({ ticketDelivery: form.delivery }),
 
         venueMap: normalizeVenueMap(form.venueMap),
         // Off keeps the drawn map (and any old venue image) but buyers don't see it.

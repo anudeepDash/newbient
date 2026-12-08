@@ -14,6 +14,7 @@ import { useT } from '../../i18n';
 import { directionsUrl, googleCalendarUrl, icsDataUrl, platform } from './eventDetails';
 import { rupees } from './ticketParts';
 import { PassQr } from '../passes/passParts';
+import { ticketDeliveryOf } from '../../lib/ticketing';
 
 /*
  * Booking done. A free or card-paid order has its pass at /p/{ref} already;
@@ -44,6 +45,9 @@ const TicketDone = ({ result, event }) => {
     const [copied, setCopied] = useState(false);
     const confirmed = result.status !== 'pending';
     const Icon = confirmed ? CircleCheck : Hourglass;
+    // What the event gives: a QR ticket, a confirmation without a QR, or a place on the guestlist.
+    const delivery = ticketDeliveryOf(event);
+    const hasQr = delivery === 'qr';
     const directions = event ? directionsUrl(event) : '';
     const gcal = event ? googleCalendarUrl(event, { ref: result.bookingRef }) : '';
     const ics = event ? icsDataUrl(event, { ref: result.bookingRef, url: typeof window !== 'undefined' ? window.location.origin : '' }) : '';
@@ -70,16 +74,25 @@ const TicketDone = ({ result, event }) => {
                 <h3 className="mt-3 font-heading text-[26px] font-black tracking-tight">{confirmed ? t('You’re in!') : t('Confirming your payment')}</h3>
                 <p className="mt-1 max-w-sm text-[15px] text-gray-600 dark:text-zinc-400">
                     {confirmed
-                        ? (result.emailed && result.email ? t('Your pass is ready. We’ve also emailed it to {email}.', { email: result.email }) : t('Your pass is ready.'))
+                        ? delivery === 'guestlist'
+                            ? (result.emailed && result.email ? t('Your name is on the guestlist. We’ve also emailed the details to {email}.', { email: result.email }) : t('Your name is on the guestlist.'))
+                            : delivery === 'confirmation'
+                                ? (result.emailed && result.email ? t('Your booking is confirmed. We’ve also emailed it to {email}.', { email: result.email }) : t('Your booking is confirmed.'))
+                                : (result.emailed && result.email ? t('Your pass is ready. We’ve also emailed it to {email}.', { email: result.email }) : t('Your pass is ready.'))
                         : t('We’re confirming your payment. Your ticket comes to the app, email and WhatsApp as soon as it’s done.')}
                 </p>
             </div>
 
-            {confirmed && result.bookingRef && (
+            {confirmed && result.bookingRef && hasQr && (
                 <section className="space-y-2 text-center">
                     <PassQr value={result.bookingRef} size={208} />
                     <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Show this QR code at the entrance.')}</p>
                 </section>
+            )}
+            {confirmed && !hasQr && (
+                <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-center text-[14px] text-gray-600 dark:bg-white/[0.05] dark:text-zinc-300">
+                    {delivery === 'guestlist' ? t('There’s no QR code for this event. Give your name at the entrance.') : t('There’s no QR code for this event. Give your name or booking reference at the entrance.')}
+                </p>
             )}
 
             <button type="button" onClick={copy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-black/[0.12] px-4 py-3 text-left dark:border-white/[0.14]">
@@ -98,7 +111,7 @@ const TicketDone = ({ result, event }) => {
                     <Timeline steps={[
                         { label: t('Booking placed'), done: true },
                         { label: t('Payment check'), now: true, hint: t('Usually within a few minutes.') },
-                        { label: t('Ticket issued'), hint: t('Your QR pass, in the app') },
+                        { label: delivery === 'guestlist' ? t('Added to the guestlist') : t('Ticket issued'), hint: hasQr ? t('Your QR pass, in the app') : t('Your confirmation, in the app') },
                     ]} />
                 </section>
             )}

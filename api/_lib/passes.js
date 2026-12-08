@@ -49,6 +49,7 @@ import { isStaffCaller, normalizeEmail } from './mailing.js';
 import { makeSignedToken, readSignedToken } from './linkSign.js';
 import { toE164 } from './whatsapp.js';
 import { cleanAmbient, firstAmbient } from '../../src/lib/ambientColor.js';
+import { ticketDeliveryOf } from '../../src/lib/ticketing.js';
 
 export const APP_ORIGIN = (process.env.PUBLIC_APP_URL || 'https://app.newbi.live').replace(/\/+$/, '');
 export const passUrl = (ref) => `${APP_ORIGIN}/p/${encodeURIComponent(ref)}`;
@@ -304,8 +305,14 @@ const placeFor = (entry, ref) => {
 };
 
 const guestlistAction = async (db, body, caller) => {
-    const g = await resolveGuestlist(db, str(body.id, 128));
-    if (!g) throw new PassError('NOT_FOUND', "We couldn't find this guestlist.", 404);
+    const id = str(body.id, 128);
+    const g = await resolveGuestlist(db, id);
+    if (!g) {
+        // A ticketed show opened through a guestlist link (older landing links did this): send them to its ticket page.
+        const ev = idOk(id) ? await db.collection('upcoming_events').doc(id).get().catch(() => null) : null;
+        const ticketed = Boolean(ev?.exists && ev.data().isTicketed);
+        throw new PassError('NOT_FOUND', "We couldn't find this guestlist.", 404, ticketed ? { ticketsId: id } : {});
+    }
     // A list with a waitlist moves along whenever it's looked at (expired offers pass to the next person).
     if (g.raw.gl?.hasWaitlist) await advanceWaitlist(db, g.id, { g }).catch(err => console.warn('[PASSES] waitlist not advanced:', err.message));
     const view = guestlistView(g.raw.gl?.hasWaitlist ? (await resolveGuestlist(db, g.id)) || g : g);
@@ -736,6 +743,7 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
     if (snap.exists) return ref;
     // A couple or group pass lets in more than one person per ticket.
     const qty = (order.items || []).reduce((n, i) => n + (Number(i.count) || 0) * Math.max(1, Number(i.admits) || 1), 0) || Number(order.quantity) || 1;
+    const delivery = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
     await passRef.set(compact({
         ref,
         eventId: order.eventId || null,
@@ -748,8 +756,9 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
         status: (order.isScanned || order.attended) ? 'checked_in' : 'issued',
         qty,
         tier: (order.items || []).filter(i => i.name).map(i => ((order.items || []).length > 1 || Number(i.count) > 1 ? `${Number(i.count) || 1}× ${i.name}` : i.name)).join(', ') || null,
-        qr: true,
-        mode: 'qr',
+        // The event's choice (Ticket sales → Tickets → What buyers get): a QR ticket, a confirmation or the guestlist.
+        qr: delivery === 'qr',
+        mode: delivery,
         event: compact({ title: ev.title || order.eventTitle, date: toIso(ev.date), time: ev.time, venue: ev.location || ev.venue, city: ev.city, mapUrl: mapLink(ev.locationUrl), image: ev.hubImage || ev.image, ambientColor: cleanAmbient(ev.ambientColor) }),
         issuedAt: nowIso(),
         issuedBy: 'order',
@@ -1374,7 +1383,7 @@ const checkinAction = async (db, body, caller) => {
         if (pass.status === 'revoked') return { success: true, found: true, valid: false, reason: 'rejected', message: 'This pass was cancelled.', data };
         if (pass.qr === false) {
             const message = pass.externalTicket ? 'This is a partner ticket. Check it with the ticketing partner.'
-                : pass.mode === 'guestlist' ? 'This creator is on the guestlist, no QR code. Check the name on your list.'
+                : pass.mode === 'guestlist' ? `${pass.source === 'order' ? 'This buyer' : 'This creator'} is on the guestlist, no QR code. Check the name on your list.`
                     : 'This is a confirmation without a QR code. Check the name on your list.';
             return { success: true, found: true, valid: false, reason: 'rejected', message, data };
         }

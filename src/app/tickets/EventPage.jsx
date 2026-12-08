@@ -22,7 +22,6 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Instagram from 'lucide-react/dist/esm/icons/instagram';
 import Check from 'lucide-react/dist/esm/icons/check';
 import Navigation from 'lucide-react/dist/esm/icons/navigation';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
 import { Button, CARD_TYPES, Field, Section, Stat, StatRow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
@@ -39,10 +38,9 @@ import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, Expand
 import { Notice } from '../creator/ui';
 import { shareLink } from '../community/communityParts';
 import { isUpcomingPass } from '../passes/passCards';
-import { fromPrice, useTicketEvent } from './useTicketedEvents';
+import { useTicketEvent } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
 import { useDarkMode } from './PickTickets';
-import { rupees } from './ticketParts';
 import TicketSheet from './TicketSheet';
 import { sizedImage } from '../../lib/image';
 
@@ -54,7 +52,7 @@ import { sizedImage } from '../../lib/image';
  *   sheet over the list. From a shared link: the card centred on its page.
  *
  * Top to bottom: the 16:9 banner with its colours glowing behind it, the
- * date and time, the title with price, age and duration tiles, then
+ * date and time, the title with age and duration tiles (no prices: they're in the booking sheet), then
  * details, ticket types (and the venue map), line-up, about, things to
  * know, FAQs and terms. The action bar ("Book tickets", Share) is pinned to
  * the bottom. Anything the admin didn't fill in isn't shown, and the quick
@@ -74,6 +72,8 @@ const FACT_ICON = {
 };
 // Shown as stat tiles under the title, so the details list skips them.
 const TILE_FACTS = ['age', 'duration'];
+// Badges whose value alone wouldn't say what it is ("3:00 PM"): a short word goes before it.
+const BADGE_PREFIX = { doors: 'Gates', dress: 'Dress code:' };
 
 const ReadMore = ({ text }) => {
     const t = useT();
@@ -162,7 +162,6 @@ const EventPage = ({ overlay = false }) => {
     }
 
     const sale = eventSaleState(event);
-    const price = fromPrice(event);
     const facts = event.info?.hideFacts ? [] : quickFacts(event);
     const factOf = (key) => facts.find(f => f.key === key)?.value || null;
     const detailFacts = facts.filter(f => !TILE_FACTS.includes(f.key));
@@ -182,7 +181,7 @@ const EventPage = ({ overlay = false }) => {
 
     const statusChip = sale.state === 'upcoming' ? t('Soon') : sale.state === 'paused' ? t('Paused') : sale.state === 'closed' ? t('Ended') : null;
     const action = sale.state === 'open'
-        ? <Button className="flex-1" size="lg" icon={Ticket} onClick={() => book()}>{price ? t('Book tickets · from {price}', { price: rupees(price) }) : t('Book tickets')}</Button>
+        ? <Button className="flex-1" size="lg" icon={Ticket} onClick={() => book()}>{t('Book tickets')}</Button>
         : sale.state === 'upcoming'
             ? <BarStatus icon={Hourglass} tone="warn">{t('Tickets go on sale {when}.', { when: opens })}</BarStatus>
             : sale.state === 'paused'
@@ -213,7 +212,6 @@ const EventPage = ({ overlay = false }) => {
                     title={event.title}
                 >
                     <StatRow>
-                        <Stat label={t('Tickets')} value={price ? t('From {price}', { price: rupees(price) }) : tiers.length ? t('Free') : null} icon={IndianRupee} tone="accent" />
                         <Stat label={t('Age')} value={factOf('age')} icon={ShieldCheck} />
                         <Stat label={t('Duration')} value={factOf('duration')} icon={Timer} />
                     </StatRow>
@@ -244,7 +242,21 @@ const EventPage = ({ overlay = false }) => {
                                 </>
                             ) : t('To be announced{city}', { city: event.city ? ` · ${event.city}` : '' })}
                         </Field>
-                        {detailFacts.map(f => <Field key={f.key} icon={FACT_ICON[f.key] || Info} label={t(f.label)} value={t(f.value)} />)}
+                        {detailFacts.length > 0 && (
+                            // The smaller facts (gates, language, seating, access…) as icon badges, not a row each.
+                            <ul className="flex flex-wrap gap-2 py-3.5" aria-label={t('Good to know')}>
+                                {detailFacts.map((f) => {
+                                    const Icon = FACT_ICON[f.key] || Info;
+                                    return (
+                                        <li key={f.key} title={t(f.label)} aria-label={`${t(f.label)}: ${t(f.value)}`}
+                                            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1 text-[13px] font-semibold text-gray-800 dark:bg-white/[0.07] dark:text-zinc-200">
+                                            <Icon size={14} className="shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
+                                            <span>{BADGE_PREFIX[f.key] ? `${t(BADGE_PREFIX[f.key])} ${t(f.value)}` : t(f.value)}</span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
                     </div>
                 </Section>
 
@@ -254,7 +266,7 @@ const EventPage = ({ overlay = false }) => {
                             {map && (
                                 <button type="button" onClick={() => book()} disabled={sale.state !== 'open'} aria-label={t('Open the venue map to pick tickets')}
                                     className={cn('block w-full overflow-hidden text-left', ROW)}>
-                                    <VenueMapView map={map} tiers={tiers} dark={dark} />
+                                    <VenueMapView map={map} tiers={tiers} dark={dark} showPrices={false} />
                                 </button>
                             )}
                             <div className={`divide-y divide-black/[0.05] dark:divide-white/[0.06] ${ROW}`}>
@@ -267,10 +279,6 @@ const EventPage = ({ overlay = false }) => {
                                                 {isPresent(tier.badge) && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">{t(tier.badge)}</span>}
                                             </span>
                                             {isPresent(tier.description) && <span className="mt-0.5 block text-[13px] text-gray-500 dark:text-zinc-400">{tier.description}</span>}
-                                        </span>
-                                        <span className="shrink-0 text-right">
-                                            <span className="block text-[15px] font-black tabular-nums">{tier.price > 0 ? rupees(tier.price) : t('Free')}</span>
-                                            {tier.originalPrice && <span className="block text-[12px] font-bold text-gray-400 line-through">{rupees(tier.originalPrice)}</span>}
                                         </span>
                                         {sale.state === 'open' && <ChevronRight size={18} className="shrink-0 text-gray-400" />}
                                     </button>

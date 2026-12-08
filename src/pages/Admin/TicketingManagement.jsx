@@ -19,6 +19,9 @@ import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
 import Pencil from 'lucide-react/dist/esm/icons/pencil';
 import Share2 from 'lucide-react/dist/esm/icons/share-2';
 import Link2 from 'lucide-react/dist/esm/icons/link-2';
+import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
+import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
+import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
 import ShareDraftsSheet from '../../components/admin/share/ShareDraftsSheet';
 import { APP_ORIGIN } from '../../app/host';
 import TicketSaleEditor from '../../components/admin/ticketing/TicketSaleEditor';
@@ -308,6 +311,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [editor, setEditor] = useState(null); // { guestlist } | { guestlist: null } for new
     const [sharing, setSharing] = useState(false);
     const [saleEditor, setSaleEditor] = useState(null); // { event } | { event: null } for a new ticket sale
+    const [promoting, setPromoting] = useState(false);
 
     const events = useOperationalEvents();
     // A standalone list posted to the home page merges into that event; old links still land.
@@ -457,6 +461,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSaleEditor({ event })}><Pencil size={14} /> Edit sale</Button>
                         )}
+                        {/* A WhatsApp message about this show to people in its city (and numbers the team adds). */}
+                        {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
+                            <Button variant="secondary" className="h-11" onClick={() => setPromoting(true)}><Megaphone size={14} /> Promote</Button>
+                        )}
                         {!isScanner && (
                             <Button variant="secondary" className="h-11" onClick={() => setSharing(true)}><Share2 size={14} /> Share</Button>
                         )}
@@ -502,6 +510,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         : `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}`,
                 } : null}
             />
+            <PromoteSheet open={promoting} onClose={() => setPromoting(false)} event={event} />
             {editorSheet}
             {saleSheet}
         </AdminCommunityHubLayout>

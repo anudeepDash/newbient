@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
 import Users from 'lucide-react/dist/esm/icons/users';
 import MapPin from 'lucide-react/dist/esm/icons/map-pin';
@@ -62,6 +62,7 @@ const GuestlistPage = ({ overlay = false }) => {
     const profileLoaded = useAppStore(s => s.profileLoaded);
     const updateProfile = useAppStore(s => s.updateProfile);
     const gate = useAuthGate();
+    const navigate = useNavigate();
 
     const [gl, setGl] = useState(null);
     const [loadError, setLoadError] = useState('');
@@ -84,8 +85,11 @@ const GuestlistPage = ({ overlay = false }) => {
 
     const load = useCallback(async () => {
         const res = await passesGet('guestlist', { id });
-        if (res.ok) { setGl(res.data.guestlist); setLoadError(''); } else setLoadError(res.error);
-    }, [id]);
+        if (res.ok) { setGl(res.data.guestlist); setLoadError(''); return; }
+        // Not a guestlist but a ticketed show: open its ticket page instead.
+        if (res.ticketsId) { navigate(appPath(`/tickets/${encodeURIComponent(res.ticketsId)}`), { replace: true }); return; }
+        setLoadError(res.error);
+    }, [id, navigate]);
 
     useEffect(() => { if (authReady) load(); }, [load, authReady, uid]);
 

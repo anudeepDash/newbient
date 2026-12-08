@@ -1,0 +1,212 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import Send from 'lucide-react/dist/esm/icons/send';
+import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Sheet from '../Sheet';
+import { Button, Badge, SearchInput } from '../ui';
+import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
+import { Spinner } from '../campaigns/parts';
+import { callOutreach } from '../campaigns/outreach/outreachApi';
+import { useStore } from '../../../lib/store';
+import { cn } from '../../../lib/utils';
+import { useConfirm } from './kit';
+
+/*
+ * Ticketing → an event → Promote: a WhatsApp message about this show to people in its city (app
+ * accounts, creators, earlier buyers there) and any other numbers the team adds. Two messages:
+ * "New show" (event_new_listing) and "Ticket offer" (event_ticket_offer, with the team's own line).
+ * Both have the event's picture, a Get tickets button and Stop updates. The server
+ * (api/_lib/eventPromo.js) sends once per person per event per message and keeps to the rate limit.
+ */
+
+const MESSAGES = [
+    { value: 'listing', label: 'New show', hint: 'It’s on sale: when, where, price' },
+    { value: 'offer', label: 'Ticket offer', hint: 'Your own line: an offer, a code, news' },
+];
+const SOURCES = [
+    { key: 'user', label: 'App users' },
+    { key: 'creator', label: 'Creators' },
+    { key: 'buyer', label: 'Earlier buyers' },
+];
+const SOURCE_LABEL = { user: 'App', creator: 'Creator', buyer: 'Bought before' };
+
+/* "98765 43210, Riya" or "+91 98765 43210 Riya" per line → [{ phone, name }]. */
+export const parseNumbers = (text) => String(text || '').split('\n').map((line) => {
+    const m = line.trim().match(/^([+\d][\d\s()-]{7,}\d)[\s,;:-]*(.*)$/);
+    if (!m) return null;
+    const phone = m[1].replace(/[^\d+]/g, '');
+    return phone.replace(/\D/g, '').length >= 10 ? { phone, name: m[2].trim().slice(0, 80) } : null;
+}).filter(Boolean);
+
+const first = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
+
+const preview = (kind, facts, note) => (kind === 'offer'
+    ? `🔥 Hi Riya, don't miss ${facts.title}\n\n${note.trim() || 'Your line goes here.'}\n\nWhen: ${facts.when}\nWhere: ${facts.where}\n\nTap Get tickets to book on Newbi before they're gone.`
+    : `🎟️ Hi Riya, a new show is coming to ${facts.city}\n\nEvent: ${facts.title}\nWhen: ${facts.when}\nWhere: ${facts.where}\nTickets: ${facts.price}\n\nTickets are on sale now on Newbi. Tap Get tickets to see the line-up and book your spot.`);
+
+const PromoteSheet = ({ open, onClose, event }) => {
+    const addToast = useStore(s => s.addToast);
+    const [ask, confirmSheet] = useConfirm();
+    const [data, setData] = useState(null);
+    const [loadError, setLoadError] = useState('');
+    const [kind, setKind] = useState('listing');
+    const [note, setNote] = useState('');
+    const [sources, setSources] = useState(() => new Set(SOURCES.map(s => s.key)));
+    const [skipTold, setSkipTold] = useState(true);
+    const [picked, setPicked] = useState(() => new Set());
+    const [search, setSearch] = useState('');
+    const [showAll, setShowAll] = useState(false);
+    const [extraText, setExtraText] = useState('');
+    const [sending, setSending] = useState(false);
+
+    const load = async () => {
+        setLoadError('');
+        const r = await callOutreach('event-promo-audience', { eventId: event.id });
+        if (r.ok) setData(r.data); else setLoadError(r.error);
+    };
+
+    useEffect(() => {
+        if (!open || !event?.id) return;
+        setData(null); setKind('listing'); setNote(''); setExtraText(''); setSearch(''); setShowAll(false); setSkipTold(true);
+        setSources(new Set(SOURCES.map(s => s.key)));
+        load();
+    }, [open, event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const people = useMemo(() => data?.people || [], [data]);
+    // Who the filters let in: the sources ticked, minus anyone who already got this message (unless the team wants it again).
+    const eligible = useMemo(() => people.filter(p => p.sources.some(s => sources.has(s)) && !(skipTold && ['sent', 'queued'].includes(p.told?.[kind]))), [people, sources, skipTold, kind]);
+    // Changing the filters ticks everyone they let in.
+    useEffect(() => { setPicked(new Set(eligible.map(p => p.key))); }, [eligible]);
+
+    const q = search.trim().toLowerCase();
+    const listed = q ? eligible.filter(p => p.name.toLowerCase().includes(q) || p.phone.includes(q.replace(/\s/g, ''))) : eligible;
+    const shown = showAll ? listed : listed.slice(0, 40);
+    const extra = useMemo(() => parseNumbers(extraText), [extraText]);
+    const total = picked.size + extra.length;
+    const live = data?.live?.[kind];
+    const toldCount = people.filter(p => ['sent', 'queued'].includes(p.told?.[kind])).length;
+    const tooShort = kind === 'offer' && note.trim().length < 8;
+
+    const toggle = (key) => setPicked((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+    const setSource = (key, on) => setSources((s) => { const n = new Set(s); if (on) n.add(key); else n.delete(key); return n; });
+
+    const doSend = async () => {
+        setSending(true);
+        const r = await callOutreach('event-promo-send', {
+            eventId: event.id, kind, note, keys: [...picked], extra, again: !skipTold,
+        });
+        setSending(false);
+        if (!r.ok) { addToast(r.error, 'error', { title: 'Not sent' }); return; }
+        const sk = r.data.skipped || {};
+        const skipped = [sk.already && `${sk.already} already had it`, sk.optedOut && `${sk.optedOut} asked to stop`, sk.noNumber && `${sk.noNumber} not a valid number`, sk.notListed && `${sk.notListed} no longer in the list`].filter(Boolean);
+        addToast(`${r.data.queued} queued to send on WhatsApp.${skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''}`, 'success', { title: 'Sending' });
+        load();
+        setExtraText('');
+    };
+
+    const send = () => ask({
+        title: `Send to ${total} ${total === 1 ? 'person' : 'people'}?`,
+        body: `They get the “${MESSAGES.find(m => m.value === kind).label}” message on WhatsApp, with a Get tickets button and Stop updates. This can’t be unsent.`,
+        confirmLabel: 'Send',
+        action: doSend,
+    });
+
+    const rate = data?.rate;
+    const footer = (
+        <div className="flex w-full flex-wrap items-center gap-2">
+            <p className="mr-auto text-[12px] text-gray-500">
+                {rate ? `Goes out at ${rate.perMinute} a minute, up to ${rate.dailyCap} a day (${rate.sentToday} sent today). The rest wait for the next day.` : ''}
+            </p>
+            <Button variant="accent" className="h-11" onClick={send} disabled={!data || !live || !total || tooShort || sending}>
+                {sending ? <Spinner /> : <Send size={14} />} {total ? `Send to ${total}` : 'Send'}
+            </Button>
+        </div>
+    );
+
+    return (
+        <Sheet open={open} onClose={onClose} title="Promote on WhatsApp" subtitle={event ? `${event.title}${event.city ? ` · ${event.city}` : ''}` : ''} footer={footer} size="lg">
+            {!data && !loadError && <div className="flex justify-center py-16"><Spinner /></div>}
+            {loadError && <p className="rounded-2xl bg-red-500/[0.06] p-4 text-[14px] text-red-700 dark:text-red-300">{loadError}</p>}
+            {data && (
+                <div className="space-y-5">
+                    <div className="space-y-2">
+                        <p className="text-[13px] font-bold">Message</p>
+                        <Choice value={kind} onChange={setKind} options={MESSAGES} />
+                        {kind === 'offer' && (
+                            <Field label="Your line" hint={`${note.trim().length}/300 · one or two sentences, e.g. the offer and its code`}>
+                                <textarea className={cn(areaCls, 'min-h-[84px]')} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Early bird tickets end on Friday. Use code NEWBI10 for 10% off." />
+                            </Field>
+                        )}
+                        <pre className="whitespace-pre-wrap rounded-2xl bg-emerald-500/[0.06] p-4 font-sans text-[13px] leading-relaxed text-gray-800 dark:bg-neon-green/[0.05] dark:text-zinc-200">{preview(kind, data.event.facts, note)}</pre>
+                        {!live && (
+                            <p className="flex gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-[13px]">
+                                <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
+                                <span>This message isn’t switched on yet. Submit <b>{kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing'}</b> from WhatsApp → Templates, then set WHATSAPP_TEMPLATE_{kind === 'offer' ? 'EVENT_TICKET_OFFER' : 'EVENT_NEW_LISTING'} in Vercel once Meta approves it.</span>
+                            </p>
+                        )}
+                        {data.event.sale === 'closed' && <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">Sales for this event have ended, so it can’t be promoted.</p>}
+                    </div>
+
+                    <div className="space-y-3">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                            <p className="text-[13px] font-bold">People in {data.event.city}</p>
+                            <span className="text-[12px] text-gray-500">{people.length} with a verified WhatsApp number{toldCount ? ` · ${toldCount} already got this message` : ''}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                            {SOURCES.map(s => (
+                                <label key={s.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 text-[13px] font-semibold">
+                                    <input type="checkbox" className="h-4 w-4 accent-emerald-500" checked={sources.has(s.key)} onChange={(e) => setSource(s.key, e.target.checked)} />
+                                    {s.label} <span className="font-normal text-gray-500">({people.filter(p => p.sources.includes(s.key)).length})</span>
+                                </label>
+                            ))}
+                        </div>
+                        <Toggle label="Skip people who already got this message" hint="Off: they get it again" checked={skipTold} onChange={setSkipTold} />
+                        {(data.skipped?.optedOut || data.skipped?.whatsappOff) ? (
+                            <p className="text-[12px] text-gray-500">Not listed: {[data.skipped.optedOut && `${data.skipped.optedOut} asked to stop`, data.skipped.whatsappOff && `${data.skipped.whatsappOff} turned WhatsApp off`].filter(Boolean).join(', ')}.</p>
+                        ) : null}
+                        {eligible.length > 0 ? (
+                            <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                                <div className="flex flex-wrap items-center gap-2 border-b border-black/[0.06] p-2 dark:border-white/[0.08]">
+                                    <SearchInput value={search} onChange={setSearch} placeholder="Search name or number" className="min-w-[180px] flex-1" />
+                                    <Button variant="ghost" size="sm" className="h-10" onClick={() => setPicked(picked.size === eligible.length ? new Set() : new Set(eligible.map(p => p.key)))}>
+                                        {picked.size === eligible.length ? 'Untick all' : 'Tick all'}
+                                    </Button>
+                                </div>
+                                <ul className="max-h-[320px] divide-y divide-black/[0.05] overflow-y-auto dark:divide-white/[0.06]">
+                                    {shown.map(p => (
+                                        <li key={p.key}>
+                                            <label className="flex min-h-[48px] cursor-pointer items-center gap-3 px-3 py-2">
+                                                <input type="checkbox" className="h-4 w-4 shrink-0 accent-emerald-500" checked={picked.has(p.key)} onChange={() => toggle(p.key)} />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-[14px] font-semibold">{p.name || first(p.name)}</span>
+                                                    <span className="block truncate text-[12px] text-gray-500">{p.phone}{p.city ? ` · ${p.city}` : ''}</span>
+                                                </span>
+                                                <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                                                    {p.sources.map(s => <Badge key={s} tone="gray">{SOURCE_LABEL[s]}</Badge>)}
+                                                    {p.told?.[kind] && <Badge tone={p.told[kind] === 'failed' ? 'red' : 'green'}>{p.told[kind] === 'failed' ? 'Failed before' : 'Got it'}</Badge>}
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {listed.length > shown.length && (
+                                    <button type="button" onClick={() => setShowAll(true)} className="min-h-[44px] w-full border-t border-black/[0.06] text-[13px] font-bold text-emerald-700 dark:border-white/[0.08] dark:text-neon-green">Show all {listed.length}</button>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-[13px] text-gray-500 dark:bg-white/[0.04]">
+                                {people.length ? 'Nobody left with these filters.' : `Nobody in ${data.event.city} has a verified WhatsApp number yet. Add numbers below.`}
+                            </p>
+                        )}
+                    </div>
+
+                    <Field label="Other people" optional hint={`One per line: number, then a name if you have it. ${extra.length ? `${extra.length} number${extra.length === 1 ? '' : 's'} read.` : 'Only add people who’ve agreed to hear from Newbi.'}`}>
+                        <textarea className={cn(fieldCls, 'min-h-[96px] py-2 font-mono text-[13px]')} value={extraText} onChange={(e) => setExtraText(e.target.value)} placeholder={'98765 43210, Riya\n+91 91234 56789 Arjun'} />
+                    </Field>
+                </div>
+            )}
+            {confirmSheet}
+        </Sheet>
+    );
+};
+
+export default PromoteSheet;

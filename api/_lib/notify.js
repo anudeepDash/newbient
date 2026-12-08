@@ -43,7 +43,11 @@ const eventOf = (d) => d.eventName || d.campaignTitle || 'your event';
 const when = (d) => formatDate(d.date).replace(/^\w+,\s*/, '');
 const join = (...parts) => parts.filter(Boolean).join(' · ');
 const rupees = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-IN') : String(n || '-'));
-const rsvpTemplate = (d) => d.mode === 'rsvp' && isTemplateLive('guestlist_rsvp_confirmed');
+// RSVP lists and tickets sold as "name on the guestlist" have no QR code: "You're on the list" once it's approved.
+const rsvpTemplate = (d) => (d.mode === 'rsvp' || d.mode === 'guestlist') && isTemplateLive('guestlist_rsvp_confirmed');
+// Ticket orders sold as a confirmation or a guestlist place: no QR code anywhere.
+const noQr = (d) => ['rsvp', 'confirmation', 'guestlist'].includes(d.mode);
+const atTheDoor = (d) => (d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
 const extraGuests = (d) => Math.max(0, (Number(d.qty) || 1) - 1);
 // "Riya Sharma + 1": the name the door checks on an RSVP list.
 const doorName = (d) => `${String(d.name || '').trim() || 'Your name'}${extraGuests(d) ? ` + ${extraGuests(d)}` : ''}`;
@@ -59,13 +63,23 @@ export const EVENTS = {
             mode: 'always',
             // RSVP lists have no QR code, so they get guestlist_rsvp_confirmed once it's approved.
             // The QR-header ticket once Meta approves it (WHATSAPP_TEMPLATE_PASS_TICKET_QR_V2), else the plain one.
-            template: (d) => (rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed'),
+            template: (d) => (rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : !noQr(d) && isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed'),
             build: (d) => (rsvpTemplate(d)
                 ? { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] }
-                : { softHeader: d.ref && d.mode !== 'rsvp' ? { type: 'image', link: `${PASS_ORIGIN}/api/qr?text=${encodeURIComponent(d.ref)}&size=600&margin=4` } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: d.ref ? [{ index: 0, param: d.ref }] : [] }),
+                : { softHeader: d.ref && !noQr(d) ? { type: 'image', link: `${PASS_ORIGIN}/api/qr?text=${encodeURIComponent(d.ref)}&size=600&margin=4` } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: d.ref ? [{ index: 0, param: d.ref }] : [] }),
         },
-        push: (d) => ({ title: `Your pass for ${short(eventOf(d), 30)}`, body: `${join(when(d), d.venue) || 'Saved in the app'}. Show the QR code at the entrance.`, link: passLink(d), tag: `pass-${d.ref || d.eventName || ''}` }),
-        inApp: (d) => ({ title: `Pass ready: ${eventOf(d)}`, message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}Show the QR code at the entrance.`, type: 'ticket', link: passLink(d) }),
+        push: (d) => ({
+            title: d.mode === 'guestlist' || d.mode === 'rsvp' ? `On the list: ${short(eventOf(d), 32)}` : d.mode === 'confirmation' ? `Booked: ${short(eventOf(d), 36)}` : `Your pass for ${short(eventOf(d), 30)}`,
+            body: `${join(when(d), d.venue) || 'Saved in the app'}. ${atTheDoor(d)}`,
+            link: passLink(d),
+            tag: `pass-${d.ref || d.eventName || ''}`,
+        }),
+        inApp: (d) => ({
+            title: `${d.mode === 'guestlist' || d.mode === 'rsvp' ? 'On the guestlist' : d.mode === 'confirmation' ? 'Booking confirmed' : 'Pass ready'}: ${eventOf(d)}`,
+            message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}${atTheDoor(d)}`,
+            type: 'ticket',
+            link: passLink(d),
+        }),
     },
     'campaign-ticket': {
         email: 'always',

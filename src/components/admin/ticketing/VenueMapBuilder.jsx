@@ -16,7 +16,7 @@ import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import {
-    FACILITIES, MAP_TEMPLATES, MAP_W, MIN_SIZE, facilityLabel, mapFromTemplate, newElementId, normalizeElement, normalizeVenueMap, tierColor,
+    FACILITIES, MAP_TEMPLATES, MAP_W, MIN_SIZE, facilityLabel, heightForImage, mapFromTemplate, newElementId, normalizeElement, normalizeVenueMap, tierColor,
 } from '../../../lib/venueMap';
 import VenueMapView from '../../venue/VenueMapView';
 import ThemedSelect from '../ThemedSelect';
@@ -27,8 +27,8 @@ import { useConfirm } from './kit';
 /*
  * Draw the venue: the stage, a zone per ticket type, and the facilities
  * around them, the way BookMyShow and District show a venue. Start from a
- * layout (club, concert, seated hall) or a blank canvas, optionally over an
- * uploaded floor plan to trace. Drag to move, pull a corner to resize,
+ * layout (club, concert, seated hall) or a blank canvas, or upload the venue's
+ * floor plan: buyers see it as it is, and zones traced over it make it tappable. Drag to move, pull a corner to resize,
  * arrows nudge (Shift for 10), Delete removes, ⌘Z / ⌘⇧Z undo and redo.
  *
  *   value     the event's venueMap (or null)
@@ -40,6 +40,15 @@ const SNAP = 10;
 const snap = (n) => Math.round(n / SNAP) * SNAP;
 
 const TYPE_LABEL = { stage: 'Stage', zone: 'Zone', facility: 'Facility', label: 'Text' };
+
+/* An image file's pixel size, or zeros when the browser can't read it. */
+const imageSize = (file) => new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve({ w: img.naturalWidth, h: img.naturalHeight }); URL.revokeObjectURL(url); };
+    img.onerror = () => { resolve({ w: 0, h: 0 }); URL.revokeObjectURL(url); };
+    img.src = url;
+});
 
 const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
     const addToast = useStore(s => s.addToast);
@@ -135,10 +144,13 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
         if (!file?.type?.startsWith('image/')) { addToast('Pick an image file, like a JPG or PNG.', 'warning'); return; }
         setUploading(true);
         try {
+            const size = await imageSize(file);
             const url = await useStore.getState().uploadFile(file);
             if (!url) throw new Error('No URL');
             const base = map || { w: MAP_W, h: 700, elements: [] };
-            commit({ ...base, background: { url, opacity: 0.6, show: false } });
+            // Nothing drawn yet: fit the canvas to the plan, so buyers see it whole. Shown to buyers straight away.
+            const h = base.elements.length ? base.h : heightForImage(size.w, size.h);
+            commit({ ...base, h, background: { url, opacity: 1 } });
         } catch (err) {
             console.error(err);
             addToast('Check your connection and try again.', 'error', { title: 'Floor plan not uploaded' });
@@ -239,7 +251,7 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
     if (!map) {
         return (
             <div className="space-y-3">
-                <p className="text-[13px] text-gray-500">Buyers see this map and tap a zone to pick its ticket type. Start from a layout and change it to fit your venue.</p>
+                <p className="text-[13px] text-gray-500">Buyers see this map and tap a zone to pick its ticket type. Start from a layout and change it to fit your venue, or upload the venue’s floor plan: buyers see it as it is, and you can draw zones over it later if you like.</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                     {MAP_TEMPLATES.map(t => (
                         <button key={t.id} type="button" onClick={() => applyTemplate(t.id)}
@@ -255,7 +267,7 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
                     ))}
                 </div>
                 <Button as="label" variant="secondary" className="h-11 cursor-pointer">
-                    <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Or upload a floor plan to trace'}
+                    <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Or upload the venue’s floor plan'}
                     <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
                 </Button>
                 {confirmSheet}
@@ -415,12 +427,12 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
                                 <span className="mb-1 flex justify-between text-[12px] font-bold text-gray-500"><span>Floor plan strength</span><span className="tabular-nums">{Math.round((map.background.opacity ?? 1) * 100)}%</span></span>
                                 <input type="range" min="0.1" max="1" step="0.05" value={map.background.opacity ?? 1} onChange={(e) => setBackground({ opacity: Number(e.target.value) })} className="h-11 w-full cursor-pointer accent-emerald-500" />
                             </label>
-                            <Toggle label="Show the floor plan to buyers" hint="Off: it's only here for tracing" checked={map.background.show !== false} onChange={(v) => setBackground({ show: v })} />
+                            <Toggle label="Show the floor plan to buyers" hint={map.elements.length ? 'Off: it’s only here for tracing your zones' : 'With nothing drawn over it, the floor plan is the map buyers see'} checked={map.background.hidden !== true} onChange={(v) => setBackground({ hidden: !v })} />
                             <Button variant="ghost" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={() => { const { background, ...rest } = map; void background; commit(rest); }}><Trash2 size={13} /> Remove floor plan</Button>
                         </>
                     ) : (
                         <Button as="label" variant="secondary" className="h-11 cursor-pointer">
-                            <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Upload a floor plan to trace'}
+                            <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Upload the venue’s floor plan'}
                             <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
                         </Button>
                     )}

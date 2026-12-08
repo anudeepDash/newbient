@@ -21,6 +21,7 @@ import { tellPassHolders, countPassHolders } from '../passHolders.js';
 import { tellPostsOpened } from '../postsOpen.js';
 import { isRequiredTask } from '../../../src/lib/creator/tasks.js';
 import { approvedSummary } from '../../../src/lib/outreach/whatsappTemplate.js';
+import { ticketDeliveryOf } from '../../../src/lib/ticketing.js';
 
 // The admin has its own host; staff emails link there.
 const ADMIN_URL = 'https://admin.newbi.live';
@@ -165,6 +166,7 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     if (template === 'pass-confirmed' && ref) {
         await ensureOrderPass(db, orderId, order, ev).catch(err => console.warn('[MAIL/EVENTS] order pass not issued:', err.message));
     }
+    const getsWhat = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
     const data = {
         name: order.customerName,
         eventName: ev.title || order.eventTitle,
@@ -176,7 +178,10 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
         items: orderItems(order),
         totalAmount: Number(order.totalAmount || 0),
         paymentRef: order.paymentRef && order.paymentRef !== 'FREE' ? order.paymentRef : '',
-        mode: 'qr',
+        // QR ticket, confirmation (no QR) or guestlist (name at the door): fixed on the order, else the event's setting.
+        mode: getsWhat,
+        // On a guestlist the door checks "Name + guests", so it needs how many are coming.
+        qty: getsWhat === 'guestlist' ? Number(order.people) || Number(order.quantity) || 1 : undefined,
         source: 'order',
         passUrl: ref ? passUrl(ref) : '',
     };

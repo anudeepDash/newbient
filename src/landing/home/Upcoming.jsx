@@ -11,8 +11,9 @@ const parts = (iso) => {
 };
 
 const cta = (e) => (e.isTicketed ? 'Get tickets' : e.hasGuestlist ? 'Get on the list' : e.giveawaySlug ? 'Enter giveaway' : 'See event');
-// A giveaway's card opens the giveaway; everything else opens its event page.
-const hrefOf = (e) => (!e.isTicketed && !e.hasGuestlist && e.giveawaySlug ? APP_LINKS.giveaway(e.giveawaySlug) : APP_LINKS.event(e.id));
+// A ticketed show opens its ticket page, a giveaway's card the giveaway, everything else its guestlist/event page.
+const hrefOf = (e) => (e.isTicketed ? APP_LINKS.tickets(e.id)
+    : !e.hasGuestlist && e.giveawaySlug ? APP_LINKS.giveaway(e.giveawaySlug) : APP_LINKS.event(e.id));
 
 // The next three public events, laid out like a tour-date list with each poster. Each row opens the event page.
 export default function Upcoming({ events = [], index = '06' }) {

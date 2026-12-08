@@ -5,7 +5,10 @@
  * the ticket API. No DOM.
  *
  * Stored on the event as `venueMap`:
- *   { w: 1000, h: 700, background: { url, opacity, show }, elements: [...] }
+ *   { w: 1000, h: 700, background: { url, opacity, hidden }, elements: [...] }
+ * An uploaded floor plan is shown to buyers as it is, traced or not, unless the
+ * team hides it (`hidden`). Maps saved before 9 Dec 2026 have `show: false`
+ * from the old "only for tracing" default; that's ignored now.
  * Each element:
  *   { id, type: 'stage' | 'zone' | 'facility' | 'label',
  *     shape: 'rect' | 'ellipse', x, y, w, h, r (degrees), label,
@@ -77,7 +80,8 @@ export const normalizeVenueMap = (map) => {
     const bg = map.background && /^https:\/\/\S+$/i.test(String(map.background.url || '')) ? {
         url: String(map.background.url),
         opacity: clamp(num(map.background.opacity, 1), 0.1, 1),
-        show: map.background.show !== false,
+        ...(map.background.hidden === true ? { hidden: true } : {}),
+        show: map.background.hidden !== true,
     } : null;
     if (!elements.length && !bg) return null;
     return { w: MAP_W, h, ...(bg ? { background: bg } : {}), elements };
@@ -106,8 +110,29 @@ export const legacyVenueMap = (event) => {
     return { w: MAP_W, h, background: { url, opacity: 1, show: true, stretch: true }, elements, legacy: true };
 };
 
-/** The map to show for an event: its own, else one made from the old layout, else null (also when `hideVenueMap` is set). */
-export const eventVenueMap = (event) => (event?.hideVenueMap ? null : normalizeVenueMap(event?.venueMap) || legacyVenueMap(event));
+/**
+ * The map buyers see: the event's own, else one made from the old layout, else null (also when `hideVenueMap`
+ * is set). A floor plan with nothing drawn over it is the whole map, so it shows at full strength; a hidden
+ * floor plan with nothing drawn over it leaves nothing to show.
+ */
+export const eventVenueMap = (event) => {
+    if (event?.hideVenueMap) return null;
+    const map = normalizeVenueMap(event?.venueMap) || legacyVenueMap(event);
+    if (!map) return null;
+    if (!map.elements.length) {
+        if (!map.background?.url || map.background.show === false) return null;
+        return { ...map, background: { ...map.background, opacity: 1 } };
+    }
+    return map;
+};
+
+/** The canvas height that fits a floor plan of this size (the canvas is always 1000 wide). */
+export const heightForImage = (width, height) => {
+    const w = Number(width);
+    const h = Number(height);
+    if (!(w > 0 && h > 0)) return DEFAULT_MAP_H;
+    return clamp(Math.round((MAP_W * h) / w / 10) * 10, 300, 1600);
+};
 
 /** Zones linked to ticket types that exist (so a deleted tier's zone shows as plain). */
 export const mapZones = (map, tiers = []) => (map?.elements || [])

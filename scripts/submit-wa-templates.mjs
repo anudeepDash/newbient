@@ -276,6 +276,35 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'Add payout details', url: `${APP}/pay/{{1}}`, example: [`${APP}/pay/sample-token`] }],
         footer: 'Newbi Creators · app.newbi.live',
     },
+    {
+        // Ticketing → an event → Promote on WhatsApp → New show: people in the event's city (app accounts, creators,
+        // earlier buyers there) and numbers the team adds. "Get tickets" opens the event in the app. An announcement,
+        // so Marketing. The event's own picture is sent as the header (the ticket card when it has none).
+        name: 'event_new_listing',
+        category: 'MARKETING',
+        body: "🎟️ *Hi {{1}}, a new show is coming to {{2}}*\n\n*Event:* {{3}}\n*When:* {{4}}\n*Where:* {{5}}\n*Tickets:* {{6}}\n\nTickets are on sale now on Newbi. Tap *Get tickets* to see the line-up and book your spot.",
+        samples: ['Riya', 'Lucknow', 'Pinnaca Music Festival', 'Sat, 19 Dec, 4:00 PM', 'Ekana Football Stadium, Lucknow', 'From ₹2,199'],
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'Get tickets', url: `${APP}/tickets/{{1}}`, example: [`${APP}/tickets/sample-event`] },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: MEMBER_FOOTER,
+    },
+    {
+        // Ticketing → an event → Promote on WhatsApp → Ticket offer: the team's own line ({{3}}: an offer, a code,
+        // "last few left"), then when and where. Same audience and buttons as event_new_listing. Marketing.
+        name: 'event_ticket_offer',
+        category: 'MARKETING',
+        body: "🔥 *Hi {{1}}, don't miss {{2}}*\n\n{{3}}\n\n*When:* {{4}}\n*Where:* {{5}}\n\nTap *Get tickets* to book on Newbi before they're gone.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Early bird tickets end on Friday. Use code NEWBI10 for 10% off.', 'Sat, 19 Dec, 4:00 PM', 'Ekana Football Stadium, Lucknow'],
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'Get tickets', url: `${APP}/tickets/{{1}}`, example: [`${APP}/tickets/sample-event`] },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: MEMBER_FOOTER,
+    },
 ];
 
 /* What Meta checks before review: numbered variables in order, one sample each, none at the edges or touching. */

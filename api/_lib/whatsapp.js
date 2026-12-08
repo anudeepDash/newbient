@@ -64,6 +64,9 @@ const IMAGE_HEADERS = {
     event_changed: 'wa-changed',
     event_cancelled: 'wa-cancelled',
     pass_checked_in: 'wa-scanned',
+    // Ticketing → Promote on WhatsApp (api/_lib/eventPromo.js): the event's picture, else the ticket card.
+    event_new_listing: 'wa-ticket',
+    event_ticket_offer: 'wa-ticket',
 };
 
 const HEADER_TYPES = new Set(['image/jpeg', 'image/png']);

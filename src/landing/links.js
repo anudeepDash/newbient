@@ -17,6 +17,8 @@ export const APP_LINKS = {
     community: appUrl('/community'),
     campaign: (id) => appUrl(`/c/${encodeURIComponent(id)}`),
     event: (id) => appUrl(`/community/g/${encodeURIComponent(id)}`),
+    // A ticketed show's page (the guestlist page above only knows guestlists).
+    tickets: (id) => appUrl(`/tickets/${encodeURIComponent(id)}`),
     giveaway: (slug) => appUrl(`/community/giveaways/${encodeURIComponent(slug)}`),
     // A volunteer gig's own page (gigs are shared as links, not listed in the app).
     gig: (id) => appUrl(`/gig/${encodeURIComponent(id)}`),

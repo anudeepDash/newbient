@@ -23,6 +23,18 @@ export const orderHoldsSeats = (order, now = new Date()) => {
     return SEAT_HOLDING_STATUSES.includes(order?.status);
 };
 
+/*
+ * What a buyer gets once their order is confirmed (the event's `ticketDelivery`), the same three
+ * choices as creator passes: a QR ticket scanned at the gate, a confirmation of their place without
+ * a QR code, or their name on the venue's guestlist (no ticket; the door checks the name).
+ */
+export const TICKET_DELIVERY = [
+    { value: 'qr', label: 'QR ticket', hint: 'Scanned at the gate' },
+    { value: 'confirmation', label: 'Confirmation', hint: 'Confirms their place, no QR' },
+    { value: 'guestlist', label: 'Guestlist', hint: 'Name on the door list, no ticket' },
+];
+export const ticketDeliveryOf = (event) => (TICKET_DELIVERY.some(d => d.value === event?.ticketDelivery) ? event.ticketDelivery : 'qr');
+
 export const BASE_TIER_ID = 'base';
 export const MAX_TICKETS_PER_TIER = 10;
 // Older orders may still read this name; checkout limits now come from tierMaxPerOrder.

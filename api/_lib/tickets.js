@@ -26,7 +26,7 @@ import { PAYPAGE_PUBLIC_ACTIONS } from './payPages.js';
 import { razorpay, razorpayConfigured, razorpayKeyId, gatewaySignatureOk, paidPaymentFor } from './razorpay.js';
 import {
     computeAvailability, priceCart, applyCoupon, couponProblem, normalizeCouponCode, makeBookingRef,
-    cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES,
+    cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
 } from '../../src/lib/ticketing.js';
 
 class TicketError extends Error {
@@ -266,6 +266,8 @@ const placeOrder = async (db, body, decodedToken, method) => {
             paymentRef: !isPaid ? 'FREE' : '',
             ...(status === AWAITING_PAYMENT ? { holdUntil: new Date(now.getTime() + GATEWAY_HOLD_MINUTES * 60000).toISOString() } : {}),
             bookingRef,
+            // What they get once confirmed (QR ticket, confirmation or guestlist), fixed at booking time.
+            ticketDelivery: ticketDeliveryOf(freshEvent),
             appliedCoupon: coupon && !couponIssue
                 ? { id: coupon.id, code: coupon.code, discountValue: Number(coupon.discountValue) || 0, discountType: coupon.discountType }
                 : null,
