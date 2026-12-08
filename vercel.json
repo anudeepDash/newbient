@@ -2,6 +2,10 @@
     "functions": {
         "api/og.js": {
             "includeFiles": "dist/app-shell.html"
+        },
+        "api/qr.js": {
+            "includeFiles": "api/_lib/ticket-assets/**",
+            "maxDuration": 20
         }
     },
     "git": {

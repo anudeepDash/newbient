@@ -54,6 +54,8 @@ import { orderSegments, dayDate, eventDates, isMultiDay } from '../../src/lib/ti
 
 export const APP_ORIGIN = (process.env.PUBLIC_APP_URL || 'https://app.newbi.live').replace(/\/+$/, '');
 export const passUrl = (ref) => `${APP_ORIGIN}/p/${encodeURIComponent(ref)}`;
+/* The pass as a ticket picture (api/_lib/ticketImage.js); v changes when the pass is sent again, so chats fetch it fresh. */
+export const ticketImageUrl = (ref, v = 0) => `${APP_ORIGIN}/api/qr?ticket=${encodeURIComponent(ref)}${v ? `&v=${v}` : ''}`;
 const campaignUrl = (id) => `${APP_ORIGIN}/c/${encodeURIComponent(id)}`;
 const ticketLinkUrl = (token) => `${APP_ORIGIN}/t/${token}`;
 
@@ -1526,7 +1528,7 @@ const upsertSegmentPass = async (db, { event, tiers, seg, mode, ticket = null, s
     const o = seg.order;
     const allDays = seg.day.key === 'all' && isMultiDay(tiers);
     const now = nowIso();
-    const segment = { index: seg.index, tierId: seg.tierId, tierName: seg.tierName, dayKey: seg.day.key, day: seg.day.label };
+    const segment = { index: seg.index, tierId: seg.tierId, tierName: seg.tierName, dayKey: seg.day.key, day: seg.day.label, count: seg.count };
     const base = {
         eventId: event.id,
         holderUid: o.userId || null,

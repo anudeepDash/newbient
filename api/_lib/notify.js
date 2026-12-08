@@ -60,6 +60,8 @@ const placeLine = (d) => {
     const city = String(d.city || '').trim();
     return venue && city && !venue.toLowerCase().includes(city.toLowerCase()) ? `${venue}, ${city}` : venue || city;
 };
+// The pass drawn as a ticket (api/qr.js?ticket=): picture, details and QR. A new v each send, so WhatsApp fetches it fresh.
+const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(d.ref)}&v=${Date.now().toString(36)}`;
 const passTemplate = (d) => {
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
@@ -89,10 +91,11 @@ export const EVENTS = {
             build: (d) => {
                 const t = passTemplate(d);
                 if (t === 'pass_ready' || t === 'booking_confirmed') {
-                    return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                    // pass_ready carries the ticket picture (QR and all); booking_confirmed the event's picture.
+                    return { ...(t === 'pass_ready' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
                 if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] };
-                return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: `${PASS_ORIGIN}/api/qr?text=${encodeURIComponent(d.ref)}&size=600&margin=4` } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: passButton(d) };
+                return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: passButton(d) };
             },
         },
         push: (d) => ({

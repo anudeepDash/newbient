@@ -331,7 +331,7 @@ export const TEMPLATES = [
         // picture, the booking reference, and what to do at the door. Used instead of pass_confirmed (which
         // talks about a QR code) once WHATSAPP_TEMPLATE_BOOKING_CONFIRMED is set. Utility.
         name: 'booking_confirmed',
-        body: "✅ *Booking confirmed, {{1}}*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Booking reference: {{6}}\n\nNo QR code needed: give your name or this booking reference at the entrance. If entry passes are issued, we'll send them here before the show.",
+        body: "✅ *Booking confirmed, {{1}}*\n\n🎟️ *{{2}}*\n📅 {{3}}\n📍 {{4}}\n🎫 {{5}}\n🔖 Booking reference: {{6}}\n\nSee you at the show!",
         samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
         header: { image: 'public/og/wa-pass-v1.jpg' },
         buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],

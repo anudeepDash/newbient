@@ -24,6 +24,7 @@
     "@fontsource/manrope": "^5.3.0",
     "@fontsource/outfit": "^5.3.0",
     "@google/genai": "^1.50.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@vercel/analytics": "^1.6.1",
     "@vercel/speed-insights": "^2.0.0",
     "autoprefixer": "^10.4.22",
@@ -48,6 +49,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.6",
+    "satori": "^0.64.3",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^3.4.17",
     "zustand": "^5.0.8"
