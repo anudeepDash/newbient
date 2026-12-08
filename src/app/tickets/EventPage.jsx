@@ -53,7 +53,7 @@ import { sizedImage } from '../../lib/image';
  *
  * Top to bottom: the 16:9 banner with its colours glowing behind it, the
  * date and time, the title with age and duration tiles (no prices: they're in the booking sheet), then
- * details, ticket types (and the venue map), line-up, about, things to
+ * details, the venue map (ticket types and prices are in the booking sheet), line-up, about, things to
  * know, FAQs and terms. The action bar ("Book tickets", Share) is pinned to
  * the bottom. Anything the admin didn't fill in isn't shown, and the quick
  * facts (age, duration, gates open, seating…) are hidden when the sale has
@@ -260,31 +260,13 @@ const EventPage = ({ overlay = false }) => {
                     </div>
                 </Section>
 
-                {tiers.length > 0 && (
-                    <Section title={t('Tickets')}>
-                        <div className="space-y-3">
-                            {map && (
-                                <button type="button" onClick={() => book()} disabled={sale.state !== 'open'} aria-label={t('Open the venue map to pick tickets')}
-                                    className={cn('block w-full overflow-hidden text-left', ROW)}>
-                                    <VenueMapView map={map} tiers={tiers} dark={dark} showPrices={false} />
-                                </button>
-                            )}
-                            <div className={`divide-y divide-black/[0.05] dark:divide-white/[0.06] ${ROW}`}>
-                                {tiers.map(tier => (
-                                    <button key={tier.id} type="button" onClick={() => book(tier.id)} disabled={sale.state !== 'open'}
-                                        className="flex w-full items-center gap-3 px-4 py-3.5 text-left disabled:cursor-default">
-                                        <span className="min-w-0 flex-1">
-                                            <span className="flex flex-wrap items-center gap-1.5">
-                                                <span className="text-[15px] font-bold">{tier.name}</span>
-                                                {isPresent(tier.badge) && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">{t(tier.badge)}</span>}
-                                            </span>
-                                            {isPresent(tier.description) && <span className="mt-0.5 block text-[13px] text-gray-500 dark:text-zinc-400">{tier.description}</span>}
-                                        </span>
-                                        {sale.state === 'open' && <ChevronRight size={18} className="shrink-0 text-gray-400" />}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                {/* Ticket types and prices are only in the booking sheet; here the venue map shows the layout. */}
+                {map && (
+                    <Section title={t('Venue map')}>
+                        <button type="button" onClick={() => book()} disabled={sale.state !== 'open'} aria-label={t('Open the venue map to pick tickets')}
+                            className={cn('block w-full overflow-hidden text-left', ROW)}>
+                            <VenueMapView map={map} tiers={tiers} dark={dark} showPrices={false} />
+                        </button>
                     </Section>
                 )}
 
