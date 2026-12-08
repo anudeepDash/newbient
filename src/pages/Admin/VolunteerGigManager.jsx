@@ -39,6 +39,7 @@ import ResponsesSheet from '../../components/admin/forms/ResponsesSheet';
 import { countFormResponses } from '../../components/admin/forms/formResponses';
 import { formatDay, todayKey, toDate, useConfirm } from '../../components/admin/forms/kit';
 import { sizedImage } from '../../lib/image';
+import { gigPath, gigUrl } from '../../lib/gigLink';
 
 const FILTERS = ['all', 'open', 'filling', 'closed', 'past'];
 const FILTER_LABEL = { all: 'All', open: 'Open', filling: 'Filling fast', closed: 'Closed', past: 'Past' };
@@ -218,6 +219,7 @@ const VolunteerGigManager = () => {
             location: g.location || 'GLOBAL',
             date: e.next || e.dates[0] || new Date().toISOString(),
             buttonText: 'JOIN SQUAD',
+            // The website's card: newbi.live/community?gig= opens the gig page in the app.
             link: `/community?gig=${g.id}`,
             highlightColor: g.highlightColor || '#39FF14',
             category: 'volunteer',
@@ -229,7 +231,7 @@ const VolunteerGigManager = () => {
 
     const notify = async (g) => {
         if (!(await confirm({ title: 'Notify everyone?', body: `Every user gets a notification asking for volunteers for "${g.title}".`, confirmLabel: 'Send', tone: 'accent' }))) return;
-        run(g.id, () => notifyAllUsers(`Volunteers needed for ${g.title}`, `Join the crew for ${g.title}${g.location ? ` at ${g.location}` : ''}. Apply in the app.`, `/community?gig=${g.id}`, g.image || ''), 'Notification sent.');
+        run(g.id, () => notifyAllUsers(`Volunteers needed for ${g.title}`, `Join the crew for ${g.title}${g.location ? ` at ${g.location}` : ''}. Apply in the app.`, gigPath(g.id), g.image || ''), 'Notification sent.');
     };
 
     const announce = async (g) => {
@@ -266,7 +268,7 @@ const VolunteerGigManager = () => {
     };
 
     const copyLink = async (g) => {
-        const ok = await copyToClipboard(`${window.location.origin}/community?gig=${g.id}`);
+        const ok = await copyToClipboard(gigUrl(g.id));
         addToast(ok ? 'Gig link copied.' : "Couldn't copy the link.", ok ? 'success' : 'error');
     };
 
@@ -288,7 +290,7 @@ const VolunteerGigManager = () => {
             { header: 'Applicants', key: 'applicants', type: 'number', value: e => e.applicants },
             { header: 'Spotlight', value: e => (e.g.isPinned ? 'Yes' : '') },
             { header: 'On home page', value: e => (e.home ? 'Yes' : '') },
-            { header: 'Gig link', value: e => `${window.location.origin}/community?gig=${e.g.id}` },
+            { header: 'Gig link', value: e => gigUrl(e.g.id) },
         ],
     });
 
@@ -309,7 +311,7 @@ const VolunteerGigManager = () => {
             {e.g.formId && <MenuItem icon={Users} onClick={() => setParam({ applicants: e.g.id })}>Applicants</MenuItem>}
             {!e.g.formId && <MenuItem icon={Wand2} onClick={() => setUpOne(e.g)}>Take applications in the app</MenuItem>}
             <MenuItem icon={Edit} onClick={() => setParam({ edit: e.g.id })}>Edit</MenuItem>
-            <MenuItem as="a" href={`/community?gig=${e.g.id}`} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>Open on community page</MenuItem>
+            <MenuItem as="a" href={gigUrl(e.g.id)} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>Open gig page</MenuItem>
             <MenuItem icon={Link2} onClick={() => copyLink(e.g)}>Copy link</MenuItem>
             {e.state !== 'closed' && <MenuItem icon={Lock} onClick={() => setStatus(e.g, 'Closed')}>Close applications</MenuItem>}
             {e.state === 'closed' && <MenuItem icon={Unlock} onClick={() => setStatus(e.g, 'Open')}>Reopen applications</MenuItem>}

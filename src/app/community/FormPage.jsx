@@ -11,6 +11,7 @@ import { ROW } from '../pages/DetailLayout';
 import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, ExpandedPage, ExpandedSkeleton, ExpandedTitle, useCloseExpanded } from '../pages/ExpandedCard';
 import { loadForm, plainText, shareLink } from './communityParts';
 import { useT } from '../../i18n';
+import { gigPath } from '../../lib/gigLink';
 
 const FormIcon = CARD_TYPES.form.icon;
 const FormRenderer = lazy(() => import('../../components/admin/forms/FormRenderer'));
@@ -52,8 +53,8 @@ const FormPage = ({ overlay = false }) => {
     const url = useMemo(() => embedUrl(form, email), [form, email]);
     const native = Array.isArray(form?.fields) && form.fields.length > 0;
     const closed = String(form?.activeLabel || form?.status || '').toLowerCase() === 'closed';
-    const close = useCloseExpanded(appPath('/community'));
-    const back = !overlay ? <BackButton to={appPath('/community')}>{t('Community')}</BackButton> : null;
+    const close = useCloseExpanded(appPath('/explore'));
+    const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;
 
     if (!form) {
         return (
@@ -63,14 +64,14 @@ const FormPage = ({ overlay = false }) => {
                 back={back}
                 label={t('Form')}
                 body={form === null
-                    ? <ExpandedMissing title={t('Form not found')} message={t('It may have closed or moved.')} action={<Button variant="secondary" to={appPath('/community')}>{t('See what’s on')}</Button>} />
+                    ? <ExpandedMissing title={t('Form not found')} message={t('It may have closed or moved.')} action={<Button variant="secondary" to={appPath('/explore')}>{t('See what’s on')}</Button>} />
                     : <ExpandedSkeleton />}
             />
         );
     }
 
     // A gig's application lives inside the gig (old shared links land there).
-    if (form.gigId) return <Navigate to={`${appPath('/community')}?gig=${encodeURIComponent(form.gigId)}`} replace />;
+    if (form.gigId) return <Navigate to={appPath(gigPath(form.gigId))} replace />;
 
     const description = plainText(form.description);
     const share = () => shareLink({ title: form.title, url: window.location.href });

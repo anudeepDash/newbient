@@ -18,6 +18,7 @@ import { ensureGigForm } from './gigForm';
 import { cleanAmbient } from '../../../lib/ambientColor';
 import { AmbientColorField, ColorDots, EditorBar, PhoneBar, dayKeyOf, formatDay, todayKey, useConfirm, useImageField, useUnsavedWarning } from '../forms/kit';
 import ThemedSelect from '../ThemedSelect';
+import { gigPath } from '../../../lib/gigLink';
 
 export const GIG_STATUS = [
     { value: 'Open', label: 'Open', hint: 'Taking applications' },
@@ -111,7 +112,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
         return p;
     }, [data]);
 
-    const previewData = useMemo(() => ({ ...data, applyType: 'form', applyLink: `/community?gig=${gig?.id || ''}` }), [data, gig?.id]);
+    const previewData = useMemo(() => ({ ...data, applyType: 'form', applyLink: gigPath(gig?.id || '') }), [data, gig?.id]);
 
     const save = async (e) => {
         e?.preventDefault();
@@ -180,6 +181,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
                         location: payload.location || 'GLOBAL',
                         date: payload.dates[0] || new Date().toISOString(),
                         buttonText: 'JOIN SQUAD',
+                        // The website's card: newbi.live/community?gig= opens the gig page in the app.
                         link: `/community?gig=${ref.id}`,
                         highlightColor: payload.highlightColor,
                         category: 'volunteer',
@@ -189,7 +191,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
                     }).catch(err => { console.warn(err); addToast("We couldn't add it to the home page.", 'warning', { title: 'Gig saved' }); });
                 }
                 if (notify && ref?.id) {
-                    notifyAllUsers('New volunteer opportunity', `${payload.title} is looking for volunteers. Apply in the app.`, `/community?gig=${ref.id}`, payload.image || '')
+                    notifyAllUsers('New volunteer opportunity', `${payload.title} is looking for volunteers. Apply in the app.`, gigPath(ref.id), payload.image || '')
                         .catch(err => console.warn('Gig notification failed:', err));
                 }
             }

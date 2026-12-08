@@ -20,7 +20,7 @@ import LegacyRedirect from './redirects';
  */
 const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id'];
 
-// Every sheet's code loads while the browser is idle, so a tap opens it at once.
+// Every sheet's and tab's code loads while the browser is idle, so a tap opens it at once.
 const prefetchOverlayPages = () => Promise.all([
     import('./creator/campaign/CampaignPage'),
     import('./community/GuestlistPage'),
@@ -28,6 +28,11 @@ const prefetchOverlayPages = () => Promise.all([
     import('./community/GiveawayPage'),
     import('./community/FormPage'),
     import('./passes/PassPage'),
+    // The tab pages too, so switching tabs never stops on the loading splash.
+    import('./pages/HomePage'),
+    import('./pages/ExplorePage'),
+    import('./creator/home/CreatorHome'),
+    import('./pages/ProfilePage'),
 ]);
 
 /* A sheet tapped before its code arrived: the empty sheet slides up now, and

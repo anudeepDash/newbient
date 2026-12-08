@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Phone from 'lucide-react/dist/esm/icons/phone';
 import Mail from 'lucide-react/dist/esm/icons/mail';
 import MapPin from 'lucide-react/dist/esm/icons/map-pin';
@@ -9,8 +9,8 @@ import LogOut from 'lucide-react/dist/esm/icons/log-out';
 import Sun from 'lucide-react/dist/esm/icons/sun';
 import Moon from 'lucide-react/dist/esm/icons/moon';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Compass from 'lucide-react/dist/esm/icons/compass';
 import Zap from 'lucide-react/dist/esm/icons/zap';
-import Users from 'lucide-react/dist/esm/icons/users';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import IdCard from 'lucide-react/dist/esm/icons/id-card';
 import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
@@ -23,7 +23,11 @@ import FileText from 'lucide-react/dist/esm/icons/file-text';
 import Cookie from 'lucide-react/dist/esm/icons/cookie';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
 import { openConsentSettings } from '../../lib/consent';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { PointsRow } from '../rewards/StreakCard';
+import PassTicket from '../passes/PassTicket';
+import { bySoonest, isUpcomingPass } from '../passes/passCards';
+import { Rail } from './parts';
 import { useAppStore, hasCapability } from '../../lib/store/appStore';
 import { useTheme } from '../../hooks/useTheme';
 import { Field, Button, AmbientBackdrop } from '../../components/app';
@@ -40,7 +44,8 @@ import { useT } from '../../i18n';
 import { sizedImage } from '../../lib/image';
 
 /*
- * Profile: the one place for your details. "Edit profile" opens the same
+ * You: your passes (every pass and ticket, whatever it came from), your NB
+ * points, and your details. Profile: the one place for your details. "Edit profile" opens the same
  * questions as the community welcome form, plus your name; the phone number
  * is changed (and verified) on its own. Creator details live on the creator
  * profile, which is also where it can be deleted.
@@ -54,6 +59,12 @@ const ProfileDetails = () => {
     const { isDark, toggleTheme } = useTheme();
     const [editOpen, setEditOpen] = useState(false);
     const [phoneOpen, setPhoneOpen] = useState(false);
+    const location = useLocation();
+    // Every pass you hold: bought tickets, guestlist passes and RSVPs, creator tickets.
+    const passes = useAppStore(s => s.passes);
+    const passesLoaded = useAppStore(s => s.passesLoaded);
+    const upcoming = useMemo(() => (passes || []).filter(isUpcomingPass).sort(bySoonest), [passes]);
+    const past = useMemo(() => (passes || []).filter(p => p.status !== 'revoked' && !isUpcomingPass(p)).sort((a, b) => bySoonest(b, a)).slice(0, 12), [passes]);
 
     const photo = profile?.photoURL || authUser?.photoURL;
     const name = profile?.name || authUser?.displayName;
@@ -67,8 +78,7 @@ const ProfileDetails = () => {
         isCreator
             ? { to: appPath('/creator/profile'), icon: Zap, label: 'Creator profile', hint: 'Rates, bio and your Newbi ID' }
             : { to: appPath('/creator/apply'), icon: Zap, label: 'Become a Newbi creator', hint: 'Get your creator ID in 30 seconds' },
-        { to: appPath('/community'), icon: Users, label: 'My guestlists', hint: 'Passes for guestlists you joined' },
-        { to: appPath('/tickets'), icon: Ticket, label: 'Tickets', hint: 'Shows on sale' },
+        { to: appPath('/explore'), icon: Compass, label: 'Explore', hint: 'Shows, guestlists and giveaways' },
         // The landing site is another page load (and another host in production), so a plain link.
         { href: landingUrl('/'), icon: Globe, label: 'newbi.live', hint: 'What we do, our work and contact' },
     ];
@@ -104,6 +114,8 @@ const ProfileDetails = () => {
                     )}
                 </section>
 
+                <PointsRow />
+
                 <div className="grid grid-cols-1 gap-2">
                     <Button className="w-full" icon={UserRound} onClick={() => setEditOpen(true)}>{t('Edit profile')}</Button>
                     <Button className="w-full" variant="secondary" icon={Smartphone} onClick={() => setPhoneOpen(true)}>
@@ -118,8 +130,24 @@ const ProfileDetails = () => {
                 </div>
             </div>
 
-            {/* Your details, and shortcuts */}
-            <div className="space-y-6">
+            {/* Your passes, your details, and shortcuts */}
+            <div className="min-w-0 space-y-6">
+                <Panel label={t('Your passes')}>
+                    {upcoming.length > 0 ? (
+                        <Rail>{upcoming.map(p => <PassTicket key={p.ref} pass={p} from={location} />)}</Rail>
+                    ) : passesLoaded ? (
+                        <p className="flex items-center gap-2 px-1 py-2 text-[14px] text-gray-600 dark:text-zinc-400">
+                            <Ticket size={15} className="shrink-0" /> {t('Tickets, guestlist passes and campaign passes you get show up here.')}
+                        </p>
+                    ) : null}
+                    {past.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t('Past')}</p>
+                            <Rail>{past.map(p => <PassTicket key={p.ref} pass={p} from={location} />)}</Rail>
+                        </div>
+                    )}
+                </Panel>
+
                 <Panel label={t('Details')}>
                     <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         <Field label={t('Phone')} icon={Phone} value={profile?.phone}>
@@ -198,8 +226,8 @@ const ProfilePage = () => {
     useDynamicMeta({ page: 'profile' });
     return (
         <PageBody>
-            <PageHeader eyebrow={t('Profile')} title={t('Your')} highlight={t('profile.')} subtitle={t('Used for every pass, giveaway and application, so you only fill it once.')} />
-            <AuthGate title={t('Sign in to see your profile')} message={t('Your passes, campaigns and details live in one account.')}>
+            <PageHeader eyebrow={t('You')} title={t('All')} highlight={t('yours.')} subtitle={t('Your passes, NB points and details, in one place.')} />
+            <AuthGate title={t('Sign in to see your passes and profile')} message={t('Your passes, points, campaigns and details live in one account.')}>
                 <ProfileDetails />
             </AuthGate>
         </PageBody>

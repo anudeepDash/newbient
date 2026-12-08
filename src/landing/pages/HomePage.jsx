@@ -25,7 +25,7 @@ function useLegacyQueryRedirect() {
         if (p.get('event')) go(APP_LINKS.event(p.get('event')));
         else if (p.get('gl')) go(APP_LINKS.event(p.get('gl')));
         else if (p.get('campaign')) go(APP_LINKS.campaign(p.get('campaign')));
-        else if (p.get('gig')) go(`/community?gig=${encodeURIComponent(p.get('gig'))}`);
+        else if (p.get('gig')) go(APP_LINKS.gig(p.get('gig')));
         else if (p.get('form')) go(`/forms/${encodeURIComponent(p.get('form'))}`);
     }, []);
 }

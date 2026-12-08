@@ -30,9 +30,10 @@ import SmoothImage from './SmoothImage';
  *   />
  *
  * Every slot drops empty values (lib/present.js), so a sparse document never
- * shows "—", "0+" or "Universal". Slots: `badges` (top right), `chips` (top
- * left), `meta` (pills above the title), `stats`, `progress`, `cta`, and
- * `children` (extra body content above the stats).
+ * shows "—", "0+" or "Universal". Slots: `chips` (the type mark and city),
+ * `meta` and `badges` (status: applied, new, few left), all in one row of pills
+ * under the picture, so nothing covers a face or the poster's text; then
+ * `stats`, `progress`, `cta`, and `children` (extra body content above the stats).
  */
 
 export const CARD_TYPES = {
@@ -78,10 +79,15 @@ const stripHtml = (html) => String(html || '')
     .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
     .replace(/\s+/g, ' ').trim();
 
-/* A glass chip over the hero image. Renders nothing without a label. */
+/* Set by Card around its badges: they sit in the body, so a GlassChip there draws as a body pill. */
+const InCardBody = React.createContext(false);
+
+/* A glass chip over a hero image (a pill when it's in a card's body). Renders nothing without a label. */
 export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) => {
+    const inBody = React.useContext(InCardBody);
     if (!isPresent(label) && !Icon) return null;
     const iconOnly = !isPresent(label);
+    if (inBody) return <MetaPill icon={Icon} label={label} tone={tone} iconOnly={iconOnly} className={className} />;
     return (
         <span className={cn(
             'flex items-center gap-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-widest shadow-lg transform-gpu sm:backdrop-blur-sm',
@@ -95,13 +101,13 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
     );
 };
 
-/* A pill in the card body (followers, spots left, date). */
-export const MetaPill = ({ icon: Icon, label, tone = 'default', className }) => {
-    if (!isPresent(label)) return null;
+/* A pill in the card body (followers, spots left, date). iconOnly: just the icon (the card type's mark). */
+export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false, className }) => {
+    if (!isPresent(label) && !(iconOnly && Icon)) return null;
     return (
-        <span className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[9px] font-black uppercase tracking-widest', TONES[tone] || TONES.default, className)}>
-            {Icon && <Icon size={10} className={tone === 'default' ? 'text-emerald-600 dark:text-neon-green' : undefined} />}
-            {label}
+        <span className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase tracking-widest', iconOnly ? 'p-1' : 'px-2.5 py-1', TONES[tone] || TONES.default, className)}>
+            {Icon && <Icon size={iconOnly ? 12 : 10} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
+            {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );
 };
@@ -202,21 +208,25 @@ const Card = ({
                     )}
                 </div>
 
-                {/* Glass chips, outside the mask so they stay opaque */}
-                <div className="absolute left-3.5 top-3.5 z-20 flex max-w-[65%] items-center gap-2">
-                    {shownChips.map((chip, i) => <GlassChip key={i} {...chip} />)}
-                </div>
-                {badges && <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-1.5">{badges}</div>}
             </div>
 
             {/* Body */}
             <div className="relative z-10 flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5">
 
-                {shownMeta.length > 0 && (
-                    <div className="relative z-10 mb-2.5 flex flex-wrap items-center gap-2">
-                        {shownMeta.map((m, i) => <MetaPill key={i} {...m} />)}
-                    </div>
-                )}
+                {/*
+                  * The type mark, city, status and meta as pills, under the picture rather than
+                  * over it, on one line: the status always shows, a long city shortens, and a meta
+                  * pill that doesn't fit wraps out of the one-line box and is hidden.
+                  */}
+                <div className="relative z-10 mb-2.5 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider">
+                    {shownChips.map((chip, i) => <MetaPill key={`c${i}`} icon={chip.icon} label={chip.label} tone={chip.tone} iconOnly={!isPresent(chip.label)} className={isPresent(chip.label) ? 'min-w-0 shrink' : undefined} />)}
+                    {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
+                    {shownMeta.length > 0 && (
+                        <div className="flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-4 overflow-hidden">
+                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} />)}
+                        </div>
+                    )}
+                </div>
 
                 <div className="relative z-10 mb-3.5">
                     {(isPresent(eyebrow) || eyebrowLogo) && (

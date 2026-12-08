@@ -9,6 +9,7 @@ import { triggerNotification } from '../../../lib/notificationTriggers';
 import { campaignStatus } from '../campaigns/campaignModel';
 import { giveawayState } from '../giveaways/giveawayUtils';
 import { sizedImage } from '../../../lib/image';
+import { gigPath } from '../../../lib/gigLink';
 
 /*
  * Send a notification to the app's notification page (the bell): pick what
@@ -65,7 +66,7 @@ const useSources = () => {
         })),
         gig: (gigs || []).map(g => ({
             id: g.id, label: g.title || 'Untitled gig',
-            fill: { title: `Volunteer gig: ${g.title || ''}`.trim(), content: [dayLabel(g.date), g.location || g.venue].filter(Boolean).join(' · ') || 'Say you’re interested in the app.', image: g.image || '', link: `${APP}/community?gig=${encodeURIComponent(g.id)}`, audience: 'everyone' },
+            fill: { title: `Volunteer gig: ${g.title || ''}`.trim(), content: [dayLabel(g.date), g.location || g.venue].filter(Boolean).join(' · ') || 'Say you’re interested in the app.', image: g.image || '', link: `${APP}${gigPath(g.id)}`, audience: 'everyone' },
         })),
         form: (forms || []).filter(f => String(f.status || f.activeLabel || '').toLowerCase() !== 'closed').map(f => ({
             id: f.id, label: f.title || 'Untitled form',

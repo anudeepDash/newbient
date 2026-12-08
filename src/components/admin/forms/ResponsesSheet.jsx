@@ -26,6 +26,7 @@ import { deleteFormResponses, subscribeToFormResponses, syncResponseCount, updat
 import { BulkBar, InfoRow, SelectBox, SheetSection, formatDateTime, timeAgo, toDate, useConfirm } from './kit';
 import { notifyEvent } from '../../../lib/mailApi';
 import WhatsAppSendSheet from '../whatsapp/WhatsAppSendSheet';
+import { gigPath } from '../../../lib/gigLink';
 
 /*
  * Every response to a built-in form, with search, export, bulk actions and a
@@ -180,7 +181,7 @@ const ResponsesSheet = ({ open, onClose, form, mode = 'form', gig, onCloseGig })
             let notified = 0;
             if (volunteer && notify && NOTIFY_COPY[next]) {
                 const [title, body] = NOTIFY_COPY[next](gig);
-                await Promise.all(targets.filter(x => x.r.userId).map(x => notifySpecificUser(x.r.userId, title, body, gig?.id ? `/community?gig=${gig.id}` : '/community', 'gig').then(() => { notified += 1; }).catch(() => {})));
+                await Promise.all(targets.filter(x => x.r.userId).map(x => notifySpecificUser(x.r.userId, title, body, gig?.id ? gigPath(gig.id) : '/', 'gig').then(() => { notified += 1; }).catch(() => {})));
             }
             // Confirmed volunteers also get the gig details on WhatsApp (the server sends each one once).
             if (volunteer && notify && next === 'confirmed') notifyEvent('gig-selected', { responseIds: targets.map(x => x.r.id) }).catch(() => {});

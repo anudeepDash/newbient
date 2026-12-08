@@ -23,11 +23,12 @@ import { requirementsFor } from '../profile/requirements';
 import { appPath } from '../host';
 import { loadForm, plainText, shareLink } from './communityParts';
 import { useT } from '../../i18n';
+import { gigPath } from '../../lib/gigLink';
 
 const FormRenderer = lazy(() => import('../../components/admin/forms/FormRenderer'));
 
 /*
- * A volunteer gig, opened over Community (?gig=ID). Apply moves the drawer
+ * A volunteer gig, opened from its link (/gig/:id, community/GigLinkPage). Apply moves the drawer
  * to its second step: the gig's built-in form, filled once per signed-in
  * account (back arrow returns to the gig). After sending, the gig shows their
  * status (applied, shortlisted, confirmed with the crew group link, waitlist,
@@ -134,7 +135,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
     } : null), [profile]);
 
     const apply = () => gate.run(
-        { type: INTENTS.gigApply, payload: { id: gig.id }, returnTo: `${appPath('/community')}?gig=${encodeURIComponent(gig.id)}` },
+        { type: INTENTS.gigApply, payload: { id: gig.id }, returnTo: appPath(gigPath(gig.id)) },
         () => setStep('apply'),
         { require: requirementsFor('gig') },
     );
@@ -150,7 +151,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
         else setError(res.error);
     };
     useResumeIntent(INTENTS.gigInterest, (payload) => { if (payload?.id === gig?.id) saveInterest(); });
-    const interested = () => gate.run({ type: INTENTS.gigInterest, payload: { id: gig.id }, returnTo: `${appPath('/community')}?gig=${encodeURIComponent(gig.id)}` }, saveInterest, { require: requirementsFor('gig') });
+    const interested = () => gate.run({ type: INTENTS.gigInterest, payload: { id: gig.id }, returnTo: appPath(gigPath(gig.id)) }, saveInterest, { require: requirementsFor('gig') });
 
     const withdraw = async () => {
         setBusy('withdraw');
@@ -181,7 +182,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
     const copy = status ? APPLICANT_STATUS[status] : null;
     const description = plainText(gig.description);
     const whenText = gig.days.length ? gig.days.map(dayText).join(' · ') : t('Dates to be announced');
-    const share = () => shareLink({ title: gig.title, url: `${window.location.origin}${appPath('/community')}?gig=${encodeURIComponent(gig.id)}` });
+    const share = () => shareLink({ title: gig.title, url: `${window.location.origin}${appPath(gigPath(gig.id))}` });
 
     let action;
     if (application === undefined && uid) {

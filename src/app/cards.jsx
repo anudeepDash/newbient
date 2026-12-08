@@ -8,12 +8,14 @@ import FileText from 'lucide-react/dist/esm/icons/file-text';
 import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
 import Clock from 'lucide-react/dist/esm/icons/clock';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import { GlassChip } from '../components/app';
 import { getCampaignSpotsInfo } from '../lib/utils';
 import { isPresent } from '../lib/present';
 import { appPath } from './host';
 import { TicketReadyBadge } from './creator/YourTicket';
 import { t } from '../i18n';
+import { gigPath } from '../lib/gigLink';
 
 /*
  * Card props for the app's data, so every list renders the same Card.
@@ -29,11 +31,35 @@ const compact = (n) => {
 
 export const dateLabel = (date) => (date ? format(date, 'EEE d MMM') : null);
 
+/* How long after it's published a campaign counts as new. */
+export const NEW_CAMPAIGN_DAYS = 7;
+
+/* Published in the last week (createdAt, else dateAdded). */
+export const isNewCampaign = (c, now = Date.now()) => {
+    const at = new Date(c?.createdAt || c?.dateAdded || 0).getTime();
+    return Number.isFinite(at) && at > 0 && now - at < NEW_CAMPAIGN_DAYS * 24 * 60 * 60 * 1000;
+};
+
+/*
+ * Where you are in a campaign you're in: 'active' (picked, tasks to do), 'applied'
+ * (waiting to hear back) or 'done' (every required task approved), and its short label.
+ */
+export const campaignStage = ({ shortlisted, progress }) => (progress?.requiredDone ? 'done' : shortlisted ? 'active' : 'applied');
+export const campaignStageLabel = ({ shortlisted, progress }) => {
+    const stage = campaignStage({ shortlisted, progress });
+    if (stage === 'done') return t('Completed');
+    // Applied, not picked yet: nothing to do until the team picks you.
+    if (stage === 'applied') return t('Applied');
+    return progress?.todo ? t('Submit deliverable') : progress?.submitted ? t('In review') : t('Picked · tasks coming soon');
+};
+
 /*
  * from: the current location, so the campaign opens as a sheet over the list.
  * progress: taskProgress() for a campaign you're in (Deliverables).
+ * status: a label for where you are in it ("2 to do"), shown in place of "Applied".
+ * isNew: newly published and open to you; shown on campaigns you haven't applied to.
  */
-export function campaignCard(c, { applied = false, from = null, progress = null } = {}) {
+export function campaignCard(c, { applied = false, from = null, progress = null, status = null, isNew = false } = {}) {
     const spots = getCampaignSpotsInfo(c, []);
     const followers = compact(c.minInstagramFollowers);
     const tasks = (c.tasks || []).length;
@@ -48,14 +74,17 @@ export function campaignCard(c, { applied = false, from = null, progress = null 
         description: c.description,
         chips: [{ icon: MapPin, label: c.targetCity }],
         // "Ticket ready" (Phase 5) shows ahead of the status; it renders nothing without a ticket.
+        // Spots left is a meta pill, so it isn't repeated here.
         badges: (
             <>
                 <TicketReadyBadge campaignId={c.id} />
                 {progress?.requiredDone
                     ? <GlassChip icon={CircleCheck} label={t('Completed')} tone="accent" />
-                    : applied
-                        ? <GlassChip icon={CircleCheck} label={t('Applied')} tone="accent" />
-                        : fewLeft ? <GlassChip icon={Flame} label={t('{count} left', { count: spots.spotsLeft })} tone="warn" /> : null}
+                    : status
+                        ? <GlassChip label={status} tone="accent" />
+                        : applied
+                            ? <GlassChip icon={CircleCheck} label={t('Applied')} tone="accent" />
+                            : isNew ? <GlassChip icon={Sparkles} label={t('New · open to you')} tone="accent" /> : null}
             </>
         ),
         meta: [
@@ -77,8 +106,8 @@ const FEED_CTA = { guestlist: 'Get on the list', gig: 'View gig', giveaway: 'Ent
 
 /* from: the current location, so the guestlist, giveaway or form opens as a sheet over the list. */
 export function feedCard(item, { from = null } = {}) {
-    // Gigs open their sheet on the Community page (?gig=ID).
-    const to = item.to || (item.type === 'gig' ? `${appPath('/community')}?gig=${encodeURIComponent(item.id)}` : undefined);
+    // A gig opens its own page (/gig/:id); gigs aren't listed, but an event card can point at one.
+    const to = item.to || (item.type === 'gig' ? appPath(gigPath(item.id)) : undefined);
     return {
         type: item.type,
         image: item.image,
@@ -97,13 +126,12 @@ export function feedCard(item, { from = null } = {}) {
 
 /*
  * An upcoming show on Home: ticket sales, an event or a guestlist, each as
- * { id, title, image, ambientColor, day: 'YYYY-MM-DD', time, venue, city, category, ticketed, guestlist, price, gigId, giveawaySlug }.
+ * { id, title, image, ambientColor, day: 'YYYY-MM-DD', time, venue, city, category, ticketed, guestlist, price, giveawaySlug }.
  * from: the current location, so a guestlist opens as a sheet over the list.
- * A volunteer gig's card opens the gig on Community, like the community rail.
+ * Volunteer gigs aren't shown: they're shared as links (/gig/:id) only.
  */
 export function showCard(e, { from = null } = {}) {
     const day = e.day ? new Date(`${e.day}T00:00:00`) : null;
-    const gig = !e.ticketed && !e.guestlist && e.gigId;
     // A giveaway's home card opens the giveaway, as a sheet over Home.
     if (!e.ticketed && !e.guestlist && e.giveawaySlug) {
         return {
@@ -121,7 +149,7 @@ export function showCard(e, { from = null } = {}) {
         };
     }
     return {
-        type: gig ? 'gig' : 'event',
+        type: 'event',
         image: e.image || null,
         ambientColor: e.ambientColor,
         title: e.title,
@@ -135,10 +163,9 @@ export function showCard(e, { from = null } = {}) {
             { label: e.ticketed ? t('Tickets') : t('Entry'), value: e.ticketed ? (e.price ? t('From ₹{price}', { price: Number(e.price).toLocaleString('en-IN') }) : t('On sale')) : e.guestlist ? t('Guestlist') : null, tone: 'accent' },
             { label: t('Venue'), value: e.venue },
         ],
-        cta: e.ticketed || e.guestlist || gig ? { label: e.ticketed ? t('Get tickets') : gig ? t('View gig') : t('Get on the list') } : false,
+        cta: e.ticketed || e.guestlist ? { label: e.ticketed ? t('Get tickets') : t('Get on the list') } : false,
         to: e.ticketed ? appPath(`/tickets/${encodeURIComponent(e.id)}`)
-            : e.guestlist ? appPath(`/community/g/${e.id}`)
-                : gig ? `${appPath('/community')}?gig=${encodeURIComponent(e.gigId)}` : undefined,
+            : e.guestlist ? appPath(`/community/g/${e.id}`) : undefined,
         // A show or guestlist opens as a sheet over Home.
         linkState: (e.ticketed || e.guestlist) && from ? { backgroundLocation: from } : undefined,
     };

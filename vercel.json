@@ -434,6 +434,20 @@
             "destination": "/api/og?route=campaign&id=:id"
         },
         {
+            "source": "/gig/:id",
+            "destination": "/api/og?route=gig&id=:id"
+        },
+        {
+            "source": "/explore",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "^app\\.newbi\\.live$"
+                }
+            ],
+            "destination": "/api/og?route=explore"
+        },
+        {
             "source": "/p/:ref",
             "destination": "/api/og?route=pass&id=:ref"
         },

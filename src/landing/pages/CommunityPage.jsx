@@ -48,7 +48,7 @@ function useLegacyQueryRedirect() {
         const p = new URLSearchParams(window.location.search);
         const go = (url) => window.location.replace(url);
         if (p.get('gl')) go(APP_LINKS.event(p.get('gl')));
-        else if (p.get('gig')) go(`${APP_LINKS.community}?gig=${encodeURIComponent(p.get('gig'))}`);
+        else if (p.get('gig')) go(APP_LINKS.gig(p.get('gig')));
         else if (p.get('form')) go(`/forms/${encodeURIComponent(p.get('form'))}`);
     }, []);
 }

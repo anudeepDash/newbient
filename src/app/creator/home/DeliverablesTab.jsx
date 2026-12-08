@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Layers from 'lucide-react/dist/esm/icons/layers';
 import { Card, Button } from '../../../components/app';
-import { campaignCard } from '../../cards';
+import { campaignCard, campaignStage as stageOf, campaignStageLabel } from '../../cards';
 import { appPath } from '../../host';
 import { CardGrid, EmptyState } from '../../pages/parts';
 import { ChoiceChip } from '../ui';
@@ -15,8 +15,6 @@ import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
  *   Applied      waiting to hear back
  *   Completed    every required task approved
  */
-
-const stageOf = ({ shortlisted, progress }) => (progress.requiredDone ? 'done' : shortlisted ? 'active' : 'applied');
 
 const FILTERS = [
     { id: 'all', label: 'All' },
@@ -61,11 +59,8 @@ const DeliverablesTab = ({ mine }) => {
             </div>
             <CardGrid>
                 {shown.map(({ campaign, progress, shortlisted }) => {
-                    const card = campaignCard(campaign, { applied: true, from: location, progress: shortlisted ? progress : null });
-                    const stage = stageOf({ shortlisted, progress });
-                    const label = stage === 'done' ? t('Completed')
-                        : stage === 'active' ? (progress.todo ? t('{n} to do', { n: progress.todo }) : progress.submitted ? t('In review') : t('In progress'))
-                            : t('Waiting to hear back');
+                    const label = campaignStageLabel({ shortlisted, progress });
+                    const card = campaignCard(campaign, { applied: true, status: label, from: location, progress: shortlisted ? progress : null });
                     return <Card key={campaign.id} {...card} cta={{ label }} />;
                 })}
             </CardGrid>

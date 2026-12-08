@@ -1,12 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import UserRoundPen from 'lucide-react/dist/esm/icons/user-round-pen';
 import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Zap from 'lucide-react/dist/esm/icons/zap';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
 import { usePublicFeed } from '../usePublicFeed';
@@ -21,9 +17,10 @@ import { missingFields, fieldLabel } from '../profile/requirements';
 import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import AccountBanner from '../auth/AccountBanner';
 import JoinPaths from './JoinPaths';
+import StreakCard from '../rewards/StreakCard';
 import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
-import { campaignCard, feedCard, showCard } from '../cards';
+import { campaignCard, campaignStage, campaignStageLabel, feedCard, isNewCampaign, showCard } from '../cards';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
 import PassTicket from '../passes/PassTicket';
 import { PageBody } from './PageHeader';
@@ -32,28 +29,22 @@ import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { useT } from '../../i18n';
 import { useLocalizedCampaigns, useLocalizedFeed } from '../../i18n/useHinglish';
-import { creatorCity, showsInCity } from '../creator/useCreatorData';
+import { creatorCity, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
 
 /*
  * Home, top to bottom:
  *   a greeting (time of day, your name, one warm line; your next pass when it's close)
- *   quick actions · the ways in (until you've done them) · finish your profile
- *   your passes · upcoming shows (tickets or the guestlist) and open campaigns
- *   (creators see campaigns first, everyone else upcoming first) · gigs,
- *   giveaways and forms in the community (guestlists are in Upcoming) ·
- *   the WhatsApp community.
+ *   the daily streak · the ways in (until you've done them) · finish your profile
+ *   your passes · upcoming shows (tickets or the guestlist) and creator campaigns:
+ *   the ones you're in, then the ones open to you, new ones marked (creators see
+ *   campaigns first, everyone else upcoming first) · giveaways and forms
+ *   (guestlists are in Upcoming; gigs are link-only) · the WhatsApp community.
+ * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
 
 // Phone, email and name are asked by the account banner (auth/AccountBanner) above.
 const ONBOARDING_FIELDS = ['city'];
 
-// Creator things first, community after.
-const QUICK = [
-    { to: '/creator', icon: Zap, label: 'Campaigns' },
-    { to: '/tickets', icon: Ticket, label: 'Tickets' },
-    { to: '/community', icon: ListChecks, label: 'Guestlists' },
-    { to: '/community', icon: Gift, label: 'Giveaways' },
-];
 
 /*
  * Upcoming shows for Home, soonest first: ticket sales (Tickets), the site's upcoming
@@ -66,9 +57,10 @@ const useUpcomingShows = () => {
     return useMemo(() => {
         const byId = new Map();
         // An event card made from a guestlist is keyed by that list, so the two show once.
-        (feed?.events || []).filter(e => e.showInApp !== false).forEach(e => byId.set(e.guestlistId || e.id, {
+        // A website card that only points at a volunteer gig stays off: gigs are link-only in the app.
+        (feed?.events || []).filter(e => e.showInApp !== false && !(e.gigId && !e.isTicketed && !e.hasGuestlist)).forEach(e => byId.set(e.guestlistId || e.id, {
             id: e.guestlistId || e.id, title: e.title, image: e.image, ambientColor: e.ambientColor, day: e.date, time: e.time, venue: e.location, city: e.city,
-            category: e.category, ticketed: e.isTicketed, guestlist: e.hasGuestlist, gigId: e.gigId, giveawaySlug: e.giveawaySlug,
+            category: e.category, ticketed: e.isTicketed, guestlist: e.hasGuestlist, giveawaySlug: e.giveawaySlug,
         }));
         (community || []).filter(i => i.type === 'guestlist' && i.showInApp && i.date).forEach(i => {
             const day = i.date instanceof Date ? format(i.date, 'yyyy-MM-dd') : String(i.date).slice(0, 10);
@@ -110,13 +102,30 @@ const HomePage = () => {
     // Not while the account sheet is open: what's missing is asked after sign-in, not during it.
     const signingIn = useLegacyStore(s => s.isAuthOpen);
     const missing = authUser && profileLoaded && !signingIn ? missingFields(profile, ONBOARDING_FIELDS) : [];
-    const joined = new Set(creator?.joinedCampaigns || []);
     // Your city's campaigns and the ones open everywhere (same rule as the Openings tab).
     const city = creatorCity(creator, profile);
     const campaigns = useMemo(() => allCampaigns.filter(c => showsInCity(c, city)), [allCampaigns, city]);
+    // Campaigns you're in, wherever they are and open or not, until every required task is approved.
+    const mineAll = useMyCampaigns(creator);
+    const mineCampaigns = useLocalizedCampaigns(mineAll.map(m => m.campaign), { fields: ['title', 'reward', 'description'] });
+    const creatorCampaigns = useMemo(() => {
+        const order = { active: 0, applied: 1 };
+        const mine = mineAll
+            .map((m, i) => ({ ...m, campaign: mineCampaigns[i] || m.campaign }))
+            .filter(m => campaignStage(m) !== 'done')
+            .sort((a, b) => (order[campaignStage(a)] - order[campaignStage(b)]) || (b.progress.todo - a.progress.todo))
+            .map(m => ({ campaign: m.campaign, status: campaignStageLabel(m), progress: m.shortlisted ? m.progress : null }));
+        const inIt = new Set(mineAll.map(m => m.campaign.id));
+        // Open to you and not applied yet: new ones first, otherwise the feed's order (pinned, then newest).
+        const open = campaigns
+            .filter(c => !inIt.has(c.id))
+            .map(c => ({ campaign: c, isNew: isNewCampaign(c) }))
+            .sort((a, b) => Number(b.isNew) - Number(a.isNew));
+        return [...mine, ...open].slice(0, 8);
+    }, [mineAll, mineCampaigns, campaigns]);
     const { shows, loaded: showsLoaded } = useUpcomingShows();
     // Guestlists live in Upcoming; the community rail is for gigs, giveaways and forms.
-    const communityItems = useMemo(() => feed.filter(item => item.type !== 'guestlist'), [feed]);
+    const communityItems = useMemo(() => feed.filter(item => item.type !== 'guestlist' && item.type !== 'gig'), [feed]);
     // Creators see campaigns first; everyone else sees what's on first.
     const isCreator = Boolean(creator) || Boolean(profile?.capabilities?.creator);
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
@@ -132,12 +141,14 @@ const HomePage = () => {
 
     const campaignsSection = (
         <section className="space-y-3">
-            <SectionHeader title={t('Open campaigns')} to={appPath('/creator')} />
+            <SectionHeader title={t('Creator campaigns')} to={appPath('/creator')} />
             {!campaignsLoaded ? (
                 <Rail><CardSkeleton /><CardSkeleton /></Rail>
-            ) : campaigns.length ? (
+            ) : creatorCampaigns.length ? (
                 <Rail>
-                    {campaigns.slice(0, 6).map(c => <Card key={c.id} {...campaignCard(c, { applied: joined.has(c.id), from: location })} />)}
+                    {creatorCampaigns.map(({ campaign: c, status, progress, isNew }) => (
+                        <Card key={c.id} {...campaignCard(c, { applied: Boolean(status), status, progress, isNew, from: location })} />
+                    ))}
                 </Rail>
             ) : (
                 <EmptyState icon={Megaphone} title={t('No open campaigns right now')} message={t('New brand and event campaigns show up here first.')} />
@@ -147,7 +158,7 @@ const HomePage = () => {
 
     const upcomingSection = (!showsLoaded || shows.length > 0) && (
         <section className="space-y-3">
-            <SectionHeader title={t('Upcoming')} to={appPath('/tickets')} />
+            <SectionHeader title={t('Upcoming')} to={appPath('/explore')} />
             {!showsLoaded ? (
                 <Rail><CardSkeleton /><CardSkeleton /></Rail>
             ) : (
@@ -170,20 +181,13 @@ const HomePage = () => {
                 {!authUser && (
                     <div className="flex flex-wrap gap-3 pt-1">
                         <Button onClick={() => requestSignIn()}>{t('Sign in')}</Button>
-                        <Button variant="secondary" to={appPath('/community')}>{t('Explore')}</Button>
+                        <Button variant="secondary" to={appPath('/explore')}>{t('Explore')}</Button>
                     </div>
                 )}
             </HeroPanel>
 
-            {/* Quick ways to the most-used places. */}
-            <nav aria-label={t('Quick links')} className="grid grid-cols-4 gap-2 sm:gap-3">
-                {QUICK.map(({ to, icon: Icon, label }) => (
-                    <Link key={label} to={appPath(to)} className={cn('flex flex-col items-center gap-2 rounded-2xl px-1 py-3.5 text-center transition-transform active:scale-95', GLASS)}>
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green"><Icon size={19} /></span>
-                        <span className="text-[12px] font-bold sm:text-[13px]">{t(label)}</span>
-                    </Link>
-                ))}
-            </nav>
+            {/* The daily streak: one tap a day for NB points (rewards/StreakCard). */}
+            <StreakCard />
 
             <JoinPaths />
 
@@ -216,7 +220,7 @@ const HomePage = () => {
 
             {(!feedLoaded || communityItems.length > 0) && (
                 <section className="space-y-3">
-                    <SectionHeader title={t('In the community')} to={appPath('/community')} />
+                    <SectionHeader title={t('Giveaways and more')} to={appPath('/explore')} />
                     {!feedLoaded ? (
                         <Rail><CardSkeleton /><CardSkeleton /></Rail>
                     ) : (

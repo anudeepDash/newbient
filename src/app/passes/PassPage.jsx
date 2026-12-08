@@ -18,7 +18,7 @@ import { canHintAddToHome, warmOfflineCache } from './offline';
 import { useT } from '../../i18n';
 
 /*
- * /p/:ref: one pass, opened from Community → My guestlists, a campaign, the
+ * /p/:ref: one pass, opened from You → Your passes, Home, a campaign, the
  * pass email or WhatsApp. Shows the saved copy at once (so it opens at the
  * gate with no signal), then refreshes it from the server.
  */
@@ -78,7 +78,7 @@ export const PassMissing = ({ message }) => {
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-gray-500 dark:bg-white/[0.05] dark:text-zinc-400"><TicketX size={22} /></span>
         <p className="text-[17px] font-bold">{t('Pass not found')}</p>
         <p className="text-[15px] text-gray-600 dark:text-zinc-400">{message}</p>
-        <Button variant="secondary" to={appPath('/community')}>{t('Go to Community')}</Button>
+        <Button variant="secondary" to={appPath('/profile')}>{t('See your passes')}</Button>
     </div>
     );
 };
@@ -129,7 +129,7 @@ const PassPage = ({ overlay = false }) => {
         if (pass && !fromCache) warmOfflineCache();
     }, [pass, fromCache]);
 
-    const close = useCloseExpanded(appPath('/tickets'));
+    const close = useCloseExpanded(appPath('/profile'));
     if (overlay) {
         return (
             <TicketOverlay onClose={close} label={t('Your pass')}>

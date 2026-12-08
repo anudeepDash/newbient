@@ -36,8 +36,8 @@ import { useLocalizedField } from '../../i18n/useHinglish';
  *
  * Register → sign in (resumes here) → only the missing profile fields (name,
  * verified phone) → guests / the guestlist task when there is one → the
- * server issues the pass and sends it (email, WhatsApp, push) → Community →
- * My guestlists.
+ * server issues the pass and sends it (email, WhatsApp, push) → You → Your
+ * passes.
  */
 
 // A spot reserved without an account: kept on this device so the page shows it.
@@ -191,8 +191,8 @@ const GuestlistPage = ({ overlay = false }) => {
     const hiDescription = useLocalizedField('guestlist', id, 'description', gl?.description);
     const description = useMemo(() => plainText(hiDescription), [hiDescription]);
 
-    const close = useCloseExpanded(appPath('/community'));
-    const back = !overlay ? <BackButton to={appPath('/community')}>{t('Community')}</BackButton> : null;
+    const close = useCloseExpanded(appPath('/explore'));
+    const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;
     const KindIcon = CARD_TYPES.guestlist.icon;
 
     // In a fragment like the loaded page below, so the sheet stays put when the list arrives.
@@ -205,7 +205,7 @@ const GuestlistPage = ({ overlay = false }) => {
                 back={back}
                 label={t('Guestlist')}
                 body={loadError
-                    ? <ExpandedMissing title={t('Guestlist not found')} message={loadError} action={<Button variant="secondary" to={appPath('/community')}>{t('See what’s on')}</Button>} />
+                    ? <ExpandedMissing title={t('Guestlist not found')} message={loadError} action={<Button variant="secondary" to={appPath('/explore')}>{t('See what’s on')}</Button>} />
                     : <ExpandedSkeleton />}
             />
             </>
@@ -246,7 +246,7 @@ const GuestlistPage = ({ overlay = false }) => {
         : me
             ? (me.ref
                 ? <Button className="flex-1" size="lg" icon={Ticket} to={appPath(`/p/${me.ref}`)}>{gl.mode === 'rsvp' ? t('View my spot') : t('Open my pass')}</Button>
-                : <Button className="flex-1" size="lg" variant="secondary" to={appPath('/community')}>{t('See My guestlists')}</Button>)
+                : <Button className="flex-1" size="lg" variant="secondary" to={appPath('/profile')}>{t('See your passes')}</Button>)
             : !gl.open && gl.waitlistOpen
                 ? <Button className="flex-1" size="lg" variant="secondary" icon={Hourglass} onClick={() => register(true)} loading={submitting && !step}>{t('Join the waitlist')}</Button>
             : !gl.open

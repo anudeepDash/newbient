@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { appPath, appUrl, stripAppBase } from './host';
+import { gigPath } from '../lib/gigLink';
 
 /*
  * Old links → their app pages. The query string is kept (?ref=, ?taskId=).
@@ -12,6 +13,7 @@ import { appPath, appUrl, stripAppBase } from './host';
  *
  *   legacyAppPath('/campaign/abc', '?taskId=2')     → '/c/abc?taskId=2'
  *   legacyAppPath('/creator-dashboard', '?campaignId=abc') → '/c/abc'
+ *   legacyAppPath('/community', '?gig=g1')          → '/gig/g1'
  */
 
 const CAMPAIGN = [
@@ -50,18 +52,25 @@ export function legacyAppPath(pathname = '/', search = '') {
     if (APPLY.test(path)) return withQuery('/creator/apply', params);
     if (PITCH.test(path)) return withQuery('/creator', params);
 
-    // Community: the old hub and its share links (?gl=, ?event=, ?form=, ?gig=).
+    // Community: the old hub and its share links (?gl=, ?event=, ?form=, ?gig=). The list is Explore now.
     if (/^\/(community|community-join)$/.test(path)) {
         const list = params.get('gl') || params.get('event');
         if (list) return `/community/g/${encodeURIComponent(list)}`;
         if (params.get('form')) return `/forms/${encodeURIComponent(params.get('form'))}`;
-        return params.get('gig') ? `/community?gig=${encodeURIComponent(params.get('gig'))}` : '/community';
+        if (params.get('gig')) return gigPath(params.get('gig'));
+        return '/explore';
+    }
+    // Tickets: the old tab is Explore's shows now; ?event=ID opens that show.
+    if (path === '/tickets') {
+        const event = params.get('event');
+        if (event) return `/tickets/${encodeURIComponent(event)}`;
+        return '/explore?type=shows';
     }
     const form = path.match(/^\/forms?\/([^/]+)$/);
     if (form) return `/forms/${encodeURIComponent(decodeURIComponent(form[1]))}`;
     if (/^\/forms?$/.test(path)) {
         const id = params.get('form') || params.get('id') || params.get('formId');
-        return id ? `/forms/${encodeURIComponent(id)}` : '/community';
+        return id ? `/forms/${encodeURIComponent(id)}` : '/explore';
     }
     const giveaway = path.match(/^\/giveaway\/([^/]+)$/);
     if (giveaway) return `/community/giveaways/${encodeURIComponent(decodeURIComponent(giveaway[1]))}`;

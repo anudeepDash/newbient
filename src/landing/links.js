@@ -18,6 +18,8 @@ export const APP_LINKS = {
     campaign: (id) => appUrl(`/c/${encodeURIComponent(id)}`),
     event: (id) => appUrl(`/community/g/${encodeURIComponent(id)}`),
     giveaway: (slug) => appUrl(`/community/giveaways/${encodeURIComponent(slug)}`),
+    // A volunteer gig's own page (gigs are shared as links, not listed in the app).
+    gig: (id) => appUrl(`/gig/${encodeURIComponent(id)}`),
 };
 
 export const FEED_URL = '/api/forms?type=public-feed';

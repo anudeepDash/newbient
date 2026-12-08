@@ -1,7 +1,6 @@
 import { lazy } from 'react';
 import House from 'lucide-react/dist/esm/icons/house';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Compass from 'lucide-react/dist/esm/icons/compass';
 import Zap from 'lucide-react/dist/esm/icons/zap';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import CircleUserRound from 'lucide-react/dist/esm/icons/circle-user-round';
@@ -22,17 +21,20 @@ import CircleUserRound from 'lucide-react/dist/esm/icons/circle-user-round';
  *   aliases     other root paths that belong to the module (tab highlight)
  *   onboarding  profile fields this module's main flow needs (requirements.js)
  *
- * Tickets has its own tab for buying. Passes still live where they came from:
- * guestlist passes in Community, campaign tickets
- * inside the creator's campaign.
+ * Four tabs, by what people come to do: Home (today), Explore (what's on:
+ * shows with tickets, guestlists, giveaways, forms), Creator (campaigns) and
+ * You (your passes, points and profile). Explore took over the Tickets and
+ * Community tabs; their detail pages keep their paths (/tickets/:id,
+ * /community/g/:id, /community/giveaways/:slug) so shared links still work,
+ * and /tickets and /community redirect to Explore (redirects.jsx).
+ * Volunteer gigs aren't listed: each opens from its own link, /gig/:id.
  */
 
 const HomePage = lazy(() => import('./pages/HomePage'));
-const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const CreatorHome = lazy(() => import('./creator/home/CreatorHome'));
 const CreatorApplyPage = lazy(() => import('./creator/apply/CreatorApplyPage'));
 const CampaignPage = lazy(() => import('./creator/campaign/CampaignPage'));
-const TicketsPage = lazy(() => import('./tickets/TicketsPage'));
 const EventPage = lazy(() => import('./tickets/EventPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const GuestlistPage = lazy(() => import('./community/GuestlistPage'));
@@ -47,6 +49,7 @@ const FeedbackPage = lazy(() => import('./creator/campaign/feedback/FeedbackPage
 const PayoutDetailsPage = lazy(() => import('./creator/campaign/payout/PayoutDetailsPage'));
 const PayoutFormPage = lazy(() => import('./creator/campaign/payout/PayoutFormPage'));
 const PayPage = lazy(() => import('./tickets/PayPage'));
+const GigLinkPage = lazy(() => import('./community/GigLinkPage'));
 
 export const APP_MODULES = [
     {
@@ -59,9 +62,25 @@ export const APP_MODULES = [
         onboarding: [],
     },
     {
+        id: 'explore',
+        path: '/explore',
+        tab: { label: 'Explore', icon: Compass },
+        capability: null,
+        launched: true,
+        routes: [
+            { path: '', Component: ExplorePage },
+            // Detail pages keep their old paths (shared links, og previews in vercel.json).
+            { path: '/tickets/:id', Component: EventPage },
+            { path: '/community/g/:id', Component: GuestlistPage },
+            { path: '/community/giveaways/:slug', Component: GiveawayPage },
+        ],
+        aliases: ['/tickets', '/community'],
+        onboarding: ['name'],
+    },
+    {
         id: 'creator',
         path: '/creator',
-        tab: { label: 'Creator', icon: Zap, lockedLabel: 'Become a Newbi creator' },
+        tab: { label: 'Creator', icon: Zap },
         capability: 'creator',
         showLocked: true,
         launched: true,
@@ -78,28 +97,6 @@ export const APP_MODULES = [
         onboarding: ['name', 'email', 'phoneVerified', 'city'],
     },
     {
-        id: 'community',
-        path: '/community',
-        tab: { label: 'Community', icon: Users },
-        capability: null,
-        launched: true,
-        routes: [
-            { path: '', Component: CommunityPage },
-            { path: 'g/:id', Component: GuestlistPage },
-            { path: 'giveaways/:slug', Component: GiveawayPage },
-        ],
-        onboarding: ['name'],
-    },
-    {
-        id: 'tickets',
-        path: '/tickets',
-        tab: { label: 'Tickets', icon: Ticket },
-        capability: null,
-        launched: true,
-        routes: [{ path: '', Component: TicketsPage }, { path: ':id', Component: EventPage }],
-        onboarding: ['name'],
-    },
-    {
         id: 'campus',
         path: '/campus',
         tab: { label: 'Campus', icon: GraduationCap },
@@ -113,7 +110,7 @@ export const APP_MODULES = [
     {
         id: 'profile',
         path: '/profile',
-        tab: { label: 'Profile', icon: CircleUserRound },
+        tab: { label: 'You', icon: CircleUserRound },
         capability: null,
         launched: true,
         routes: [{ path: '', Component: ProfilePage }],
@@ -167,6 +164,8 @@ export const STANDALONE_ROUTES = [
     { path: 'pay/c/:token', Component: PayoutFormPage },
     // A payment page the team shares for an event: type the amount and pay with Razorpay (no sign-in).
     { path: 'pay/t/:id', Component: PayPage },
+    // A volunteer gig, from the link the team shares (gigs aren't listed in the app).
+    { path: 'gig/:id', Component: GigLinkPage },
 ];
 
 /* Route definitions for the router, relative to the app root. */

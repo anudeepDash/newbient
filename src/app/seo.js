@@ -243,17 +243,23 @@ export const PAGES = {
     // app.newbi.live
     'app-home': {
         site: 'app', path: '/', image: 'app',
-        title: 'newbi.app — Your passes, guestlists & gigs',
-        description: 'Your passes, guestlists, gigs, giveaways and creator campaigns from Newbi, in one place.',
+        title: 'newbi.app — Your passes, guestlists & campaigns',
+        description: 'Your passes, guestlists, giveaways, NB points and creator campaigns from Newbi, in one place.',
     },
     community: {
         site: 'app', path: '/community', image: 'community',
         title: 'Community — Get on the list',
         description: 'Get on guestlists, sign up for backstage volunteer gigs, enter giveaways and join the Newbi community.',
     },
-    // Community deep links that stay on /community (?gig=, ?form=).
+    // What's on: shows with tickets, guestlists, giveaways and forms (the Explore tab).
+    explore: {
+        site: 'app', path: '/explore', image: 'app',
+        title: 'Explore — What’s on at Newbi',
+        description: 'Shows with tickets, guestlists, giveaways and forms from Newbi, in one place.',
+    },
+    // A volunteer gig's own page: gigs are shared as links only (/gig/:id).
     gig: {
-        site: 'app', path: '/community', query: 'gig', image: 'community',
+        site: 'app', path: '/gig/:id', image: 'community',
         title: 'Volunteer gig — Work the show',
         description: 'Volunteer with the Newbi crew: backstage gigs at concerts and events.',
     },

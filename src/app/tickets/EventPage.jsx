@@ -111,7 +111,7 @@ const EventPage = ({ overlay = false }) => {
     const passes = useAppStore(s => s.passes);
     const dark = useDarkMode();
     const gate = useAuthGate();
-    const close = useCloseExpanded(appPath('/tickets'));
+    const close = useCloseExpanded(appPath('/explore'));
 
     useDynamicMeta({
         page: 'ticket-event',
@@ -142,7 +142,7 @@ const EventPage = ({ overlay = false }) => {
         setParams(next, { replace: true, state: location.state });
     };
 
-    const back = !overlay ? <BackButton to={appPath('/tickets')}>{t('Tickets')}</BackButton> : null;
+    const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;
 
     if (!event) {
         // In a fragment like the loaded page below, so the sheet stays put when the data arrives.
@@ -154,7 +154,7 @@ const EventPage = ({ overlay = false }) => {
                 back={back}
                 label={t('Tickets')}
                 body={loaded
-                    ? <ExpandedMissing title={t('Show not found')} message={t('This show isn’t selling tickets any more, or the link is wrong.')} action={<Button variant="secondary" to={appPath('/tickets')}>{t('See what’s on')}</Button>} />
+                    ? <ExpandedMissing title={t('Show not found')} message={t('This show isn’t selling tickets any more, or the link is wrong.')} action={<Button variant="secondary" to={appPath('/explore')}>{t('See what’s on')}</Button>} />
                     : <ExpandedSkeleton />}
             />
             </>
