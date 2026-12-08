@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '4 November 2026';
+const UPDATED = '8 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -58,6 +58,7 @@ const sections = [
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
                     'Giveaway entries: your name, contact details, city, college, Instagram handle, your answer, tasks and referral points. The top entries’ names and scores, and the winner’s name, are shown on the giveaway page.',
+                    'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in or a streak bonus), and your balance. Points are not money and are only ever used inside Newbi.',
                     'Volunteer gig applications, form responses (whatever the form asks, including uploaded files), newsletter sign-ups, and enquiries you send us through the contact form.',
                     'WhatsApp messages you send to our number, including photos and voice notes. We store the text and keep a reference to media files held by Meta; we don’t keep a copy of the files.',
                 ]} />
@@ -192,7 +193,7 @@ const sections = [
                 <UL items={[
                     'Sign-in and verification codes: only a scrambled (hashed) version is stored, for 10 minutes, and each code works once.',
                     'WhatsApp messages in our inbox: 12 months, then deleted automatically.',
-                    'Your account, profile, tickets, passes and applications: for as long as your account is open, then deleted or anonymised as described below.',
+                    'Your account, profile, tickets, passes, NB points and applications: for as long as your account is open, then deleted or anonymised as described below.',
                     'Instagram access tokens: until you delete your creator profile or disconnect; Instagram tokens also expire after 60 days unless refreshed.',
                     'Payment, ticket and payout records: as long as Indian tax and accounting law requires, even after your account is deleted.',
                     'Email open and click records: for as long as we need them to measure our campaigns, and no longer than 24 months.',

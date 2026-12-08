@@ -34,6 +34,7 @@
  */
 import { nowIso, FieldValue } from './db.js';
 import { tellAccountsMerged } from './securityAlerts.js';
+import { mergeNbPoints } from './nbPoints.js';
 
 const PROOF_MAX_AGE_S = 10 * 60;
 
@@ -389,6 +390,7 @@ export const mergeAccounts = async ({ db, adminAuth, toUid, fromUid, tokenRef, o
     moved.outreach = await moveOutreach(db, fromUid, toUid);
     moved.payees = await repoint(db.collection('finance_payees'), 'submittedByUid', fromUid, toUid);
     moved.requests = await repoint(db.collection('client_requests'), 'uid', fromUid, toUid);
+    moved.points = await mergeNbPoints(db, fromUid, toUid);
     const artist = await db.collection('artists').doc(fromUid).get();
     if (artist.exists) {
         if (!(await db.collection('artists').doc(toUid).get()).exists) await db.collection('artists').doc(toUid).set({ ...artist.data(), uid: toUid });

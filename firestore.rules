@@ -181,6 +181,17 @@ service cloud.firestore {
     match /ticket_uploads/{id} { allow read: if isStaff(); allow write: if false; }
     match /pass_keys/{id} { allow read, write: if false; }
 
+    // NB points: the balance and streak, and the ledger behind it. Written only by the
+    // server (api/_lib/nbPoints.js); people read their own balance, staff read both.
+    match /nb_balances/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+      allow write: if false;
+    }
+    match /nb_ledger/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
     // Campaign task submissions: the creator reads their own; staff review (submissions go through the API).
     match /campaigns/{campaignId}/submissions/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);

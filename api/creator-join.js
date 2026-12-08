@@ -15,6 +15,7 @@ import { OTP_ACTIONS, handleOtpAction } from './_lib/phoneOtp.js';
 import { WA_VERIFY_ACTIONS, handleWaVerifyAction } from './_lib/waVerify.js';
 import { SIGN_IN_ACTIONS, handleSignInSeen } from './_lib/securityAlerts.js';
 import { FEEDBACK_ACTIONS, handleFeedbackAction } from './_lib/campaignFeedback.js';
+import { NB_ACTIONS, handleNbAction } from './_lib/nbPoints.js';
 import { queueCityWelcome } from './_lib/creatorWelcome.js';
 
 export const maxDuration = 60;
@@ -504,6 +505,11 @@ export default async function handler(req, res) {
     // The app reporting a sign-in, for the "new sign-in" alert (api/_lib/securityAlerts.js).
     if (SIGN_IN_ACTIONS.has(action)) {
         return handleSignInSeen(req, res, { db: adminDb, token: decodedToken, adminAuth });
+    }
+
+    // NB points: the daily streak claim (api/_lib/nbPoints.js).
+    if (NB_ACTIONS.has(action)) {
+        return handleNbAction(req, res, { db: adminDb, token: decodedToken });
     }
 
     if (!PUBLIC_ACTIONS.has(action) && !decodedToken) {

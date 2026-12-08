@@ -36,13 +36,14 @@ import { BadgeShelf } from '../badges/BadgeParts';
 import { useBadges } from '../badges/useBadges';
 import { useConnectReady } from '../useInstagramConnect';
 import { sizedImage } from '../../../lib/image';
+import { useNbPoints } from '../../rewards/useNbPoints';
 
 /*
  * /creator: creator home. Openings, Deliverables, Referrals, Badges and
  * Profile are sub-pages (/creator, /creator/deliverables, …); the shell's own tab bar is
  * the only bottom bar. Reads only creators/{uid}; referrals come from the
- * server. Points come from site_settings creatorWelcomePoints only, and the
- * Vault stays hidden until it exists.
+ * server. Points are the NB balance (nb_balances, rewards/useNbPoints) plus
+ * welcome points not yet moved into it (site_settings creatorWelcomePoints).
  */
 
 const SECTIONS = ['', 'deliverables', 'referrals', 'badges', 'profile'];
@@ -273,6 +274,10 @@ const CreatorHome = () => {
         return () => { clearTimeout(timer); observer?.disconnect(); };
     }, [ready, section]);
 
+    // One points number everywhere: the NB balance, plus welcome points the next check-in moves in.
+    const nb = useNbPoints();
+    const welcomeWaiting = creator?.profileStatus === 'approved' && !nb.welcomeGranted ? (settings?.welcomePoints || 0) : 0;
+    const pointsTotal = nb.balance + welcomeWaiting;
     const stats = useMemo(() => {
         const todo = mine.filter(m => m.shortlisted).reduce((n, m) => n + m.progress.todo, 0);
         const approved = mine.reduce((n, m) => n + m.progress.approved, 0);
@@ -281,9 +286,9 @@ const CreatorHome = () => {
             { label: 'To do', value: todo || null, tone: 'accent' },
             { label: 'Approved', value: approved || null },
             { label: 'Referrals', value: referrals?.list?.length || null },
-            { label: 'Points', kind: 'points', value: creator?.profileStatus === 'approved' && settings?.welcomePoints ? settings.welcomePoints.toLocaleString('en-IN') : null },
+            { label: 'Points', kind: 'points', value: pointsTotal ? pointsTotal.toLocaleString('en-IN') : null },
         ];
-    }, [mine, referrals, settings, creator?.profileStatus]);
+    }, [mine, referrals, pointsTotal]);
 
     // Old dashboard links: ?campaignId=… opens that campaign.
     const params = new URLSearchParams(location.search);
