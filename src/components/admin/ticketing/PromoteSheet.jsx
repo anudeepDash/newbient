@@ -159,7 +159,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                         {!live && (
                             <p className="flex gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-[13px]">
                                 <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                                <span>This message isn’t switched on yet. Submit <b>{kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing'}</b> from WhatsApp → Templates, then set WHATSAPP_TEMPLATE_{kind === 'offer' ? 'EVENT_TICKET_OFFER' : 'EVENT_NEW_LISTING'} in Vercel once Meta approves it.</span>
+                                <span>Meta hasn’t approved <b>{kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing'}</b> yet. Submit it from WhatsApp → Templates; it switches on here by itself once Meta approves it (it can take up to 10 minutes to show).</span>
                             </p>
                         )}
                         {data.event.sale === 'closed' && <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">Sales for this event have ended, so it can’t be promoted.</p>}

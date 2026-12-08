@@ -23,7 +23,7 @@
  * goes out over a few days on its own.
  */
 import { APP_URL } from './db.js';
-import { headerImageUrl, imageHeaderFor, isTemplateLive, isWhatsAppConfigured, toE164 } from './whatsapp.js';
+import { headerImageUrl, imageHeaderFor, isTemplateLive, isWhatsAppConfigured, loadApprovedTemplates, toE164 } from './whatsapp.js';
 import { enqueueJob, kickWorker, rateStatus, runQueue } from './outreachQueue.js';
 import { contactIdFor } from './outreachThreads.js';
 import { firstName, formatDate } from './mail/layout.js';
@@ -185,7 +185,7 @@ const handleSend = async (req, res, { db, actor }) => {
     if (!kind) return send(res, 400, { success: false, error: 'Choose which message to send.' });
     const template = PROMO_TEMPLATES[kind];
     if (!isWhatsAppConfigured()) return send(res, 409, { success: false, error: 'The WhatsApp API isn’t set up yet.' });
-    if (!isTemplateLive(template)) return send(res, 409, { success: false, error: `${template} isn’t switched on yet. Submit it from WhatsApp → Templates, then set WHATSAPP_TEMPLATE_${template.toUpperCase()} once Meta approves it.` });
+    if (!isTemplateLive(template)) return send(res, 409, { success: false, error: `${template} isn’t approved by Meta yet. Submit it from WhatsApp → Templates; it switches on by itself once Meta approves it.` });
     const event = await loadEvent(db, str(b.eventId, 128));
     if (!event) return send(res, 404, { success: false, error: 'Event not found.' });
     if (!event.isTicketed) return send(res, 409, { success: false, error: 'This event isn’t selling tickets.' });
@@ -254,6 +254,7 @@ const handleSend = async (req, res, { db, actor }) => {
 };
 
 export const handleEventPromoAction = async (action, req, res, ctx) => {
+    await loadApprovedTemplates();
     if (action === 'event-promo-audience') return handleAudience(req, res, ctx);
     if (action === 'event-promo-send') return handleSend(req, res, ctx);
     return send(res, 400, { success: false, error: 'Unknown action.' });

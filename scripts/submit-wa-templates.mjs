@@ -362,6 +362,16 @@ export const TEMPLATES = [
         header: { image: 'public/og/wa-ticket-booking-sample.png' },
         buttons: [{ type: 'URL', text: 'View ticket', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
     },
+    {
+        // The QR ticket, livelier: still only about the booking the person made (Utility: no offers, no "book
+        // now"), with the buyer's ticket picture as the header (api/qr.js?ticket=). Preferred over the plainer
+        // ticket_booking_qr when Meta approves both; switches on by itself once approved.
+        name: 'ticket_qr_confirmed',
+        body: "🎉 *Hi {{1}}, you're going to {{2}}!*\n\nYour booking is confirmed and your ticket is right above.\n\n📅 {{3}}\n📍 {{4}}\n🎟️ {{5}}\n🔖 Booking reference: {{6}}\n\nShow the QR code at the entrance and enjoy the show! Tap *View ticket* to open it any time, even without internet.",
+        samples: ['Riya', 'Newbi Live Night', 'Sat, 19 Dec · 8:00 PM', 'The Grand Hall, Pune', '2× General Admission', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-ticket-booking-sample.png' },
+        buttons: [{ type: 'URL', text: 'View ticket', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+    },
 ];
 
 /* What Meta checks before review: numbered variables in order, one sample each, none at the edges or touching. */

@@ -114,3 +114,30 @@ describe('presenters', () => {
         expect(out.organizerLogo).toBe('https://a.test/l.png');
     });
 });
+
+import { isTemplateLive, setApprovedTemplatesForTests } from '../api/_lib/whatsapp.js';
+import { EVENTS } from '../api/_lib/notify.js';
+
+describe('templates Meta approved switch on by themselves', () => {
+    it('uses Meta approval for the newer templates, the env var for the rest, and "off" to keep one off', () => {
+        setApprovedTemplatesForTests(['event_new_listing', 'ticket_qr_confirmed', 'campaign_task_brief']);
+        expect(isTemplateLive('event_new_listing')).toBe(true);
+        expect(isTemplateLive('event_ticket_offer')).toBe(false);
+        expect(isTemplateLive('campaign_task_brief')).toBe(false); // older ones still need WHATSAPP_TEMPLATE_*
+        process.env.WHATSAPP_TEMPLATE_EVENT_NEW_LISTING = 'off';
+        expect(isTemplateLive('event_new_listing')).toBe(false);
+        delete process.env.WHATSAPP_TEMPLATE_EVENT_NEW_LISTING;
+        setApprovedTemplatesForTests([]);
+    });
+    it('sends QR passes with the livelier ticket once approved, with the ticket picture', () => {
+        setApprovedTemplatesForTests(['ticket_qr_confirmed', 'ticket_booking_qr']);
+        const wa = EVENTS['pass-confirmed'].whatsapp;
+        const d = { name: 'Riya Sharma', eventName: 'Newbi Live Night', date: '2026-12-19', ref: 'NB-7K2QXM', mode: 'qr', items: [{ name: 'GA', count: 2 }] };
+        expect(wa.template(d)).toBe('ticket_qr_confirmed');
+        const built = wa.build(d);
+        expect(built.header.link).toMatch(/\/api\/qr\?ticket=NB-7K2QXM/);
+        expect(built.bodyParams).toHaveLength(6);
+        expect(built.bodyParams[4]).toBe('2× GA');
+        setApprovedTemplatesForTests([]);
+    });
+});

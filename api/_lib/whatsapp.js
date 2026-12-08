@@ -31,6 +31,7 @@ const IMAGE_HEADERS = {
     pass_ready: 'wa-pass',
     qr_ticket_ready: 'wa-pass',
     ticket_booking_qr: 'wa-pass',
+    ticket_qr_confirmed: 'wa-pass',
     booking_confirmed: 'wa-pass',
     campaign_ticket_link: 'wa-ticket',
     creator_approved: 'wa-approved',
@@ -95,8 +96,53 @@ export const imageHeaderFor = (template, image = null) => {
     return card ? { type: 'image', link: headerImageUrl(image) || `${APP_ORIGIN}${card.path}` } : null;
 };
 
-/** True once the owner marked a template approved in Meta by setting WHATSAPP_TEMPLATE_<NAME>. */
-export const isTemplateLive = (name) => Boolean(name && process.env[`WHATSAPP_TEMPLATE_${String(name).toUpperCase()}`]);
+/*
+ * Templates that switch themselves on as soon as Meta approves them, without a WHATSAPP_TEMPLATE_<NAME> in Vercel
+ * (the ticketing ones added in December 2026). Older templates still need their env var, as before. Setting the
+ * env var to "off" keeps one of these off even when approved.
+ */
+const AUTO_LIVE = new Set(['event_new_listing', 'event_ticket_offer', 'ticket_qr_confirmed', 'ticket_booking_qr', 'booking_confirmed', 'order_ticket_pdf', 'pass_ready']);
+const APPROVED_TTL_MS = 10 * 60 * 1000;
+let approved = { at: 0, names: new Set() };
+let approvedLoading = null;
+
+/**
+ * Which templates Meta has approved (cached for 10 minutes per server instance). Call it before deciding which
+ * template to send; isTemplateLive reads the result. Never throws: on an error it keeps what it had and tries
+ * again in a minute.
+ */
+export const loadApprovedTemplates = async ({ fetchImpl = fetch } = {}) => {
+    if (Date.now() - approved.at < APPROVED_TTL_MS) return approved.names;
+    const waba = process.env.WHATSAPP_WABA_ID;
+    const token = process.env.WHATSAPP_ACCESS_TOKEN;
+    if (!waba || !token) { approved = { at: Date.now(), names: new Set() }; return approved.names; }
+    if (!approvedLoading) {
+        approvedLoading = (async () => {
+            try {
+                const res = await fetchImpl(`https://graph.facebook.com/${API_VERSION()}/${encodeURIComponent(waba)}/message_templates?fields=name,status&limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data?.error?.message || `Meta answered ${res.status}`);
+                approved = { at: Date.now(), names: new Set((data.data || []).filter(t => t.status === 'APPROVED').map(t => t.name)) };
+            } catch (err) {
+                console.warn('[WHATSAPP] approved templates not loaded:', err.message);
+                approved = { at: Date.now() - APPROVED_TTL_MS + 60_000, names: approved.names };
+            } finally {
+                approvedLoading = null;
+            }
+        })();
+    }
+    await approvedLoading;
+    return approved.names;
+};
+export const setApprovedTemplatesForTests = (names = []) => { approved = { at: Date.now(), names: new Set(names) }; };
+
+/** True once a template can be sent: WHATSAPP_TEMPLATE_<NAME> is set, or (for the newer ones) Meta has approved it. */
+export const isTemplateLive = (name) => {
+    if (!name) return false;
+    const env = process.env[`WHATSAPP_TEMPLATE_${String(name).toUpperCase()}`];
+    if (env === 'off') return false;
+    return Boolean(env) || (AUTO_LIVE.has(name) && approved.names.has(name));
+};
 
 export const isWhatsAppConfigured = () => Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
 
@@ -123,7 +169,10 @@ export const toE164 = (phone, defaultCountry = '91') => {
 };
 
 /** Template names can be renamed per env without a deploy: WHATSAPP_TEMPLATE_CAMPAIGN_TICKET etc. */
-export const templateName = (name) => process.env[`WHATSAPP_TEMPLATE_${String(name).toUpperCase()}`] || name;
+export const templateName = (name) => {
+    const env = process.env[`WHATSAPP_TEMPLATE_${String(name).toUpperCase()}`];
+    return env && env !== 'off' ? env : name;
+};
 
 const text = (value) => ({ type: 'text', text: String(value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/ {4,}/g, '   ').slice(0, 1000) || '-' });
 

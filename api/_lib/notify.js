@@ -18,7 +18,7 @@
  */
 import { getDb, nowIso, SITE_URL, APP_URL } from './db.js';
 import { sendTransactional } from './mail/send.js';
-import { sendTemplate, toE164, isTemplateLive } from './whatsapp.js';
+import { sendTemplate, toE164, isTemplateLive, loadApprovedTemplates } from './whatsapp.js';
 import { sendPush } from './push.js';
 import { formatDate, firstName } from './mail/layout.js';
 
@@ -65,6 +65,7 @@ const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(
 const passTemplate = (d) => {
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
+    if (isTemplateLive('ticket_qr_confirmed')) return 'ticket_qr_confirmed';
     if (isTemplateLive('ticket_booking_qr')) return 'ticket_booking_qr';
     if (isTemplateLive('qr_ticket_ready')) return 'qr_ticket_ready';
     return isTemplateLive('pass_ready') ? 'pass_ready' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed';
@@ -87,12 +88,13 @@ export const EVENTS = {
             //   guestlist / RSVP  → guestlist_rsvp_confirmed ("You're on the list", no QR)
             //   confirmation      → booking_confirmed (event picture, booking reference, no QR), else
             //                       guestlist_rsvp_confirmed (it already says there's no QR code), else pass_confirmed
-            //   QR pass           → ticket_booking_qr, else qr_ticket_ready (rejected), else pass_ready (all: the ticket picture), else
+            //   QR pass           → ticket_qr_confirmed, else ticket_booking_qr, else qr_ticket_ready (rejected), else pass_ready
+            //                       (all with the ticket picture), else
             //                       pass_ticket_qr_v2, else pass_confirmed (with the ticket picture as its header)
             template: (d) => passTemplate(d),
             build: (d) => {
                 const t = passTemplate(d);
-                if (t === 'ticket_booking_qr' || t === 'qr_ticket_ready' || t === 'pass_ready' || t === 'booking_confirmed') {
+                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed'].includes(t)) {
                     // The QR tickets carry the ticket picture (QR and all); booking_confirmed the event's picture.
                     return { ...(t !== 'booking_confirmed' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
@@ -435,7 +437,11 @@ const skipped = (reason) => ({ status: 'skipped', reason });
 export const notify = async (event, uid, data = {}, opts = {}) => {
     const config = EVENTS[event];
     if (!config) throw new Error(`Unknown notify event: ${event}`);
-    const person = await loadRecipient(uid, opts.to || {});
+    // Which templates Meta has approved, so a newly approved one is used without a Vercel change.
+    const [person] = await Promise.all([
+        loadRecipient(uid, opts.to || {}),
+        config.whatsapp && !(opts.skip || []).includes('whatsapp') ? loadApprovedTemplates().catch(() => null) : null,
+    ]);
     const payload = { ...data, name: data.name || person.name };
     const skip = new Set(opts.skip || []);
     const results = {};
