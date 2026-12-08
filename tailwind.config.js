@@ -36,6 +36,12 @@ export default {
         // A page arriving (the app's tabs): a quick fade. Opacity only: a transform
         // would make the page's fixed bars move with it while it plays.
         'page-in': 'page-in 0.22s ease-out both',
+        // Sheets (src/components/app/Sheet.jsx). Transform and opacity only, so they run on the GPU.
+        'sheet-up': 'sheet-up 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards',
+        'dialog-in': 'dialog-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) backwards',
+        'shade-in': 'shade-in 0.3s ease-out backwards',
+        // The phone tab bar's active pill.
+        'pill-in': 'pill-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards',
       },
       keyframes: {
         'glow-pulse': {
@@ -45,6 +51,22 @@ export default {
         'page-in': {
           '0%': { opacity: 0 },
           '100%': { opacity: 1 },
+        },
+        'sheet-up': {
+          '0%': { transform: 'translate3d(0, 100%, 0)' },
+          '100%': { transform: 'translate3d(0, 0, 0)' },
+        },
+        'dialog-in': {
+          '0%': { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.97)' },
+          '100%': { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        },
+        'shade-in': {
+          '0%': { opacity: 0 },
+          '100%': { opacity: 1 },
+        },
+        'pill-in': {
+          '0%': { opacity: 0, transform: 'scale(0.82)' },
+          '100%': { opacity: 1, transform: 'scale(1)' },
         },
       },
     },

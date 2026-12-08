@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import X from 'lucide-react/dist/esm/icons/x';
 import { cn } from '../../lib/utils';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -20,6 +19,12 @@ import BrandLayers from './BrandLayers';
  * list) animates out instead of vanishing when the route changes.
  * Desktop: a centred dialog.
  *
+ * Motion runs on the GPU compositor, not in JavaScript: opening is a CSS
+ * animation, closing and the snap back after a drag are CSS transitions, and
+ * a drag only writes the transform. So the sheet keeps its frame rate while
+ * the page inside it is still rendering, loading data or decoding pictures
+ * (with a JavaScript animation library those frames were dropped).
+ *
  *   <Sheet open={open} onClose={close} title="Complete your profile" footer={<Button/>}>
  *     ...
  *   </Sheet>
@@ -34,16 +39,17 @@ import BrandLayers from './BrandLayers';
 const MOBILE_QUERY = '(max-width: 767px)';
 const stack = [];
 
-/* iOS's sheet curve: a quick start that settles softly. */
-const EASE_SHEET = [0.32, 0.72, 0, 1];
-const OPEN = { duration: 0.42, ease: EASE_SHEET };
-const DESKTOP = { type: 'spring', stiffness: 420, damping: 36 };
+/* iOS's sheet curve: a quick start that settles softly (also in tailwind.config.js). */
+const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const CLOSE_S = 0.3;
+const SNAP_BACK_S = 0.35;
 /* When an open sheet is swapped for another (a loading sheet for the loaded
    one), the new one appears in place instead of sliding up a second time. */
 const HANDOFF_MS = 120;
 let lastOpenUnmount = 0;
 
 const viewportHeight = () => (typeof window !== 'undefined' ? window.innerHeight || 800 : 800);
+const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /* The element a touch would scroll vertically, inside `root` (the sheet). */
 const scrollableFrom = (target, root) => {
@@ -88,52 +94,100 @@ const Sheet = ({
     bleed = false,
 }) => {
     const phone = useIsPhone();
-    useBodyScrollLock(open);
+
+    // present: in the page (it stays while it slides away). leaving: sliding away.
+    const [present, setPresent] = useState(open);
+    const [leaving, setLeaving] = useState(false);
+    const leavingRef = useRef(false);
+    useBodyScrollLock(present);
 
     const panelRef = useRef(null);
-    const bodyRef = useRef(null);
-    // The sheet's offset while dragged (and while sliding in and out on phones).
-    const y = useMotionValue(0);
-    // The backdrop thins out as the sheet is dragged down.
-    const backdropOpacity = useTransform(y, (v) => 1 - Math.min(1, Math.max(0, v) / viewportHeight()));
-
-    // closing: sliding away; onClose is called once it is gone.
-    const [closing, setClosing] = useState(false);
-    const [exitDuration, setExitDuration] = useState(0.3);
-    const closingRef = useRef(false);
-    closingRef.current = closing;
+    const shadeRef = useRef(null);
+    const phoneRef = useRef(phone);
+    phoneRef.current = phone;
 
     // Appear in place when this sheet replaces one that was open a moment ago.
-    const [skipEnter] = useState(() => open && Date.now() - lastOpenUnmount < HANDOFF_MS);
+    const skipEnterRef = useRef(null);
+    if (skipEnterRef.current === null) skipEnterRef.current = Boolean(open && Date.now() - lastOpenUnmount < HANDOFF_MS);
+    const presentRef = useRef(present);
+    presentRef.current = present;
+    useEffect(() => () => { if (presentRef.current && !leavingRef.current) lastOpenUnmount = Date.now(); }, []);
+
     const openRef = useRef(open);
     openRef.current = open;
-    useEffect(() => () => { if (openRef.current && !closingRef.current) lastOpenUnmount = Date.now(); }, []);
-
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
 
-    // The parent closed it (or never did): ready to open again.
-    useEffect(() => { if (!open) setClosing(false); }, [open]);
+    /* Slides the sheet away from wherever it is now (mid-open, mid-drag or at
+       rest), then takes it out of the page and calls `after`. */
+    const leave = (after, velocity = 0) => {
+        if (leavingRef.current) return;
+        const panel = panelRef.current;
+        const shade = shadeRef.current;
+        const finish = () => {
+            if (!leavingRef.current) return;
+            leavingRef.current = false;
+            setLeaving(false);
+            setPresent(false);
+            skipEnterRef.current = false; // opened again later: it slides up as usual
+            after?.();
+        };
+        leavingRef.current = true;
+        setLeaving(true);
+        if (!panel || reducedMotion()) { finish(); return; }
+
+        const onPhone = phoneRef.current;
+        // A flick finishes as fast as it was thrown; X, the backdrop or Escape take the usual time.
+        const box = panel.getBoundingClientRect();
+        const remaining = Math.max(0, viewportHeight() - box.top);
+        const speed = Math.max(velocity, 0);
+        const d = onPhone ? (speed > 400 ? Math.min(CLOSE_S, Math.max(0.14, remaining / speed)) : CLOSE_S) : 0.16;
+
+        // Freeze the current position (the opening animation may still be running), then transition from it.
+        const from = getComputedStyle(panel);
+        const fromShade = shade ? getComputedStyle(shade).opacity : '1';
+        panel.style.transform = from.transform === 'none' ? '' : from.transform;
+        panel.style.opacity = from.opacity;
+        panel.style.animation = 'none';
+        if (shade) { shade.style.opacity = fromShade; shade.style.animation = 'none'; }
+        void panel.offsetHeight; // commit the frozen frame
+
+        panel.style.transition = onPhone
+            ? `transform ${d}s ${EASE_SHEET}`
+            : `transform ${d}s ease-in, opacity ${d}s ease-in`;
+        panel.style.transform = onPhone ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 8px, 0) scale(0.97)';
+        if (!onPhone) panel.style.opacity = '0';
+        if (shade) { shade.style.transition = `opacity ${d}s ease-out`; shade.style.opacity = '0'; }
+
+        const onEnd = (e) => { if (e.target === panel && e.propertyName === 'transform') finish(); };
+        panel.addEventListener('transitionend', onEnd);
+        setTimeout(finish, d * 1000 + 120);
+    };
 
     const requestClose = (velocity = 0) => {
-        if (!dismissible || closingRef.current) return;
-        // A flick finishes as fast as it was thrown; a tap on X or the backdrop takes the usual time.
-        const remaining = Math.max(0, viewportHeight() - y.get());
-        const speed = Math.max(velocity, 0);
-        setExitDuration(speed > 400 ? Math.min(0.3, Math.max(0.14, remaining / speed)) : 0.3);
-        closingRef.current = true;
-        setClosing(true);
+        if (!dismissible || leavingRef.current) return;
+        leave(() => {
+            closeRef.current?.();
+            // A parent that keeps it open after all (or a route that doesn't change) gets it back.
+            setTimeout(() => { if (openRef.current && !presentRef.current) setPresent(true); }, 400);
+        }, velocity);
     };
+    const requestCloseRef = useRef(requestClose);
+    requestCloseRef.current = requestClose;
 
-    const onExitComplete = () => {
-        if (!closingRef.current) return;
-        closeRef.current?.();
-        // A parent that keeps it open after all (or a route that doesn't change) gets it back.
-        setTimeout(() => { if (openRef.current) setClosing(false); }, 400);
-    };
+    // The parent opens or closes it.
+    useEffect(() => {
+        if (open) {
+            leavingRef.current = false;
+            setLeaving(false);
+            setPresent(true);
+        } else if (presentRef.current) {
+            leave(null);
+        }
+    }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-        if (!open) return undefined;
+        if (!present) return undefined;
         const token = {};
         stack.push(token);
         const onKey = (e) => {
@@ -144,22 +198,33 @@ const Sheet = ({
             window.removeEventListener('keydown', onKey);
             stack.splice(stack.indexOf(token), 1);
         };
-    }, [open, dismissible]);
-    const requestCloseRef = useRef(requestClose);
-    requestCloseRef.current = requestClose;
+    }, [present, dismissible]);
 
     // Swipe down from anywhere to close (phones).
-    const shown = open && !closing;
+    const shown = present && !leaving;
     useEffect(() => {
         const panel = panelRef.current;
+        const shade = shadeRef.current;
         if (!phone || !shown || !dismissible || !panel) return undefined;
         let g = null; // the current gesture
+        let height = 1;
+
+        const place = (off, transition = 'none') => {
+            panel.style.animation = 'none';
+            panel.style.transition = transition;
+            panel.style.transform = off ? `translate3d(0, ${off}px, 0)` : '';
+            if (shade) {
+                shade.style.animation = 'none';
+                shade.style.transition = transition === 'none' ? 'none' : `opacity ${SNAP_BACK_S}s ease-out`;
+                shade.style.opacity = String(1 - Math.min(1, Math.max(0, off) / height));
+            }
+        };
 
         const onStart = (e) => {
             if (e.touches.length !== 1) { g = null; return; }
             const t = e.touches[0];
             g = {
-                x: t.clientX, y: t.clientY, base: 0, mode: e.target.closest?.(NO_DRAG) ? 'off' : null,
+                x: t.clientX, y: t.clientY, base: 0, off: 0, mode: e.target.closest?.(NO_DRAG) ? 'off' : null,
                 scroller: scrollableFrom(e.target, panel), lastY: t.clientY, lastT: e.timeStamp, v: 0,
             };
         };
@@ -174,32 +239,34 @@ const Sheet = ({
                 if (Math.abs(dx) > Math.abs(dy)) { g.mode = 'off'; return; }
                 g.mode = dy > 0 && atTop ? 'drag' : 'scroll';
                 g.base = t.clientY;
+                height = panel.offsetHeight || viewportHeight();
             }
             // Scrolled back up to the top mid-swipe: carry on as a drag.
             if (g.mode === 'scroll' && atTop && t.clientY > g.lastY && e.cancelable) {
                 g.mode = 'drag';
                 g.base = t.clientY;
+                height = panel.offsetHeight || viewportHeight();
             }
             if (g.mode === 'drag') {
                 if (e.cancelable) e.preventDefault();
                 const dt = e.timeStamp - g.lastT;
                 if (dt > 0) g.v = 0.7 * ((t.clientY - g.lastY) / dt) * 1000 + 0.3 * g.v;
                 // Pulled above where it rests: a little give, then it stops.
-                const off = t.clientY - g.base;
-                y.set(off >= 0 ? off : Math.max(-24, off * 0.15));
+                const raw = t.clientY - g.base;
+                g.off = raw >= 0 ? raw : Math.max(-24, raw * 0.15);
+                place(g.off);
             }
             g.lastY = t.clientY;
             g.lastT = e.timeStamp;
         };
         const onEnd = () => {
             if (!g) return;
-            const { mode, v } = g;
+            const { mode, v, off } = g;
             g = null;
             if (mode !== 'drag') return;
-            const off = y.get();
-            const threshold = Math.min(140, panel.offsetHeight * 0.25);
+            const threshold = Math.min(140, height * 0.25);
             if ((off > threshold && v > -300) || (v > 650 && off > 12)) requestCloseRef.current(v);
-            else animate(y, 0, { type: 'spring', stiffness: 520, damping: 42, velocity: v });
+            else place(0, `transform ${SNAP_BACK_S}s ${EASE_SHEET}`);
         };
 
         panel.addEventListener('touchstart', onStart, { passive: true });
@@ -212,52 +279,39 @@ const Sheet = ({
             panel.removeEventListener('touchend', onEnd);
             panel.removeEventListener('touchcancel', onEnd);
         };
-    }, [phone, shown, dismissible, y]);
+    }, [phone, shown, dismissible]);
 
     const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', '2xl': 'max-w-5xl' };
 
-    if (typeof document === 'undefined') return null;
-
-    const hidden = phone ? { y: viewportHeight() } : { opacity: 0, scale: 0.97, y: 8 };
+    if (typeof document === 'undefined' || !present) return null;
+    const enter = !skipEnterRef.current;
 
     return createPortal(
-        <AnimatePresence onExitComplete={onExitComplete}>
-            {shown && (
-                <div
-                    style={zIndex ? { zIndex } : undefined}
-                    className={cn('fixed inset-0 z-[400] flex', phone ? 'items-end' : 'items-center justify-center p-6')}
-                >
-                    <motion.div
-                        initial={skipEnter ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0, transition: { duration: phone ? exitDuration : 0.18, ease: 'easeOut' } }}
-                        transition={{ duration: phone ? 0.3 : 0.18 }}
-                        onClick={() => requestClose()}
-                        className="absolute inset-0"
-                    >
-                        <motion.div style={{ opacity: backdropOpacity }} className="absolute inset-0 bg-black/45 dark:bg-black/75" />
-                    </motion.div>
-                    <motion.div
-                        ref={panelRef}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={typeof title === 'string' ? title : undefined}
-                        style={{ y }}
-                        initial={skipEnter ? false : hidden}
-                        animate={phone ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
-                        exit={phone
-                            ? { y: viewportHeight(), transition: { duration: exitDuration, ease: EASE_SHEET } }
-                            : { opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.16, ease: 'easeIn' } }}
-                        transition={phone ? OPEN : DESKTOP}
-                        className={cn(
-                            'relative isolate flex w-full flex-col overflow-hidden border-black/[0.08] bg-[#f7f7f3] text-gray-900 shadow-2xl dark:border-white/[0.1] dark:bg-[#0b0d12] dark:text-white',
-                            phone && 'will-change-transform',
+        <div
+            style={zIndex ? { zIndex } : undefined}
+            className={cn('fixed inset-0 z-[400] flex', phone ? 'items-end' : 'items-center justify-center p-6', leaving && 'pointer-events-none')}
+        >
+            <div
+                ref={shadeRef}
+                onClick={() => requestClose()}
+                className={cn('absolute inset-0 bg-black/45 will-change-[opacity] dark:bg-black/75', enter && 'motion-safe:animate-shade-in')}
+            />
+            <div
+                ref={panelRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={typeof title === 'string' ? title : undefined}
+                className={cn(
+                    'relative isolate flex w-full flex-col overflow-hidden border-black/[0.08] bg-[#f7f7f3] text-gray-900 shadow-2xl dark:border-white/[0.1] dark:bg-[#0b0d12] dark:text-white',
+                    // Its own GPU layer, so moving it never repaints what is inside.
+                    'will-change-transform [backface-visibility:hidden]',
+                    enter && (phone ? 'motion-safe:animate-sheet-up' : 'motion-safe:animate-dialog-in'),
                             phone
                                 ? cn('rounded-t-[1.75rem] border-t', size === 'full' ? 'h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]' : 'max-h-[92dvh]')
                                 : cn('max-h-[88dvh] rounded-[2rem] border shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6)]', widths[width] || widths.md),
-                            className
-                        )}
-                    >
+                    className
+                )}
+            >
                         {backdrop ? <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">{backdrop}</div> : <BrandLayers soft mark={false} />}
                         {phone && (
                             // The handle shows it can be pulled down (the whole sheet can).
@@ -273,7 +327,7 @@ const Sheet = ({
                                 type="button"
                                 onClick={() => requestClose()}
                                 aria-label="Close"
-                                className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-inset ring-white/20 backdrop-blur-md transition-colors hover:bg-black/75"
+                                className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-inset ring-white/20 transition-colors hover:bg-black/75"
                             >
                                 <X size={18} />
                             </button>
@@ -298,19 +352,17 @@ const Sheet = ({
                                 )}
                             </div>
                         )}
-                        <div ref={bodyRef} className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1 [-webkit-overflow-scrolling:touch]', !phone && 'px-7 pb-7', bodyClassName)}>
+                        <div className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1 [-webkit-overflow-scrolling:touch]', !phone && 'px-7 pb-7', bodyClassName)}>
                             {children}
                         </div>
                         {footer ? (
-                            // Phones: a solid bar, since a live blur on a sliding sheet stutters on iPhone Safari.
-                            <div className={cn('relative shrink-0 border-t border-black/[0.06] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-white/[0.08]', phone ? 'bg-[#f7f7f3] dark:bg-[#0b0d12]' : 'bg-[#f7f7f3]/85 px-7 pb-5 backdrop-blur-xl dark:bg-[#0b0d12]/85')}>
+                            // A solid bar: a live blur on a moving sheet is re-drawn every frame and stutters.
+                            <div className={cn('relative shrink-0 border-t border-black/[0.06] bg-[#f7f7f3] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-white/[0.08] dark:bg-[#0b0d12]', !phone && 'px-7 pb-5')}>
                                 {footer}
                             </div>
                         ) : phone && <div className="h-[env(safe-area-inset-bottom)] shrink-0" />}
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>,
+            </div>
+        </div>,
         document.body
     );
 };

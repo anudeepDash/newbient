@@ -66,7 +66,7 @@ export const EmptyState = ({ icon: Icon, title, message, action }) => (
 /* A big branded panel: the Newbi surface (BrandLayers) in liquid glass. */
 
 /* Liquid-glass surface for app panels (same look as HeroPanel and the landing path cards). */
-export const GLASS = 'relative overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8] bg-white/55 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] dark:bg-white/[0.05] dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_44px_-26px_rgba(0,0,0,0.8)]';
+export const GLASS = 'nb-glass relative overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8] bg-white/55 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] dark:bg-white/[0.05] dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_44px_-26px_rgba(0,0,0,0.8)]';
 
 export const HeroPanel = ({ eyebrow, title, children, className }) => (
     <section className={cn('rounded-[2rem] p-6 sm:p-8 lg:p-10', BRAND_GLASS, className)}>

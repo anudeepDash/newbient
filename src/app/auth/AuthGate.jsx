@@ -202,7 +202,7 @@ const AuthGate = ({ children, title = 'Sign in to continue', message = 'One acco
         return <div className="mx-auto h-48 max-w-md animate-pulse rounded-3xl bg-black/[0.04] dark:bg-white/[0.04]" />;
     }
     return (
-        <div className="relative mx-auto max-w-md overflow-hidden rounded-[1.75rem] bg-white/55 px-6 py-9 text-center ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] backdrop-blur-2xl dark:bg-white/[0.05] dark:ring-white/[0.12]">
+        <div className="nb-glass relative mx-auto max-w-md overflow-hidden rounded-[1.75rem] bg-white/55 px-6 py-9 text-center ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] backdrop-blur-2xl dark:bg-white/[0.05] dark:ring-white/[0.12]">
             <div className="relative space-y-4">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neon-green text-black shadow-[0_8px_24px_-8px_rgba(57,255,20,0.8)]">
                     <LogIn size={22} />

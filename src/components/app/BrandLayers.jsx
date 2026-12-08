@@ -52,7 +52,8 @@ const BrandLayers = ({ mark = 'corner', soft = false, dots = true, from = 'top',
 
 /* The liquid-glass box the layers sit in (same as the notice panels). */
 export const BRAND_GLASS = cn(
-    'relative isolate overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8]',
+    // nb-glass: phones get a near-solid fill instead of the live blur (src/index.css).
+    'nb-glass relative isolate overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8]',
     'bg-white/55 text-gray-900 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_60px_-28px_rgba(0,0,0,0.3)]',
     'dark:bg-white/[0.05] dark:text-white dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_24px_60px_-28px_rgba(0,0,0,0.8)]'
 );

@@ -1562,3 +1562,22 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
   display: inline;
   vertical-align: baseline;
 }
+
+/*
+ * The app's glass panels (BRAND_GLASS, GLASS) on phones: a near-solid fill
+ * instead of a live backdrop blur. A blur is re-drawn from whatever is behind
+ * it on every frame of a scroll or animation, which is what made lists and
+ * sheets stutter on iPhones. Cards already did this; now every panel does.
+ * After the utilities, so it wins over backdrop-blur-2xl and bg-white/55.
+ */
+@media (max-width: 767px) {
+  .nb-glass {
+    /* !important: the backdrop-blur-* overrides near the top of this file are !important too
+       (they also cancelled the cards' max-sm:backdrop-blur-none). */
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgba(255, 255, 255, 0.85);
+  }
+  /* html.dark: Tailwind's dark: rules are emitted after this file's own rules. */
+  html.dark .nb-glass { background-color: #101219; }
+}
