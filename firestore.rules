@@ -142,7 +142,11 @@ service cloud.firestore {
       return signedIn() && (data.get('uid', '') == request.auth.uid || (trustedEmail() && data.get('email', '') == myEmail()));
     }
     match /creators/{id} {
-      allow read: if isStaff() || (signedIn() && id == request.auth.uid) || ownCreator(resource.data);
+      // The direct field comparisons last: they let the where('uid' | 'email', '==', …) lookups
+      // (store.js, ProfilePanel) be checked as queries, which ownCreator's .get() calls may not.
+      allow read: if isStaff() || (signedIn() && id == request.auth.uid) || ownCreator(resource.data)
+        || (signedIn() && resource.data.uid == request.auth.uid)
+        || (trustedEmail() && resource.data.email == myEmail());
       allow create: if isStaff();
       allow update: if isStaff()
         || (((signedIn() && id == request.auth.uid) || ownCreator(resource.data))
@@ -175,7 +179,9 @@ service cloud.firestore {
     // ---------- 6. passes (written only by the server) ----------
 
     match /passes/{ref} {
-      allow read: if isStaff() || (signedIn() && resource.data.get('holderUid', '') == request.auth.uid);
+      // The direct comparison lets the where('holderUid', '==', uid) query (store/passes.js) be checked.
+      allow read: if isStaff() || (signedIn() && resource.data.get('holderUid', '') == request.auth.uid)
+        || (signedIn() && resource.data.holderUid == request.auth.uid);
       allow write: if false;
     }
     match /ticket_uploads/{id} { allow read: if isStaff(); allow write: if false; }
