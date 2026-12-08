@@ -168,9 +168,30 @@ const toTransparentPng = (file, maxW) => new Promise((resolve, reject) => {
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(w0 * scale));
         canvas.height = Math.max(1, Math.round(h0 * scale));
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the logo'))), 'image/png');
+        // Trim the empty (transparent) border, so the logo sits right under "Presented by".
+        const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let top = height; let left = width; let right = -1; let bottom = -1;
+        for (let y = 0; y < height; y += 1) {
+            for (let x = 0; x < width; x += 1) {
+                if (data[(y * width + x) * 4 + 3] > 8) {
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                }
+            }
+        }
+        let out = canvas;
+        if (right >= left && bottom >= top && (left > 0 || top > 0 || right < width - 1 || bottom < height - 1)) {
+            out = document.createElement('canvas');
+            out.width = right - left + 1;
+            out.height = bottom - top + 1;
+            out.getContext('2d').drawImage(canvas, left, top, out.width, out.height, 0, 0, out.width, out.height);
+        }
+        out.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the logo'))), 'image/png');
     };
     image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read the logo')); };
     image.src = url;
