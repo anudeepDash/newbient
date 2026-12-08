@@ -51,6 +51,13 @@ const KIND_META = {
     guestlist: { label: 'Guestlists', section: 'Guestlists', tile: 'from-emerald-500/90 to-green-700/90' },
     giveaway: { label: 'Giveaways', section: 'Giveaways', tile: 'from-amber-400/90 to-orange-600/90' },
 };
+/*
+ * The search box (plain search, "Ask Newbi" AI search and the mic). Off until
+ * it's ready to launch: flip to true here, and set EXPLORE_AI_SEARCH=on in
+ * Vercel for the AI part (api/ai.js refuses it without that).
+ */
+export const SEARCH_ON = false;
+
 const CITY_KEY = 'nb-explore-city';
 
 /*
@@ -191,7 +198,7 @@ const ExplorePage = () => {
         <PageBody>
             <h1 className="sr-only">{t('Explore')}</h1>
 
-            {/* Where, and a search box. */}
+            {/* Where, and (once SEARCH_ON) a search box. */}
             <div className="space-y-3">
                 <button type="button" onClick={() => setCityOpen(true)} className="flex items-center gap-2 text-left" aria-label={t('Choose your city')}>
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green"><MapPin size={18} /></span>
@@ -200,6 +207,8 @@ const ExplorePage = () => {
                         <span className="flex items-center gap-1 font-heading text-[18px] font-extrabold leading-tight tracking-[-0.02em]">{cityOn || t('All cities')} <ChevronDown size={16} /></span>
                     </span>
                 </button>
+                {SEARCH_ON && (
+                    <>
                 <form
                     role="search"
                     onSubmit={(e) => { e.preventDefault(); runAi(query); e.currentTarget.querySelector('input')?.blur(); }}
@@ -251,6 +260,8 @@ const ExplorePage = () => {
                             </button>
                         ))}
                     </div>
+                )}
+                    </>
                 )}
             </div>
 

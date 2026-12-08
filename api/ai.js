@@ -245,7 +245,9 @@ export default async function handler(req, res) {
     }
 
     // Explore's AI search: open to everyone, with its own fixed prompt and rate limit (api/_lib/exploreSearch.js).
+    // Off until launch: it only answers when EXPLORE_AI_SEARCH=on is set in Vercel.
     if (req.method === 'POST' && EXPLORE_AI_ACTIONS.has(req.body?.action)) {
+        if (process.env.EXPLORE_AI_SEARCH !== 'on') return res.status(404).json({ success: false, error: 'Not available yet.' });
         const token = await verifyToken(req).catch(() => null);
         return handleExploreSearch(req, res, { db: getFirestore(), token, generate: generateJson });
     }
