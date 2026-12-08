@@ -12,7 +12,7 @@ import { useNbPoints, streakState, STREAK_WEEK, DAILY_POINTS, WEEK_BONUS } from 
 import PointsSheet from './PointsSheet';
 
 /*
- * The daily streak, as a row of small pills inside Home's greeting (like the
+ * The daily streak, as a row of small pills beside Home's greeting (like the
  * badge shelf on the creator hero): the streak with this week's seven days as
  * badge-coloured dots, your NB points (opens the points sheet: how to earn,
  * history, vouchers coming soon), and the claim. Nothing is claimed on its
@@ -88,7 +88,10 @@ const StreakStrip = ({ className }) => {
     };
 
     return (
-        <div className={cn('relative space-y-2', className)}>
+        <div className={cn('relative space-y-2.5', className)}>
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                <Flame size={12} className="text-orange-500" /> {t('Your daily streak')}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
                 {/* The streak: flame with the day count, and this week's dots. */}
                 <button

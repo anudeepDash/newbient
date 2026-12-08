@@ -68,17 +68,27 @@ export const EmptyState = ({ icon: Icon, title, message, action }) => (
 /* Liquid-glass surface for app panels (same look as HeroPanel and the landing path cards). */
 export const GLASS = 'nb-glass relative overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8] bg-white/55 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] dark:bg-white/[0.05] dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_44px_-26px_rgba(0,0,0,0.8)]';
 
-export const HeroPanel = ({ eyebrow, title, children, className }) => (
+/*
+ * aside: something of yours that sits beside the greeting (Home's daily streak):
+ * on the right on desktop, under a thin rule on phones. The big N. mark steps
+ * down to the small one so it doesn't sit behind it.
+ */
+export const HeroPanel = ({ eyebrow, title, children, aside, className }) => (
     <section className={cn('rounded-[2rem] p-6 sm:p-8 lg:p-10', BRAND_GLASS, className)}>
-        <BrandLayers />
-        <div className="relative max-w-xl space-y-3 lg:space-y-4">
-            {eyebrow && (
-                <p className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-neon-green shadow-[0_0_8px_rgba(57,255,20,0.9)]" aria-hidden="true" />{eyebrow}
-                </p>
+        <BrandLayers mark={aside ? 'small' : 'corner'} />
+        <div className={cn('relative', aside && 'flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10')}>
+            <div className="max-w-xl space-y-3 lg:space-y-4">
+                {eyebrow && (
+                    <p className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-neon-green shadow-[0_0_8px_rgba(57,255,20,0.9)]" aria-hidden="true" />{eyebrow}
+                    </p>
+                )}
+                <h2 className="font-heading text-[26px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[32px] lg:text-[36px]">{title}</h2>
+                {children}
+            </div>
+            {aside && (
+                <div className="shrink-0 border-t border-black/[0.06] pt-5 empty:hidden dark:border-white/[0.08] lg:border-0 lg:pt-0">{aside}</div>
             )}
-            <h2 className="font-heading text-[26px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[32px] lg:text-[36px]">{title}</h2>
-            {children}
         </div>
     </section>
 );

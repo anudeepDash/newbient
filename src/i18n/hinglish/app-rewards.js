@@ -78,4 +78,5 @@ export default {
     'Nothing fits that yet. Try something broader.': 'Abhi isse match karta kuch nahi. Thoda broad try karo.',
     'Press enter and Newbi will pick the best matches.': 'Enter dabao, Newbi best matches chun dega.',
     'Smart search is busy right now. Showing plain results instead.': 'Smart search abhi busy hai. Normal results dikha rahe hain.',
+    'Your daily streak': 'Tumhari daily streak',
 };

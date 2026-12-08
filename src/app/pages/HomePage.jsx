@@ -34,7 +34,7 @@ import { creatorCity, showsInCity, useMyCampaigns } from '../creator/useCreatorD
 /*
  * Home, top to bottom:
  *   a greeting (time of day, your name, one warm line; your next pass when it's close)
- *   (the daily streak and points inside it) · the ways in (until you've done them) · finish your profile
+ *   (the daily streak and points beside it) · the ways in (until you've done them) · finish your profile
  *   your passes · upcoming shows (tickets or the guestlist) and creator campaigns:
  *   the ones you're in, then the ones open to you, new ones marked (creators see
  *   campaigns first, everyone else upcoming first) · giveaways (guestlists are
@@ -175,12 +175,12 @@ const HomePage = () => {
 
             {/* The greeting: today's date, hello and your name, and one line for right now. */}
             <HeroPanel
+                // The daily streak and NB points: beside the greeting, not under its line about the shows (rewards/StreakCard).
+                aside={authUser ? <StreakStrip /> : null}
                 eyebrow={format(new Date(), 'EEEE, d MMMM')}
                 title={greet.name ? <>{greet.hello}, <Sticker subtle>{`${greet.name}.`}</Sticker></> : <>{greet.hello}<span className="text-emerald-600 dark:text-neon-green">.</span></>}
             >
                 <p className="text-[16px] text-gray-700 dark:text-zinc-300 lg:text-[18px]">{greet.line}</p>
-                {/* The daily streak and NB points, small, inside the greeting (rewards/StreakCard). */}
-                <StreakStrip className="pt-1" />
                 {!authUser && (
                     <div className="flex flex-wrap gap-3 pt-1">
                         <Button onClick={() => requestSignIn()}>{t('Sign in')}</Button>
