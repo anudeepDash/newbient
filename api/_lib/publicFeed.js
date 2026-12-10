@@ -108,8 +108,9 @@ function publicContact(info) {
     };
 }
 
-// Upcoming for newbi.live's home: events (unless "Show on newbi.live" is off) and standalone
-// guestlists that have it switched on. Each says whether the app's Home should list it too.
+// Upcoming for newbi.live's home: events (unless "Show on newbi.live" is off, or the sale is
+// link only) and standalone guestlists that have it switched on. Each says whether the app's
+// Home should list it too.
 function upcomingEvents(list, guestlists = []) {
     const today = todayIST();
     const lists = guestlists
@@ -117,7 +118,7 @@ function upcomingEvents(list, guestlists = []) {
         .map((g) => ({ ...g, isGuestlistEnabled: true, isTicketed: false, standaloneList: true }));
     // An event card made from a guestlist (guestlistId) is that list: when the list shows itself, the card doesn't.
     const listed = new Set(lists.map((g) => g.id));
-    return [...list.filter((e) => e.showOnSite !== false && !listed.has(e.guestlistId)), ...lists]
+    return [...list.filter((e) => e.showOnSite !== false && e.listed !== false && !listed.has(e.guestlistId)), ...lists]
         .filter((e) => !isHidden(e) && str(e.title))
         .map((e) => ({ e, day: eventDay(e.date) }))
         .filter(({ day }) => day && day >= today)
@@ -142,7 +143,7 @@ function upcomingEvents(list, guestlists = []) {
             // A giveaway's home card: it opens that giveaway (older cards only have the /giveaway/<slug> link).
             giveawaySlug: str(e.giveawaySlug || (String(e.link || '').match(/^\/giveaway\/([\w-]+)/) || [])[1], 120) || undefined,
             // Guestlists opt in to the app's Home; events opt out.
-            showInApp: e.standaloneList ? e.showInApp === true : e.showInApp !== false,
+            showInApp: e.standaloneList ? e.showInApp === true : (e.showInApp !== false && e.listed !== false),
         }));
 }
 

@@ -21,7 +21,8 @@ import { cleanAmbient } from '../../../lib/ambientColor';
  *                 ticketDelivery ('qr' | 'confirmation' | 'guestlist': what buyers get)
  *   Map           venueMap (src/lib/venueMap.js)
  *   Payments      payments { upi, gateway, requireProof }, upiId, upiName, upiMerchant, upiMerchantCode, qrCodeUrl
- *   Where shown   showOnSite, showInApp, listed (false: only people with the link)
+ *   Where shown   listed (false: link only, off Explore, Home and the website),
+ *                 showOnSite, showInApp (only while listed)
  *
  * Fields this editor doesn't know about (guestlist settings, the Events
  * editor's own) are left alone: saving only writes these keys.
@@ -290,8 +291,9 @@ export const toPayload = (form) => {
         upiMerchantCode: form.upiMerchant ? form.upiMerchantCode.trim() : '',
         qrCodeUrl: form.qrCodeUrl.trim(),
 
-        showOnSite: Boolean(form.showOnSite),
-        showInApp: Boolean(form.showInApp),
+        // Link only: off every list, so the two Upcoming switches are off with it.
+        showOnSite: Boolean(form.listed && form.showOnSite),
+        showInApp: Boolean(form.listed && form.showInApp),
         listed: Boolean(form.listed),
         updatedAt: new Date().toISOString(),
     };

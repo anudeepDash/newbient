@@ -121,7 +121,9 @@ const ExpandedCard = ({ overlay = false, onClose, label, hero, bar, children }) 
 
     return (
         <>
-            <article className={cn('mx-auto max-w-2xl rounded-[2rem]', BRAND_GLASS)}>
+            {/* overflow: clip (not hidden) so the desktop action bar below can stay
+                stuck to the screen's bottom edge; hidden stays for older browsers. */}
+            <article className={cn('mx-auto max-w-2xl rounded-[2rem]', BRAND_GLASS, 'supports-[overflow:clip]:overflow-clip')}>
                 <BrandLayers soft mark={false} />
                 {hero}
                 {content}

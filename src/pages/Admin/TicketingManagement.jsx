@@ -81,6 +81,7 @@ const EventBadges = ({ event, availability, pending }) => (
         {hasGuestlist(event) && <Badge tone="fuchsia">{event.guestlistMode === 'rsvp' ? 'RSVP' : 'Guestlist'}</Badge>}
         {event.source === 'guestlist' && event.status === 'Closed' && <Badge tone="gray">Closed</Badge>}
         {event.source === 'archive' && <Badge tone="gray">Archived</Badge>}
+        {event.isTicketed && event.listed === false && event.source !== 'archive' && <Badge tone="gray"><Link2 size={10} /> Link only</Badge>}
     </div>
 );
 

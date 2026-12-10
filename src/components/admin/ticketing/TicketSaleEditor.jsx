@@ -6,6 +6,8 @@ import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
+import Copy from 'lucide-react/dist/esm/icons/copy';
+import Check from 'lucide-react/dist/esm/icons/check';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import Sheet from '../Sheet';
@@ -48,7 +50,7 @@ const SECTIONS = [
     ['map', 'Venue map'],
     ['payments', 'Payments'],
     ['faqs', 'FAQs and terms'],
-    ['listing', 'Where it shows'],
+    ['listing', 'Who can find it'],
 ];
 
 const Card = ({ id, title, hint, action, children }) => (
@@ -354,7 +356,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                     createdAt: new Date().toISOString(),
                 }, false);
             }
-            addToast(editing ? 'Ticket sale saved.' : 'It’s live in the app’s Tickets tab.', 'success', editing ? undefined : { title: 'Ticket sale created' });
+            addToast(editing ? 'Ticket sale saved.' : (data.listed ? 'It’s live in the app’s Explore.' : 'It’s live. Only people with the link can buy.'), 'success', editing ? undefined : { title: 'Ticket sale created' });
             onSaved?.(id, { created: !editing });
             onClose();
         } catch (err) {
@@ -378,6 +380,16 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
 
     const paidTiers = form.tiers.some(t => Number(t.price) > 0);
     const previewUrl = editing ? `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}` : null;
+    const [copied, setCopied] = useState(false);
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(previewUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+        } catch {
+            window.prompt('Copy the link', previewUrl);
+        }
+    };
 
     return (
         <Sheet
@@ -621,14 +633,35 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection }) => 
                         </Field>
                     </Card>
 
-                    <Card id="listing" title="Where it shows">
-                        <Toggle label="Listed in the app’s Tickets tab" hint="Off: unlisted. Only people with the link can buy." checked={form.listed} onChange={(v) => set({ listed: v })} />
-                        <Toggle label="newbi.live home · Upcoming" hint="In the Upcoming section on the website's home page" checked={form.showOnSite} onChange={(v) => set({ showOnSite: v })} />
-                        <Toggle label="App home · Upcoming" hint="In the Upcoming rail on the app's Home" checked={form.showInApp} onChange={(v) => set({ showInApp: v })} />
-                        {previewUrl && (
-                            <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 text-[13px] font-bold text-sky-600 dark:text-neon-blue">
-                                <ExternalLink size={14} /> {previewUrl.replace(/^https?:\/\//, '')}
-                            </a>
+                    <Card id="listing" title="Who can find it">
+                        <Choice
+                            value={form.listed ? 'public' : 'link'}
+                            // Back to public: both Upcoming switches on again (link only saved them off).
+                            onChange={(v) => set(v === 'public' ? { listed: true, showOnSite: true, showInApp: true } : { listed: false })}
+                            options={[
+                                { value: 'public', label: 'Public', hint: 'Listed in the app’s Explore. Anyone can find it and buy.' },
+                                { value: 'link', label: 'Link only', hint: 'Not listed anywhere. Only people you send the link to can buy.' },
+                            ]}
+                        />
+                        {form.listed ? (
+                            <>
+                                <Toggle label="newbi.live home · Upcoming" hint="In the Upcoming section on the website's home page" checked={form.showOnSite} onChange={(v) => set({ showOnSite: v })} />
+                                <Toggle label="App home · Upcoming" hint="In the Upcoming rail on the app's Home" checked={form.showInApp} onChange={(v) => set({ showInApp: v })} />
+                            </>
+                        ) : (
+                            <p className="text-[12px] text-gray-500">Off Explore, the app’s Home and the website. The link works as usual: share it on WhatsApp, Instagram or by email.</p>
+                        )}
+                        {previewUrl ? (
+                            <div className="flex items-center gap-2 rounded-xl border border-black/[0.08] p-1.5 pl-3 dark:border-white/[0.1]">
+                                <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-bold text-sky-600 dark:text-neon-blue">
+                                    {previewUrl.replace(/^https?:\/\//, '')}
+                                </a>
+                                <Button type="button" variant="secondary" className="h-10 shrink-0" onClick={copyLink}>
+                                    {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy link'}
+                                </Button>
+                            </div>
+                        ) : (
+                            <p className="text-[12px] text-gray-500">The link to share appears here once the sale is saved.</p>
                         )}
                     </Card>
                     <div className="h-2" />

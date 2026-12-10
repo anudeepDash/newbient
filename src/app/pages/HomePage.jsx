@@ -6,7 +6,7 @@ import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
 import { usePublicFeed } from '../usePublicFeed';
-import { fromPrice, useTicketedEvents } from '../tickets/useTicketedEvents';
+import { fromPrice, isListed, useTicketedEvents } from '../tickets/useTicketedEvents';
 import { greetingFor } from './greeting';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -67,7 +67,8 @@ const useUpcomingShows = () => {
             // The list's own details win over a copied event card (it has the time).
             byId.set(i.id, { ...(byId.get(i.id) || {}), id: i.id, title: i.title, image: i.image || byId.get(i.id)?.image, ambientColor: i.ambientColor || byId.get(i.id)?.ambientColor, day, time: i.time || byId.get(i.id)?.time, venue: i.venue, city: i.city, guestlist: true });
         });
-        (ticketed || []).filter(e => e.showInApp !== false).forEach(e => byId.set(e.id, {
+        // A link-only sale (listed: false) stays off Home, whatever its App home switch says.
+        (ticketed || []).filter(e => e.showInApp !== false && isListed(e)).forEach(e => byId.set(e.id, {
             ...(byId.get(e.id) || {}),
             id: e.id, title: e.title, image: e.image || e.poster || null, ambientColor: e.ambientColor, day: e.day, time: e.time, venue: e.venue || e.location,
             city: e.city, category: e.category || e.performanceType, ticketed: true, price: fromPrice(e),

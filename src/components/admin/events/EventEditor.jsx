@@ -108,9 +108,10 @@ const AccessSwitch = ({ icon: Icon, label, hint, checked, onChange }) => (
 /** Where the event will be listed, from the current settings. */
 const Placements = ({ form }) => {
     const rows = [
-        { label: 'newbi.live home · Upcoming', on: form.showOnSite },
-        { label: 'App home · Upcoming', on: form.showInApp },
-        { label: 'App · Tickets tab', on: form.isTicketed },
+        // A link-only sale (set in Ticket sales) is off every list.
+        { label: 'newbi.live home · Upcoming', on: form.showOnSite && form.listed !== false },
+        { label: 'App home · Upcoming', on: form.showInApp && form.listed !== false },
+        { label: 'App · Explore', on: form.isTicketed && form.listed !== false },
         { label: 'App · Community tab', on: form.isGuestlistEnabled },
     ];
     return (
@@ -443,7 +444,7 @@ const EventEditor = ({ event, orders = [], categories = [], onDone }) => {
                                 </div>
                             )}
                         </div>
-                        <p className="mt-3 text-[12px] text-gray-500">Ticket sales are always in the app’s Tickets tab and guestlists in its Community tab.</p>
+                        <p className="mt-3 text-[12px] text-gray-500">Ticket sales are listed in the app’s Explore unless set to Link only in Ticket sales; guestlists are in its Community tab.</p>
                     </BuilderCard>
 
                     {offerDraft && (

@@ -198,6 +198,8 @@ export const fromEvent = (e) => {
         // Events made before these switches existed show everywhere.
         showOnSite: e.showOnSite !== false,
         showInApp: e.showInApp !== false,
+        // Read only here, for "Where it shows": Link only is set (and saved) in Ticket sales.
+        listed: e.listed !== false,
         isTicketed: Boolean(e.isTicketed),
         tiers: cats.map((c, i) => ({ ...c, name: c.name || '', price: numOrBlank(c.price), capacity: numOrBlank(c.capacity), color: c.color || TIER_COLORS[i % TIER_COLORS.length] })),
         basePrice: numOrBlank(e.basePrice),
