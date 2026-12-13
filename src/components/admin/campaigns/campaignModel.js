@@ -75,6 +75,7 @@ export const blankTask = (kind = 'custom', existing = []) => {
         googleFormLabel: '',
         ticketLink: '',
         ticketLabel: '',
+        captionScript: '',
         creativeLink: '',
         creativeLabel: '',
         referencePostUrl: '',

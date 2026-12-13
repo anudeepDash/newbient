@@ -297,6 +297,19 @@ const TaskCard = ({
                         />
                     </div>
 
+                    <div>
+                        <span className="mb-1 block text-[12px] font-bold text-gray-500">Caption to use <span className="font-medium">(optional)</span></span>
+                        <textarea
+                            className={cn(fieldCls, 'h-auto py-3')}
+                            rows={3}
+                            value={task.captionScript || ''}
+                            onChange={(e) => set({ captionScript: e.target.value })}
+                            placeholder="We got our tickets! What about you? @newbi.live"
+                            aria-label="Caption to use"
+                        />
+                        <p className="mt-1 text-[12px] text-gray-500">Creators see it in its own box with a Copy button, so keep it to the exact words to post.</p>
+                    </div>
+
                     {cities.length > 1 && <CityDetails task={task} cities={cities} set={set} />}
 
                     {onBriefChange && (
@@ -339,18 +352,13 @@ const TaskCard = ({
                         </div>
                     </div>
 
-                    {(task.captionScript || task.creativeLink) && (
+                    {task.creativeLink && (
                         <div>
                             <button type="button" onClick={() => setShowMore(v => !v)} className="flex h-9 items-center gap-1 text-[12px] font-semibold text-gray-500">
                                 Older fields <ChevronDown size={13} className={cn('transition-transform', showMore && 'rotate-180')} />
                             </button>
                             {showMore && (
                                 <div className="mt-2 space-y-3">
-                                    {task.captionScript !== undefined && task.captionScript !== '' && (
-                                        <Field label="Caption script">
-                                            <textarea className={cn(fieldCls, 'h-auto py-3')} rows={3} value={task.captionScript} onChange={(e) => set({ captionScript: e.target.value })} />
-                                        </Field>
-                                    )}
                                     {task.creativeLink && (
                                         <Field label="Creative link">
                                             <input className={fieldCls} value={task.creativeLink} onChange={(e) => set({ creativeLink: e.target.value })} />
