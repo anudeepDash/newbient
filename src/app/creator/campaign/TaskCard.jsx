@@ -7,6 +7,7 @@ import Upload from 'lucide-react/dist/esm/icons/upload';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
+import Maximize2 from 'lucide-react/dist/esm/icons/maximize-2';
 import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { isPresent } from '../../../lib/present';
@@ -149,20 +150,50 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                 <div className="space-y-3 pl-[3.25rem]">
                     {description && <div className="nb-brief nb-brief-sm break-words" dangerouslySetInnerHTML={{ __html: description }} />}
                     {pictures.length > 0 && (
-                        <div>
-                            <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
-                                {pictures.length === 1 ? t('Picture to use') : t('Pictures to use')}
-                            </p>
-                            <ul className="flex flex-wrap gap-2">
+                        <div className="rounded-xl bg-black/[0.04] p-3 dark:bg-white/[0.05]">
+                            <div className="mb-2.5 flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                                    {pictures.length === 1 ? t('Picture to use') : t('Pictures to use')}
+                                    {pictures.length > 1 && <span className="rounded-full bg-black/[0.07] px-1.5 py-0.5 tracking-normal text-gray-700 dark:bg-white/10 dark:text-zinc-200">{pictures.length}</span>}
+                                </span>
+                                <button type="button" onClick={() => setViewer(0)} className="text-[12px] font-bold text-emerald-700 dark:text-neon-green">{t('Open')}</button>
+                            </div>
+                            {/* One: the whole picture on a blur of itself. Two: side by side. More: a strip to swipe. */}
+                            <ul className={cn(
+                                pictures.length === 1 && 'block',
+                                pictures.length === 2 && 'grid grid-cols-2 gap-2',
+                                pictures.length > 2 && '-mx-3 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+                            )}>
                                 {pictures.map((url, i) => (
-                                    <li key={`${url}-${i}`}>
-                                        <button type="button" onClick={() => setViewer(i)} aria-label={t('Open picture {n}', { n: i + 1 })} className="block overflow-hidden rounded-xl ring-1 ring-black/[0.08] dark:ring-white/[0.1]">
-                                            <img src={sizedImage(url, 480)} alt="" loading="lazy" className="h-36 w-auto max-w-full object-contain sm:h-44" />
+                                    <li key={`${url}-${i}`} className={cn(pictures.length > 2 && 'w-[38%] max-w-[150px] shrink-0 snap-start')}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setViewer(i)}
+                                            aria-label={t('Open picture {n}', { n: i + 1 })}
+                                            className={cn(
+                                                'group relative block w-full overflow-hidden rounded-xl bg-black ring-1 ring-black/[0.08] transition active:scale-[0.97] dark:ring-white/[0.12]',
+                                                pictures.length === 1 ? 'h-48 sm:h-56' : pictures.length === 2 ? 'aspect-square' : 'aspect-[4/5]'
+                                            )}
+                                        >
+                                            {pictures.length === 1 && <img src={sizedImage(url, 160)} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl" />}
+                                            <img
+                                                src={sizedImage(url, 480)}
+                                                alt=""
+                                                loading="lazy"
+                                                className={cn('relative h-full w-full transition duration-300 group-hover:scale-[1.03]', pictures.length === 1 ? 'object-contain' : 'object-cover')}
+                                            />
+                                            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
+                                            {pictures.length > 1 && (
+                                                <span aria-hidden="true" className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-black/55 px-1.5 font-mono text-[11px] font-bold text-white backdrop-blur">{i + 1}</span>
+                                            )}
+                                            <span aria-hidden="true" className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white ring-1 ring-inset ring-white/25 backdrop-blur">
+                                                <Maximize2 size={14} />
+                                            </span>
                                         </button>
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-1.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Tap a picture to see it full size, download it or share it.')}</p>
+                            <p className="mt-2 text-[12px] text-gray-500 dark:text-zinc-400">{t('Tap to view, download or share.')}</p>
                             {viewer !== null && <PictureViewer pictures={pictures} start={viewer} onClose={() => setViewer(null)} fileName={type?.label === 'Story' ? 'newbi-story' : 'newbi-picture'} />}
                         </div>
                     )}

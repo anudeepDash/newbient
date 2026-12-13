@@ -188,7 +188,7 @@ export default {
     "Picture to use": "Yeh picture use karo",
     "Pictures to use": "Yeh pictures use karo",
     "Open picture {n}": "Picture {n} kholo",
-    "Tap a picture to see it full size, download it or share it.": "Picture pe tap karke full size dekho, download ya share karo.",
+    "Tap to view, download or share.": "Tap karke dekho, download ya share karo.",
     "Open your screenshot": "Apna screenshot kholo",
     "Picture viewer": "Picture viewer",
     "Picture {n}": "Picture {n}",
