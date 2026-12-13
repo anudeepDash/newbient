@@ -28,6 +28,7 @@ import { StageBadge, Spinner, ReferralTierBadge } from './parts';
 import { creatorHandle, creatorPhotoOf, formatCount, formatDay, inr, taskTypeOf, waNumber } from './campaignModel';
 import { isRequiredTask } from '../../../lib/creator/tasks';
 import { sizedImage } from '../../../lib/image';
+import { PictureButton } from '../../ui/PictureViewer';
 import { useStore } from '../../../lib/store';
 import { scriptPickFor, scriptSources } from './BriefSummary';
 
@@ -208,9 +209,9 @@ const ApplicantSheet = ({
                                                                 </a>
                                                             )}
                                                             {sub?.proofUrl && (isImageUrl(sub.proofUrl) ? (
-                                                                <a href={sub.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 overflow-hidden rounded-lg border border-black/10 dark:border-white/10" aria-label="Open proof image">
+                                                                <PictureButton url={sub.proofUrl} fileName="newbi-screenshot" storyPreview={false} className="block h-16 w-16 overflow-hidden rounded-lg border border-black/10 dark:border-white/10" label="Open proof image">
                                                                     <img src={sizedImage(sub.proofUrl, 720)} alt="Proof" className="h-full w-full object-cover" loading="lazy" />
-                                                                </a>
+                                                                </PictureButton>
                                                             ) : (
                                                                 <a href={sub.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12px] font-semibold hover:border-black/25 dark:border-white/10">
                                                                     <ExternalLink size={12} /> Open proof

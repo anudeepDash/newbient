@@ -6,6 +6,7 @@ import Inbox from 'lucide-react/dist/esm/icons/inbox';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card, Badge, EmptyState } from '../../ui';
+import { PictureButton } from '../../../ui/PictureViewer';
 import { fieldCls } from '../../uploads/UploadKit';
 import { deliverableSummary, DELIVERABLE_STATUS } from '../../../../lib/outreach/deliverables';
 import { callOutreach } from './outreachApi';
@@ -54,7 +55,7 @@ const ReviewItem = ({ campaignId, app, item, onDone }) => {
             </div>
             <div className="flex flex-wrap items-center gap-3">
                 {sub?.screenshotUrl && (
-                    <a href={sub.screenshotUrl} target="_blank" rel="noopener noreferrer"><img src={sub.screenshotUrl} alt={`${task.title} screenshot`} className="h-32 w-20 rounded-xl object-cover ring-1 ring-black/10" /></a>
+                    <PictureButton url={sub.screenshotUrl} label={`Open ${task.title} screenshot`} fileName="newbi-screenshot" storyPreview={false} className="block rounded-xl"><img src={sub.screenshotUrl} alt={`${task.title} screenshot`} className="h-32 w-20 rounded-xl object-cover ring-1 ring-black/10" /></PictureButton>
                 )}
                 {sub?.link && <Button as="a" size="sm" href={sub.link} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Open post</Button>}
                 {sub?.note && <p className="text-[13px] text-gray-600 dark:text-zinc-400">“{sub.note}”</p>}

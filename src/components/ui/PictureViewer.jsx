@@ -10,14 +10,14 @@ import Check from 'lucide-react/dist/esm/icons/check';
 import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import Heart from 'lucide-react/dist/esm/icons/heart';
 import Send from 'lucide-react/dist/esm/icons/send';
-import { cn } from '../../../lib/utils';
-import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
-import { useT } from '../../../i18n';
-import { isSizedMedia, sizedImage, MEDIA_MAX_WIDTH } from '../../../lib/image';
+import { cn } from '../../lib/utils';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useT } from '../../i18n';
+import { isSizedMedia, sizedImage, MEDIA_MAX_WIDTH } from '../../lib/image';
 
 /*
  * A full-screen viewer for the pictures on a deliverable (the story creative to
- * post, or the creator's own screenshot). Always dark, whatever the app theme:
+ * post, or a creator's screenshot), for creators and for the team in the admin. Always dark, whatever the app theme:
  * the picture floats over a blurred, glowing copy of itself.
  *
  * Swipe (or the arrows / arrow keys / thumbnails) to move between pictures;
@@ -509,6 +509,21 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
             </div>
         </div>,
         document.body
+    );
+};
+
+/*
+ * A picture that opens in the viewer when tapped: the button and the viewer in
+ * one, for places with no state of their own to hold "which picture is open".
+ * `pictures` is the whole set to swipe through (default: just this one).
+ */
+export const PictureButton = ({ url, pictures = null, index = 0, children, className, label, fileName, storyPreview }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button type="button" onClick={() => setOpen(true)} aria-label={label} className={className}>{children}</button>
+            {open && <PictureViewer pictures={pictures || [url]} start={pictures ? index : 0} onClose={() => setOpen(false)} fileName={fileName} storyPreview={storyPreview} />}
+        </>
     );
 };
 

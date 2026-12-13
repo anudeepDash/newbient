@@ -22,6 +22,7 @@ import RichEditor from '../RichEditor';
 import { TASK_TYPES, PLATFORMS, taskTypeOf, platformOf, formatDay, toDayInput, daysUntil, stripHtml } from './campaignModel';
 import { Spinner } from './parts';
 import ThemedSelect from '../ThemedSelect';
+import { PictureButton } from '../../ui/PictureViewer';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles } from '../../../lib/campaignBrief';
 import BriefFilesEditor from './BriefFilesEditor';
@@ -317,7 +318,9 @@ const TaskCard = ({
                         <div className="flex flex-wrap gap-2">
                             {(task.creativeAssets || []).map((url, i) => (
                                 <div key={`${url}-${i}`} className="relative h-20 w-20 overflow-hidden rounded-xl border border-black/10 dark:border-white/10">
-                                    <img src={sizedImage(url, 320)} alt="" className="h-full w-full object-cover" />
+                                    <PictureButton pictures={task.creativeAssets} index={i} label={`Open image ${i + 1}`} fileName="newbi-picture" className="block h-full w-full">
+                                        <img src={sizedImage(url, 320)} alt="" className="h-full w-full object-cover" />
+                                    </PictureButton>
                                     <button
                                         type="button"
                                         onClick={() => set({ creativeAssets: (task.creativeAssets || []).filter((_, j) => j !== i) })}

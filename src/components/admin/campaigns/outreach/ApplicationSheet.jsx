@@ -4,6 +4,7 @@ import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
 import Copy from 'lucide-react/dist/esm/icons/copy';
 import Sheet from '../../Sheet';
 import { Button } from '../../ui';
+import { PictureButton } from '../../../ui/PictureViewer';
 import { useStore } from '../../../../lib/store';
 import { copyToClipboard } from '../../../../lib/clipboard';
 import { TRANSITIONS, isOnShortlist } from '../../../../lib/outreach/status';
@@ -118,7 +119,7 @@ const ApplicationSheet = ({ app, campaign, campaignId, onClose, onStatus, onMess
                                         <span className="min-w-0 truncate">{task.title}{task.required ? '' : ' (optional)'}</span>
                                         <span className="flex items-center gap-2">
                                             {sub?.link && <a href={sub.link} target="_blank" rel="noopener noreferrer" className="text-[12px] underline">post</a>}
-                                            {sub?.screenshotUrl && <a href={sub.screenshotUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] underline">screenshot</a>}
+                                            {sub?.screenshotUrl && <PictureButton url={sub.screenshotUrl} fileName="newbi-screenshot" storyPreview={false} className="text-[12px] underline">screenshot</PictureButton>}
                                             <span className="text-[12px] text-gray-500">{DELIVERABLE_STATUS[status].label}</span>
                                         </span>
                                     </li>

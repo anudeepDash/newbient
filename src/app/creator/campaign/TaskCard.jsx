@@ -20,7 +20,7 @@ import { useT } from '../../../i18n';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
-import PictureViewer from './PictureViewer';
+import PictureViewer from '../../../components/ui/PictureViewer';
 
 /*
  * One deliverable: what to make, its links, and (for shortlisted creators) its status and submit buttons.
