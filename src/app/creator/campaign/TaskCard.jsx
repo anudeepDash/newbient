@@ -105,6 +105,8 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
     const hasFiles = Boolean(campaign) && cleanBriefFiles(task.briefFiles).length > 0;
     const scripts = campaign ? pickableScripts(task) : [];
     const caption = String(task.captionScript || '').trim();
+    // Pictures the team attached for this deliverable: the ones to post, or to go by.
+    const pictures = (Array.isArray(task.creativeAssets) ? task.creativeAssets : []).filter(u => typeof u === 'string' && /^https:\/\//i.test(u));
     const [copied, setCopied] = useState(false);
     const copyCaption = () => copyToClipboard(caption).then(ok => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); } });
     // Closed by the team: say so instead of the due date (which may not even be set).
@@ -139,9 +141,26 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
             </div>
 
             {/* The deliverable's own brief, caption and extra links, lined up under the title. */}
-            {showBrief && (description || caption || links.length > 1 || hasFiles || scripts.length > 0) && (
+            {showBrief && (description || pictures.length > 0 || caption || links.length > 1 || hasFiles || scripts.length > 0) && (
                 <div className="space-y-3 pl-[3.25rem]">
                     {description && <div className="nb-brief nb-brief-sm break-words" dangerouslySetInnerHTML={{ __html: description }} />}
+                    {pictures.length > 0 && (
+                        <div>
+                            <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                                {pictures.length === 1 ? t('Picture to use') : t('Pictures to use')}
+                            </p>
+                            <ul className="flex flex-wrap gap-2">
+                                {pictures.map((url, i) => (
+                                    <li key={`${url}-${i}`}>
+                                        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={t('Open picture {n}', { n: i + 1 })} className="block overflow-hidden rounded-xl ring-1 ring-black/[0.08] dark:ring-white/[0.1]">
+                                            <img src={sizedImage(url, 480)} alt="" loading="lazy" className="h-36 w-auto max-w-full object-contain sm:h-44" />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mt-1.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Tap a picture to open it full size, then save it.')}</p>
+                        </div>
+                    )}
                     {caption && (
                         <div className="rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
                             <div className="mb-1 flex items-center justify-between gap-2">
