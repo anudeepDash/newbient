@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Camera from 'lucide-react/dist/esm/icons/camera';
 import Eye from 'lucide-react/dist/esm/icons/eye';
 import Video from 'lucide-react/dist/esm/icons/video';
@@ -7,6 +7,7 @@ import Upload from 'lucide-react/dist/esm/icons/upload';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import Maximize2 from 'lucide-react/dist/esm/icons/maximize-2';
 import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
@@ -31,6 +32,9 @@ import PictureViewer from '../../../components/ui/PictureViewer';
  * Two ways a deliverable isn't taking submissions: not opened yet ("Opens soon", brief still shown so
  * creators can plan), or closed by the team ("Closed": the brief goes, and anyone who sent something
  * sees what they sent and where it stands).
+ *
+ * A deliverable the creator has already sent (in review or approved) folds down to its
+ * title row, so the ones still to do stand out; tapping the row opens it again.
  */
 
 const TYPES = {
@@ -120,6 +124,14 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
     // One quiet line: what it is and when. "Required" is the norm, so only "Optional" is said.
     const line = [type ? t(type.label) : null, due, required ? null : t('Optional')].filter(Boolean).join(' · ');
 
+    // Sent already: folded to its title row. One opened from a link (highlight) starts open.
+    const done = status === 'submitted' || status === 'approved';
+    const [open, setOpen] = useState(!done || Boolean(highlight));
+    useEffect(() => { setOpen(!done || Boolean(highlight)); }, [done, highlight]);
+    const Head = done ? 'button' : 'div';
+    // A heading can't sit inside a button.
+    const Title = done ? 'span' : 'h3';
+
     return (
         <li
             id={`task-${task.id}`}
@@ -130,21 +142,28 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
         >
             {/* Icon · what and when · status · the link, on one row. */}
             <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green">
-                    {type ? <type.icon size={18} /> : <span className="text-[14px] font-black">{index + 1}</span>}
-                </span>
-                <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[15px] font-bold leading-snug">{isPresent(task.title) ? task.title : t('Deliverable {n}', { n: index + 1 })}</h3>
-                    {line && <p className="mt-0.5 truncate text-[13px] text-gray-500 dark:text-zinc-400">{line}</p>}
-                </div>
-                {opensSoon
-                    ? <ToneChip tone="gray" className="shrink-0">{t('Opens soon')}</ToneChip>
-                    : meta
-                        ? <ToneChip tone={meta.tone} className="shrink-0">{t(meta.label)}</ToneChip>
-                        : closed && <ToneChip tone="gray" icon={Lock} className="shrink-0">{t('Closed')}</ToneChip>}
-                {showBrief && links.length === 1 && <TaskLinks links={links} compact className="shrink-0" />}
+                <Head
+                    {...(done ? { type: 'button', onClick: () => setOpen(o => !o), 'aria-expanded': open } : {})}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green">
+                        {status === 'approved' ? <CircleCheck size={18} /> : type ? <type.icon size={18} /> : <span className="text-[14px] font-black">{index + 1}</span>}
+                    </span>
+                    <span className="block min-w-0 flex-1">
+                        <Title className="block truncate text-[15px] font-bold leading-snug">{isPresent(task.title) ? task.title : t('Deliverable {n}', { n: index + 1 })}</Title>
+                        {line && <span className="mt-0.5 block truncate text-[13px] text-gray-500 dark:text-zinc-400">{line}</span>}
+                    </span>
+                    {opensSoon
+                        ? <ToneChip tone="gray" className="shrink-0">{t('Opens soon')}</ToneChip>
+                        : meta
+                            ? <ToneChip tone={meta.tone} className="shrink-0">{t(meta.label)}</ToneChip>
+                            : closed && <ToneChip tone="gray" icon={Lock} className="shrink-0">{t('Closed')}</ToneChip>}
+                    {done && <ChevronDown size={18} aria-hidden="true" className={cn('shrink-0 text-gray-400 transition-transform duration-200 dark:text-zinc-500', open && 'rotate-180')} />}
+                </Head>
+                {open && showBrief && links.length === 1 && <TaskLinks links={links} compact className="shrink-0" />}
             </div>
 
+            {open && (<>
             {/* The deliverable's own brief, caption and extra links, lined up under the title. */}
             {showBrief && (description || pictures.length > 0 || caption || links.length > 1 || hasFiles || scripts.length > 0) && (
                 <div className="space-y-3 pl-[3.25rem]">
@@ -259,6 +278,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                     </Button>
                 )
             )}
+            </>)}
         </li>
     );
 };
