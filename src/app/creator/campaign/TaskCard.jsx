@@ -76,7 +76,7 @@ const YourSubmission = ({ submission }) => {
                     <img src={sizedImage(proof, 480)} alt={t('Your screenshot')} className="max-h-40 rounded-lg object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.08]" />
                 </button>
             )}
-            {viewing && proof && <PictureViewer pictures={[proof]} onClose={() => setViewing(false)} fileName="newbi-screenshot" />}
+            {viewing && proof && <PictureViewer pictures={[proof]} onClose={() => setViewing(false)} fileName="newbi-screenshot" storyPreview={false} />}
             {note && <p className="whitespace-pre-line text-[13px] text-gray-700 dark:text-zinc-300">{note}</p>}
             {viaForm && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Sent through the Google Form.')}</p>}
         </div>

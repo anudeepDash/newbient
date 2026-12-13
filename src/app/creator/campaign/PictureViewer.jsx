@@ -7,6 +7,9 @@ import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import LoaderCircle from 'lucide-react/dist/esm/icons/loader-circle';
 import Check from 'lucide-react/dist/esm/icons/check';
+import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
+import Heart from 'lucide-react/dist/esm/icons/heart';
+import Send from 'lucide-react/dist/esm/icons/send';
 import { cn } from '../../../lib/utils';
 import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
 import { useT } from '../../../i18n';
@@ -19,7 +22,9 @@ import { isSizedMedia, sizedImage, MEDIA_MAX_WIDTH } from '../../../lib/image';
  *
  * Swipe (or the arrows / arrow keys / thumbnails) to move between pictures;
  * the neighbours shrink away as you go. Pinch or double-tap to zoom, drag to
- * look around, swipe down to throw it away. Gestures write transforms straight
+ * look around, swipe down to throw it away. "Story preview" puts the picture in
+ * a 9:16 frame under a mock story header and reply bar, fitted the way a story
+ * fits a picture that isn't 9:16, so a creator sees what will be covered. Gestures write transforms straight
  * to the elements (no re-render per frame). Download saves the full-size picture; Share hands it to the phone's
  * share sheet (Instagram Stories, WhatsApp…). Uploads are stored as WebP,
  * which Instagram and some galleries refuse, so the file is turned into a JPEG
@@ -105,12 +110,33 @@ const CSS = `
 .pv-stage { animation: pv-rise .45s cubic-bezier(.2,.9,.25,1.1) backwards }
 .pv-dock { animation: pv-up .4s .08s cubic-bezier(.2,.9,.25,1) both }
 .pv-pop { animation: pv-pop .35s cubic-bezier(.3,1.4,.5,1) both }
+.pv-frame { animation: pv-rise .4s cubic-bezier(.2,.9,.25,1.1) backwards }
+.pv-chrome { animation: pv-fade .5s .15s ease-out both }
 .pv-leaving { opacity: 0; transition: opacity ${CLOSE_MS}ms ease-in }
 .pv-leaving .pv-stage { transform: scale(.92); transition: transform ${CLOSE_MS}ms ease-in }
-@media (prefers-reduced-motion: reduce) { .pv-root, .pv-stage, .pv-dock, .pv-pop { animation: none } }
+@media (prefers-reduced-motion: reduce) { .pv-root, .pv-stage, .pv-dock, .pv-pop, .pv-frame, .pv-chrome { animation: none } }
 `;
 
-const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture' }) => {
+/* What a story draws over a picture: the bar and name on top, the reply row below. */
+const StoryChrome = ({ t }) => (
+    <div aria-hidden="true" className="pv-chrome pointer-events-none absolute inset-0 flex flex-col justify-between text-white">
+        <div className="bg-gradient-to-b from-black/45 to-transparent px-[4%] pb-8 pt-[3.5%]">
+            <div className="h-[2.5px] overflow-hidden rounded-full bg-white/35"><div className="h-full w-3/5 rounded-full bg-white" /></div>
+            <div className="mt-[3.5%] flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-violet-600 p-[2px]"><span className="block h-full w-full rounded-full bg-zinc-300 ring-2 ring-black" /></span>
+                <span className="text-[13px] font-semibold drop-shadow">{t('Your story')}</span>
+                <span className="text-[13px] text-white/70 drop-shadow">{t('now')}</span>
+            </div>
+        </div>
+        <div className="flex items-center gap-3 bg-gradient-to-t from-black/50 to-transparent px-[4%] pb-[4%] pt-8">
+            <span className="flex h-10 flex-1 items-center rounded-full border border-white/70 px-4 text-[13px] text-white/90">{t('Send message')}</span>
+            <Heart size={24} />
+            <Send size={23} />
+        </div>
+    </div>
+);
+
+const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture', storyPreview = true }) => {
     const t = useT();
     const count = pictures.length;
     const [index, setIndex] = useState(clamp(start, 0, count - 1));
@@ -120,6 +146,9 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
     const [note, setNote] = useState('');
     const [hint, setHint] = useState(true);
     const [leaving, setLeaving] = useState(false);
+    const [preview, setPreview] = useState(false);
+    const previewRef = useRef(preview);
+    previewRef.current = preview;
     const root = useRef(null);
     const stage = useRef(null);
     const strip = useRef(null);
@@ -183,7 +212,8 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
     const zoomTo = (scale, tx, ty, animate = false) => {
         const img = imgs.current[indexRef.current];
         const box = stage.current;
-        const s = clamp(scale, 1, MAX_ZOOM);
+        // The story preview stays at its own size: it shows the frame, not the detail.
+        const s = previewRef.current ? 1 : clamp(scale, 1, MAX_ZOOM);
         let x = 0;
         let y = 0;
         if (img && box && s > 1) {
@@ -317,6 +347,12 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
         setZoomed(false);
     }, [index]);
 
+    const togglePreview = () => {
+        zoomTo(1, 0, 0);
+        setHint(false);
+        setPreview(v => !v);
+    };
+
     const succeed = (what, message) => {
         setDone(what);
         setNote(message);
@@ -356,7 +392,7 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
             : done === what ? <Check size={18} strokeWidth={3} className="pv-pop text-emerald-500" />
                 : <Icon size={18} />
     );
-    const line = note || (hint ? t('Double-tap to zoom · swipe down to close') : '');
+    const line = note || (preview ? t('How it will look as a story') : hint ? t('Double-tap to zoom · swipe down to close') : '');
 
     return createPortal(
         <div ref={root} role="dialog" aria-modal="true" aria-label={t('Picture viewer')} className={cn('pv-root fixed inset-0 z-[1000] flex flex-col overflow-hidden bg-black text-white', leaving && 'pv-leaving pointer-events-none')} style={{ colorScheme: 'dark' }}>
@@ -384,7 +420,14 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
                     {count > 1
                         ? <span className={cn('rounded-full px-3 py-1.5 font-mono text-[12px] font-bold tabular-nums', GLASS)} aria-live="polite">{index + 1} / {count}</span>
                         : <span />}
-                    <button ref={closeBtn} type="button" onClick={close} aria-label={t('Close')} className={ROUND}><X size={20} /></button>
+                    <div className="flex items-center gap-2">
+                        {storyPreview && (
+                            <button type="button" onClick={togglePreview} aria-pressed={preview} className={cn('flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white', preview ? 'bg-white text-black' : `text-white hover:bg-white/20 ${GLASS}`)}>
+                                <Smartphone size={16} /> {t('Story preview')}
+                            </button>
+                        )}
+                        <button ref={closeBtn} type="button" onClick={close} aria-label={t('Close')} className={ROUND}><X size={20} /></button>
+                    </div>
                 </div>
             </div>
 
@@ -408,14 +451,24 @@ const PictureViewer = ({ pictures, start = 0, onClose, fileName = 'newbi-picture
                             className="flex h-full w-full shrink-0 snap-center items-center justify-center px-4 py-3"
                         >
                             <div ref={(el) => { cards.current[i] = el; }} className="pointer-events-none flex h-full w-full items-center justify-center will-change-transform">
-                                <img
-                                    ref={(el) => { imgs.current[i] = el; }}
-                                    src={sizedImage(src, 1600)}
-                                    alt={t('Picture {n}', { n: i + 1 })}
-                                    draggable={false}
-                                    loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
-                                    className={cn('pointer-events-auto max-h-full max-w-full select-none rounded-2xl object-contain shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10 will-change-transform', zoomed && i === index ? 'cursor-grab' : 'cursor-zoom-in')}
-                                />
+                                {/* A 9:16 frame in the story preview; otherwise not a box at all. */}
+                                <div className={preview ? 'pv-frame pointer-events-auto relative aspect-[9/16] h-full max-w-full overflow-hidden rounded-[26px] bg-black shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/15' : 'contents'}>
+                                    {preview && <img src={sizedImage(src, 160)} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover blur-2xl" />}
+                                    <img
+                                        ref={(el) => { imgs.current[i] = el; }}
+                                        src={sizedImage(src, 1600)}
+                                        alt={t('Picture {n}', { n: i + 1 })}
+                                        draggable={false}
+                                        loading={Math.abs(i - index) <= 1 ? 'eager' : 'lazy'}
+                                        className={cn(
+                                            'select-none will-change-transform',
+                                            preview ? 'relative h-full w-full object-contain'
+                                                : 'pointer-events-auto max-h-full max-w-full rounded-2xl object-contain shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10',
+                                            !preview && (zoomed && i === index ? 'cursor-grab' : 'cursor-zoom-in')
+                                        )}
+                                    />
+                                    {preview && <StoryChrome t={t} />}
+                                </div>
                             </div>
                         </div>
                     ))}
