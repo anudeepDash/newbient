@@ -192,6 +192,7 @@ export default {
     "Open your screenshot": "Apna screenshot kholo",
     "Picture viewer": "Picture viewer",
     "Picture {n}": "Picture {n}",
+    "Double-tap to zoom · swipe down to close": "Zoom ke liye double-tap · band karne ke liye neeche swipe",
     "Previous picture": "Pichli picture",
     "Next picture": "Agli picture",
     "Saved to your downloads.": "Downloads mein save ho gayi.",
