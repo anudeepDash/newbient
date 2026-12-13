@@ -88,6 +88,23 @@ const YourSubmission = ({ submission }) => {
     );
 };
 
+/* The booking link, shown the way the caption is: the link itself, with Copy beside it. */
+const BookingLink = ({ url, story }) => {
+    const t = useT();
+    const [copied, setCopied] = useState(false);
+    const copy = () => copyToClipboard(url).then(ok => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); } });
+    return (
+        <div className="rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
+            <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Booking link to use')}</span>
+                <button type="button" onClick={copy} className="text-[12px] font-bold text-emerald-700 dark:text-neon-green">{copied ? t('Copied') : t('Copy')}</button>
+            </div>
+            <p className="break-all text-[14px] text-gray-800 dark:text-zinc-200">{url}</p>
+            {story && <p className="mt-1 text-[12px] text-gray-500 dark:text-zinc-400">{t('Add it as the link sticker on your story.')}</p>}
+        </div>
+    );
+};
+
 const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMarkSubmitted, marking, highlight, campaign = null, scriptPick = null }) => {
     const t = useT();
     const required = isRequiredTask(task);
@@ -101,6 +118,9 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
     const showBrief = !closed || canSend;
     const allLinks = useMemo(() => extractTaskActionLinks(task), [task]);
     const links = useMemo(() => (canSend ? allLinks : allLinks.filter(l => l.type !== 'google_form')), [allLinks, canSend]);
+    // The booking link gets its own box under the caption; the rest stay as pills.
+    const bookingLinks = links.filter(l => l.type === 'ticket');
+    const otherLinks = links.filter(l => l.type !== 'ticket');
     const withForm = canSend && hasSubmitForm(task);
     // A reel is sent as its link, a story as a screenshot, anything else either way.
     const needs = submitNeeds(task);
@@ -160,12 +180,12 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                             : closed && <ToneChip tone="gray" icon={Lock} className="shrink-0">{t('Closed')}</ToneChip>}
                     {done && <ChevronDown size={18} aria-hidden="true" className={cn('shrink-0 text-gray-400 transition-transform duration-200 dark:text-zinc-500', open && 'rotate-180')} />}
                 </Head>
-                {open && showBrief && links.length === 1 && <TaskLinks links={links} compact className="shrink-0" />}
+                {open && showBrief && otherLinks.length === 1 && <TaskLinks links={otherLinks} compact className="shrink-0" />}
             </div>
 
             {open && (<>
             {/* The deliverable's own brief, caption and extra links, lined up under the title. */}
-            {showBrief && (description || pictures.length > 0 || caption || links.length > 1 || hasFiles || scripts.length > 0) && (
+            {showBrief && (description || pictures.length > 0 || caption || bookingLinks.length > 0 || otherLinks.length > 1 || hasFiles || scripts.length > 0) && (
                 <div className="space-y-3 pl-[3.25rem]">
                     {description && <div className="nb-brief nb-brief-sm break-words" dangerouslySetInnerHTML={{ __html: description }} />}
                     {pictures.length > 0 && (
@@ -225,7 +245,8 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                             <p className="whitespace-pre-line text-[14px] text-gray-800 dark:text-zinc-200">{caption}</p>
                         </div>
                     )}
-                    {links.length > 1 && <TaskLinks links={links} />}
+                    {bookingLinks.map(l => <BookingLink key={l.url} url={l.url} story={deliverableKind(task) === 'story'} />)}
+                    {otherLinks.length > 1 && <TaskLinks links={otherLinks} />}
                     {hasFiles && <BriefFiles campaign={campaign} task={task} />}
                     {scripts.length > 0 && (
                         <ScriptPicker campaign={campaign} task={task} scripts={scripts} canPick={canSubmit} picked={scriptPick} locked={status === 'approved'} />

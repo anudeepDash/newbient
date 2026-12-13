@@ -188,6 +188,8 @@ export default {
     "Picture to use": "Yeh picture use karo",
     "Pictures to use": "Yeh pictures use karo",
     "Open picture {n}": "Picture {n} kholo",
+    "Booking link to use": "Yeh booking link use karo",
+    "Add it as the link sticker on your story.": "Isse apni story pe link sticker mein lagao.",
     "Tap to view, download or share.": "Tap karke dekho, download ya share karo.",
     "Open your screenshot": "Apna screenshot kholo",
     "Picture viewer": "Picture viewer",
