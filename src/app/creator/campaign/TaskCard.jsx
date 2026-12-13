@@ -20,6 +20,7 @@ import { useT } from '../../../i18n';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
+import PictureViewer from './PictureViewer';
 
 /*
  * One deliverable: what to make, its links, and (for shortlisted creators) its status and submit buttons.
@@ -56,6 +57,7 @@ const YourSubmission = ({ submission }) => {
     const note = String(submission?.note || '').trim();
     const sentOn = submission?.submittedAt ? new Date(submission.submittedAt) : null;
     const viaForm = submission?.via === 'google_form' && !link && !proof;
+    const [viewing, setViewing] = useState(false);
     return (
         <div className="ml-[3.25rem] space-y-2 rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
             <div className="flex items-center justify-between gap-2">
@@ -70,10 +72,11 @@ const YourSubmission = ({ submission }) => {
                 </a>
             )}
             {proof && (
-                <a href={proof} target="_blank" rel="noopener noreferrer" className="block w-fit">
+                <button type="button" onClick={() => setViewing(true)} aria-label={t('Open your screenshot')} className="block w-fit">
                     <img src={sizedImage(proof, 480)} alt={t('Your screenshot')} className="max-h-40 rounded-lg object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.08]" />
-                </a>
+                </button>
             )}
+            {viewing && proof && <PictureViewer pictures={[proof]} onClose={() => setViewing(false)} fileName="newbi-screenshot" />}
             {note && <p className="whitespace-pre-line text-[13px] text-gray-700 dark:text-zinc-300">{note}</p>}
             {viaForm && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Sent through the Google Form.')}</p>}
         </div>
@@ -108,6 +111,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
     // Pictures the team attached for this deliverable: the ones to post, or to go by.
     const pictures = (Array.isArray(task.creativeAssets) ? task.creativeAssets : []).filter(u => typeof u === 'string' && /^https:\/\//i.test(u));
     const [copied, setCopied] = useState(false);
+    const [viewer, setViewer] = useState(null);
     const copyCaption = () => copyToClipboard(caption).then(ok => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); } });
     // Closed by the team: say so instead of the due date (which may not even be set).
     const due = closed ? t('Submissions closed') : dueLabel(task.deadline);
@@ -152,13 +156,14 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                             <ul className="flex flex-wrap gap-2">
                                 {pictures.map((url, i) => (
                                     <li key={`${url}-${i}`}>
-                                        <a href={url} target="_blank" rel="noopener noreferrer" aria-label={t('Open picture {n}', { n: i + 1 })} className="block overflow-hidden rounded-xl ring-1 ring-black/[0.08] dark:ring-white/[0.1]">
+                                        <button type="button" onClick={() => setViewer(i)} aria-label={t('Open picture {n}', { n: i + 1 })} className="block overflow-hidden rounded-xl ring-1 ring-black/[0.08] dark:ring-white/[0.1]">
                                             <img src={sizedImage(url, 480)} alt="" loading="lazy" className="h-36 w-auto max-w-full object-contain sm:h-44" />
-                                        </a>
+                                        </button>
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-1.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Tap a picture to open it full size, then save it.')}</p>
+                            <p className="mt-1.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Tap a picture to see it full size, download it or share it.')}</p>
+                            {viewer !== null && <PictureViewer pictures={pictures} start={viewer} onClose={() => setViewer(null)} fileName={type?.label === 'Story' ? 'newbi-story' : 'newbi-picture'} />}
                         </div>
                     )}
                     {caption && (
