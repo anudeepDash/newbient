@@ -14,8 +14,10 @@ import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
 import ImageIcon from 'lucide-react/dist/esm/icons/image';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import Plus from 'lucide-react/dist/esm/icons/plus';
 import { callTicketApi } from '../../../lib/ticketApi';
 import StatementMatchSheet from './StatementMatchSheet';
+import IssueTicketsSheet from './IssueTicketsSheet';
 import { deleteOrders } from './deleteOrders';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -33,7 +35,7 @@ import { APP_ORIGIN } from '../../../app/host';
  * one by one or a whole statement at once), send tickets, cancel. "Verify &
  * send" does both in one tap. Delete removes an order for good (and its pass). Orders paid through Razorpay confirm themselves;
  * ones still "paying online" can be checked with Razorpay. Check-in lives on
- * the Check-in tab.
+ * the Check-in tab. "Make tickets" adds an order by hand (IssueTicketsSheet).
  */
 
 const FILTERS = [
@@ -75,6 +77,7 @@ const OrderFlags = ({ o }) => (
         {o.overCapacity && o.status !== 'rejected' && <Badge tone="red"><AlertTriangle size={10} /> Over capacity</Badge>}
         {o.couponRejected && o.status !== 'rejected' && <Badge tone="amber">Coupon {o.requestedCoupon} refused</Badge>}
         {isOnline(o) && <Badge tone="blue">Razorpay</Badge>}
+        {o.source === 'manual' && <Badge tone="violet">Made by hand</Badge>}
         {o.paymentProof && o.status === 'pending' && <Badge tone="violet"><ImageIcon size={10} /> Screenshot</Badge>}
     </>
 );
@@ -113,6 +116,7 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
     const [openId, setOpenId] = useState(null);
     const [bulk, setBulk] = useState(null); // { label, done, total }
     const [matching, setMatching] = useState(false);
+    const [issuing, setIssuing] = useState(false);
     const [busy, run] = useBusy();
     const [ask, confirmSheet] = useConfirm();
 
@@ -388,13 +392,18 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
         <div className="space-y-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <SearchInput value={search} onChange={setSearch} placeholder="Name, phone, email, UTR or booking ref" className="lg:w-96" />
+                {canReview && event.isTicketed && (
+                    <Button variant="secondary" className="h-11 lg:ml-auto" onClick={() => setIssuing(true)} disabled={Boolean(bulk)}>
+                        <Plus size={14} /> Make tickets
+                    </Button>
+                )}
                 {canReview && counts.pending > 0 && (
-                    <Button variant="secondary" className="h-11 lg:ml-auto" onClick={() => setMatching(true)} disabled={Boolean(bulk)}>
+                    <Button variant="secondary" className="h-11" onClick={() => setMatching(true)} disabled={Boolean(bulk)}>
                         <FileSpreadsheet size={14} /> Match bank statement
                     </Button>
                 )}
                 {canReview && readyToSend.length > 0 && (
-                    <Button variant="accent" className={cn('h-11', !counts.pending && 'lg:ml-auto')} onClick={() => sendTo(readyToSend)} disabled={Boolean(bulk)}>
+                    <Button variant="accent" className="h-11" onClick={() => sendTo(readyToSend)} disabled={Boolean(bulk)}>
                         <Send size={14} /> Send tickets to paid buyers ({readyToSend.length})
                     </Button>
                 )}
@@ -411,6 +420,7 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
             </div>
 
             <WhatsAppSendSheet open={Boolean(waPeople)} onClose={() => setWaPeople(null)} people={waPeople || []} />
+            <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={orders} />
             <StatementMatchSheet open={matching} onClose={() => setMatching(false)} orders={orders} onVerify={verifyMatched} />
             {canReview && (selected.size > 0 || bulk) && (
                 <div className={cn('sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 backdrop-blur lg:top-2', accent('orange').border, 'bg-white/95 dark:bg-[#0d0f15]/95')}>
@@ -532,6 +542,11 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
                                 {open.overCapacityNote && <p><b>Over capacity:</b> {open.overCapacityNote}</p>}
                                 {open.couponRejectedNote && <p><b>Coupon {open.requestedCoupon}:</b> {open.couponRejectedNote} They paid full price.</p>}
                             </div>
+                        )}
+                        {open.source === 'manual' && (
+                            <p className="rounded-2xl border border-black/[0.06] px-4 py-3 text-[13px] text-gray-600 dark:border-white/[0.08] dark:text-zinc-300">
+                                Made by hand{open.issuedBy ? <> by <b>{open.issuedBy}</b></> : null}{open.issueNote ? <>: {open.issueNote}</> : '.'}
+                            </p>
                         )}
                         <section>
                             <p className="mb-2 text-[12px] font-bold text-gray-500">Tickets</p>

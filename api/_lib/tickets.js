@@ -15,12 +15,14 @@
  *                         RAZORPAY_KEY_SECRET in the server env)
  *   ticket-gateway-confirm  checks Razorpay's signature (or, for staff, asks Razorpay,
  *                         or Razorpay's webhook) and confirms the order
+ *   ticket-issue          staff only: make tickets by hand (a guest of the team, a door sale)
  *   ticket-resale-*       staff only: Razorpay payment links for resale tickets (ticketResale.js)
  *   ticket-paypage-*      anyone: a payment page where the buyer types the amount (payPages.js)
  */
 import crypto from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendOrderEmail } from './mail/events.js';
+import { ensureOrderPass, passUrl } from './passes.js';
 import { RESALE_ACTIONS, ResaleError } from './ticketResale.js';
 import { PAYPAGE_PUBLIC_ACTIONS } from './payPages.js';
 import { razorpay, razorpayConfigured, razorpayKeyId, gatewaySignatureOk, paidPaymentFor } from './razorpay.js';
@@ -392,6 +394,113 @@ const gatewayConfirmAction = async (db, body) => {
     return settleOrder(db, orderRef, order, paymentId);
 };
 
+// ── tickets made by hand ────────────────────────────────────────────────────
+
+const readIssueCustomer = (customer = {}) => {
+    const name = String(customer.name || '').trim().slice(0, 120);
+    const email = String(customer.email || '').trim().toLowerCase().slice(0, 200);
+    const phone = String(customer.phone || '').trim().slice(0, 20);
+    if (!name) throw new TicketError('VALIDATION', 'Add the name the ticket is for.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new TicketError('VALIDATION', 'That email address doesn’t look right.');
+    if (phone && phone.replace(/\D/g, '').length < 10) throw new TicketError('VALIDATION', 'That phone number looks too short.');
+    return { name, email, phone };
+};
+
+const defaultDeliver = async (orderId, { event, whatsappOnly }) => sendOrderEmail(orderId, { event, whatsappOnly });
+const defaultMakePass = (db, orderId, order, event) => ensureOrderPass(db, orderId, order, event);
+
+/**
+ * Staff make an order themselves: a guest of the team, a door sale, someone who
+ * paid another way. Sale windows and per-order limits don't apply; capacity does,
+ * unless the caller says to go over it. The ticket exists at once, and is sent
+ * to the person only when asked.
+ *   body: { eventId, customer: { name, email?, phone? }, items: [{ id, count }],
+ *           amount?, note?, send?, allowOver? }
+ */
+export const issueTickets = async (db, body, { staffEmail = null, deliver = defaultDeliver, makePass = defaultMakePass } = {}) => {
+    const customer = readIssueCustomer(body.customer);
+    const event = await loadEvent(db, body.eventId);
+    const { lines, subtotal } = priceCart(event, cartFromItems(body.items));
+    if (!lines.length) throw new TicketError('VALIDATION', 'Choose at least one ticket.');
+
+    const amount = Math.round((Number(body.amount) || 0) * 100) / 100;
+    if (!(amount >= 0) || amount > 1e7) throw new TicketError('VALIDATION', 'Check the amount.');
+    const send = Boolean(body.send);
+    if (send && !customer.email && !customer.phone) throw new TicketError('VALIDATION', 'Add an email or a phone number to send the ticket to.');
+    const note = String(body.note || '').trim().slice(0, 300);
+
+    const eventRef = db.collection('upcoming_events').doc(event.id);
+    const lockRef = db.collection('ticket_locks').doc(event.id);
+    const orderRef = db.collection('ticket_orders').doc();
+
+    const saved = await db.runTransaction(async (tx) => {
+        const [eventSnap, lockSnap, orders] = await Promise.all([tx.get(eventRef), tx.get(lockRef), eventOrders(db, event.id, tx)]);
+        void lockSnap;
+        const freshEvent = { id: eventSnap.id, ...eventSnap.data() };
+        const shortage = shortageMessage(freshEvent, computeAvailability(freshEvent, orders), lines);
+        if (shortage && !body.allowOver) throw new TicketError('SOLD_OUT', shortage, 409);
+
+        const bookingRef = await freeBookingRef(db, null, tx);
+        const nowIso = new Date().toISOString();
+        // Sent → "Ticket sent". Not sent → "Paid" (with a Send ticket button) or "Free".
+        const status = send ? 'dispatched' : amount > 0 ? 'approved' : 'confirmed';
+        const order = {
+            eventId: event.id,
+            eventTitle: freshEvent.title || '',
+            userId: null,
+            customerName: customer.name,
+            customerEmail: customer.email,
+            customerPhone: customer.phone,
+            items: lines.map(l => ({ id: l.id, name: l.name, count: l.count, price: l.price, ...(l.admits > 1 ? { admits: l.admits } : {}) })),
+            people: linesAdmit(lines),
+            subtotal,
+            discount: Math.max(0, Math.round((subtotal - amount) * 100) / 100),
+            totalAmount: amount,
+            paymentMethod: amount > 0 ? 'manual' : 'free',
+            paymentRef: amount > 0 ? '' : 'FREE',
+            bookingRef,
+            ticketDelivery: ticketDeliveryOf(freshEvent),
+            appliedCoupon: null,
+            status,
+            source: 'manual',
+            issuedBy: staffEmail,
+            ...(note ? { issueNote: note } : {}),
+            createdAt: nowIso,
+            approvedAt: nowIso,
+            ...(send ? { dispatchedAt: nowIso } : {}),
+            ...(shortage ? { overCapacity: true, overCapacityNote: `Made by hand over capacity. ${shortage}` } : {}),
+        };
+        tx.set(orderRef, order);
+        tx.set(lockRef, { lastOrderAt: nowIso, eventId: event.id }, { merge: true });
+        return { event: freshEvent, order };
+    });
+
+    const { order } = saved;
+    // The pass record makes the ticket page and the gate scanner work straight away, sent or not.
+    await makePass(db, orderRef.id, order, saved.event).catch(err => console.warn('[API/TICKETS] manual pass not issued:', err.message));
+
+    const result = {
+        success: true,
+        orderId: orderRef.id,
+        bookingRef: order.bookingRef,
+        status: order.status,
+        passUrl: passUrl(order.bookingRef),
+        overCapacity: Boolean(order.overCapacity),
+        sent: false,
+    };
+    if (!send) return result;
+    try {
+        const out = await deliver(orderRef.id, { event: saved.event, whatsappOnly: !customer.email });
+        const d = out?.delivery || {};
+        result.emailed = d.email?.status === 'sent';
+        result.whatsapp = d.whatsapp?.status === 'sent';
+        result.sent = Boolean(result.emailed || result.whatsapp);
+    } catch (err) {
+        console.warn('[API/TICKETS] manual ticket not sent:', err.message);
+    }
+    return result;
+};
+
 // What the admin's payment settings need to know: is the gateway set up on the server?
 const configAction = async () => ({ success: true, gatewayReady: razorpayConfigured() });
 
@@ -417,6 +526,7 @@ const staffOnly = (fn) => async (db, body, decodedToken, ctx = {}) => {
     }
 };
 Object.entries(RESALE_ACTIONS).forEach(([name, fn]) => { ACTIONS[name] = staffOnly(fn); });
+ACTIONS['ticket-issue'] = staffOnly((db, body, ctx) => issueTickets(db, body, { staffEmail: ctx.staffEmail }));
 
 // Payment pages are public: anyone with the link can pay on them.
 const asTicketError = (fn) => async (db, body, decodedToken, ctx = {}) => {
