@@ -117,6 +117,27 @@ describe('passes given in person', () => {
         expect(Object.values(db.dump('passes'))[0]).toMatchObject({ tier: 'VIP', mode: 'inperson' });
     });
 
+    it('sends one of their two now, and the rest later with a count change alone', async () => {
+        const { ref } = (await issue(db, { creatorIds: ['u1'], kind: 'qr', qty: 1 })).results[0];
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ mode: 'qr', qty: 1 });
+        const before = mails.length;
+        const more = await _internal.actions.retier(db, { ref, qty: 2 }, STAFF);
+        expect(more).toMatchObject({ outcome: 'updated', moved: false });
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ qty: 2 });
+        expect(Object.values(db.dump('passes'))[0].previousTier).toBeUndefined();
+        expect(mails).toHaveLength(before + 1);
+        expect(mails[mails.length - 1].subject).not.toContain('upgraded');
+        expect(await _internal.actions.retier(db, { ref, qty: 2 }, STAFF)).toMatchObject({ outcome: 'unchanged' });
+        await expect(_internal.actions.retier(db, { ref }, STAFF)).rejects.toThrow('Choose a category or a ticket count.');
+    });
+
+    it('remembers the full count when some go out now, until the remaining are sent', async () => {
+        const { ref } = (await issue(db, { creatorIds: ['u1'], kind: 'qr', qty: 1, due: 2, tier: 'Fan Pit' })).results[0];
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ qty: 1, qtyDue: 2, tier: 'Fan Pit' });
+        await _internal.actions.retier(db, { ref, qty: 2 }, STAFF);
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ qty: 2, qtyDue: null, tier: 'Fan Pit' });
+    });
+
     it('works out what a QR pass still owes', () => {
         const pass = { mode: 'inperson', qr: false, inPerson: 1 };
         expect(qrStillDue(pass, 2)).toBe(1);

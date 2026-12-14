@@ -10,7 +10,7 @@
  *
  * Admins (outreach roles, checked by the router):
  *   POST ?action=outreach-review         { campaignId, appId, taskId, decision: 'approve'|'reject', reason }
- *   POST ?action=outreach-ticket         { campaignId, appIds[], action: 'release'|'revoke', reason? }
+ *   POST ?action=outreach-ticket         { campaignId, appIds[], action: 'release'|'revoke', qty?, reason? }
  *   POST ?action=outreach-payout         { campaignId, appId, action: 'paid'|'cancel', amount, method, paidAt, reference, accountType, note, override?, overrideReason? }
  *   POST ?action=outreach-resend-link    { campaignId, appIds[] }
  *   POST ?action=outreach-ask-payout     { campaignId, appIds[], again? }           email + WhatsApp + in-app: "add your payout details"
@@ -326,7 +326,7 @@ const systemMove = async (db, campaignId, appId, to, { source, note, actor = WHA
 /* ── Tickets ──────────────────────────────────────────────────────────── */
 
 /** Releases one person's ticket through the passes system. → 'released' | 'already' | error message */
-export const releaseTicket = async (db, { campaignId, appId, actor, rule = 'manual' }) => {
+export const releaseTicket = async (db, { campaignId, appId, actor, rule = 'manual', qty = null }) => {
     const ref = db.collection(appsPath(campaignId)).doc(appId);
     const snap = await ref.get();
     if (!snap.exists) return 'Not found';
@@ -334,13 +334,14 @@ export const releaseTicket = async (db, { campaignId, appId, actor, rule = 'manu
     const at = nowIso();
     let out;
     try {
-        out = await releaseApplicationPass(db, { campaignId, appId, staffEmail: actor.actorEmail || 'outreach' });
+        // qty: how many this send is for, when the admin chose fewer (or more) than the campaign's count.
+        out = await releaseApplicationPass(db, { campaignId, appId, staffEmail: actor.actorEmail || 'outreach', qty: qty || undefined });
     } catch (err) {
         await ref.set({ ticket: { status: 'pending', error: String(err.message).slice(0, 200), at } }, { merge: true });
         return err.message || 'Couldn’t release the ticket.';
     }
-    await ref.set({ ticket: { status: 'released', passRef: out.ref, rule, releasedAt: at, releasedBy: actor.actorEmail || null, channels: out.channels || null, error: null } }, { merge: true });
-    await auditRef(db, campaignId).set({ appId, field: 'ticket', from: snap.data().ticket?.status || null, to: 'released', source: rule === 'manual' ? 'admin' : 'rule', note: `Pass ${out.ref}${rule !== 'manual' ? ` (rule: ${rule})` : ''}`, ...actor, at });
+    await ref.set({ ticket: { status: 'released', passRef: out.ref, rule, qty: qty || null, releasedAt: at, releasedBy: actor.actorEmail || null, channels: out.channels || null, error: null } }, { merge: true });
+    await auditRef(db, campaignId).set({ appId, field: 'ticket', from: snap.data().ticket?.status || null, to: 'released', source: rule === 'manual' ? 'admin' : 'rule', note: `Pass ${out.ref}${qty ? ` for ${qty}` : ''}${rule !== 'manual' ? ` (rule: ${rule})` : ''}`, ...actor, at });
     return 'released';
 };
 
@@ -425,10 +426,13 @@ export const handleTicket = async (req, res, { db, actor }) => {
     if (!campaignId || !ids.length) return send(res, 400, { success: false, error: 'Choose at least one person (up to 25 at a time).' });
     const action = b.action === 'revoke' ? 'revoke' : 'release';
     const reason = str(b.reason, 300);
+    // Passes for each person in this send (1 to 20); without it, the campaign's count per creator.
+    const n = Math.floor(Number(b.qty));
+    const qty = n >= 1 && n <= 20 ? n : null;
     const results = [];
     for (const appId of ids) {
         const outcome = action === 'release'
-            ? await releaseTicket(db, { campaignId, appId, actor, rule: 'manual' })
+            ? await releaseTicket(db, { campaignId, appId, actor, rule: 'manual', qty })
             : await revokeTicket(db, { campaignId, appId, actor, reason });
         results.push({ id: appId, outcome });
     }

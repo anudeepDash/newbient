@@ -17,7 +17,7 @@ import ExportMenu from '../../ExportMenu';
 import { ConfirmSheet } from '../parts';
 import { Field, fieldCls, Toggle, Choice } from '../../uploads/UploadKit';
 import {
-    deliverableSummary, defaultPayoutAmount, validatePayout, PAYOUT_METHODS, PAYOUT_STATUS, TICKET_STATUS, hasPayoutDetails,
+    deliverableSummary, defaultPayoutAmount, validatePayout, PAYOUT_METHODS, PAYOUT_STATUS, TICKET_STATUS, hasPayoutDetails, preEventApproved,
 } from '../../../../lib/outreach/deliverables';
 import { callOutreach } from './outreachApi';
 import { StatusBadge, Handle, when } from './parts';
@@ -38,7 +38,10 @@ import UpiPayQr from '../../finance/UpiPayQr';
  * the campaign_payout_details WhatsApp (once it's switched on) and an in-app
  * notice; or copy each link, or export everyone's links in a sheet, to share
  * them yourself. Everyone approved (shortlisted onwards) is listed, so their
- * link can go out before the campaign message does; tickets still wait for it.
+ * link can go out before the campaign message does. Tickets too: "Send ticket"
+ * works for anyone listed, whatever their deliverables, and asks how many passes
+ * this send is for (the campaign's count unless you change it: 1 of their 2, say).
+ * Sent for fewer, the pass keeps the full count and the Tickets tab sends the remaining.
  * Creators who never applied on the website use the campaign's open payout
  * form instead (PayoutFormCard); once added they're listed here like anyone else.
  * Or "Add from a sheet": a list of the people to pay (numbers, and amounts if
@@ -46,7 +49,7 @@ import UpiPayQr from '../../finance/UpiPayQr';
  * payout details straight after (ImportSheet, purpose "payout").
  */
 
-const IN_PLAY = new Set(['message_sent', 'replied', 'joined', 'posted', 'paid']);
+const TICKET_BATCH = 25; // the most the server takes in one request
 const today = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
 
@@ -156,6 +159,9 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
     const [payFor, setPayFor] = useState(null);
     const [cancelFor, setCancelFor] = useState(null);
     const [revokeFor, setRevokeFor] = useState(null);
+    const [sendFor, setSendFor] = useState(null); // { app } for one person, { all: true } for everyone without a ticket
+    const [sendWho, setSendWho] = useState('all'); // everyone without a ticket, or only those with pre-event deliverables approved
+    const [sendQty, setSendQty] = useState('1');
     const [askFor, setAskFor] = useState(null);
     const [busy, setBusy] = useState(false);
     const [links, setLinks] = useState({});
@@ -222,20 +228,28 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
         onChanged();
     };
 
-    const ticket = async (ids, action, reason) => {
+    const ticket = async (ids, action, reason, qty) => {
         setBusy(true);
-        const r = await callOutreach('outreach-ticket', { campaignId: campaign.id, appIds: ids, action, reason });
+        const results = [];
+        let failed = null;
+        for (let i = 0; i < ids.length && !failed; i += TICKET_BATCH) {
+            const r = await callOutreach('outreach-ticket', { campaignId: campaign.id, appIds: ids.slice(i, i + TICKET_BATCH), action, reason, qty });
+            if (r.ok) results.push(...r.data.results);
+            else failed = r;
+        }
         setBusy(false);
         const verb = action === 'release' ? 'sent' : 'revoked';
-        if (!r.ok) {
-            addToast(r.error || 'Please try again.', 'error', {
-                title: action === 'release' ? 'Tickets not sent' : 'Tickets not revoked',
-                action: { label: 'Try again', onClick: () => ticket(ids, action, reason) },
+        if (failed) {
+            const left = ids.filter(id => !results.some(x => x.id === id));
+            addToast(failed.error || 'Please try again.', 'error', {
+                title: results.length ? `${results.length} done, ${left.length} still to go` : action === 'release' ? 'Tickets not sent' : 'Tickets not revoked',
+                action: { label: 'Try again', onClick: () => ticket(left, action, reason, qty) },
             });
+            if (results.length) onChanged();
             return;
         }
-        const ok = r.data.results.filter(x => ['released', 'revoked'].includes(x.outcome)).length;
-        const problems = r.data.results.filter(x => !['released', 'revoked', 'already'].includes(x.outcome));
+        const ok = results.filter(x => ['released', 'revoked'].includes(x.outcome)).length;
+        const problems = results.filter(x => !['released', 'revoked', 'already'].includes(x.outcome));
         const tickets = n => `${n} ticket${n === 1 ? '' : 's'}`;
         const why = o => ({ 'Not released': 'They don’t have a ticket to revoke.', 'Not found': 'That person is no longer on the list.' }[o] || o);
         if (problems.length) {
@@ -264,7 +278,21 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
     const due = rows.filter(r => r.summary.allRequiredApproved && r.app.payout?.status !== 'paid');
     const needDetails = rows.filter(r => !hasPayoutDetails(r.app.payoutDetails) && r.app.payout?.status !== 'paid');
     const withDetails = rows.filter(r => hasPayoutDetails(r.app.payoutDetails)).length;
-    const readyForTicket = rows.filter(r => IN_PLAY.has(r.app.status) && r.app.ticket?.status !== 'released');
+    // Anyone listed can be sent a ticket, deliverables done or not; the sheet can narrow it to those who are done.
+    const readyForTicket = rows.filter(r => r.app.ticket?.status !== 'released');
+    const readyDone = readyForTicket.filter(r => preEventApproved(campaign, r.app));
+    const perCreator = Math.max(1, Number(campaign.ticketsPerCreator) || 1);
+    const openSend = (target) => { setSendWho('all'); setSendQty(String(perCreator)); setSendFor(target); };
+    const sendList = !sendFor ? [] : sendFor.app ? [sendFor.app] : (sendWho === 'done' ? readyDone : readyForTicket).map(r => r.app);
+    const sendCount = Math.floor(Number(sendQty));
+    const sendCountOk = sendCount >= 1 && sendCount <= 20;
+    const sendOneNotDone = Boolean(sendFor?.app) && deliverableSummary(campaign, sendFor.app).requiredCount > 0 && !deliverableSummary(campaign, sendFor.app).allRequiredApproved;
+    const sendTickets = async () => {
+        if (!sendList.length || !sendCountOk) return;
+        const ids = sendList.map(a => a.id);
+        setSendFor(null);
+        await ticket(ids, 'release', undefined, sendCount);
+    };
     const exportSpec = () => (due.length ? {
         filename: `${String(campaign.title || 'campaign').replace(/[^\w-]+/g, '_').slice(0, 40)}_payouts_due`,
         sheetName: 'Payouts due',
@@ -352,8 +380,8 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
                         <MenuItem icon={Copy} onClick={copyAllLinks} hint="Name and link, one per line, for everyone still to add">Copy links</MenuItem>
                     </Menu>
                     <ExportMenu label="Links sheet" getSpec={linksSpec} hint="Everyone’s payout link and whether they’ve added details" />
-                    <Button className="h-11" disabled={busy || !readyForTicket.length} onClick={() => ticket(readyForTicket.slice(0, 25).map(r => r.app.id), 'release')}>
-                        <Ticket size={14} /> Send tickets to {Math.min(25, readyForTicket.length)}
+                    <Button className="h-11" disabled={busy || !readyForTicket.length} onClick={() => openSend({ all: true })}>
+                        <Ticket size={14} /> Send tickets{readyForTicket.length ? ` (${readyForTicket.length})` : ''}
                     </Button>
                     <ExportMenu label="Export payouts due" getSpec={exportSpec} hint="Names, UPI IDs and amounts for your bank app" />
                 </div>
@@ -381,7 +409,7 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
                                     {app.payout?.status !== 'paid' && <MenuItem onClick={() => setAskFor({ ids: [app.id], again: hasPayoutDetails(app.payoutDetails), name: app.fullName })}>{hasPayoutDetails(app.payoutDetails) ? 'Ask to check payout details' : app.payoutDetailsRequest?.requestedAt ? 'Ask for payout details again' : 'Ask for payout details'}</MenuItem>}
                                     <MenuItem onClick={() => copyLink(app, false)}>Copy payout link</MenuItem>
                                     <MenuItem onClick={() => copyLink(app, true)}>Copy message with payout link</MenuItem>
-                                    {t !== 'released' && IN_PLAY.has(app.status) && <MenuItem onClick={() => ticket([app.id], 'release')}>Send ticket</MenuItem>}
+                                    {t !== 'released' && <MenuItem onClick={() => openSend({ app })}>Send ticket</MenuItem>}
                                     {t === 'released' && <MenuItem danger onClick={() => setRevokeFor(app)}>Revoke ticket</MenuItem>}
                                     {(campaign.tasks || []).length > 0 && <MenuItem onClick={() => resendLink(app)}>Resend their posts link</MenuItem>}
                                     {app.payout?.status === 'paid' && <MenuItem danger onClick={() => setCancelFor(app)}>Cancel payout</MenuItem>}
@@ -402,6 +430,49 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
                 onConfirm={() => ask(askFor.ids, askFor.again)}
             />
             <ConfirmSheet open={Boolean(cancelFor)} onClose={() => setCancelFor(null)} title={`Cancel ${cancelFor?.fullName}’s payout?`} message="Use this if it was recorded by mistake. They go back to Posted and the Spend is marked Cancelled." confirmLabel="Cancel payout" tone="danger" onConfirm={cancelPayout} />
+            <Sheet
+                open={Boolean(sendFor)}
+                onClose={() => setSendFor(null)}
+                title={sendFor?.app ? `Send ${sendFor.app.fullName} a ticket` : 'Send tickets'}
+                subtitle="In the app, by email and on WhatsApp."
+                variant="dialog"
+                size="sm"
+                footer={(
+                    <div className="flex gap-2">
+                        <Button variant="ghost" className="h-11 flex-1 sm:flex-none" onClick={() => setSendFor(null)}>Cancel</Button>
+                        <Button variant="accent" className="h-11 flex-1" disabled={busy || !sendList.length || !sendCountOk} onClick={sendTickets}>
+                            <Ticket size={14} /> {sendList.length > 1 ? `Send to ${sendList.length}` : 'Send ticket'}
+                        </Button>
+                    </div>
+                )}
+            >
+                <div className="space-y-4">
+                    {sendFor?.all && (
+                        <Field label="Who gets them">
+                            <Choice
+                                value={sendWho}
+                                onChange={setSendWho}
+                                columns={1}
+                                options={[
+                                    { value: 'all', label: `Everyone without a ticket (${readyForTicket.length})`, hint: 'Whether or not their deliverables are done' },
+                                    { value: 'done', label: `Pre-event deliverables approved (${readyDone.length})`, hint: 'Only those whose work you’ve approved' },
+                                ]}
+                            />
+                        </Field>
+                    )}
+                    <Field label={sendList.length > 1 ? 'Passes each' : 'Passes'}>
+                        <input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={sendQty} onChange={e => setSendQty(e.target.value)} aria-invalid={!sendCountOk} />
+                    </Field>
+                    <p className="text-[13px] text-gray-500">
+                        {sendCountOk && sendCount < perCreator
+                            ? `The campaign gives ${perCreator} each; this pass is for ${sendCount}. The Tickets tab then shows “Send the remaining” for the rest.`
+                            : sendCountOk && sendCount > perCreator
+                                ? `The campaign gives ${perCreator} each; this pass is for ${sendCount}.`
+                                : !sendCountOk ? 'Enter a number from 1 to 20.' : `One pass that lets ${sendCount === 1 ? '1 person' : `${sendCount} people`} in.`}
+                        {sendOneNotDone ? ' Their deliverables aren’t all approved yet; the ticket goes out anyway.' : ''}
+                    </p>
+                </div>
+            </Sheet>
             <ConfirmSheet open={Boolean(revokeFor)} onClose={() => setRevokeFor(null)} title={`Revoke ${revokeFor?.fullName}’s ticket?`} message="Their pass stops working at the gate. You can send a new one later." confirmLabel="Revoke ticket" tone="danger" onConfirm={async () => { await ticket([revokeFor.id], 'revoke', 'Revoked in outreach'); setRevokeFor(null); }} />
         </div>
     );

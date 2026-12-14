@@ -197,6 +197,14 @@ describe('review', () => {
         expect(app().ticket.status).toBe('revoked');
     });
 
+    it('sends a ticket before any deliverable is done, for the count asked', async () => {
+        db.store.set('campaigns/c1/private/outreach', { ...db.store.get('campaigns/c1/private/outreach'), ticketRule: 'manual' });
+        const res = await call('outreach-ticket', { campaignId: 'c1', appIds: ['a1'], action: 'release', qty: 1 });
+        expect(res.body.results).toEqual([{ id: 'a1', outcome: 'released' }]);
+        expect(releaseApplicationPass).toHaveBeenCalledWith(db, expect.objectContaining({ appId: 'a1', qty: 1 }));
+        expect(app().ticket).toMatchObject({ status: 'released', qty: 1 });
+    });
+
     it('is for outreach admins only', async () => {
         expect((await call('outreach-review', { campaignId: 'c1', appId: 'a1', taskId: 't_reel', decision: 'approve' }, { token: EDITOR })).statusCode).toBe(403);
         expect((await call('outreach-payout', { campaignId: 'c1', appId: 'a1' }, { token: null })).statusCode).toBe(401);

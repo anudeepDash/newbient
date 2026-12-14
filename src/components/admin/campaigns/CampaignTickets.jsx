@@ -24,7 +24,7 @@ import { downloadCsv, fileDate } from '../../../lib/xlsx';
 import { Avatar, Badge, Button, Card, EmptyState, Menu, MenuItem } from '../ui';
 import { ConfirmSheet } from './parts';
 import { creatorHandle, creatorPhotoOf, formatDay } from './campaignModel';
-import { channelState, hasFailure, cleanPassTiers, isInPersonOnly } from './ticketModel';
+import { channelState, hasFailure, passCategoryOptions, isInPersonOnly, remainingDue } from './ticketModel';
 import Sheet from '../Sheet';
 import { Field, fieldCls } from '../uploads/UploadKit';
 
@@ -103,7 +103,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     const [busy, setBusy] = useState('');
     const [revoke, setRevoke] = useState(null);
     const [retier, setRetier] = useState(null); // { pass, tier, qty } while changing a pass's category
-    const passTiers = useMemo(() => cleanPassTiers(campaign.passTiers), [campaign.passTiers]);
+    const passTiers = useMemo(() => passCategoryOptions(campaign), [campaign]);
 
     const byKey = useMemo(() => {
         const m = new Map();
@@ -114,6 +114,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     const failures = live.filter(hasFailure).length;
     const onList = live.filter(p => p.mode === 'guestlist' && p.qr === false && !p.externalTicket);
     const inHand = live.filter(isInPersonOnly);
+    const owed = live.filter(p => remainingDue(p) > 0); // sent some of their passes, the rest still to go
     // Every pass handed over on ground, including to creators whose QR pass for the rest has gone out.
     const givenInPerson = live.reduce((n, p) => n + (Number(p.inPerson) > 0 ? Number(p.inPerson) : 0), 0);
 
@@ -159,9 +160,9 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
 
     // Upgrade (or move) a pass to another category; same code, the creator is told on every channel.
     const doRetier = async () => {
-        if (!retier?.tier.trim()) return;
+        if (!retier?.tier.trim() && !retier?.qty) return;
         setBusy(`retier:${retier.pass.ref}`);
-        const res = await passesPost('retier', { ref: retier.pass.ref, tier: retier.tier.trim(), qty: retier.qty || undefined });
+        const res = await passesPost('retier', { ref: retier.pass.ref, tier: retier.tier.trim() || undefined, qty: retier.qty || undefined });
         setBusy('');
         if (!res.ok) {
             addToast(res.error || 'Please try again.', 'error', {
@@ -171,9 +172,24 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
             return;
         }
         if (res.data.outcome === 'unchanged') addToast('Nothing changed.', 'info');
+        else if (res.data.moved === false) addToast(res.data.silent ? 'Saved.' : 'Their ticket went out again with the new count.', 'success', { title: `Now ${retier.qty} ${Number(retier.qty) === 1 ? 'ticket' : 'tickets'}` });
         else if (res.data.silent) addToast('Their QR pass will come in this category.', 'success', { title: `Moved to ${retier.tier.trim()}` });
         else addToast("They've been told about the change.", 'success', { title: `Moved to ${retier.tier.trim()}` });
         setRetier(null);
+    };
+
+    // A first send was for fewer than they're due: send the remaining, on the same pass.
+    const sendRemaining = async (list) => {
+        setBusy('remaining');
+        let ok = 0;
+        let failed = null;
+        for (const p of list) {
+            const res = await passesPost('retier', { ref: p.ref, qty: p.qtyDue }, { timeoutMs: 60000 });
+            if (res.ok) ok += 1; else failed = res;
+        }
+        setBusy('');
+        if (failed) addToast(failed.error || 'Please try again.', ok ? 'warning' : 'error', { title: ok ? `Sent to ${ok}, ${list.length - ok} didn’t go through` : 'Remaining tickets not sent' });
+        else addToast(list.length === 1 ? `Their ticket went out again, now for ${list[0].qtyDue}.` : `${ok} creators got their ticket again with the full count.`, 'success', { title: 'Remaining tickets sent' });
     };
 
     const doRevoke = async () => {
@@ -205,6 +221,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {onList.length > 0 && <Button onClick={exportGuestlist} className="h-11"><Download size={14} /> Guestlist</Button>}
+                    {owed.length > 0 && <Button onClick={() => sendRemaining(owed)} disabled={Boolean(busy)} className="h-11"><Send size={14} /> {busy === 'remaining' ? 'Sending…' : `Send the remaining to ${owed.length}`}</Button>}
                     {failures > 0 && <Button onClick={() => resend({ failedOnly: true }, 'failed')} disabled={Boolean(busy)} className="h-11"><RotateCw size={14} /> Resend {failures} failed</Button>}
                     <Button variant="accent" onClick={() => onSend()} className="h-11 flex-1 sm:flex-none"><Send size={14} /> Send tickets or guestlist</Button>
                 </div>
@@ -234,13 +251,15 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                                         {isInPersonOnly(p) ? <> · {Number(p.inPerson) || 1}</> : Number(p.qty) > 1 && <> · {p.qty}</>}
                                         {Number(p.inPerson) > 0 && !isInPersonOnly(p) && <> · + {p.inPerson} in person</>}
                                         {p.tier && <> · {p.tier}</>}
+                                        {remainingDue(p) > 0 && <Badge tone="amber" className="ml-1">{p.qty || 1} of {p.qtyDue} sent</Badge>}
                                         {p.status === 'checked_in' && <Badge tone="green" className="ml-1">Checked in</Badge>}
                                     </p>
                                 </div>
                                 <DeliveryDots delivery={p.delivery} showSeen />
                                 <Menu trigger={({ toggle }) => <Button size="sm" variant="ghost" onClick={toggle} aria-label="Ticket actions" className="h-10 w-10 px-0"><MoreHorizontal size={16} /></Button>}>
                                     {!isInPersonOnly(p) && <MenuItem icon={RotateCw} onClick={() => resend({ ref: p.ref }, p.ref)}>{busy === p.ref ? 'Resending…' : 'Resend'}</MenuItem>}
-                                    {!p.externalTicket && <MenuItem icon={ArrowUpCircle} onClick={() => setRetier({ pass: p, tier: p.tier || '', qty: String(p.qty || '') })}>Change category</MenuItem>}
+                                    {remainingDue(p) > 0 && <MenuItem icon={Send} onClick={() => sendRemaining([p])}>Send the remaining {remainingDue(p)}</MenuItem>}
+                                    {!p.externalTicket && <MenuItem icon={ArrowUpCircle} onClick={() => setRetier({ pass: p, tier: p.tier || '', qty: String(p.qty || '') })}>Change category or count</MenuItem>}
                                     <MenuItem icon={Ban} danger onClick={() => setRevoke(p)}>Revoke</MenuItem>
                                 </Menu>
                             </div>
@@ -276,10 +295,10 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
             <Sheet
                 open={Boolean(retier)}
                 onClose={() => setRetier(null)}
-                title="Change category"
+                title="Change category or count"
                 subtitle={retier ? `${retier.pass.holderName || 'Creator'} · now ${retier.pass.tier || 'no category'}` : ''}
                 footer={(
-                    <Button variant="accent" className="h-11 w-full" onClick={doRetier} disabled={!retier?.tier.trim() || busy.startsWith('retier:')}>
+                    <Button variant="accent" className="h-11 w-full" onClick={doRetier} disabled={(!retier?.tier.trim() && !retier?.qty) || busy.startsWith('retier:')}>
                         <ArrowUpCircle size={15} /> {busy.startsWith('retier:') ? 'Saving…' : isInPersonOnly(retier?.pass) ? 'Save' : 'Update and tell them'}
                     </Button>
                 )}
@@ -302,7 +321,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                             </div>
                         )}
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Category"><input className={fieldCls} value={retier.tier} onChange={e => setRetier(r => ({ ...r, tier: e.target.value }))} placeholder="e.g. VIP" maxLength={80} /></Field>
+                            <Field label="Category" optional><input className={fieldCls} value={retier.tier} onChange={e => setRetier(r => ({ ...r, tier: e.target.value }))} placeholder="e.g. VIP" maxLength={80} /></Field>
                             <Field label={isInPersonOnly(retier.pass) ? 'Given in person' : 'Tickets'} optional><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={retier.qty} onChange={e => setRetier(r => ({ ...r, qty: e.target.value }))} /></Field>
                         </div>
                         <p className="text-[13px] text-gray-500">{isInPersonOnly(retier.pass) ? 'Nothing is sent now. Their QR pass, when you send everyone’s, comes in this category.' : 'Same pass and code. They get the update in the app, by email and on WhatsApp.'}</p>

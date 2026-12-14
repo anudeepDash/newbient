@@ -23,7 +23,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { TASK_TYPES, blankTask, newTaskId, campaignStatus, stripHtml, formatDay, toDayInput, daysUntil, inr } from './campaignModel';
 import ThemedSelect from '../ThemedSelect';
-import { cleanPassTiers } from './ticketModel';
+import { cleanPassTiers, cleanPassCategories } from './ticketModel';
 import X from 'lucide-react/dist/esm/icons/x';
 import { AmbientColorField } from '../forms/kit';
 import { cleanAmbient } from '../../../lib/ambientColor';
@@ -65,7 +65,7 @@ const blankForm = (uid) => ({
     reward: '', payoutPerCreator: '', totalSpots: '', spotsLeft: '',
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
     applyMethod: 'newbi', applyFormUrl: '', applyFormNeedsSignIn: false,
-    eventId: '', ticketsPerCreator: '', passKind: 'qr', passTiers: [],
+    eventId: '', ticketsPerCreator: '', passKind: 'qr', passTiers: [], passCategories: [],
     eventName: '', eventDate: '', eventTime: '', venue: '', boxOfficeTime: '', entryVia: '',
     status: 'Open', tasks: [], createdBy: uid || '',
     ...OPEN_FORM_FIELDS,
@@ -98,6 +98,7 @@ const toForm = (c, { copy = false } = {}) => ({
     ticketsPerCreator: toStr(c.ticketsPerCreator),
     passKind: ['confirmation', 'guestlist'].includes(c.passKind) ? c.passKind : 'qr',
     passTiers: cleanPassTiers(c.passTiers).map(t => ({ name: t.name, minFollowers: toStr(t.minFollowers), qty: toStr(t.qty) })),
+    passCategories: cleanPassCategories(c.passCategories),
     eventName: c.eventName || '',
     eventDate: toDayInput(c.eventDate) || '',
     eventTime: c.eventTime || '',
@@ -168,6 +169,8 @@ const toPayload = (f) => ({
     passKind: ['confirmation', 'guestlist'].includes(f.passKind) ? f.passKind : 'qr',
     // Ticket categories by Instagram followers (VIP 50K+, …); applied when passes are sent.
     passTiers: cleanPassTiers(f.passTiers),
+    // The linked event's ticket categories creators can be sent; one is picked per creator when sending.
+    passCategories: f.eventId ? cleanPassCategories(f.passCategories) : [],
     // On the pass, email and WhatsApp. With a linked event, anything filled in here overrides it.
     eventName: f.eventName.trim(),
     eventDate: f.eventDate || '',
@@ -233,6 +236,12 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
             .filter(e => e.id === form.eventId || !e.date || new Date(e.date) >= today)
             .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
             .map(e => ({ id: e.id, label: [e.title || 'Untitled event', e.date ? formatDay(e.date) : null].filter(Boolean).join(' · ') }));
+    }, [upcomingEvents, form.eventId]);
+
+    // The linked event's own ticket categories (GA, Fan Pit, VIP…), to pick from below.
+    const eventCategories = useMemo(() => {
+        const ev = (upcomingEvents || []).find(e => e.id === form.eventId);
+        return cleanPassCategories((ev?.ticketCategories || []).map(c => c?.name));
     }, [upcomingEvents, form.eventId]);
 
     // Load the campaign once per id (and a duplicate source once). Later
@@ -691,11 +700,34 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                 />
                             </Field>
                             <Field label="Linked event" optional hint="Uses that event's name, date, venue and poster, and its gate scanner.">
-                                <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.eventId} onChange={(e) => set({ eventId: e.target.value })}>
+                                <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.eventId} onChange={(e) => set({ eventId: e.target.value, passCategories: [] })}>
                                     <option value="">No linked event</option>
                                     {eventOptions.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
                                 </ThemedSelect>
                             </Field>
+                            {form.eventId && (eventCategories.length > 0 || form.passCategories.length > 0) && (
+                                <Field label="Ticket categories for creators" optional hint="From the linked event. Tick the ones creators can get; you choose one for each creator when you send tickets.">
+                                    <div className="flex flex-wrap gap-2">
+                                        {[...new Set([...eventCategories, ...form.passCategories])].map(name => {
+                                            const on = form.passCategories.includes(name);
+                                            return (
+                                                <button
+                                                    key={name}
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() => set({ passCategories: on ? form.passCategories.filter(n => n !== name) : [...form.passCategories, name] })}
+                                                    className={cn('min-h-11 rounded-full px-4 text-[13px] font-bold', on ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-gray-700 dark:bg-white/[0.06] dark:text-zinc-300')}
+                                                >
+                                                    {name}{!eventCategories.includes(name) ? ' (not in the event now)' : ''}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </Field>
+                            )}
+                            {form.eventId && eventCategories.length === 0 && form.passCategories.length === 0 && (
+                                <p className="text-[13px] text-gray-500">This event has no ticket categories yet. Add them to the event to pick from them here, or type your own below.</p>
+                            )}
                             <div className="space-y-3 rounded-xl bg-black/[0.02] p-3.5 dark:bg-white/[0.03]">
                                 <p className="text-[13px] text-gray-500">
                                     {form.eventId ? 'Shown on the pass. Anything you fill in here replaces the linked event’s.' : 'Shown on the pass. Leave the name empty to use the campaign’s.'}
@@ -739,7 +771,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                         const setTier = (patch) => set({ passTiers: form.passTiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
                                         return (
                                             <div key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] items-center gap-2">
-                                                <input className={fieldCls} value={t.name} onChange={(e) => setTier({ name: e.target.value })} placeholder="e.g. VIP" maxLength={60} aria-label="Category name" />
+                                                <input className={fieldCls} value={t.name} onChange={(e) => setTier({ name: e.target.value })} placeholder="e.g. VIP" maxLength={60} aria-label="Category name" list="cm-event-categories" />
                                                 <input className={fieldCls} type="number" min="0" inputMode="numeric" value={t.minFollowers} onChange={(e) => setTier({ minFollowers: e.target.value })} placeholder="Min followers" aria-label="Minimum followers" />
                                                 <input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={t.qty} onChange={(e) => setTier({ qty: e.target.value })} placeholder="Tickets" aria-label="Tickets each" />
                                                 <button type="button" onClick={() => set({ passTiers: form.passTiers.filter((_, j) => j !== i) })} aria-label="Remove category" className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-500 hover:bg-black/5 dark:hover:bg-white/5"><X size={16} /></button>
@@ -747,6 +779,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                         );
                                     })}
                                     <Button variant="secondary" size="sm" onClick={() => set({ passTiers: [...form.passTiers, { name: '', minFollowers: '', qty: '' }] })}><Plus size={14} /> Add category</Button>
+                                    <datalist id="cm-event-categories">{eventCategories.map(n => <option key={n} value={n} />)}</datalist>
                                 </div>
                             </Field>
                         </div>

@@ -9,6 +9,7 @@
  *                   plusOneNames? (the names of the people coming with them, guestlists only),
  *                   event { title, date, time, venue, city, mapUrl, image }, campaignTitle?,
  *                   mode: 'qr' | 'rsvp' | 'confirmation' | 'guestlist' | 'inperson' (the last three: campaign passes without a QR),
+ *                   qtyDue? (campaign passes: their full count, while a first send was for fewer),
  *                   inPerson? (campaign passes: how many were handed over in person, so a QR pass sent later is only for the rest),
  *                   delivery { email, whatsapp, push, inApp }, issuedAt, issuedBy }
  *
@@ -26,7 +27,8 @@
  *   GET  get                      {ref}                        a pass to show (holder/staff get everything)
  *   POST file                     {ref} or {token}             short-lived link to the ticket PDF / link
  *   GET  open-token               {token}                      the ticket behind a signed /t/<token> link
- *   POST issue-campaign           {campaignId, creatorIds, kind?, qty?, tier?, note?}   staff
+ *   POST issue-campaign           {campaignId, creatorIds, kind?, qty?, due?, tier?, note?}   staff
+ *                                 due: their full count when this send is for fewer (qty); kept as pass.qtyDue
  *                                 kind 'qr' (default: the campaign's passKind), 'confirmation' (no QR)
  *                                 or 'guestlist' (no QR: their name is on the door list, and they're told so)
  *                                 or 'inperson' (qty passes were handed over in person; nothing is sent, and
@@ -36,7 +38,7 @@
  *   POST staff-list               {campaignId} | {ids}   a campaign's or event's passes      staff
  *                                 (+ the campaign's send log). The browser reads these through
  *                                 here when Firestore rules don't let it read passes directly.
- *   POST retier                   {ref, tier, qty?}  change a campaign pass's category  staff
+ *   POST retier                   {ref, tier?, qty?} change a campaign pass's category and/or count  staff
  *                                 (an upgrade); the creator is told on every channel
  *   POST upload-start / upload-finish / upload-pdf                                       staff
  *   POST resend                   {ref} | {campaignId, failedOnly}                       staff
@@ -985,7 +987,7 @@ const ticketSignature = (t) => (t ? [t.kind, t.kind === 'pdf' ? `${t.filename ||
  * someone who got passes in person it is for `qty` minus those (and takes the send's tier and note).
  * Returns { ref, outcome: 'issued' | 'updated' | 'unchanged' | 'exists', inPerson? }.
  */
-const upsertCampaignPass = async (db, { campaign, event, creator, holder: holderIn = null, keyId = null, mode, ticket = null, qty, tier, note, staffEmail, uploadId }) => {
+const upsertCampaignPass = async (db, { campaign, event, creator, holder: holderIn = null, keyId = null, mode, ticket = null, qty, due = null, tier, note, staffEmail, uploadId }) => {
     // Outreach passes come with their own holder (from the application) and key.
     const holder = holderIn || holderOf(creator);
     const keyRef = db.collection('pass_keys').doc(`campaign_${campaign.id}_${keyId || holder.holderUid}`);
@@ -1036,6 +1038,8 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
             qr: mode === 'qr',
             mode: NO_QR_MODES.has(mode) ? mode : 'qr',
             inPerson: mode === IN_PERSON ? Math.max(1, Number(qty) || 1) : null,
+            // Sent for fewer than they're due: their full count, so the rest can go out later (retier with the count).
+            qtyDue: mode !== IN_PERSON && mode !== 'external' && Number(due) > Math.max(1, Number(qty) || 1) ? Number(due) : null,
             externalTicket: mode === 'external' ? { ...ticket, uploadId: uploadId || null, updatedAt: now } : null,
             event,
             campaignTitle: str(campaign.title, 200),
@@ -1166,7 +1170,7 @@ const issueCampaignAction = async (db, body, caller) => {
             const creator = await loadCreator(db, creatorId);
             if (!creator) return { creatorId, outcome: 'failed', error: 'Creator not found' };
             if (!isTicketEligible(campaign, creator)) return { creatorId, outcome: 'skipped', error: 'Not selected for this campaign' };
-            const { ref, outcome, inPerson } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, tier, note, staffEmail: caller.email, uploadId: body.uploadId });
+            const { ref, outcome, inPerson } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, due: intIn(body.due, 1, 20, null), tier, note, staffEmail: caller.email, uploadId: body.uploadId });
             if (outcome === 'exists') return { creatorId, ref, outcome: 'skipped', error: inPerson ? `Already got ${inPerson} in person, nothing more to send` : mode === 'qr' ? 'Already has a QR pass' : 'Already has a pass' };
             // Handed over in person: it's on record and in their campaign; there's nothing to send.
             if (mode === IN_PERSON) return { creatorId, ref, outcome, inPerson: qty };
@@ -1332,10 +1336,13 @@ const retierAction = async (db, body, caller) => {
     requireStaff(caller);
     const ref = refFromCode(body.ref);
     if (!isPassRef(ref)) throw new PassError('VALIDATION', 'Missing pass.');
-    const tier = str(body.tier, 80);
-    if (!tier) throw new PassError('VALIDATION', 'Choose a category.');
+    const tierIn = str(body.tier, 80);
     const qty = body.qty === undefined || body.qty === null || body.qty === '' ? null : intIn(body.qty, 1, 20, null);
+    // A count on its own is fine: the rest of someone's passes, after a first send for fewer.
+    if (!tierIn && !qty) throw new PassError('VALIDATION', 'Choose a category or a ticket count.');
     const passRef = db.collection('passes').doc(ref);
+    let tier = tierIn;
+    let moved = true;
     const before = await db.runTransaction(async (tx) => {
         const snap = await tx.get(passRef);
         if (!snap.exists) throw new PassError('NOT_FOUND', 'Pass not found.', 404);
@@ -1343,15 +1350,16 @@ const retierAction = async (db, body, caller) => {
         if (pass.source !== 'campaign') throw new PassError('VALIDATION', 'Only creator campaign passes have categories.');
         if (pass.status === 'revoked') throw new PassError('VALIDATION', 'This pass was revoked.');
         if (pass.externalTicket) throw new PassError('VALIDATION', 'This is a partner ticket. Upload their new ticket with a CSV instead.');
-        if ((pass.tier || '') === tier && (!qty || Number(pass.qty) === qty)) return null;
-        tx.update(passRef, compact({
-            tier,
-            qty: qty || undefined,
-            previousTier: pass.tier || '',
-            tierChangedAt: nowIso(),
-            tierChangedBy: caller.email || caller.uid || 'staff',
+        tier = tierIn || pass.tier || '';
+        moved = (pass.tier || '') !== tier;
+        if (!moved && (!qty || Number(pass.qty) === qty)) return null;
+        tx.update(passRef, {
+            ...(moved ? { tier, previousTier: pass.tier || '', tierChangedAt: nowIso(), tierChangedBy: caller.email || caller.uid || 'staff' } : {}),
+            ...(qty ? { qty } : {}),
+            // The rest of their passes have now gone out.
+            ...(qty && Number(pass.qtyDue) > 0 && qty >= Number(pass.qtyDue) ? { qtyDue: null } : {}),
             updatedAt: nowIso(),
-        }));
+        });
         return pass;
     });
     if (!before) return { success: true, ref, outcome: 'unchanged' };
@@ -1360,8 +1368,9 @@ const retierAction = async (db, body, caller) => {
         if (qty) await passRef.update({ inPerson: qty });
         return { success: true, ref, outcome: 'updated', silent: true };
     }
-    const delivery = await deliverCampaignPass(db, ref, { extra: { upgradedTo: tier, previousTier: before.tier || '' } });
-    return { success: true, ref, outcome: 'updated', channels: channelSummary(delivery) };
+    // Only the count changed: their ticket goes out again as it is, with the new count.
+    const delivery = await deliverCampaignPass(db, ref, { extra: moved ? { upgradedTo: tier, previousTier: before.tier || '' } : {} });
+    return { success: true, ref, outcome: 'updated', moved, channels: channelSummary(delivery) };
 };
 
 const revokeAction = async (db, body, caller) => {
@@ -1837,7 +1846,7 @@ export const releaseApplicationPass = async (db, { campaignId, appId, staffEmail
     };
     const { ref, outcome } = await upsertCampaignPass(db, {
         campaign, event, holder, keyId: holder.holderUid || `app_${appSnap.id}`, mode: passModeFor(campaign),
-        qty: qty || campaign.ticketsPerCreator, tier, note, staffEmail,
+        qty: qty || campaign.ticketsPerCreator, due: qty ? campaign.ticketsPerCreator : null, tier, note, staffEmail,
     });
     const delivery = outcome === 'exists' ? null : await deliverCampaignPass(db, ref);
     return { ref, outcome, channels: delivery ? channelSummary(delivery) : null };

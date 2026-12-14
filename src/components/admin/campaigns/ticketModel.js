@@ -264,6 +264,22 @@ export const cleanPassTiers = (tiers) => (Array.isArray(tiers) ? tiers : [])
     .filter(t => t.name)
     .sort((a, b) => b.minFollowers - a.minFollowers);
 
+/*
+ * campaign.passCategories: names of the linked event's ticket categories that this campaign's
+ * creators can be sent (editor → Event passes). Picked by hand per creator in Send tickets.
+ */
+export const cleanPassCategories = (list) => [...new Set((Array.isArray(list) ? list : []).map(n => String(n || '').trim().slice(0, 60)).filter(Boolean))].slice(0, 20);
+
+/* Every category to choose from when sending: the follower ones first, then the event's. */
+export const passCategoryOptions = (campaign) => {
+    const tiers = cleanPassTiers(campaign?.passTiers);
+    const seen = new Set(tiers.map(t => t.name.toLowerCase()));
+    return [...tiers, ...cleanPassCategories(campaign?.passCategories).filter(n => !seen.has(n.toLowerCase())).map(name => ({ name, minFollowers: null, qty: null }))];
+};
+
+/* How many of their passes are still to send, when a first send was for fewer (pass.qtyDue = their full count). */
+export const remainingDue = (pass) => (pass && pass.mode !== 'inperson' && !pass.externalTicket ? Math.max(0, (Number(pass.qtyDue) || 0) - Math.max(1, Number(pass.qty) || 1)) : 0);
+
 export const followerTier = (tiers, creator) => {
     const followers = Number(creator?.instagramFollowers);
     if (!Number.isFinite(followers) || followers <= 0) return null;
