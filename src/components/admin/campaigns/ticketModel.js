@@ -81,6 +81,14 @@ export const passesByCreator = (passes) => {
 };
 export const passFor = (map, creator) => map.get(creator?.uid) || map.get(creator?.id) || null;
 
+/*
+ * Passes handed over in person ("In person" in Send tickets): a record without a QR, pass.inPerson of
+ * them. A QR pass sent later is for the rest: qrStillDue(pass, 2) is 1 for someone who got 1 in hand.
+ */
+export const isInPersonOnly = (pass) => Boolean(pass && pass.mode === 'inperson' && pass.qr === false && !pass.externalTicket);
+export const inPersonCount = (pass) => (isInPersonOnly(pass) ? Math.max(0, Math.floor(Number(pass.inPerson) || 0)) : 0);
+export const qrStillDue = (pass, wanted) => Math.max(0, Math.max(1, Math.floor(Number(wanted) || 1)) - inPersonCount(pass));
+
 /* ---------- delivery status ---------- */
 
 const OK = new Set(['sent', 'delivered', 'read', 'queued', 'duplicate']);

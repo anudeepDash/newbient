@@ -6,6 +6,7 @@ import { firstName, formatDate } from '../layout.js';
  * without a QR code (data.confirmation), or that their name was added to the
  * event's guestlist (data.guestlist, no QR code either). data.upgradedTo: their
  * pass moved to another category (an upgrade); same details, new heading.
+ * data.inPerson: how many passes they already collected in person; this one is for the rest.
  * data: { name, campaignTitle, eventName, date, time, venue, boxOffice, entry, tier, qty, note,
  *         ticketUrl, hasPdf, ref, confirmation, guestlist, upgradedTo, previousTier }
  */
@@ -39,7 +40,9 @@ export default (data = {}) => {
     const what = data.guestlist ? 'guestlist place' : data.confirmation ? 'confirmation' : 'ticket';
     const entry = ENTRY[data.entry] ? { p: ENTRY[data.entry].how(!noPass) }
         : data.guestlist ? { p: 'At the venue, give your name at the guestlist counter. There’s no QR code or ticket to show.' } : null;
+    const more = Number(data.qty) || 1;
     const shared = [
+        Number(data.inPerson) > 0 && !noPass ? { p: `You already collected ${data.inPerson} ${Number(data.inPerson) === 1 ? 'pass' : 'passes'} in person. This QR pass is for ${more} more ${more === 1 ? 'person' : 'people'}.` } : null,
         { details: details(data) },
         entry,
         { quote: data.note },

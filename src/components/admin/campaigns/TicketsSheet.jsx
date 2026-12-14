@@ -20,7 +20,7 @@ import { Spinner } from './parts';
 import { creatorPhotoOf, formatDay } from './campaignModel';
 import {
     TEMPLATE_COLUMNS, ROW_STATUS, canGetTicket, evaluateRows, passFor, passesByCreator, readTicketCsv, templateRows,
-    cleanPassTiers, followerTier, followersLabel, ticketAudience, isTaskDone,
+    cleanPassTiers, followerTier, followersLabel, ticketAudience, isTaskDone, isInPersonOnly, inPersonCount, qrStillDue,
 } from './ticketModel';
 import { DeliveryDots } from './CampaignTickets';
 import ThemedSelect from '../ThemedSelect';
@@ -31,7 +31,9 @@ import ThemedSelect from '../ThemedSelect';
  *
  *   Newbi pass          one per creator: a QR pass (the gate scanner checks it), a
  *                       confirmation without a QR, or "on the guestlist" (their name is
- *                       added to the venue's list; no ticket, they're told it's there).
+ *                       added to the venue's list; no ticket, they're told it's there),
+ *                       or "in person": a record that a pass was handed to them, nothing
+ *                       sent. Their QR pass, sent later with everyone's, is for the rest.
  *                       For the linked event, or without one the campaign's own event
  *                       name, date and venue.
  *   Official tickets    a CSV from the ticketing partner (links or PDFs dropped in alongside):
@@ -45,9 +47,14 @@ import ThemedSelect from '../ThemedSelect';
 const QR_BATCH = 10;
 
 /* Whether this creator's existing pass rules out sending them another of `kind`: a QR pass can
-   still upgrade a confirmation, a guestlist place or a partner ticket; the other two need no pass at all. */
-const blocks = (kind, pass) => (pass ? (kind === 'qr' ? pass.qr !== false : true) : false);
-const passLabel = (pass) => (!pass ? null : pass.qr !== false ? 'Has a QR pass' : pass.externalTicket ? 'Has partner ticket' : pass.mode === 'guestlist' ? 'On guestlist' : 'Confirmed');
+   still upgrade a confirmation, a guestlist place or a partner ticket; the others need no pass at all.
+   Someone who got passes in person can get a QR pass only while `wanted` (their count) leaves some due. */
+const blocks = (kind, pass, wanted = 1) => {
+    if (!pass) return false;
+    if (kind !== 'qr' || pass.qr !== false) return true;
+    return isInPersonOnly(pass) && qrStillDue(pass, wanted) < 1;
+};
+const passLabel = (pass) => (!pass ? null : pass.qr !== false ? 'Has a QR pass' : pass.externalTicket ? 'Has partner ticket' : pass.mode === 'guestlist' ? 'On guestlist' : isInPersonOnly(pass) ? `Got ${inPersonCount(pass)} in person` : 'Confirmed');
 const KINDS = ['qr', 'confirmation', 'guestlist'];
 const CSV_BATCH = 5;
 
@@ -55,13 +62,14 @@ const chunks = (list, size) => Array.from({ length: Math.ceil(list.length / size
 
 const Results = ({ results, byCreator }) => {
     const ok = results.filter(r => ['issued', 'updated', 'resent'].includes(r.outcome)).length;
+    const saved = results.some(r => r.inPerson && !r.channels); // given in person: on record, nothing sent
     const unchanged = results.filter(r => r.outcome === 'unchanged').length;
     const skipped = results.filter(r => r.outcome === 'skipped').length;
     const failed = results.filter(r => r.outcome === 'failed');
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
-                <Badge tone="green">{ok} sent</Badge>
+                <Badge tone="green">{ok} {saved ? 'saved' : 'sent'}</Badge>
                 {unchanged > 0 && <Badge tone="gray">{unchanged} unchanged</Badge>}
                 {skipped > 0 && <Badge tone="gray">{skipped} skipped</Badge>}
                 {failed.length > 0 && <Badge tone="rose">{failed.length} failed</Badge>}
@@ -75,7 +83,7 @@ const Results = ({ results, byCreator }) => {
                                 <span className="block truncate text-[14px] font-semibold">{entry?.creator?.name || r.creatorId || `Row ${r.row}`}</span>
                                 {r.error && <span className="block truncate text-[12px] text-gray-500">{r.error}</span>}
                             </span>
-                            {r.channels ? <DeliveryDots delivery={Object.fromEntries(Object.entries(r.channels).map(([k, v]) => [k, { status: v }]))} /> : <Badge tone={r.outcome === 'failed' ? 'rose' : 'gray'}>{r.outcome}</Badge>}
+                            {r.channels ? <DeliveryDots delivery={Object.fromEntries(Object.entries(r.channels).map(([k, v]) => [k, { status: v }]))} /> : <Badge tone={r.outcome === 'failed' ? 'rose' : 'gray'}>{r.inPerson && r.outcome === 'issued' ? 'Given in person' : r.outcome}</Badge>}
                         </li>
                     );
                 })}
@@ -110,6 +118,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
     const [qrPicked, setQrPicked] = useState(() => new Set());
     const [tierPick, setTierPick] = useState({}); // creator key → category name ('' = default), to upgrade someone
     const [qty, setQty] = useState('1');
+    const [handQty, setHandQty] = useState('1'); // "In person": how many each was handed
     const [tier, setTier] = useState('');
     const [note, setNote] = useState('');
 
@@ -131,9 +140,11 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         setWho('all');
         setInReview(false);
         setTierPick({});
+        const each = Number(campaign?.ticketsPerCreator) || 1;
         // Everyone ticked by default, minus those who already have this kind of pass.
-        setQrPicked(new Set((start.length ? start : eligible).filter(e => !blocks(kind, passFor(existing, e.creator))).map(e => e.key)));
-        setQty(String(Number(campaign?.ticketsPerCreator) || 1));
+        setQrPicked(new Set((start.length ? start : eligible).filter(e => !blocks(kind, passFor(existing, e.creator), followerTier(campaign?.passTiers, e.creator)?.qty || each)).map(e => e.key)));
+        setQty(String(each));
+        setHandQty('1');
         setTier('');
         setNote('');
         setPhase('edit');
@@ -151,17 +162,26 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         return c;
     }, [evaluated]);
     const toSend = evaluated.filter(r => r.status === 'ready' && !r.skip);
-    const qrList = audience.filter(e => qrPicked.has(e.key));
-    const pickable = audience.filter(e => !blocks(passKind, passFor(existing, e.creator)));
+    const passTiers = useMemo(() => cleanPassTiers(campaign?.passTiers), [campaign?.passTiers]);
+    // Each creator's category: one picked here (an upgrade), else from their followers
+    // (editor → Event passes), else the default tier and count typed below.
+    const earnedTier = (e) => followerTier(passTiers, e.creator);
+    const tierOf = (e) => (e.key in tierPick ? passTiers.find(t => t.name === tierPick[e.key]) || null : earnedTier(e));
+    const rank = (t) => (t ? passTiers.length - passTiers.findIndex(x => x.name === t.name) : 0);
+    const isUpgrade = (e) => e.key in tierPick && rank(tierOf(e)) > rank(earnedTier(e));
+    // How many passes this creator is due in all; a QR pass covers what they didn't get in person.
+    const wantedFor = (e) => tierOf(e)?.qty || Math.max(1, Math.floor(Number(qty)) || 1);
+    const isBlocked = (e, kind = passKind) => blocks(kind, passFor(existing, e.creator), wantedFor(e));
+    const qrList = audience.filter(e => qrPicked.has(e.key) && !isBlocked(e));
+    const pickable = audience.filter(e => !isBlocked(e));
     // Changing who gets them ticks everyone in the new list who can get this kind.
-    const tickAll = (list, kind = passKind) => setQrPicked(new Set(list.filter(e => !blocks(kind, passFor(existing, e.creator))).map(e => e.key)));
+    const tickAll = (list, kind = passKind) => setQrPicked(new Set(list.filter(e => !isBlocked(e, kind)).map(e => e.key)));
     const chooseWho = (next, review = inReview) => {
         setWho(next);
         setInReview(review);
         tickAll(ticketAudience(eligible, campaign, { who: next, inReview: review }));
     };
     const doneCount = (taskId) => eligible.filter(e => isTaskDone(e.progress?.items?.find(i => i.task.id === taskId)?.status, inReview)).length;
-    const passTiers = useMemo(() => cleanPassTiers(campaign?.passTiers), [campaign?.passTiers]);
 
     const setOverride = (row, patch) => setOverrides(o => ({ ...o, [row]: { ...(o[row] || {}), ...patch } }));
 
@@ -200,23 +220,23 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         return res.ok ? res.data.uploadId : null;
     };
 
-    // Each creator's category: one picked here (an upgrade), else from their followers
-    // (editor → Event passes), else the default tier and count typed below.
-    const earnedTier = (e) => followerTier(passTiers, e.creator);
-    const tierOf = (e) => (e.key in tierPick ? passTiers.find(t => t.name === tierPick[e.key]) || null : earnedTier(e));
-    const rank = (t) => (t ? passTiers.length - passTiers.findIndex(x => x.name === t.name) : 0);
-    const isUpgrade = (e) => e.key in tierPick && rank(tierOf(e)) > rank(earnedTier(e));
     const sendQr = async () => {
         const ids = qrList.map(e => e.creator.id);
         if (!ids.length) return;
+        const inPerson = passKind === 'inperson';
         setPhase('sending');
-        setProgress({ done: 0, total: ids.length, step: 'Sending passes' });
-        const uploadId = await startLog({ rows: ids.length, matched: ids.length, sending: ids.length });
+        setProgress({ done: 0, total: ids.length, step: inPerson ? 'Saving' : 'Sending passes' });
+        // Passes given in person aren't a send, so they stay out of the send log.
+        const uploadId = inPerson ? null : await startLog({ rows: ids.length, matched: ids.length, sending: ids.length });
         // One request group per category, so each gets its own tier and ticket count.
         const groups = new Map();
         qrList.forEach(e => {
             const t = tierOf(e);
-            const g = { tier: t ? t.name : tier, qty: t?.qty ? String(t.qty) : qty };
+            // A category set on their in-person record (an upgrade) stays unless another is picked here.
+            const kept = e.key in tierPick ? '' : passFor(existing, e.creator)?.tier || '';
+            const g = inPerson
+                ? { tier: e.key in tierPick && t ? t.name : tier, qty: handQty }
+                : { tier: kept || (t ? t.name : tier), qty: t?.qty ? String(t.qty) : qty };
             const key = `${g.tier}|${g.qty}`;
             if (!groups.has(key)) groups.set(key, { ...g, ids: [] });
             groups.get(key).ids.push(e.creator.id);
@@ -235,16 +255,16 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         setPhase('done');
         const failed = all.filter(r => r.outcome === 'failed').length;
         if (failed) addToast(`${failed} couldn't be sent. Check the list below and try those again.`, 'warning', { title: `Sent ${all.length - failed} of ${all.length}` });
-        else addToast(passKind === 'guestlist' ? "Added to the guestlist. They've been told." : passKind === 'confirmation' ? 'Confirmations sent.' : 'Passes sent.', 'success');
+        else addToast(inPerson ? 'Saved. Their QR pass later will be for the rest.' : passKind === 'guestlist' ? "Added to the guestlist. They've been told." : passKind === 'confirmation' ? 'Confirmations sent.' : 'Passes sent.', 'success');
     };
 
     // Switching QR ↔ confirmation drops anyone who can't get that kind.
     const chooseKind = (kind) => {
         setPassKind(kind);
-        setQrPicked(s => new Set([...s].filter(key => { const e = eligible.find(x => x.key === key); return e && !blocks(kind, passFor(existing, e.creator)); })));
+        setQrPicked(s => new Set([...s].filter(key => { const e = eligible.find(x => x.key === key); return e && !isBlocked(e, kind); })));
     };
     const passWord = (n) => (passKind === 'confirmation' ? (n === 1 ? 'confirmation' : 'confirmations') : (n === 1 ? 'pass' : 'passes'));
-    const sendLabel = (n) => (passKind === 'guestlist' ? `Add ${n} to the guestlist` : `Send ${n} ${passWord(n)}`);
+    const sendLabel = (n) => (passKind === 'inperson' ? `Mark ${n} as given in person` : passKind === 'guestlist' ? `Add ${n} to the guestlist` : `Send ${n} ${passWord(n)}`);
 
     const sendCsv = async () => {
         if (!toSend.length) return;
@@ -295,7 +315,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         <Button variant="accent" onClick={onClose} className="h-11 w-full">Done</Button>
     ) : mode === 'qr' ? (
         <Button variant="accent" onClick={sendQr} disabled={sending || !qrList.length} className="h-11 w-full">
-            {sending ? <><Spinner /> Sending {progress.done}/{progress.total}</> : <><Send size={14} /> {sendLabel(qrList.length)}</>}
+            {sending ? <><Spinner /> {passKind === 'inperson' ? 'Saving' : 'Sending'} {progress.done}/{progress.total}</> : <><Send size={14} /> {sendLabel(qrList.length)}</>}
         </Button>
     ) : (
         <Button variant="accent" onClick={sendCsv} disabled={sending || !toSend.length} className="h-11 w-full">
@@ -355,8 +375,13 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                         { value: 'qr', label: 'QR pass', hint: 'Scanned at the gate' },
                                         { value: 'confirmation', label: 'Confirmation', hint: 'Confirms their place, no QR' },
                                         { value: 'guestlist', label: 'Guestlist', hint: 'Name added to the list, no ticket' },
+                                        { value: 'inperson', label: 'In person', hint: 'Handed over, nothing sent' },
                                     ]}
+                                    columns={2}
                                 />
+                                {passKind === 'inperson' && (
+                                    <p className="text-[13px] text-gray-500">For creators you handed a pass to yourself. Nothing is sent; it shows in their campaign as collected. When you send QR passes to everyone, they get a QR pass for the rest only: 2 each with 1 in hand is a QR pass for 1.</p>
+                                )}
                                 {passKind === 'guestlist' && (
                                     <p className="text-[13px] text-gray-500">They get a message that their name is on the guestlist (as “Name + guests” when they get more than one), by email, on WhatsApp and in the app. Nothing to scan: the door checks the name. Export the list from the Tickets tab for the venue.</p>
                                 )}
@@ -375,7 +400,8 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                 <ul className="divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08] sm:max-h-[38dvh] sm:overflow-y-auto">
                                     {audience.map(e => {
                                         const has = passFor(existing, e.creator);
-                                        const blocked = blocks(passKind, has);
+                                        const blocked = isBlocked(e);
+                                        const inHand = inPersonCount(has);
                                         const checked = qrPicked.has(e.key);
                                         return (
                                             <li key={e.key}>
@@ -406,14 +432,16 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                                         </ThemedSelect>
                                                     )}
                                                     {isUpgrade(e) && <Badge tone="green">Upgraded</Badge>}
-                                                    {has && <Badge tone={has.qr !== false ? 'green' : has.externalTicket ? 'blue' : 'gray'}>{passLabel(has)}</Badge>}
+                                                    {has && <Badge tone={has.qr !== false ? 'green' : has.externalTicket ? 'blue' : inHand ? 'amber' : 'gray'}>{passLabel(has)}{inHand > 0 && passKind === 'qr' ? (blocked ? ' · none due' : ` · ${qrStillDue(has, wantedFor(e))} more`) : ''}</Badge>}
                                                 </label>
                                             </li>
                                         );
                                     })}
                                 </ul>
                                 <div className="grid gap-3 sm:grid-cols-3">
-                                    <Field label={`${passKind === 'guestlist' ? 'Admit each' : 'Tickets each'}${passTiers.length ? ' (default)' : ''}`}><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} /></Field>
+                                    {passKind === 'inperson'
+                                        ? <Field label="Given to each"><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={handQty} onChange={e => setHandQty(e.target.value)} /></Field>
+                                        : <Field label={`${passKind === 'guestlist' ? 'Admit each' : 'Tickets each'}${passTiers.length ? ' (default)' : ''}`}><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} /></Field>}
                                     <Field label={passTiers.length ? 'Tier (default)' : 'Tier'} optional><input className={fieldCls} value={tier} onChange={e => setTier(e.target.value)} placeholder="e.g. VIP" /></Field>
                                     <Field label="Note" optional><input className={fieldCls} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Entry from Gate 2" /></Field>
                                 </div>

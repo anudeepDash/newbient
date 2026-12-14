@@ -8,7 +8,8 @@
  *                   externalTicket? { kind: 'link' | 'pdf', url | storagePath, filename, provider, qty, tier, note },
  *                   plusOneNames? (the names of the people coming with them, guestlists only),
  *                   event { title, date, time, venue, city, mapUrl, image }, campaignTitle?,
- *                   mode: 'qr' | 'rsvp' | 'confirmation' | 'guestlist' (the last two: campaign passes without a QR),
+ *                   mode: 'qr' | 'rsvp' | 'confirmation' | 'guestlist' | 'inperson' (the last three: campaign passes without a QR),
+ *                   inPerson? (campaign passes: how many were handed over in person, so a QR pass sent later is only for the rest),
  *                   delivery { email, whatsapp, push, inApp }, issuedAt, issuedBy }
  *
  * Only this module writes passes (Admin SDK, in transactions). Holders read
@@ -28,6 +29,8 @@
  *   POST issue-campaign           {campaignId, creatorIds, kind?, qty?, tier?, note?}   staff
  *                                 kind 'qr' (default: the campaign's passKind), 'confirmation' (no QR)
  *                                 or 'guestlist' (no QR: their name is on the door list, and they're told so)
+ *                                 or 'inperson' (qty passes were handed over in person; nothing is sent, and
+ *                                 the QR pass sent later with everyone's is for their count minus these)
  *   POST issue-campaign-external  {campaignId, uploadId, rows: [...]}                   staff
  *   GET  mine                     {}                     the caller's own passes             user
  *   POST staff-list               {campaignId} | {ids}   a campaign's or event's passes      staff
@@ -786,6 +789,7 @@ const publicPass = (pass, { full = false } = {}) => {
         note: full ? pass.note || undefined : undefined,
         mode: pass.mode || 'qr',
         qr: pass.qr !== false,
+        inPerson: full && Number(pass.inPerson) > 0 ? Number(pass.inPerson) : undefined,
         holderName: full ? pass.holderName || undefined : firstName(pass.holderName) || undefined,
         event: pass.event || {},
         campaignTitle: pass.campaignTitle || undefined,
@@ -962,7 +966,11 @@ const holderOf = (creator) => ({
 });
 
 // Campaign passes without a QR code: a confirmation of their place, or their name on the guestlist.
-const NO_QR_MODES = new Set(['confirmation', 'guestlist']);
+// 'inperson': passes handed over in person (pass.inPerson of them). Nothing is sent for it, and a QR
+// pass sent later is for the rest: someone due 2 who got 1 in hand gets a QR pass for 1.
+const NO_QR_MODES = new Set(['confirmation', 'guestlist', 'inperson']);
+const IN_PERSON = 'inperson';
+const isInPersonOnly = (pass) => pass?.mode === IN_PERSON && pass.qr === false && !pass.externalTicket;
 
 // Same link (or same PDF name and size), qty, tier and note = nothing to resend.
 const ticketSignature = (t) => (t ? [t.kind, t.kind === 'pdf' ? `${t.filename || ''}:${t.size || ''}` : t.url || '', t.qty || '', t.tier || '', t.note || ''].join('|') : '');
@@ -972,8 +980,10 @@ const ticketSignature = (t) => (t ? [t.kind, t.kind === 'pdf' ? `${t.filename ||
  * mode 'qr': a Newbi QR pass. mode 'confirmation': a pass without a QR code,
  * confirming their place. mode 'guestlist': no QR either; their name is on the
  * venue's guestlist. mode 'external': the partner's ticket (link or PDF).
- * A QR pass sent later upgrades a confirmation or a partner ticket in place.
- * Returns { ref, outcome: 'issued' | 'updated' | 'unchanged' | 'exists' }.
+ * mode 'inperson': a record that `qty` passes were handed over in person.
+ * A QR pass sent later upgrades a confirmation or a partner ticket in place; for
+ * someone who got passes in person it is for `qty` minus those (and takes the send's tier and note).
+ * Returns { ref, outcome: 'issued' | 'updated' | 'unchanged' | 'exists', inPerson? }.
  */
 const upsertCampaignPass = async (db, { campaign, event, creator, holder: holderIn = null, keyId = null, mode, ticket = null, qty, tier, note, staffEmail, uploadId }) => {
     // Outreach passes come with their own holder (from the application) and key.
@@ -991,6 +1001,13 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
             if (NO_QR_MODES.has(mode)) return { ref: existing.ref, outcome: 'exists' };
             if (mode === 'qr') {
                 if (existing.qr !== false) return { ref: existing.ref, outcome: 'exists' };
+                const inHand = existing.mode === IN_PERSON ? Math.max(0, Math.floor(Number(existing.inPerson) || 0)) : 0;
+                if (inHand) {
+                    const more = Math.max(1, Number(qty) || 1) - inHand;
+                    if (more < 1) return { ref: existing.ref, outcome: 'exists', inPerson: inHand };
+                    tx.update(db.collection('passes').doc(existing.ref), compact({ qr: true, mode: 'qr', qty: more, tier: tier || undefined, note: note || undefined, qrIssuedAt: now, updatedAt: now }));
+                    return { ref: existing.ref, outcome: 'updated', inPerson: inHand };
+                }
                 tx.update(db.collection('passes').doc(existing.ref), { qr: true, mode: 'qr', qrIssuedAt: now, updatedAt: now });
                 return { ref: existing.ref, outcome: 'updated' };
             }
@@ -1018,6 +1035,7 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
             note: ticket?.note || note || null,
             qr: mode === 'qr',
             mode: NO_QR_MODES.has(mode) ? mode : 'qr',
+            inPerson: mode === IN_PERSON ? Math.max(1, Number(qty) || 1) : null,
             externalTicket: mode === 'external' ? { ...ticket, uploadId: uploadId || null, updatedAt: now } : null,
             event,
             campaignTitle: str(campaign.title, 200),
@@ -1065,6 +1083,8 @@ const deliverCampaignPass = async (db, ref, { skip = [], extra = {} } = {}) => {
         ticketToken,
         hasPdf: false,
         image: pass.event?.image || '',
+        // Passes they already collected in person: this one is for the rest.
+        inPerson: Number(pass.inPerson) > 0 && !isInPersonOnly(pass) ? Number(pass.inPerson) : undefined,
         ...extra,
     };
     const attachments = [];
@@ -1124,9 +1144,9 @@ const runLimited = async (items, limit, fn) => {
     return out;
 };
 
-/* 'qr', 'confirmation' or 'guestlist': what the send asked for, else the campaign's setting (editor → Event passes). */
+/* 'qr', 'confirmation', 'guestlist' or 'inperson': what the send asked for, else the campaign's setting (editor → Event passes). */
 export const passModeFor = (campaign, kind) => {
-    const k = kind || campaign?.passKind;
+    const k = kind || (campaign?.passKind === IN_PERSON ? '' : campaign?.passKind);
     return NO_QR_MODES.has(k) ? k : 'qr';
 };
 
@@ -1135,18 +1155,21 @@ const issueCampaignAction = async (db, body, caller) => {
     const { campaign, event } = await loadCampaignContext(db, str(body.campaignId, 128));
     const ids = [...new Set((Array.isArray(body.creatorIds) ? body.creatorIds : []).map(v => str(v, 128)).filter(idOk))].slice(0, MAX_BATCH);
     if (!ids.length) throw new PassError('VALIDATION', 'Choose at least one creator.');
-    const qty = intIn(body.qty ?? campaign.ticketsPerCreator, 1, 20, 1);
+    const mode = passModeFor(campaign, body.kind);
+    // In person: how many were handed over (1 unless said), not the campaign's count per creator.
+    const qty = intIn(body.qty ?? (mode === IN_PERSON ? 1 : campaign.ticketsPerCreator), 1, 20, 1);
     const tier = str(body.tier, 80) || null;
     const note = str(body.note, 500) || null;
-    const mode = passModeFor(campaign, body.kind);
 
     const results = await runLimited(ids, 3, async (creatorId) => {
         try {
             const creator = await loadCreator(db, creatorId);
             if (!creator) return { creatorId, outcome: 'failed', error: 'Creator not found' };
             if (!isTicketEligible(campaign, creator)) return { creatorId, outcome: 'skipped', error: 'Not selected for this campaign' };
-            const { ref, outcome } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, tier, note, staffEmail: caller.email, uploadId: body.uploadId });
-            if (outcome === 'exists') return { creatorId, ref, outcome: 'skipped', error: mode === 'qr' ? 'Already has a QR pass' : 'Already has a pass' };
+            const { ref, outcome, inPerson } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, tier, note, staffEmail: caller.email, uploadId: body.uploadId });
+            if (outcome === 'exists') return { creatorId, ref, outcome: 'skipped', error: inPerson ? `Already got ${inPerson} in person, nothing more to send` : mode === 'qr' ? 'Already has a QR pass' : 'Already has a pass' };
+            // Handed over in person: it's on record and in their campaign; there's nothing to send.
+            if (mode === IN_PERSON) return { creatorId, ref, outcome, inPerson: qty };
             const delivery = await deliverCampaignPass(db, ref);
             return { creatorId, ref, outcome, channels: channelSummary(delivery) };
         } catch (err) {
@@ -1273,7 +1296,7 @@ const resendAction = async (db, body, caller) => {
     else if (idOk(body.campaignId)) {
         const snap = await db.collection('passes').where('sourceId', '==', body.campaignId).get();
         refs = snap.docs.map(d => ({ ...d.data(), ref: d.id }))
-            .filter(p => p.source === 'campaign' && p.status !== 'revoked')
+            .filter(p => p.source === 'campaign' && p.status !== 'revoked' && !isInPersonOnly(p))
             .filter(p => !body.failedOnly || ['failed', 'retry'].includes(p.delivery?.email?.status) || p.delivery?.whatsapp?.status === 'failed')
             .map(p => p.ref)
             .slice(0, MAX_BATCH);
@@ -1283,6 +1306,7 @@ const resendAction = async (db, body, caller) => {
         try {
             const pass = await loadPass(db, ref);
             if (!pass || pass.status === 'revoked') return { ref, outcome: 'skipped', error: 'Revoked or missing' };
+            if (isInPersonOnly(pass)) return { ref, outcome: 'skipped', error: 'Given in person, nothing to send' };
             // A resend for "failures only" leaves channels that already worked alone.
             const skip = body.failedOnly ? ['push', 'inApp', ...(pass.delivery?.email?.status === 'sent' ? ['email'] : []), ...(['sent', 'delivered', 'read'].includes(pass.delivery?.whatsapp?.status) ? ['whatsapp'] : [])] : [];
             if (pass.source === 'guestlist') {
@@ -1331,6 +1355,11 @@ const retierAction = async (db, body, caller) => {
         return pass;
     });
     if (!before) return { success: true, ref, outcome: 'unchanged' };
+    // A record of passes given in person: the category is kept for their QR pass; nothing goes out now.
+    if (isInPersonOnly(before)) {
+        if (qty) await passRef.update({ inPerson: qty });
+        return { success: true, ref, outcome: 'updated', silent: true };
+    }
     const delivery = await deliverCampaignPass(db, ref, { extra: { upgradedTo: tier, previousTier: before.tier || '' } });
     return { success: true, ref, outcome: 'updated', channels: channelSummary(delivery) };
 };
@@ -1387,6 +1416,7 @@ const checkinAction = async (db, body, caller) => {
         if (pass.status === 'revoked') return { success: true, found: true, valid: false, reason: 'rejected', message: 'This pass was cancelled.', data };
         if (pass.qr === false) {
             const message = pass.externalTicket ? 'This is a partner ticket. Check it with the ticketing partner.'
+                : pass.mode === IN_PERSON ? 'This creator collected their pass in person. There is no QR code for it.'
                 : pass.mode === 'guestlist' ? `${pass.source === 'order' ? 'This buyer' : 'This creator'} is on the guestlist, no QR code. Check the name on your list.`
                     : 'This is a confirmation without a QR code. Check the name on your list.';
             return { success: true, found: true, valid: false, reason: 'rejected', message, data };
