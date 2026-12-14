@@ -70,6 +70,15 @@ const passTemplate = (d) => {
     if (isTemplateLive('qr_ticket_ready')) return 'qr_ticket_ready';
     return isTemplateLive('pass_ready') ? 'pass_ready' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed';
 };
+// A campaign's own QR pass (not a partner's PDF or link, not a confirmation or guestlist place) goes out as the
+// same QR ticket a ticket order gets: asQrTicket is what 'pass-confirmed' is given. No such template live yet →
+// null, and campaign_ticket_link goes instead.
+const asQrTicket = (d) => ({ ...d, mode: 'qr', eventName: eventOf(d), tier: d.tier || 'Creator pass', items: undefined });
+const campaignQrTemplate = (d) => {
+    if (!d.ownQr || !d.ref) return null;
+    const t = passTemplate(asQrTicket(d));
+    return isTemplateLive(t) ? t : null;
+};
 const atTheDoor = (d) => (d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
 const extraGuests = (d) => Math.max(0, (Number(d.qty) || 1) - 1);
 // "Riya Sharma + 1": the name the door checks on an RSVP list.
@@ -138,9 +147,12 @@ export const EVENTS = {
             mode: 'always',
             // PDF tickets go as the template's document header; links use the URL button.
             // Guestlist: the approved "You're on the list" template (name on the list, no QR code).
-            template: (d) => (d.guestlist ? 'guestlist_rsvp_confirmed' : d.whatsappDocumentUrl ? 'campaign_ticket' : 'campaign_ticket_link'),
+            // A Newbi QR pass: the same QR ticket message as a ticket order (the ticket picture with its QR code,
+            // the details, Open pass), once one of those templates is live; until then the link message.
+            template: (d) => (d.guestlist ? 'guestlist_rsvp_confirmed' : d.whatsappDocumentUrl ? 'campaign_ticket' : campaignQrTemplate(d) || 'campaign_ticket_link'),
             build: (d) => (d.guestlist
                 ? { bodyParams: [firstName(d.name), short(d.eventName || d.campaignTitle || 'your event'), formatDate(d.date) || 'See your campaign', short(doorName(d), 80)] }
+                : !d.whatsappDocumentUrl && campaignQrTemplate(d) ? EVENTS['pass-confirmed'].whatsapp.build(asQrTicket(d))
                 : {
                     header: d.whatsappDocumentUrl ? { type: 'document', link: d.whatsappDocumentUrl, filename: d.pdfFilename || 'ticket.pdf' } : null,
                     bodyParams: [firstName(d.name), short(d.campaignTitle || 'your campaign'), short(d.eventName || d.campaignTitle || 'the event'), formatDate(d.date) || 'See ticket'],

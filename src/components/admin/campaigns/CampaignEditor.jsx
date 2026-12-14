@@ -169,8 +169,8 @@ const toPayload = (f) => ({
     passKind: ['confirmation', 'guestlist'].includes(f.passKind) ? f.passKind : 'qr',
     // Ticket categories by Instagram followers (VIP 50K+, …); applied when passes are sent.
     passTiers: cleanPassTiers(f.passTiers),
-    // The linked event's ticket categories creators can be sent; one is picked per creator when sending.
-    passCategories: f.eventId ? cleanPassCategories(f.passCategories) : [],
+    // Categories creators can be sent: the linked event's ticked ones and any typed in here. One is picked per creator when sending.
+    passCategories: cleanPassCategories(f.passCategories),
     // On the pass, email and WhatsApp. With a linked event, anything filled in here overrides it.
     eventName: f.eventName.trim(),
     eventDate: f.eventDate || '',
@@ -243,6 +243,16 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
         const ev = (upcomingEvents || []).find(e => e.id === form.eventId);
         return cleanPassCategories((ev?.ticketCategories || []).map(c => c?.name));
     }, [upcomingEvents, form.eventId]);
+
+    // A pass name of the team's own (Creator Pass, Media…), next to the event's categories.
+    const [ownCategory, setOwnCategory] = useState('');
+    const addOwnCategory = () => {
+        const name = ownCategory.trim().slice(0, 60);
+        if (!name) return;
+        const match = [...eventCategories, ...form.passCategories].find(n => n.toLowerCase() === name.toLowerCase()) || name;
+        if (!form.passCategories.includes(match)) set({ passCategories: [...form.passCategories, match].slice(0, 20) });
+        setOwnCategory('');
+    };
 
     // Load the campaign once per id (and a duplicate source once). Later
     // listener updates (a creator submitting) must not wipe the admin's edits.
@@ -700,34 +710,53 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                 />
                             </Field>
                             <Field label="Linked event" optional hint="Uses that event's name, date, venue and poster, and its gate scanner.">
-                                <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.eventId} onChange={(e) => set({ eventId: e.target.value, passCategories: [] })}>
+                                <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.eventId} onChange={(e) => set({ eventId: e.target.value, passCategories: form.passCategories.filter(n => !eventCategories.includes(n)) })}>
                                     <option value="">No linked event</option>
                                     {eventOptions.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
                                 </ThemedSelect>
                             </Field>
-                            {form.eventId && (eventCategories.length > 0 || form.passCategories.length > 0) && (
-                                <Field label="Ticket categories for creators" optional hint="From the linked event. Tick the ones creators can get; you choose one for each creator when you send tickets.">
-                                    <div className="flex flex-wrap gap-2">
-                                        {[...new Set([...eventCategories, ...form.passCategories])].map(name => {
-                                            const on = form.passCategories.includes(name);
-                                            return (
-                                                <button
-                                                    key={name}
-                                                    type="button"
-                                                    aria-pressed={on}
-                                                    onClick={() => set({ passCategories: on ? form.passCategories.filter(n => n !== name) : [...form.passCategories, name] })}
-                                                    className={cn('min-h-11 rounded-full px-4 text-[13px] font-bold', on ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-gray-700 dark:bg-white/[0.06] dark:text-zinc-300')}
-                                                >
-                                                    {name}{!eventCategories.includes(name) ? ' (not in the event now)' : ''}
-                                                </button>
-                                            );
-                                        })}
+                            <Field
+                                label="Ticket categories for creators"
+                                optional
+                                hint={eventCategories.length > 0
+                                    ? 'Tick the linked event’s categories creators can get, or add your own (Creator Pass, Media, Backstage…). You choose one for each creator when you send tickets.'
+                                    : 'Add your own pass names (Creator Pass, Media, Backstage…). You choose one for each creator when you send tickets, and it’s printed on their pass.'}
+                            >
+                                <div className="space-y-2.5">
+                                    {(eventCategories.length > 0 || form.passCategories.length > 0) && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {[...new Set([...eventCategories, ...form.passCategories])].map(name => {
+                                                const on = form.passCategories.includes(name);
+                                                const own = !eventCategories.includes(name);
+                                                return (
+                                                    <button
+                                                        key={name}
+                                                        type="button"
+                                                        aria-pressed={on}
+                                                        aria-label={own ? `Remove ${name}` : undefined}
+                                                        onClick={() => set({ passCategories: on ? form.passCategories.filter(n => n !== name) : [...form.passCategories, name] })}
+                                                        className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold', on ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-gray-700 dark:bg-white/[0.06] dark:text-zinc-300')}
+                                                    >
+                                                        {name}{own && <X size={14} aria-hidden="true" />}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    <div className="flex gap-2">
+                                        <input
+                                            className={fieldCls}
+                                            value={ownCategory}
+                                            onChange={(e) => setOwnCategory(e.target.value)}
+                                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOwnCategory(); } }}
+                                            placeholder="Your own pass name, e.g. Creator Pass"
+                                            maxLength={60}
+                                            aria-label="Your own pass name"
+                                        />
+                                        <Button variant="secondary" onClick={addOwnCategory} disabled={!ownCategory.trim() || form.passCategories.length >= 20}><Plus size={14} /> Add</Button>
                                     </div>
-                                </Field>
-                            )}
-                            {form.eventId && eventCategories.length === 0 && form.passCategories.length === 0 && (
-                                <p className="text-[13px] text-gray-500">This event has no ticket categories yet. Add them to the event to pick from them here, or type your own below.</p>
-                            )}
+                                </div>
+                            </Field>
                             <div className="space-y-3 rounded-xl bg-black/[0.02] p-3.5 dark:bg-white/[0.03]">
                                 <p className="text-[13px] text-gray-500">
                                     {form.eventId ? 'Shown on the pass. Anything you fill in here replaces the linked event’s.' : 'Shown on the pass. Leave the name empty to use the campaign’s.'}

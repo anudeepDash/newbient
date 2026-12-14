@@ -1080,6 +1080,8 @@ const deliverCampaignPass = async (db, ref, { skip = [], extra = {} } = {}) => {
         qty: pass.qty,
         note: pass.note,
         ref: pass.qr !== false ? ref : '',
+        // Our own QR pass (no partner ticket): WhatsApp sends it as the QR ticket with the ticket picture.
+        ownQr: pass.qr !== false && !ext,
         confirmation: pass.mode === 'confirmation' && pass.qr === false && !ext,
         guestlist: pass.mode === 'guestlist' && pass.qr === false && !ext,
         ticketUrl: ticketToken ? ticketLinkUrl(ticketToken) : passUrl(ref),

@@ -140,4 +140,23 @@ describe('templates Meta approved switch on by themselves', () => {
         expect(built.bodyParams[4]).toBe('2× GA');
         setApprovedTemplatesForTests([]);
     });
+    it('sends a campaign QR pass as the same QR ticket, and keeps the link message for the rest', () => {
+        const wa = EVENTS['campaign-ticket'].whatsapp;
+        const d = { name: 'Kiran Rao', campaignTitle: 'Pinnaca Promo', eventName: 'Pinnaca Music Festival', date: '2026-12-19', venue: 'Ekana Stadium', ref: 'AB12CD34EF', ownQr: true, tier: 'Creator Pass', qty: 2, ticketToken: 'tok' };
+        expect(wa.template(d)).toBe('campaign_ticket_link'); // nothing approved yet
+        expect(wa.build(d).buttons).toEqual([{ index: 0, param: 'tok' }]);
+        setApprovedTemplatesForTests(['ticket_qr_confirmed']);
+        expect(wa.template(d)).toBe('ticket_qr_confirmed');
+        const built = wa.build(d);
+        expect(built.header.link).toMatch(/\/api\/qr\?ticket=AB12CD34EF/);
+        expect(built.bodyParams).toHaveLength(6);
+        expect(built.bodyParams[4]).toBe('2× Creator Pass');
+        expect(built.buttons).toEqual([{ index: 0, param: 'AB12CD34EF' }]);
+        // A confirmation (no QR), a partner's link and a partner's PDF keep their own messages.
+        expect(wa.template({ ...d, ownQr: false, ref: '', confirmation: true })).toBe('campaign_ticket_link');
+        expect(wa.template({ ...d, ownQr: false })).toBe('campaign_ticket_link');
+        expect(wa.template({ ...d, ownQr: false, whatsappDocumentUrl: 'https://x.test/t.pdf' })).toBe('campaign_ticket');
+        expect(wa.template({ ...d, guestlist: true, ownQr: false })).toBe('guestlist_rsvp_confirmed');
+        setApprovedTemplatesForTests([]);
+    });
 });

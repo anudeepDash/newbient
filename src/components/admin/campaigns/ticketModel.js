@@ -265,8 +265,8 @@ export const cleanPassTiers = (tiers) => (Array.isArray(tiers) ? tiers : [])
     .sort((a, b) => b.minFollowers - a.minFollowers);
 
 /*
- * campaign.passCategories: names of the linked event's ticket categories that this campaign's
- * creators can be sent (editor → Event passes). Picked by hand per creator in Send tickets.
+ * campaign.passCategories: the categories this campaign's creators can be sent (editor → Event passes):
+ * the linked event's ticked ones and any pass names typed in there (Creator Pass, Media…). Picked by hand per creator in Send tickets.
  */
 export const cleanPassCategories = (list) => [...new Set((Array.isArray(list) ? list : []).map(n => String(n || '').trim().slice(0, 60)).filter(Boolean))].slice(0, 20);
 
