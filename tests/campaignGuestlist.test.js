@@ -5,7 +5,7 @@ import { setWhatsAppFetchForTests } from '../api/_lib/whatsapp.js';
 import { setTransportForTests } from '../api/_lib/mail/transport.js';
 import { render } from '../api/_lib/mail/templates/index.js';
 import { _internal } from '../api/_lib/passes.js';
-import { canGetTicket, ticketAudience } from '../src/components/admin/campaigns/ticketModel.js';
+import { canGetTicket, ticketAudience, qrStillDue } from '../src/components/admin/campaigns/ticketModel.js';
 
 // ticketModel's live-passes hook imports the browser Firebase client; these tests only use its pure helpers.
 vi.mock('../src/lib/firebase', () => ({ db: null, auth: null, storage: null }));
@@ -76,6 +76,53 @@ describe('guestlist from a campaign', () => {
         const qr = await issue(db, { creatorIds: ['u1'], kind: 'qr' });
         expect(qr.results[0].outcome).toBe('updated');
         expect(Object.values(db.dump('passes'))[0]).toMatchObject({ qr: true, mode: 'qr' });
+    });
+});
+
+describe('passes given in person', () => {
+    it('records the hand-over without sending anything, then the QR pass is only for the rest', async () => {
+        const hand = await issue(db, { creatorIds: ['u1'], kind: 'inperson' });
+        expect(hand.results[0]).toMatchObject({ creatorId: 'u1', outcome: 'issued', inPerson: 1 });
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ mode: 'inperson', qr: false, inPerson: 1, qty: 1 });
+        expect(sent).toEqual([]);
+        expect(mails).toEqual([]);
+
+        const again = await issue(db, { creatorIds: ['u1'], kind: 'inperson' });
+        expect(again.results[0]).toMatchObject({ outcome: 'skipped', error: 'Already has a pass' });
+
+        // Everyone gets 2; Riya already has 1 in hand.
+        const qr = await issue(db, { creatorIds: ['u1'], kind: 'qr', qty: 2, tier: 'Gold' });
+        expect(qr.results[0].outcome).toBe('updated');
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ mode: 'qr', qr: true, qty: 1, inPerson: 1, tier: 'Gold' });
+        expect(mails).toHaveLength(1);
+        expect(mails[0].text).toContain('You already collected 1 pass in person. This QR pass is for 1 more person.');
+    });
+
+    it('sends no QR pass when everything they were due was given in person', async () => {
+        await issue(db, { creatorIds: ['u1'], kind: 'inperson', qty: 2 });
+        const qr = await issue(db, { creatorIds: ['u1'], kind: 'qr', qty: 2 });
+        expect(qr.results[0]).toMatchObject({ outcome: 'skipped', error: 'Already got 2 in person, nothing more to send' });
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ mode: 'inperson', qr: false });
+        expect(mails).toEqual([]);
+    });
+
+    it('keeps an upgrade made on the record quiet, and never resends it', async () => {
+        const { ref } = (await issue(db, { creatorIds: ['u1'], kind: 'inperson' })).results[0];
+        const up = await _internal.actions.retier(db, { ref, tier: 'VIP' }, STAFF);
+        expect(up).toMatchObject({ outcome: 'updated', silent: true });
+        const re = await _internal.actions.resend(db, { ref }, STAFF);
+        expect(re.results[0]).toMatchObject({ outcome: 'skipped' });
+        expect(mails).toEqual([]);
+        expect(sent).toEqual([]);
+        expect(Object.values(db.dump('passes'))[0]).toMatchObject({ tier: 'VIP', mode: 'inperson' });
+    });
+
+    it('works out what a QR pass still owes', () => {
+        const pass = { mode: 'inperson', qr: false, inPerson: 1 };
+        expect(qrStillDue(pass, 2)).toBe(1);
+        expect(qrStillDue(pass, 1)).toBe(0);
+        expect(qrStillDue(null, 2)).toBe(2);
+        expect(qrStillDue({ mode: 'qr', qr: true, inPerson: 1 }, 2)).toBe(2); // already a QR pass: nothing held back
     });
 });
 

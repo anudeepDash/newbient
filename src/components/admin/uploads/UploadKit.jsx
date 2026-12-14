@@ -66,8 +66,8 @@ export const Toggle = ({ label, hint, checked, onChange }) => (
     </button>
 );
 
-export const Choice = ({ value, onChange, options }) => (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+export const Choice = ({ value, onChange, options, columns }) => (
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns || options.length}, minmax(0, 1fr))` }}>
         {options.map(opt => (
             <button
                 key={opt.value}

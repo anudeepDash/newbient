@@ -28,6 +28,8 @@ import { useT } from '../../i18n';
  * qty and note when present, and the Newbi QR pass only when one was issued.
  * A confirmation (a pass without a QR code) reads "You're confirmed"; a guestlist
  * place (also no QR) reads "You're on the guestlist", with the name the door checks.
+ * A pass handed over in person (mode 'inperson', no QR) reads "Pass collected"; the QR pass sent
+ * later for the rest says how many they already have.
  * Reads the signed-in creator's own passes from the app store (passes slice).
  */
 
@@ -42,7 +44,7 @@ export const TicketReadyBadge = ({ campaignId }) => {
     const ticket = useCampaignTicket(campaignId);
     if (!ticket) return null;
     const confirmation = ticket.qr === false && !ticket.externalTicket;
-    const label = ticket.status === 'checked_in' ? t('Checked in') : !confirmation ? t('Ticket ready') : ticket.mode === 'guestlist' ? t('On the guestlist') : t('Confirmed');
+    const label = ticket.status === 'checked_in' ? t('Checked in') : !confirmation ? t('Ticket ready') : ticket.mode === 'guestlist' ? t('On the guestlist') : ticket.mode === 'inperson' ? t('Pass collected') : t('Confirmed');
     return <GlassChip icon={confirmation ? CircleCheck : Ticket} label={label} tone="accent" />;
 };
 
@@ -66,6 +68,8 @@ const YourTicket = ({ campaignId, className }) => {
     const hasQr = ticket.qr !== false;
     const confirmation = !hasQr && !ext;
     const guestlist = confirmation && ticket.mode === 'guestlist';
+    const collected = confirmation && ticket.mode === 'inperson';
+    const inPerson = Number(ticket.inPerson) || 0;
     const qty = Number(ext?.qty || ticket.qty) > 1 ? Number(ext?.qty || ticket.qty) : null;
     const note = ext?.note || ticket.note;
 
@@ -77,7 +81,7 @@ const YourTicket = ({ campaignId, className }) => {
                         {confirmation ? <CircleCheck size={20} /> : <Ticket size={20} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-neon-green">{ticket.status === 'checked_in' ? t('Checked in') : guestlist ? t('You’re on the guestlist') : confirmation ? t('You’re confirmed') : t('Your ticket')}</p>
+                        <p className="text-[12px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-neon-green">{ticket.status === 'checked_in' ? t('Checked in') : guestlist ? t('You’re on the guestlist') : collected ? t('Pass collected') : confirmation ? t('You’re confirmed') : t('Your ticket')}</p>
                         <p className="truncate text-[17px] font-black">{event.title || ticket.campaignTitle}</p>
                     </div>
                 </div>
@@ -102,8 +106,16 @@ const YourTicket = ({ campaignId, className }) => {
                     <p className="text-[15px] text-gray-700 dark:text-zinc-300">
                         {t('Thanks for completing the campaign. Your name is on the guestlist as {name}. Give it at the guestlist counter; there’s no ticket to show.', { name: `${ticket.holderName || t('your name')}${Number(ticket.qty) > 1 ? ` + ${Number(ticket.qty) - 1}` : ''}` })}
                     </p>
+                ) : collected ? (
+                    <p className="text-[15px] text-gray-700 dark:text-zinc-300">
+                        {inPerson > 1 ? t('You collected {n} passes in person. If you’re due more, your QR pass for the rest will show here when everyone’s go out.', { n: inPerson }) : t('You collected your pass in person. If you’re due more, your QR pass for the rest will show here when everyone’s go out.')}
+                    </p>
                 ) : confirmation && (
                     <p className="text-[15px] text-gray-700 dark:text-zinc-300">{t('Your place is confirmed. There’s no QR code for this one; show this if anyone asks at entry.')}</p>
+                )}
+
+                {hasQr && inPerson > 0 && (
+                    <p className="text-[15px] text-gray-700 dark:text-zinc-300">{t('This QR pass is on top of the {n} you collected in person.', { n: inPerson })}</p>
                 )}
 
                 {ext && <ExternalTicketButton pass={pass} />}

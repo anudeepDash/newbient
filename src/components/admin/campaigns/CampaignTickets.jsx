@@ -15,6 +15,7 @@ import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
 import ArrowUpCircle from 'lucide-react/dist/esm/icons/circle-arrow-up';
 import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
 import Download from 'lucide-react/dist/esm/icons/download';
+import Hand from 'lucide-react/dist/esm/icons/hand';
 import { db } from '../../../lib/firebase';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
@@ -23,7 +24,7 @@ import { downloadCsv, fileDate } from '../../../lib/xlsx';
 import { Avatar, Badge, Button, Card, EmptyState, Menu, MenuItem } from '../ui';
 import { ConfirmSheet } from './parts';
 import { creatorHandle, creatorPhotoOf, formatDay } from './campaignModel';
-import { channelState, hasFailure, cleanPassTiers } from './ticketModel';
+import { channelState, hasFailure, cleanPassTiers, isInPersonOnly } from './ticketModel';
 import Sheet from '../Sheet';
 import { Field, fieldCls } from '../uploads/UploadKit';
 
@@ -92,6 +93,7 @@ const useUploads = (campaignId) => {
 const kindOf = (p) => (p.externalTicket?.kind === 'pdf' ? { icon: FileText, label: 'PDF' }
     : p.externalTicket?.kind === 'link' ? { icon: Link2, label: 'Link' }
     : p.qr === false && p.mode === 'guestlist' ? { icon: ListChecks, label: 'Guestlist' }
+    : isInPersonOnly(p) ? { icon: Hand, label: 'Given in person' }
     : p.qr === false ? { icon: CircleCheck, label: 'Confirmation' }
     : { icon: QrCode, label: 'QR pass' });
 
@@ -111,6 +113,9 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     const live = passes.filter(p => p.status !== 'revoked').sort((a, b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || '')));
     const failures = live.filter(hasFailure).length;
     const onList = live.filter(p => p.mode === 'guestlist' && p.qr === false && !p.externalTicket);
+    const inHand = live.filter(isInPersonOnly);
+    // Every pass handed over on ground, including to creators whose QR pass for the rest has gone out.
+    const givenInPerson = live.reduce((n, p) => n + (Number(p.inPerson) > 0 ? Number(p.inPerson) : 0), 0);
 
     // The names for the venue's door list: "Riya Sharma + 1", with their handle and category.
     const exportGuestlist = () => downloadCsv({
@@ -166,6 +171,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
             return;
         }
         if (res.data.outcome === 'unchanged') addToast('Nothing changed.', 'info');
+        else if (res.data.silent) addToast('Their QR pass will come in this category.', 'success', { title: `Moved to ${retier.tier.trim()}` });
         else addToast("They've been told about the change.", 'success', { title: `Moved to ${retier.tier.trim()}` });
         setRetier(null);
     };
@@ -193,6 +199,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                             campaign.passKind === 'confirmation' ? 'Confirmation, no QR' : campaign.passKind === 'guestlist' ? 'Guestlist, no QR' : 'QR pass',
                             `${campaign.ticketsPerCreator || 1} per creator`,
                             onList.length > 0 && `${onList.length} on the guestlist`,
+                            givenInPerson > 0 && `${givenInPerson} given in person${inHand.length > 0 ? ` (${inHand.length} still to get a QR pass for the rest)` : ''}`,
                         ].filter(Boolean).join(' · ')}.
                     </p>
                 </div>
@@ -224,14 +231,15 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                                     <p className="flex items-center gap-1.5 truncate text-[12px] text-gray-500">
                                         <kind.icon size={12} /> {kind.label}
                                         {p.externalTicket && p.qr !== false && <> + <QrCode size={12} /> QR pass</>}
-                                        {Number(p.qty) > 1 && <> · {p.qty}</>}
+                                        {isInPersonOnly(p) ? <> · {Number(p.inPerson) || 1}</> : Number(p.qty) > 1 && <> · {p.qty}</>}
+                                        {Number(p.inPerson) > 0 && !isInPersonOnly(p) && <> · + {p.inPerson} in person</>}
                                         {p.tier && <> · {p.tier}</>}
                                         {p.status === 'checked_in' && <Badge tone="green" className="ml-1">Checked in</Badge>}
                                     </p>
                                 </div>
                                 <DeliveryDots delivery={p.delivery} showSeen />
                                 <Menu trigger={({ toggle }) => <Button size="sm" variant="ghost" onClick={toggle} aria-label="Ticket actions" className="h-10 w-10 px-0"><MoreHorizontal size={16} /></Button>}>
-                                    <MenuItem icon={RotateCw} onClick={() => resend({ ref: p.ref }, p.ref)}>{busy === p.ref ? 'Resending…' : 'Resend'}</MenuItem>
+                                    {!isInPersonOnly(p) && <MenuItem icon={RotateCw} onClick={() => resend({ ref: p.ref }, p.ref)}>{busy === p.ref ? 'Resending…' : 'Resend'}</MenuItem>}
                                     {!p.externalTicket && <MenuItem icon={ArrowUpCircle} onClick={() => setRetier({ pass: p, tier: p.tier || '', qty: String(p.qty || '') })}>Change category</MenuItem>}
                                     <MenuItem icon={Ban} danger onClick={() => setRevoke(p)}>Revoke</MenuItem>
                                 </Menu>
@@ -272,7 +280,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 subtitle={retier ? `${retier.pass.holderName || 'Creator'} · now ${retier.pass.tier || 'no category'}` : ''}
                 footer={(
                     <Button variant="accent" className="h-11 w-full" onClick={doRetier} disabled={!retier?.tier.trim() || busy.startsWith('retier:')}>
-                        <ArrowUpCircle size={15} /> {busy.startsWith('retier:') ? 'Saving…' : 'Update and tell them'}
+                        <ArrowUpCircle size={15} /> {busy.startsWith('retier:') ? 'Saving…' : isInPersonOnly(retier?.pass) ? 'Save' : 'Update and tell them'}
                     </Button>
                 )}
             >
@@ -295,9 +303,9 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                         )}
                         <div className="grid gap-3 sm:grid-cols-2">
                             <Field label="Category"><input className={fieldCls} value={retier.tier} onChange={e => setRetier(r => ({ ...r, tier: e.target.value }))} placeholder="e.g. VIP" maxLength={80} /></Field>
-                            <Field label="Tickets" optional><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={retier.qty} onChange={e => setRetier(r => ({ ...r, qty: e.target.value }))} /></Field>
+                            <Field label={isInPersonOnly(retier.pass) ? 'Given in person' : 'Tickets'} optional><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={retier.qty} onChange={e => setRetier(r => ({ ...r, qty: e.target.value }))} /></Field>
                         </div>
-                        <p className="text-[13px] text-gray-500">Same pass and code. They get the update in the app, by email and on WhatsApp.</p>
+                        <p className="text-[13px] text-gray-500">{isInPersonOnly(retier.pass) ? 'Nothing is sent now. Their QR pass, when you send everyone’s, comes in this category.' : 'Same pass and code. They get the update in the app, by email and on WhatsApp.'}</p>
                     </div>
                 )}
             </Sheet>
