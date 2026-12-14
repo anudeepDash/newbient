@@ -135,7 +135,7 @@ const orderItems = (order) => (Array.isArray(order.items) && order.items.length
     : [{ name: order.tierName || 'Ticket', count: Number(order.quantity || order.count || 1), price: Number(order.totalAmount || 0) / Math.max(1, Number(order.quantity || 1)) }]);
 
 /** Shared with the checkout API: the email for a ticket order. */
-export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsappOnly = false } = {}) => {
+export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsappOnly = false, emailOnly = false } = {}) => {
     const db = getDb();
     const orderRef = db.collection('ticket_orders').doc(orderId);
     const snap = await orderRef.get();
@@ -191,7 +191,8 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     const delivery = await notify(template, order.userId || null, data, {
         to: { email, phone: order.customerPhone, name: order.customerName },
         ref: { collection: 'ticket_orders', id: orderId },
-        ...(whatsappOnly ? { skip: ['email', 'push', 'inApp'] } : {}),
+        // emailOnly: the team chose not to message the number (tickets made by hand).
+        ...(whatsappOnly ? { skip: ['email', 'push', 'inApp'] } : emailOnly ? { skip: ['whatsapp'] } : {}),
     });
     // The ticketing team hears about every order that waits for a payment check.
     if (template === 'order-received') {

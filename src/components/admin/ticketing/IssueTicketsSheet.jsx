@@ -18,10 +18,10 @@ import { inr } from './format';
 /*
  * Make a ticket by hand: a guest of the team, a door sale, someone who paid
  * another way. The server (ticket-issue) saves the order and its pass; the
- * ticket is sent to the person only when "Send it now" is on.
+ * ticket is sent only where the team says: by email, on WhatsApp, both or neither.
  */
 
-const EMPTY = { name: '', phone: '', email: '', price: 'free', amount: '', note: '', send: true };
+const EMPTY = { name: '', phone: '', email: '', price: 'free', amount: '', note: '', sendEmail: true, sendWhatsApp: true };
 
 const Stepper = ({ value, onChange, label }) => (
     <div className="flex shrink-0 items-center gap-1">
@@ -46,10 +46,12 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
     const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
     const count = tiers.reduce((a, t) => a + (cart[t.id] || 0), 0);
     const listPrice = tiers.reduce((a, t) => a + (cart[t.id] || 0) * (Number(t.price) || 0), 0);
-    const hasContact = Boolean(form.email.trim() || form.phone.trim());
+    const viaEmail = form.sendEmail && Boolean(form.email.trim());
+    const viaWhatsApp = form.sendWhatsApp && Boolean(form.phone.trim());
+    const sending = viaEmail || viaWhatsApp;
     const set = (patch) => { setForm(f => ({ ...f, ...patch })); setError(''); setOver(''); };
 
-    const reset = () => { setForm(f => ({ ...EMPTY, send: f.send })); setCart({}); setError(''); setOver(''); setDone(null); };
+    const reset = () => { setForm(f => ({ ...EMPTY, sendEmail: f.sendEmail, sendWhatsApp: f.sendWhatsApp })); setCart({}); setError(''); setOver(''); setDone(null); };
     const close = () => { if (!saving) { onClose(); reset(); } };
 
     const submit = async (e, allowOver = false) => {
@@ -63,7 +65,8 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
             items: tiers.filter(t => cart[t.id] > 0).map(t => ({ id: t.id, count: cart[t.id] })),
             amount: form.price === 'paid' ? Number(form.amount === '' ? listPrice : form.amount) || 0 : 0,
             note: form.note,
-            send: form.send && hasContact,
+            send: sending,
+            channels: [viaEmail && 'email', viaWhatsApp && 'whatsapp'].filter(Boolean),
             allowOver,
         }, { timeoutMs: 30000 });
         setSaving(false);
@@ -73,7 +76,7 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
             return;
         }
         setOver('');
-        setDone({ ...res.data, name: form.name, wantedSend: form.send && hasContact, to: form.email.trim() || form.phone.trim() });
+        setDone({ ...res.data, name: form.name, wantedSend: sending, to: [viaEmail && form.email.trim(), viaWhatsApp && form.phone.trim()].filter(Boolean).join(' or ') });
         addToast(`${count} ${count === 1 ? 'ticket' : 'tickets'} made for ${form.name.trim()}.`, 'success');
     };
 
@@ -180,12 +183,20 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
                         <input className={fieldCls} value={form.note} onChange={e => set({ note: e.target.value })} placeholder="Artist's guest, paid cash at the door…" maxLength={300} />
                     </Field>
 
-                    <Toggle
-                        label="Send it now"
-                        hint={!hasContact ? 'Add a phone or email to send it. Without one you get a link to share.' : form.send ? 'Goes by email and WhatsApp, to whichever you filled in' : 'Off: you get a link to share yourself'}
-                        checked={form.send && hasContact}
-                        onChange={(v) => hasContact && set({ send: v })}
-                    />
+                    <div>
+                        <p className="mb-1 text-[12px] font-bold text-gray-500">Send the ticket</p>
+                        <div className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.06] px-3.5 py-1.5 dark:divide-white/[0.05] dark:border-white/[0.08]">
+                            <div className={cn('py-1.5', !form.email.trim() && 'opacity-50')}>
+                                <Toggle label="By email" hint={form.email.trim() ? `To ${form.email.trim()}` : 'Add an email above to use this'}
+                                    checked={viaEmail} onChange={(v) => form.email.trim() && set({ sendEmail: v })} />
+                            </div>
+                            <div className={cn('py-1.5', !form.phone.trim() && 'opacity-50')}>
+                                <Toggle label="On WhatsApp" hint={form.phone.trim() ? `To ${form.phone.trim()}` : 'Add a phone number above to use this'}
+                                    checked={viaWhatsApp} onChange={(v) => form.phone.trim() && set({ sendWhatsApp: v })} />
+                            </div>
+                        </div>
+                        {!sending && <p className="mt-1.5 text-[12px] text-gray-500">Nothing will be sent. You get a ticket link to share yourself.</p>}
+                    </div>
                 </form>
             )}
         </Sheet>

@@ -406,7 +406,7 @@ const readIssueCustomer = (customer = {}) => {
     return { name, email, phone };
 };
 
-const defaultDeliver = async (orderId, { event, whatsappOnly }) => sendOrderEmail(orderId, { event, whatsappOnly });
+const defaultDeliver = async (orderId, { event, whatsappOnly, emailOnly }) => sendOrderEmail(orderId, { event, whatsappOnly, emailOnly });
 const defaultMakePass = (db, orderId, order, event) => ensureOrderPass(db, orderId, order, event);
 
 /**
@@ -415,7 +415,8 @@ const defaultMakePass = (db, orderId, order, event) => ensureOrderPass(db, order
  * unless the caller says to go over it. The ticket exists at once, and is sent
  * to the person only when asked.
  *   body: { eventId, customer: { name, email?, phone? }, items: [{ id, count }],
- *           amount?, note?, send?, allowOver? }
+ *           amount?, note?, send?, channels?: ['email', 'whatsapp'], allowOver? }
+ * channels picks where a sent ticket goes; left out, it goes to every contact given.
  */
 export const issueTickets = async (db, body, { staffEmail = null, deliver = defaultDeliver, makePass = defaultMakePass } = {}) => {
     const customer = readIssueCustomer(body.customer);
@@ -426,7 +427,10 @@ export const issueTickets = async (db, body, { staffEmail = null, deliver = defa
     const amount = Math.round((Number(body.amount) || 0) * 100) / 100;
     if (!(amount >= 0) || amount > 1e7) throw new TicketError('VALIDATION', 'Check the amount.');
     const send = Boolean(body.send);
-    if (send && !customer.email && !customer.phone) throw new TicketError('VALIDATION', 'Add an email or a phone number to send the ticket to.');
+    const channels = Array.isArray(body.channels) ? body.channels : ['email', 'whatsapp'];
+    const viaEmail = send && Boolean(customer.email) && channels.includes('email');
+    const viaWhatsApp = send && Boolean(customer.phone) && channels.includes('whatsapp');
+    if (send && !viaEmail && !viaWhatsApp) throw new TicketError('VALIDATION', 'Add an email or a phone number to send the ticket to.');
     const note = String(body.note || '').trim().slice(0, 300);
 
     const eventRef = db.collection('upcoming_events').doc(event.id);
@@ -490,7 +494,7 @@ export const issueTickets = async (db, body, { staffEmail = null, deliver = defa
     };
     if (!send) return result;
     try {
-        const out = await deliver(orderRef.id, { event: saved.event, whatsappOnly: !customer.email });
+        const out = await deliver(orderRef.id, { event: saved.event, whatsappOnly: !viaEmail, emailOnly: !viaWhatsApp });
         const d = out?.delivery || {};
         result.emailed = d.email?.status === 'sent';
         result.whatsapp = d.whatsapp?.status === 'sent';

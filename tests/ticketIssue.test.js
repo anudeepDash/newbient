@@ -50,6 +50,14 @@ describe('tickets made by hand', () => {
         expect(deliver).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ whatsappOnly: true }));
     });
 
+    it('sends only where the team chose', async () => {
+        await issueTickets(db, body({ send: true, channels: ['email'] }), opts());
+        expect(deliver).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ whatsappOnly: false, emailOnly: true }));
+        await issueTickets(db, body({ send: true, channels: ['whatsapp'], items: [{ id: 'ga', count: 1 }] }), opts());
+        expect(deliver).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ whatsappOnly: true, emailOnly: false }));
+        await fails(issueTickets(db, body({ send: true, channels: ['email'], customer: { name: 'Sam', phone: '9876543210' } }), opts()), 'VALIDATION');
+    });
+
     it('refuses bad input', async () => {
         await fails(issueTickets(db, body({ customer: { name: ' ' } }), opts()), 'VALIDATION');
         await fails(issueTickets(db, body({ customer: { name: 'Sam', email: 'nope' } }), opts()), 'VALIDATION');
