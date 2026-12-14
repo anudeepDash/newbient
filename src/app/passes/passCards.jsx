@@ -3,7 +3,8 @@
 /* Still to come (or undated) and not cancelled. */
 export const isUpcomingPass = (p) => {
     if (!p || p.status === 'revoked') return false;
-    const raw = p.event?.date;
+    // A pass for several days stays until its last day is over.
+    const raw = p.event?.lastDate || p.event?.date;
     if (!raw) return true;
     const day = String(raw).slice(0, 10);
     const end = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T23:59:59`) : new Date(raw);

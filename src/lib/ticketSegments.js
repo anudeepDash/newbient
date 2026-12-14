@@ -44,6 +44,69 @@ export const eventDates = (event, tiers = []) => {
     return Array.from({ length: last }, (_, i) => dayDate(event?.date, i + 1)).filter(Boolean);
 };
 
+/** True when a category's name says it's for the whole event ("Season Pass", "Both days", "2-day pass"). */
+export const isAllDaysName = (name) => ALL_DAYS.test(String(name || '')) && !DAY_N.test(String(name || ''));
+
+/** Every date from one day to another ('YYYY-MM-DD'), both included; just the first when there's no later last day. */
+export const datesBetween = (from, to, max = 10) => {
+    const first = dayDate(from, 1);
+    if (!first) return [];
+    const last = dayDate(to, 1);
+    const out = [first];
+    while (last && out[out.length - 1] < last && out.length < max) out.push(dayDate(first, out.length + 1));
+    return out;
+};
+
+/** "Sat, 19 Dec – Sun, 20 Dec 2026" for a pass that's good on several days; '' for one day or none. */
+export const dateRangeLabel = (days) => {
+    const list = (Array.isArray(days) ? days : []).map(d => dayDate(d, 1)).filter(Boolean);
+    if (list.length < 2) return '';
+    const fmt = (iso, year) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'Asia/Kolkata' });
+    return `${fmt(list[0], false)} – ${fmt(list[list.length - 1], true)}`;
+};
+
+/**
+ * The days a ticket order's pass is good for, from what was bought: null on a one-day event, else
+ * { days, multiDay, date } (a Season Pass → every day; "GA – Day 2" → day 2's date).
+ */
+export const orderPassDays = (event, tiers = [], items = []) => {
+    if (!isMultiDay(tiers)) return null;
+    const all = eventDates(event, tiers);
+    if (all.length < 2) return null;
+    const lines = (Array.isArray(items) ? items : []).filter(Boolean);
+    const set = new Set();
+    lines.forEach((line) => {
+        const d = dayOfTier(tierFor(line, tiers) || { name: line.name });
+        if (d.key === 'all') all.forEach(x => set.add(x));
+        else { const x = dayDate(event?.date, d.n); if (x) set.add(x); }
+    });
+    const days = [...set].sort();
+    if (!days.length) return null;
+    return { days, multiDay: days.length > 1, date: days[0] };
+};
+
+/**
+ * The days a campaign pass is good for, from its category:
+ *   date      day 1 of the event; lastDate its last day when the campaign says one
+ *   tiers     the linked event's ticket types; names every category the campaign offers
+ * "Fan Pit – Day 2" → day 2's date. A category named for the whole event ("Season Pass"), or any
+ * category without a day once the campaign has a last day → every day. Else the event's date.
+ */
+export const campaignPassDays = ({ date, lastDate = null, tiers = [], names = [], tier = '' } = {}) => {
+    const range = datesBetween(date, lastDate);
+    const known = [...tiers, ...names.map(name => ({ name }))];
+    const all = range.length > 1 ? range : eventDates({ date }, known);
+    const one = { days: null, multiDay: false, date };
+    const numbered = String(tier || '').match(DAY_N);
+    if (numbered) return { ...one, date: dayDate(date, Number(numbered[1])) || one.date };
+    if (all.length < 2) return one;
+    const match = tiers.find(t => String(t.name || '').trim().toLowerCase() === String(tier || '').trim().toLowerCase());
+    const described = match ? dayOfTier(match) : null;
+    if (described && described.n) return { ...one, date: dayDate(date, described.n) || one.date };
+    if (range.length > 1 || isAllDaysName(tier) || (match && ALL_DAYS.test(`${match.name} ${match.description || ''}`))) return { days: all, multiDay: true, date: all[0] };
+    return one;
+};
+
 /** The pass code for an order's i-th ticket type. */
 export const segmentRef = (bookingRef, index) => {
     const ref = String(bookingRef || '').toUpperCase();

@@ -25,7 +25,7 @@ const listName = (data) => {
 
 const details = (data) => [
     ['Event', data.eventName],
-    ['Date', formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) })],
+    ['Date', data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) })],
     ['Time', data.time],
     ['Box office', data.boxOffice],
     ['Venue', data.venue],

@@ -14,7 +14,7 @@ import { createCampaign } from './campaigns.js';
 import { sendPush } from '../push.js';
 import { isCampaignCityMatch } from '../../../src/lib/constants.js';
 import { normalizeEmail, isValidEmail } from '../mailing.js';
-import { deliverGuestlistPass, ensureOrderPass, passUrl, resolveGuestlist, advanceWaitlist } from '../passes.js';
+import { deliverGuestlistPass, ensureOrderPass, orderPassDates, passUrl, resolveGuestlist, advanceWaitlist } from '../passes.js';
 import { isTemplateLive, sendTemplate } from '../whatsapp.js';
 import { sendTeamAlert, TICKET_TEAM, contactForAdmin, roleLabel } from '../teamAlerts.js';
 import { tellPassHolders, countPassHolders } from '../passHolders.js';
@@ -167,10 +167,13 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
         await ensureOrderPass(db, orderId, order, ev).catch(err => console.warn('[MAIL/EVENTS] order pass not issued:', err.message));
     }
     const getsWhat = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
+    // On a show over several days: a Season Pass says every date, a one-day ticket its own day's.
+    const days = orderPassDates(order, ev);
     const data = {
         name: order.customerName,
         eventName: ev.title || order.eventTitle,
-        date: ev.date,
+        date: days?.date || ev.date,
+        dateLabel: days?.dateLabel || undefined,
         time: ev.time,
         venue: ev.location || ev.venue,
         mapUrl: /^https:\/\/\S+$/i.test(String(ev.locationUrl || '').trim()) ? String(ev.locationUrl).trim() : '',

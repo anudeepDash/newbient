@@ -66,7 +66,7 @@ const blankForm = (uid) => ({
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
     applyMethod: 'newbi', applyFormUrl: '', applyFormNeedsSignIn: false,
     eventId: '', ticketsPerCreator: '', passKind: 'qr', passTiers: [], passCategories: [],
-    eventName: '', eventDate: '', eventTime: '', venue: '', boxOfficeTime: '', entryVia: '',
+    eventName: '', eventDate: '', eventEndDate: '', eventTime: '', venue: '', boxOfficeTime: '', entryVia: '',
     status: 'Open', tasks: [], createdBy: uid || '',
     ...OPEN_FORM_FIELDS,
 });
@@ -101,6 +101,7 @@ const toForm = (c, { copy = false } = {}) => ({
     passCategories: cleanPassCategories(c.passCategories),
     eventName: c.eventName || '',
     eventDate: toDayInput(c.eventDate) || '',
+    eventEndDate: toDayInput(c.eventEndDate) || '',
     eventTime: c.eventTime || '',
     venue: c.venue || '',
     boxOfficeTime: c.boxOfficeTime || '',
@@ -174,6 +175,8 @@ const toPayload = (f) => ({
     // On the pass, email and WhatsApp. With a linked event, anything filled in here overrides it.
     eventName: f.eventName.trim(),
     eventDate: f.eventDate || '',
+    // The last day of a show over several days: passes without a day in their category are then good every day.
+    eventEndDate: f.eventEndDate && (!f.eventDate || f.eventEndDate > f.eventDate) ? f.eventEndDate : '',
     eventTime: f.eventTime.trim(),
     venue: f.venue.trim(),
     boxOfficeTime: f.boxOfficeTime.trim(),
@@ -765,10 +768,15 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                 <Field label="Event name" optional>
                                     <input className={fieldCls} value={form.eventName} onChange={(e) => set({ eventName: e.target.value })} placeholder={form.eventId ? 'From the linked event' : form.title || 'e.g. Campus Week Finale'} maxLength={120} />
                                 </Field>
-                                <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="grid gap-3 sm:grid-cols-2">
                                     <Field label="Date" optional>
                                         <input className={fieldCls} type="date" value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
                                     </Field>
+                                    <Field label="Last day" optional hint="For a show over two or more days. Passes then show both dates and are scanned once a day; a category with a day in its name (Fan Pit – Day 2) keeps that day.">
+                                        <input className={fieldCls} type="date" min={form.eventDate || undefined} value={form.eventEndDate} onChange={(e) => set({ eventEndDate: e.target.value })} />
+                                    </Field>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
                                     <Field label="Time" optional>
                                         <input className={fieldCls} value={form.eventTime} onChange={(e) => set({ eventTime: e.target.value })} placeholder="e.g. 7 PM" maxLength={40} />
                                     </Field>
@@ -794,7 +802,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             <Field label="Tickets per creator">
                                 <input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={form.ticketsPerCreator} onChange={(e) => set({ ticketsPerCreator: e.target.value })} placeholder="1" />
                             </Field>
-                            <Field label="Categories by followers" optional hint="Each creator gets the highest category their Instagram followers reach. Anyone below them, or without a follower count, gets the default above.">
+                            <Field label="Categories by followers" optional hint="Pick one of the categories above, your own pass names included, or type a new one. Each creator gets the highest category their Instagram followers reach. Anyone below them, or without a follower count, gets the default above.">
                                 <div className="space-y-2">
                                     {form.passTiers.map((t, i) => {
                                         const setTier = (patch) => set({ passTiers: form.passTiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
@@ -807,8 +815,21 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                             </div>
                                         );
                                     })}
-                                    <Button variant="secondary" size="sm" onClick={() => set({ passTiers: [...form.passTiers, { name: '', minFollowers: '', qty: '' }] })}><Plus size={14} /> Add category</Button>
-                                    <datalist id="cm-event-categories">{eventCategories.map(n => <option key={n} value={n} />)}</datalist>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button variant="secondary" size="sm" onClick={() => set({ passTiers: [...form.passTiers, { name: '', minFollowers: '', qty: '' }] })}><Plus size={14} /> Add category</Button>
+                                        {/* The ticked and own categories above, one tap each, until they have a row here. */}
+                                        {form.passCategories.filter(n => !form.passTiers.some(t => t.name.trim().toLowerCase() === n.toLowerCase())).map(name => (
+                                            <button
+                                                key={name}
+                                                type="button"
+                                                onClick={() => set({ passTiers: [...form.passTiers, { name, minFollowers: '', qty: '' }] })}
+                                                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-black/[0.05] px-3 text-[12px] font-bold text-gray-700 dark:bg-white/[0.06] dark:text-zinc-300"
+                                            >
+                                                <Plus size={12} aria-hidden="true" />{name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <datalist id="cm-event-categories">{[...new Set([...eventCategories, ...form.passCategories])].map(n => <option key={n} value={n} />)}</datalist>
                                 </div>
                             </Field>
                         </div>

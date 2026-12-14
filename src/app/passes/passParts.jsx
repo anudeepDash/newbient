@@ -12,7 +12,7 @@ import { useT, t } from '../../i18n';
 
 /* Pieces shared by the pass page, the /t/ ticket link page and "Your ticket". */
 
-/* "Sat 26 Sep · 7:30 PM" from a pass's event, or null. */
+/* "Sat 26 Sep 2026 · 7:30 PM" from a pass's event (both dates when it has a last day), or null. */
 export const passWhen = (event = {}) => {
     const raw = event.date;
     if (!isPresent(raw)) return null;
@@ -20,7 +20,13 @@ export const passWhen = (event = {}) => {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(day) && !/T\d\d:/.test(String(raw)) ? new Date(`${day}T00:00:00`) : new Date(raw);
     if (Number.isNaN(date.getTime())) return null;
     const time = isPresent(event.time) ? event.time : (/T\d\d:\d\d/.test(String(raw)) && !/T00:00/.test(String(raw)) ? format(date, 'h:mm a') : null);
-    return [format(date, 'EEE d MMM yyyy'), time].filter(Boolean).join(' · ');
+    // A pass for every day of a show over several days: "Sat 19 – Sun 20 Dec 2026".
+    const lastDay = String(event.lastDate || '').slice(0, 10);
+    const last = /^\d{4}-\d{2}-\d{2}$/.test(lastDay) && lastDay > day ? new Date(`${lastDay}T00:00:00`) : null;
+    const days = last
+        ? `${format(date, date.getMonth() === last.getMonth() && date.getFullYear() === last.getFullYear() ? 'EEE d' : date.getFullYear() === last.getFullYear() ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${format(last, 'EEE d MMM yyyy')}`
+        : format(date, 'EEE d MMM yyyy');
+    return [days, time].filter(Boolean).join(' · ');
 };
 
 /* "Hard Rock Cafe, Mumbai" from a pass's event (or a guestlist), or null. */

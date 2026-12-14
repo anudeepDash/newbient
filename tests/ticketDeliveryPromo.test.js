@@ -160,3 +160,36 @@ describe('templates Meta approved switch on by themselves', () => {
         setApprovedTemplatesForTests([]);
     });
 });
+
+import { campaignPassDays, orderPassDays, dateRangeLabel, datesBetween } from '../src/lib/ticketSegments.js';
+
+describe('passes for a show over several days', () => {
+    const tiers = [{ id: 'a', name: 'GA – Day 1' }, { id: 'b', name: 'Fan Pit – Day 2' }, { id: 'c', name: 'Season Pass' }];
+    const event = { date: '2026-12-19' };
+    it('a ticket order: a Season Pass is good both days, a day ticket on its own day', () => {
+        expect(orderPassDays(event, tiers, [{ id: 'c', name: 'Season Pass', count: 1 }])).toEqual({ days: ['2026-12-19', '2026-12-20'], multiDay: true, date: '2026-12-19' });
+        expect(orderPassDays(event, tiers, [{ id: 'b', name: 'Fan Pit – Day 2', count: 2 }])).toEqual({ days: ['2026-12-20'], multiDay: false, date: '2026-12-20' });
+        expect(orderPassDays(event, tiers, [{ id: 'a' }, { id: 'b' }]).multiDay).toBe(true);
+        expect(orderPassDays(event, [{ id: 'x', name: 'GA' }], [{ id: 'x' }])).toBe(null); // a one-day event
+    });
+    it('a campaign pass: from its category, or the campaign’s last day', () => {
+        expect(campaignPassDays({ date: '2026-12-19', tiers, tier: 'Season Pass' })).toEqual({ days: ['2026-12-19', '2026-12-20'], multiDay: true, date: '2026-12-19' });
+        expect(campaignPassDays({ date: '2026-12-19', tiers, tier: 'Fan Pit – Day 2' })).toEqual({ days: null, multiDay: false, date: '2026-12-20' });
+        expect(campaignPassDays({ date: '2026-12-19', tiers, tier: 'Creator Pass' }).multiDay).toBe(false);
+        expect(campaignPassDays({ date: '2026-12-19', tiers, tier: '' }).multiDay).toBe(false);
+        // No linked event: the campaign's own last day makes every pass without a day good throughout.
+        expect(campaignPassDays({ date: '2026-12-19', lastDate: '2026-12-21', tier: 'Creator Pass' }).days).toEqual(['2026-12-19', '2026-12-20', '2026-12-21']);
+        expect(campaignPassDays({ date: '2026-12-19', lastDate: '2026-12-20', tier: 'Media – Day 2' })).toEqual({ days: null, multiDay: false, date: '2026-12-20' });
+        expect(campaignPassDays({ date: '2026-12-19', tier: 'Season Pass' }).multiDay).toBe(false); // nothing says there's a second day
+        expect(campaignPassDays({ date: '2026-12-19', names: ['Media – Day 2', 'Season Pass'], tier: 'Season Pass' }).multiDay).toBe(true);
+    });
+    it('writes both dates', () => {
+        expect(dateRangeLabel(['2026-12-19', '2026-12-20'])).toBe('Sat, 19 Dec – Sun, 20 Dec, 2026');
+        expect(dateRangeLabel(['2026-12-19'])).toBe('');
+        expect(datesBetween('2026-12-19', '2026-12-18')).toEqual(['2026-12-19']);
+        const wa = EVENTS['pass-confirmed'].whatsapp;
+        setApprovedTemplatesForTests(['ticket_qr_confirmed']);
+        expect(wa.build({ name: 'Riya', eventName: 'Pinnaca', date: '2026-12-19', dateLabel: 'Sat, 19 Dec – Sun, 20 Dec 2026', ref: 'NB-1', mode: 'qr', tier: 'Season Pass' }).bodyParams[2]).toBe('Sat, 19 Dec – Sun, 20 Dec 2026');
+        setApprovedTemplatesForTests([]);
+    });
+});

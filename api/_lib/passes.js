@@ -55,7 +55,7 @@ import { makeSignedToken, readSignedToken } from './linkSign.js';
 import { toE164 } from './whatsapp.js';
 import { cleanAmbient, firstAmbient } from '../../src/lib/ambientColor.js';
 import { ticketDeliveryOf, eventTiers, SOLD_STATUSES } from '../../src/lib/ticketing.js';
-import { orderSegments, dayDate, eventDates, isMultiDay } from '../../src/lib/ticketSegments.js';
+import { orderSegments, dayDate, eventDates, isMultiDay, orderPassDays, campaignPassDays, dateRangeLabel } from '../../src/lib/ticketSegments.js';
 
 export const APP_ORIGIN = (process.env.PUBLIC_APP_URL || 'https://app.newbi.live').replace(/\/+$/, '');
 export const passUrl = (ref) => `${APP_ORIGIN}/p/${encodeURIComponent(ref)}`;
@@ -743,6 +743,17 @@ export const deliverGuestlistPass = async (db, gid, entryId, { g = null, issuedB
  * code as the ref, so old QR codes keep working and the order shows like any
  * other pass. (Paid checkout itself is unchanged.)
  */
+/**
+ * The days a ticket order is good for on an event over several days (a Season Pass → every day,
+ * "GA – Day 2" → day 2): { days, multiDay, date, dateLabel }, or null on a one-day event.
+ */
+export const orderPassDates = (order, ev = {}) => {
+    const when = orderPassDays({ date: toIso(ev.date) }, eventTiers(ev), order?.items);
+    return when ? { ...when, dateLabel: when.multiDay ? dateRangeLabel(when.days) : '' } : null;
+};
+/* "Sat, 19 Dec – Sun, 20 Dec 2026" for a pass that covers several days, for the email and WhatsApp. */
+const passDateLabel = (pass) => (pass?.multiDay ? dateRangeLabel(pass.days) : '') || undefined;
+
 export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
     const ref = str(order.bookingRef, 16).toUpperCase();
     if (!isPassRef(ref)) return null;
@@ -752,6 +763,7 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
     // A couple or group pass lets in more than one person per ticket.
     const qty = (order.items || []).reduce((n, i) => n + (Number(i.count) || 0) * Math.max(1, Number(i.admits) || 1), 0) || Number(order.quantity) || 1;
     const delivery = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
+    const when = orderPassDates(order, ev);
     await passRef.set(compact({
         ref,
         eventId: order.eventId || null,
@@ -767,7 +779,10 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
         // The event's choice (Ticket sales → Tickets → What buyers get): a QR ticket, a confirmation or the guestlist.
         qr: delivery === 'qr',
         mode: delivery,
-        event: compact({ title: ev.title || order.eventTitle, date: toIso(ev.date), time: ev.time, venue: ev.location || ev.venue, city: ev.city, mapUrl: mapLink(ev.locationUrl), image: ev.hubImage || ev.image, ambientColor: cleanAmbient(ev.ambientColor) }),
+        // A Season Pass on a show over several days: good every day, scanned once a day (checkIns.{date}).
+        multiDay: when?.multiDay || undefined,
+        days: when?.multiDay ? when.days : undefined,
+        event: compact({ title: ev.title || order.eventTitle, date: when?.date || toIso(ev.date), lastDate: when?.multiDay ? when.days[when.days.length - 1] : undefined, time: ev.time, venue: ev.location || ev.venue, city: ev.city, mapUrl: mapLink(ev.locationUrl), image: ev.hubImage || ev.image, ambientColor: cleanAmbient(ev.ambientColor) }),
         issuedAt: nowIso(),
         issuedBy: 'order',
     }));
@@ -794,6 +809,7 @@ const publicPass = (pass, { full = false } = {}) => {
         inPerson: full && Number(pass.inPerson) > 0 ? Number(pass.inPerson) : undefined,
         holderName: full ? pass.holderName || undefined : firstName(pass.holderName) || undefined,
         event: pass.event || {},
+        days: pass.multiDay && Array.isArray(pass.days) && pass.days.length > 1 ? pass.days : undefined,
         campaignTitle: pass.campaignTitle || undefined,
         externalTicket: ext ? compact({
             kind: ext.kind,
@@ -916,10 +932,12 @@ const loadCampaignContext = async (db, campaignId) => {
     if (!snap.exists) throw new PassError('NOT_FOUND', 'Campaign not found.', 404);
     const campaign = { id: snap.id, ...snap.data() };
     let event = {};
+    let tiers = [];
     if (idOk(campaign.eventId)) {
         const ev = await db.collection('upcoming_events').doc(campaign.eventId).get();
         if (ev.exists) {
             const e = ev.data();
+            tiers = eventTiers(e);
             event = compact({ title: e.title, date: toIso(e.date), time: e.time, venue: e.location || e.venue, city: e.city, mapUrl: mapLink(e.locationUrl), image: e.hubImage || e.image, ambientColor: cleanAmbient(e.ambientColor) });
         }
     }
@@ -940,7 +958,18 @@ const loadCampaignContext = async (db, campaignId) => {
         const glow = cleanAmbient(campaign.ambientColor);
         if (glow) event.ambientColor = glow;
     }
-    return { campaign, event };
+    return { campaign, event, tiers };
+};
+
+/* A campaign pass's days, from its category: the pass's own copy of the event (that day's date, or the first and last day) and whether it's good every day. */
+const campaignPassWhen = ({ campaign, event, tiers }, tier) => {
+    const names = [...(Array.isArray(campaign.passCategories) ? campaign.passCategories : []), ...(Array.isArray(campaign.passTiers) ? campaign.passTiers.map(t => t?.name) : [])].filter(Boolean).map(String);
+    const when = campaignPassDays({ date: event.date, lastDate: toIso(campaign.eventEndDate), tiers, names, tier });
+    return {
+        event: compact({ ...event, date: when.date || event.date, lastDate: when.multiDay ? when.days[when.days.length - 1] : undefined }),
+        multiDay: when.multiDay,
+        days: when.multiDay ? when.days : null,
+    };
 };
 
 const loadCreator = async (db, creatorId) => {
@@ -1059,9 +1088,11 @@ const deliverCampaignPass = async (db, ref, { skip = [], extra = {} } = {}) => {
     // entry counter): refresh the pass's copy so the app, email and WhatsApp agree.
     if (pass.source === 'campaign' && idOk(pass.sourceId)) {
         const ctx = await loadCampaignContext(db, pass.sourceId).catch(() => null);
-        if (ctx?.event && JSON.stringify(ctx.event) !== JSON.stringify(pass.event || {})) {
-            await db.collection('passes').doc(ref).update({ event: ctx.event, updatedAt: nowIso() });
-            pass = { ...pass, event: ctx.event };
+        // Its days come from its category: "Fan Pit – Day 2" → day 2, a Season Pass → every day of the show.
+        const when = ctx?.event ? campaignPassWhen(ctx, pass.tier) : null;
+        if (when && (JSON.stringify(when.event) !== JSON.stringify(pass.event || {}) || Boolean(pass.multiDay) !== when.multiDay || JSON.stringify(pass.days || null) !== JSON.stringify(when.days))) {
+            await db.collection('passes').doc(ref).update({ ...when, updatedAt: nowIso() });
+            pass = { ...pass, ...when };
         }
     }
     const ext = pass.externalTicket || null;
@@ -1072,6 +1103,7 @@ const deliverCampaignPass = async (db, ref, { skip = [], extra = {} } = {}) => {
         campaignId: pass.sourceId,
         eventName: pass.event?.title,
         date: pass.event?.date,
+        dateLabel: passDateLabel(pass),
         time: pass.event?.time,
         venue: pass.event?.venue,
         boxOffice: pass.event?.boxOffice,
@@ -1585,7 +1617,7 @@ const upsertSegmentPass = async (db, { event, tiers, seg, mode, ticket = null, s
         // A ticket for every day of the show is scanned once a day (checkIns.{date}).
         multiDay: allDays,
         days: allDays ? eventDates(event, tiers) : null,
-        event: segmentEvent(event, seg),
+        event: compact({ ...segmentEvent(event, seg), lastDate: allDays ? eventDates(event, tiers).slice(-1)[0] : undefined }),
         updatedAt: now,
     };
     return db.runTransaction(async (tx) => {
@@ -1620,6 +1652,7 @@ const deliverSegmentPass = async (db, ref) => {
         name: pass.holderName,
         eventName: pass.event?.title,
         date: pass.event?.date,
+        dateLabel: passDateLabel(pass),
         time: pass.event?.time,
         venue: pass.event?.venue,
         city: pass.event?.city,

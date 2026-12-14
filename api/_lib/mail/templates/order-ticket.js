@@ -19,7 +19,7 @@ export default (data = {}) => {
         hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
         blocks: [
             { p: `Hi ${firstName(data.name)}, here ${many ? `are your ${data.qty} tickets` : 'is your ticket'}${from} for ${event}. ${data.hasPdf ? 'They’re attached to this email as a PDF.' : 'Open them with the button below.'} Show the QR code on each ticket at the entrance.` },
-            { details: [['Event', data.eventName], ['Date', formatDate(data.date)], ['Time', data.time], ['Venue', data.venue], ['Ticket type', data.tier], ['Tickets', many ? data.qty : ''], ['Booking reference', data.ref]] },
+            { details: [['Event', data.eventName], ['Date', data.dateLabel || formatDate(data.date)], ['Time', data.time], ['Venue', data.venue], ['Ticket type', data.tier], ['Tickets', many ? data.qty : ''], ['Booking reference', data.ref]] },
             data.hasPdf ? { document: { kind: 'PDF', name: data.pdfFilename || 'tickets.pdf', meta: ['Attached to this email', data.eventName] } } : null,
             data.mapUrl ? { button: { label: 'Get directions', url: data.mapUrl } } : null,
             { note: 'Each ticket’s QR code gets one person in. Keep them to yourself until the show.' },

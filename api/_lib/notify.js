@@ -40,7 +40,9 @@ const passLink = (d) => d.passUrl || (d.ref ? `${PASS_ORIGIN}/p/${encodeURICompo
  * `tag` groups alerts about one thing: a newer push replaces the older one.
  */
 const eventOf = (d) => d.eventName || d.campaignTitle || 'your event';
-const when = (d) => formatDate(d.date).replace(/^\w+,\s*/, '');
+// A pass good on several days carries its dates as one label ("Sat, 19 Dec – Sun, 20 Dec 2026").
+const passDate = (d) => d.dateLabel || formatDate(d.date);
+const when = (d) => passDate(d).replace(/^\w+,\s*/, '');
 const join = (...parts) => parts.filter(Boolean).join(' · ');
 const rupees = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-IN') : String(n || '-'));
 // RSVP lists and tickets sold as "name on the guestlist" have no QR code: "You're on the list" once it's approved.
@@ -105,10 +107,10 @@ export const EVENTS = {
                 const t = passTemplate(d);
                 if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed'].includes(t)) {
                     // The QR tickets carry the ticket picture (QR and all); booking_confirmed the event's picture.
-                    return { ...(t !== 'booking_confirmed' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(formatDate(d.date), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                    return { ...(t !== 'booking_confirmed' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
-                if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See the guestlist', short(doorName(d), 80)] };
-                return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See pass', d.ref || '-'], buttons: passButton(d) };
+                if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See the guestlist', short(doorName(d), 80)] };
+                return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See pass', d.ref || '-'], buttons: passButton(d) };
             },
         },
         push: (d) => ({
@@ -134,7 +136,7 @@ export const EVENTS = {
             template: () => 'order_ticket_pdf',
             build: (d) => ({
                 header: d.whatsappDocumentUrl ? { type: 'document', link: d.whatsappDocumentUrl, filename: d.pdfFilename || 'tickets.pdf' } : null,
-                bodyParams: [firstName(d.name), short(d.eventName || 'your event'), formatDate(d.date) || 'See ticket', short(`${Number(d.qty) > 1 ? `${d.qty}× ` : ''}${d.tier || 'Ticket'}`, 60)],
+                bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See ticket', short(`${Number(d.qty) > 1 ? `${d.qty}× ` : ''}${d.tier || 'Ticket'}`, 60)],
                 buttons: d.ticketToken ? [{ index: 0, param: d.ticketToken }] : [],
             }),
         },
@@ -151,11 +153,11 @@ export const EVENTS = {
             // the details, Open pass), once one of those templates is live; until then the link message.
             template: (d) => (d.guestlist ? 'guestlist_rsvp_confirmed' : d.whatsappDocumentUrl ? 'campaign_ticket' : campaignQrTemplate(d) || 'campaign_ticket_link'),
             build: (d) => (d.guestlist
-                ? { bodyParams: [firstName(d.name), short(d.eventName || d.campaignTitle || 'your event'), formatDate(d.date) || 'See your campaign', short(doorName(d), 80)] }
+                ? { bodyParams: [firstName(d.name), short(d.eventName || d.campaignTitle || 'your event'), passDate(d) || 'See your campaign', short(doorName(d), 80)] }
                 : !d.whatsappDocumentUrl && campaignQrTemplate(d) ? EVENTS['pass-confirmed'].whatsapp.build(asQrTicket(d))
                 : {
                     header: d.whatsappDocumentUrl ? { type: 'document', link: d.whatsappDocumentUrl, filename: d.pdfFilename || 'ticket.pdf' } : null,
-                    bodyParams: [firstName(d.name), short(d.campaignTitle || 'your campaign'), short(d.eventName || d.campaignTitle || 'the event'), formatDate(d.date) || 'See ticket'],
+                    bodyParams: [firstName(d.name), short(d.campaignTitle || 'your campaign'), short(d.eventName || d.campaignTitle || 'the event'), passDate(d) || 'See ticket'],
                     buttons: d.ticketToken ? [{ index: 0, param: d.ticketToken }] : [],
                 }),
         },
@@ -302,7 +304,7 @@ export const EVENTS = {
         whatsapp: {
             mode: 'optional',
             template: () => 'guestlist_pending',
-            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'the guestlist', 80), formatDate(d.date) || 'See the guestlist', comingLine(d)] }),
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'the guestlist', 80), passDate(d) || 'See the guestlist', comingLine(d)] }),
         },
     },
     // The team asked for a fix on the task sent to get on the list.
@@ -358,7 +360,7 @@ export const EVENTS = {
         whatsapp: {
             mode: 'optional',
             template: () => 'event_cancelled',
-            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), formatDate(d.date) || 'The planned date', short(d.refund || 'Nothing to refund', 120)] }),
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), passDate(d) || 'The planned date', short(d.refund || 'Nothing to refund', 120)] }),
         },
         push: (d) => ({ title: `Cancelled: ${short(d.eventName || 'your event', 32)}`, body: `Your pass has been cancelled. ${short(d.refund || 'Nothing to refund', 100)}.`, link: '', tag: `pass-${d.ref || ''}` }),
         inApp: (d) => ({ title: `Cancelled: ${d.eventName || 'your event'}`, message: `Your pass has been cancelled. Refund: ${short(d.refund || 'nothing to refund', 200)}.`, type: 'ticket', link: '' }),
