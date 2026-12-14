@@ -22,9 +22,13 @@ import LandingApp from './LandingApp';
 import { findRoute } from './routes';
 import { loadFeed } from './feed';
 import { initLang } from '../i18n';
+import { watchBuildVersion } from '../lib/buildVersion';
 
 // Start the (edge-cached) feed request before React even starts.
 loadFeed();
+
+// Open tabs move to the live build on their own after a deploy.
+watchBuildVersion();
 
 // Vercel previews (*.vercel.app) serve the app under /app on the same host, so
 // links into app.newbi.live stay on the preview instead of leaving for production.

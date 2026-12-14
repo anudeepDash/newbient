@@ -20,12 +20,15 @@ import ConsentedAnalytics from './components/consent/ConsentedAnalytics.jsx'
 import ConsentBanner from './components/consent/ConsentBanner.jsx'
 
 import { reloadForNewChunks } from './lib/chunkReload'
+import { watchBuildVersion } from './lib/buildVersion'
 
 // A page chunk or its CSS failed to load (usually right after a deploy). While a reload is
 // on its way, don't let the error reach the page: it would flash the error screen first.
 window.addEventListener('vite:preloadError', (event) => {
   if (reloadForNewChunks()) event.preventDefault();
 });
+// Open tabs and installed apps move to the live build on their own after a deploy.
+watchBuildVersion()
 initLang()
 
 createRoot(document.getElementById('root')).render(

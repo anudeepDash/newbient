@@ -98,11 +98,29 @@ export default defineConfig(({ mode }) => {
     },
   };
 
+  // One id per build, shared with the prerender's inner build. The page is built with it and
+  // /version.json carries it, so open tabs can tell when a newer build is live
+  // (src/lib/buildVersion.js).
+  const BUILD_ID = process.env.NB_BUILD_ID
+    || process.env.VERCEL_DEPLOYMENT_ID
+    || process.env.VERCEL_GIT_COMMIT_SHA
+    || Date.now().toString(36);
+  process.env.NB_BUILD_ID = BUILD_ID;
+
   return {
+    define: { __NB_BUILD__: JSON.stringify(mode === 'development' ? 'dev' : BUILD_ID) },
     server: { proxy: mediaProxy },
     preview: { proxy: mediaProxy },
     plugins: [
       react(),
+      {
+        name: 'build-version-file',
+        apply: 'build',
+        generateBundle(options) {
+          if (this.environment?.config?.build?.ssr || options.format === 'cjs') return;
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) });
+        },
+      },
       landingPrerender(),
       {
         // newbi.live landing pages are their own entry (landing.html); in production they are

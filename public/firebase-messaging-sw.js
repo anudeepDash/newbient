@@ -64,7 +64,34 @@ const PASS_CACHE = 'nb-passes-v1';
 
 // Take over straight away, so a phone that already had the push-only worker gets offline passes too.
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+  // Not part of activating: a page being reloaded waits for this worker to finish
+  // activating, so holding activation open for the reload would never end.
+  setTimeout(() => { reloadOldPages().catch(() => null); }, 0);
+});
+
+/*
+ * Pages left open on an old build. Builds from before the app learnt to move itself to
+ * the live build (src/lib/buildVersion.js) never find out about a deploy, so when this
+ * worker takes over it asks every open page; one that doesn't answer is an old build and
+ * is reloaded. Pages on a current build answer and look after themselves.
+ */
+const PING_WAIT_MS = 1500;
+function reloadOldPages() {
+  return self.clients.matchAll({ type: 'window' }).then((windows) => Promise.all(windows.map((client) => {
+    const answered = new Promise((resolve) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => resolve(false), PING_WAIT_MS);
+      channel.port1.onmessage = () => { clearTimeout(timer); resolve(true); };
+      client.postMessage({ type: 'nb-build-ping' }, [channel.port2]);
+    });
+    return answered.then((current) => {
+      if (current || !('navigate' in client)) return null;
+      return client.navigate(client.url).catch(() => null);
+    });
+  })));
+}
 
 self.addEventListener('message', (event) => {
   const data = event.data || {};
