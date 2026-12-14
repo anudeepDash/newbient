@@ -8,6 +8,7 @@ import Link2 from 'lucide-react/dist/esm/icons/link-2';
 import Send from 'lucide-react/dist/esm/icons/send';
 import X from 'lucide-react/dist/esm/icons/x';
 import Users from 'lucide-react/dist/esm/icons/users';
+import Search from 'lucide-react/dist/esm/icons/search';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
@@ -191,6 +192,19 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
     const isBlocked = (e, kind = passKind) => blocks(kind, passFor(existing, e.creator), wantedFor(e));
     const qrList = audience.filter(e => qrPicked.has(e.key) && !isBlocked(e));
     const pickable = audience.filter(e => !isBlocked(e));
+    // Search narrows the list on screen; ticks outside it stay as they are.
+    const [find, setFind] = useState('');
+    const shown = useMemo(() => {
+        const q = find.trim().toLowerCase().replace(/^@/, '');
+        if (!q) return audience;
+        const digits = q.replace(/\D/g, '');
+        return audience.filter((e) => {
+            const c = e.creator || {};
+            const text = [c.name, c.instagram, c.instagramHandle, c.instagramUsername, c.email, c.city].filter(Boolean).join(' ').toLowerCase();
+            return text.includes(q) || (digits.length >= 4 && String(c.whatsapp || c.phone || '').replace(/\D/g, '').includes(digits));
+        });
+    }, [audience, find]);
+    const searching = Boolean(find.trim());
     // Changing who gets them ticks everyone in the new list who can get this kind.
     const tickAll = (list, kind = passKind) => setQrPicked(new Set(list.filter(e => !isBlocked(e, kind)).map(e => e.key)));
     const chooseWho = (next, review = inReview) => {
@@ -411,12 +425,29 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                 <div className="flex items-center gap-2 text-[13px]">
                                     <span className="flex items-center gap-1.5 font-semibold text-gray-600 dark:text-zinc-400"><Users size={13} /> {qrList.length} of {audience.length} ticked</span>
                                     <span className="ml-auto flex gap-1">
-                                        <button type="button" disabled={sending || qrList.length === pickable.length} onClick={() => tickAll(audience)} className="h-9 rounded-lg px-2.5 font-semibold text-gray-600 hover:bg-black/5 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-white/5">Select all</button>
-                                        <button type="button" disabled={sending || !qrList.length} onClick={() => setQrPicked(new Set())} className="h-9 rounded-lg px-2.5 font-semibold text-gray-600 hover:bg-black/5 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-white/5">Clear</button>
+                                        <button type="button" disabled={sending || (searching ? shown.every(e => isBlocked(e) || qrPicked.has(e.key)) : qrList.length === pickable.length)} onClick={() => (searching ? setQrPicked(s => new Set([...s, ...shown.filter(e => !isBlocked(e)).map(e => e.key)])) : tickAll(audience))} className="h-9 rounded-lg px-2.5 font-semibold text-gray-600 hover:bg-black/5 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-white/5">{searching ? 'Tick these' : 'Select all'}</button>
+                                        <button type="button" disabled={sending || (searching ? !shown.some(e => qrPicked.has(e.key)) : !qrList.length)} onClick={() => (searching ? setQrPicked(s => { const n = new Set(s); shown.forEach(e => n.delete(e.key)); return n; }) : setQrPicked(new Set()))} className="h-9 rounded-lg px-2.5 font-semibold text-gray-600 hover:bg-black/5 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-white/5">{searching ? 'Untick these' : 'Clear'}</button>
                                     </span>
                                 </div>
-                                <ul className="divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08] sm:max-h-[38dvh] sm:overflow-y-auto">
-                                    {audience.map(e => {
+                                {audience.length > 6 && (
+                                    <div className="relative">
+                                        <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                                        <input
+                                            type="search"
+                                            className={cn(fieldCls, 'pl-10', searching && 'pr-11')}
+                                            value={find}
+                                            onChange={(e) => setFind(e.target.value)}
+                                            placeholder="Search by name, Instagram, phone or city"
+                                            aria-label="Search creators"
+                                        />
+                                        {searching && (
+                                            <button type="button" onClick={() => setFind('')} aria-label="Clear search" className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 dark:hover:bg-white/5"><X size={15} /></button>
+                                        )}
+                                    </div>
+                                )}
+                                {searching && <p className="text-[13px] text-gray-500">{shown.length ? `Showing ${shown.length} of ${audience.length}. Everyone ticked still gets a pass, shown or not.` : `No one matches “${find.trim()}”.`}</p>}
+                                <ul className={cn('divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08] sm:max-h-[38dvh] sm:overflow-y-auto', !shown.length && 'hidden')}>
+                                    {shown.map(e => {
                                         const has = passFor(existing, e.creator);
                                         const blocked = isBlocked(e);
                                         const inHand = inPersonCount(has);
