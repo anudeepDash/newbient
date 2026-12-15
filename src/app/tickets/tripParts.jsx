@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Check from 'lucide-react/dist/esm/icons/check';
@@ -89,6 +90,74 @@ export const TripCarousel = ({ images = [], title, chips = [] }) => {
                         ))}
                     </div>
                 </>
+            )}
+        </div>
+    );
+};
+
+/* A trip that runs on several dates: one chip per departure, the one on screen marked. Picking another opens it. */
+export const TripDates = ({ departures, currentId, hrefFor, linkState }) => {
+    const t = useT();
+    const label = (e) => {
+        const day = (v) => new Date(`${String(v).slice(0, 10)}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        const start = String(e.date || '').slice(0, 10);
+        const end = String(e.endDate || '').slice(0, 10);
+        return end > start ? `${day(start)} – ${day(end)}` : day(start);
+    };
+    return (
+        <div className="flex flex-wrap gap-2" role="list" aria-label={t('Trip dates')}>
+            {departures.map((e) => {
+                const on = e.id === currentId;
+                return (
+                    <Link key={e.id} role="listitem" to={hrefFor(e)} replace state={linkState} aria-current={on ? 'true' : undefined}
+                        className={cn('flex min-h-[48px] flex-col justify-center rounded-2xl border-2 px-4 py-1.5 transition-colors', on ? 'border-transparent' : 'border-black/[0.1] dark:border-white/[0.14]')}
+                        style={on ? { background: '#D4FF3F', color: '#0E0E12' } : undefined}>
+                        <span className="text-[14.5px] font-extrabold leading-tight">{label(e)}</span>
+                        <span className={cn('text-[11.5px] font-semibold', on ? 'opacity-80' : 'text-gray-500 dark:text-zinc-400')}>{new Date(`${String(e.date).slice(0, 10)}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'long' })}</span>
+                    </Link>
+                );
+            })}
+        </div>
+    );
+};
+
+/* The places a trip goes to: a photo each, in a row you can swipe. */
+export const TripPlaces = ({ places }) => (
+    <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {places.map((p, i) => (
+            <li key={i} className="relative aspect-[4/5] w-40 shrink-0 snap-start overflow-hidden rounded-3xl sm:w-48" style={{ background: '#3D3BF3' }}>
+                {isPresent(p.image) && <img src={sizedImage(p.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-3 pt-10 font-heading text-[20px] font-extrabold lowercase leading-none tracking-tight text-white">{p.name}</span>
+            </li>
+        ))}
+    </ul>
+);
+
+/* What every traveller gets, as tiles (the brochure's "what's included"), and what the price leaves out. */
+export const TripIncluded = ({ items, notIncluded = [] }) => {
+    const t = useT();
+    return (
+        <div className="space-y-3">
+            {items.length > 0 && (
+                <ul className="grid grid-cols-2 gap-2.5">
+                    {items.map((it, i) => (
+                        <li key={i} className={cn('rounded-2xl border border-black/[0.07] bg-white/60 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]', items.length % 2 === 1 && i === items.length - 1 && 'col-span-2')}>
+                            <p className="flex items-center gap-1.5 font-heading text-[15px] font-extrabold lowercase leading-tight tracking-tight">
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: '#D4FF3F', color: '#0E0E12' }}><Check size={13} strokeWidth={3} /></span>
+                                {it.title}
+                            </p>
+                            {isPresent(it.text) && <p className="mt-1 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{it.text}</p>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {notIncluded.length > 0 && (
+                <div className="rounded-2xl border border-dashed border-black/15 px-4 py-3 dark:border-white/15">
+                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">{t('Not included')}</p>
+                    <ul className="space-y-1.5">
+                        {notIncluded.map((line, i) => <li key={i} className="flex gap-2 text-[14px] leading-snug text-gray-600 dark:text-zinc-400"><X size={16} className="mt-0.5 shrink-0 text-gray-400 dark:text-zinc-500" aria-hidden="true" /> {line}</li>)}
+                    </ul>
+                </div>
             )}
         </div>
     );

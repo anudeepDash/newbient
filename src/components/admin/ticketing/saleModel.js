@@ -1,4 +1,4 @@
-import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, TRIP_BRAND } from '../../../lib/ticketing';
+import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, includedOf, notIncludedOf, placesOf, TRIP_BRAND } from '../../../lib/ticketing';
 import { normalizeVenueMap } from '../../../lib/venueMap';
 import { cleanAmbient } from '../../../lib/ambientColor';
 
@@ -24,7 +24,8 @@ import { cleanAmbient } from '../../../lib/ambientColor';
  *   Trips         saleKind ('trip': a Ghumi Ghumi India group trip; absent or 'event': a show),
  *                 carousel[] (the swipeable photos, up to 10), endDate ('YYYY-MM-DD', the day
  *                 the trip gets back), itinerary[{ title, text, image }] (the day-by-day plan, one
- *                 row per day from the start date). A trip's ticketCategories are its packages, each with
+ *                 row per day from the start date), included[{ title, text }] (what every
+ *                 traveller gets) and notIncluded[] (lines). A trip's ticketCategories are its packages, each with
  *                 duration, includes[], excludes[] and image on top of the usual fields.
  *   Where shown   listed (false: link only, off Explore, Home and the website),
  *                 showOnSite, showInApp (only while listed)
@@ -98,6 +99,10 @@ export const fromEvent = (e = {}) => {
         kind: saleKindOf(e),
         carousel: carouselOf(e),
         itinerary: itineraryOf(e).map(d => ({ id: newRowId('day'), ...d })),
+        // What every traveller gets, whichever package, and what the price leaves out (one per line).
+        included: includedOf(e).map(d => ({ id: newRowId('inc'), ...d })),
+        places: placesOf(e).map(d => ({ id: newRowId('place'), ...d })),
+        notIncluded: notIncludedOf(e).join('\n'),
         endDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.endDate)) ? str(e.endDate).slice(0, 10) : '',
         balanceDueDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.balanceDueDate)) ? str(e.balanceDueDate).slice(0, 10) : '',
         title: str(e.title),
@@ -282,6 +287,10 @@ export const toPayload = (form) => {
         itinerary: trip ? (form.itinerary || []).filter(d => str(d.title).trim() || str(d.text).trim()).slice(0, MAX_ITINERARY_DAYS).map(d => ({
             title: str(d.title).trim().slice(0, 80), text: str(d.text).trim().slice(0, 400), image: httpsOrBlank(d.image),
         })) : [],
+        included: trip ? (form.included || []).filter(d => str(d.title).trim()).slice(0, 12).map(d => ({ title: str(d.title).trim().slice(0, 40), text: str(d.text).trim().slice(0, 160) })) : [],
+        notIncluded: trip ? lines(form.notIncluded).slice(0, 15).map(l => l.slice(0, 120)) : [],
+        // The places the trip goes to, each with a photo.
+        places: trip ? (form.places || []).filter(d => str(d.name).trim()).slice(0, 8).map(d => ({ name: str(d.name).trim().slice(0, 40), image: httpsOrBlank(d.image) })) : [],
         endDate: trip && form.endDate >= form.date ? form.endDate : '',
         // The balance and every traveller's details are due by the end of this day.
         balanceDueDate: trip ? (form.balanceDueDate || '') : '',

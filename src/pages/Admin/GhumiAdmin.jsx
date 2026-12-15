@@ -24,7 +24,7 @@ import Sheet from '../../components/admin/Sheet';
 import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile } from '../../components/admin/ui';
 import { Panel, useConfirm } from '../../components/admin/ticketing/kit';
 import { fieldCls } from '../../components/admin/uploads/UploadKit';
-import TicketSaleEditor from '../../components/admin/ticketing/TicketSaleEditor';
+import TripBuilder from '../../components/admin/ghumi/TripBuilder';
 import { GhumiLockup, GHUMI } from '../../components/app/GhumiBrand';
 import { useStore } from '../../lib/store';
 import { callTicketApi } from '../../lib/ticketApi';
@@ -236,7 +236,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
 
 const FILTERS = [['all', 'All'], ['due', 'To finish'], ['overdue', 'Overdue'], ['ready', 'All set'], ['cancelled', 'Cancelled']];
 
-const TripView = ({ tripId, onBack, onEdit }) => {
+const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
     const api = useApi();
     const addToast = useStore(s => s.addToast);
     const [data, setData] = useState(null);
@@ -306,6 +306,20 @@ const TripView = ({ tripId, onBack, onEdit }) => {
                 </div>
             </div>
 
+            {data.departures?.length > 1 && (
+                // The trip's dates: each has its own bookings. Tap one to see it.
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] font-black uppercase tracking-widest text-gray-500">Dates</span>
+                    {data.departures.map(d => (
+                        <button key={d.id} type="button" onClick={() => d.id !== event.id && onOpen(d.id)} aria-current={d.id === event.id ? 'true' : undefined}
+                            className={cn('min-h-[36px] rounded-full border-2 px-3.5 text-[13px] font-bold transition-colors', d.id === event.id ? 'border-transparent' : 'border-black/10 hover:border-black/25 dark:border-white/10 dark:hover:border-white/25')}
+                            style={d.id === event.id ? { background: GHUMI.lime, color: GHUMI.ink } : undefined}>
+                            {d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 <StatTile icon={Receipt} tone="indigo" label="Bookings" value={n.bookings} hint={`${n.travellers} ${n.travellers === 1 ? 'traveller' : 'travellers'}`} />
                 <StatTile icon={IndianRupee} tone="green" label="Collected" value={inr(n.collected)} hint="Booking amounts and balances" />
@@ -314,7 +328,12 @@ const TripView = ({ tripId, onBack, onEdit }) => {
                 <StatTile icon={TriangleAlert} tone="red" label="Overdue" value={n.overdue} hint={n.overdue ? 'Chase or cancel' : 'None'} onClick={() => setFilter('overdue')} active={filter === 'overdue'} className="col-span-2 lg:col-span-1" />
             </div>
 
-            {!event.balanceDueDate && (
+            {event.draft && (
+                <p className="rounded-2xl bg-amber-500/[0.1] px-4 py-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
+                    This trip is a draft: it’s hidden and can’t be booked. Open Edit trip, fill in what Review lists, and save.
+                </p>
+            )}
+            {!event.balanceDueDate && !event.draft && (
                 <p className="rounded-2xl bg-amber-500/[0.08] px-4 py-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
                     This trip has no due date for the balance and traveller details, so part payment is off and nothing is ever overdue. Add one in Edit trip → Packages.
                 </p>
@@ -384,10 +403,20 @@ const GhumiAdmin = () => {
     }, [params, setParams]);
 
     const openTrip = (id) => { setParams(id ? { trip: id } : {}); window.scrollTo({ top: 0 }); };
-    const saveTrip = async (data, id) => {
-        const res = await callTicketApi('ghumi-trip-save', { eventId: id || null, data }, { timeoutMs: 30000 });
+    const addToast = useStore(s => s.addToast);
+    const saveTrip = async (data, id, departures, { draft = false } = {}) => {
+        const res = await callTicketApi('ghumi-trip-save', { eventId: id || null, data, departures, draft }, { timeoutMs: 45000 });
         if (!res.ok) throw new Error(res.error || 'not saved');
+        if (res.data.kept?.length) addToast(`${res.data.kept.length === 1 ? 'One date has' : `${res.data.kept.length} dates have`} bookings, so ${res.data.kept.length === 1 ? 'it was' : 'they were'} kept with bookings paused.`, 'warning');
         return res.data.eventId;
+    };
+    // Editing always opens the trip's first date (it holds the trip), with its other dates.
+    const editTrip = async (event) => {
+        const firstId = event.tripGroup && event.tripGroup !== event.id ? event.tripGroup : event.id;
+        const res = await api('ghumi-trip', { eventId: firstId });
+        if (!res.ok) return;
+        setEditor({ event: res.data.event, departures: (res.data.departures || []).filter(d => d.id !== firstId) });
+        window.scrollTo({ top: 0 });
     };
 
     const totals = useMemo(() => (trips || []).reduce((a, t) => ({
@@ -396,26 +425,25 @@ const GhumiAdmin = () => {
     }), { bookings: 0, travellers: 0, collected: 0, balance: 0, overdue: 0 }), [trips]);
     const today = istDay();
 
-    const editorSheet = (
-        <TicketSaleEditor
-            open={Boolean(editor)}
-            event={editor?.event || null}
-            kind="trip"
-            lockKind
-            saveWith={saveTrip}
-            onClose={() => setEditor(null)}
-            onSaved={(id, { created } = {}) => { setReloadKey(k => k + 1); if (created && id) openTrip(id); else load(); }}
-        />
-    );
 
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Ghumi Ghumi India', icon: Plane, description: 'Group trips: packages, bookings, balances and traveller details' }}
             hideTabs
-            action={!tripId && <Button variant="accent" className="h-11 w-full sm:w-auto" onClick={() => setEditor({ event: null })}><Plus size={15} /> New trip</Button>}
+            action={!tripId && !editor && <Button variant="accent" className="h-11 w-full sm:w-auto" onClick={() => setEditor({ event: null })}><Plus size={15} /> New trip</Button>}
         >
-            {tripId ? (
-                <TripView key={`${tripId}-${reloadKey}`} tripId={tripId} onBack={() => openTrip(null)} onEdit={(event) => setEditor({ event })} />
+            {editor ? (
+                // The trip builder takes the whole page: it's a thing of its own, not a form over the list.
+                <TripBuilder
+                    key={editor.event?.id || 'new'}
+                    event={editor.event || null}
+                    departures={editor.departures || []}
+                    onSave={saveTrip}
+                    onCancel={() => setEditor(null)}
+                    onDone={(id) => { setEditor(null); setReloadKey(k => k + 1); if (id) openTrip(id); else load(); }}
+                />
+            ) : tripId ? (
+                <TripView key={`${tripId}-${reloadKey}`} tripId={tripId} onBack={() => openTrip(null)} onEdit={editTrip} onOpen={openTrip} />
             ) : (
                 <div className="space-y-5">
                     <div className="relative overflow-hidden rounded-3xl px-5 py-6 sm:px-7" style={{ background: GHUMI.cobalt }}>
@@ -455,7 +483,8 @@ const GhumiAdmin = () => {
                                                 <Badge tone="indigo">{t.numbers.travellers} booked</Badge>
                                                 {t.numbers.toFinish > 0 && <Badge tone="amber">{t.numbers.toFinish} to finish</Badge>}
                                                 {t.numbers.overdue > 0 && <Badge tone="red">{t.numbers.overdue} overdue</Badge>}
-                                                {past && <Badge tone="gray">Over</Badge>}
+                                                {t.draft && <Badge tone="amber">Draft</Badge>}
+                                                {past && !t.draft && <Badge tone="gray">Over</Badge>}
                                                 {!t.listed && !past && <Badge tone="gray">Link only</Badge>}
                                                 {t.salesPaused && !past && <Badge tone="gray">Paused</Badge>}
                                             </div>
@@ -468,7 +497,6 @@ const GhumiAdmin = () => {
                     )}
                 </div>
             )}
-            {editorSheet}
         </AdminCommunityHubLayout>
     );
 };

@@ -26,7 +26,7 @@ import Plane from 'lucide-react/dist/esm/icons/plane';
 import { Button, CARD_TYPES, Field, Section, Stat, StatRow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
-import { carouselOf, eventSaleState, eventTiers, isTrip, itineraryOf, presentersOf } from '../../lib/ticketing';
+import { carouselOf, eventSaleState, eventTiers, includedOf, isTrip, itineraryOf, notIncludedOf, placesOf, presentersOf, tripDepartures } from '../../lib/ticketing';
 import { eventVenueMap } from '../../lib/venueMap';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { useAppStore } from '../../lib/store/appStore';
@@ -39,11 +39,11 @@ import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, Expand
 import { Notice } from '../creator/ui';
 import { shareLink } from '../community/communityParts';
 import { isUpcomingPass } from '../passes/passCards';
-import { useTicketEvent } from './useTicketedEvents';
+import { useTicketEvent, useTicketedEvents } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
 import { useDarkMode } from './PickTickets';
 import TicketSheet from './TicketSheet';
-import { TripCarousel, TripPackages, TripPlan } from './tripParts';
+import { TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
 import { GhumiLockup, isGhumiName } from '../../components/app/GhumiBrand';
 import { lowestBookingAmount, balanceDueDay } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
@@ -118,6 +118,7 @@ const EventPage = ({ overlay = false }) => {
     const location = useLocation();
     const [params, setParams] = useSearchParams();
     const { event, loaded } = useTicketEvent(id);
+    const { events: allTicketed } = useTicketedEvents();
     const passes = useAppStore(s => s.passes);
     const dark = useDarkMode();
     const gate = useAuthGate();
@@ -185,6 +186,11 @@ const EventPage = ({ overlay = false }) => {
     const trip = isTrip(event);
     const photos = trip ? carouselOf(event) : [];
     const plan = trip ? itineraryOf(event) : [];
+    const included = trip ? includedOf(event) : [];
+    const notIncluded = trip ? notIncludedOf(event) : [];
+    const places = trip ? placesOf(event) : [];
+    // The trip's other dates still on sale (each is its own booking page).
+    const departures = trip ? tripDepartures(allTicketed, event).filter(e => e.id === event.id || eventSaleState(e).state !== 'closed') : [];
     // The least one person pays now to hold a spot (part payment), or null.
     const hold = trip ? lowestBookingAmount(event) : null;
     const venue = venueName(event);
@@ -261,6 +267,30 @@ const EventPage = ({ overlay = false }) => {
                 )}
                 {/* The note above the tickets (Edit sale → Tickets) shows only where tickets are picked (PickTickets). */}
 
+                {departures.length > 1 && (
+                    <Section title={t('Pick your dates')}>
+                        <TripDates departures={departures} currentId={event.id} hrefFor={(e) => appPath(`/tickets/${encodeURIComponent(e.id)}`)} linkState={location.state} />
+                    </Section>
+                )}
+
+                {places.length > 0 && (
+                    <Section title={t('Where you’re going')}>
+                        <TripPlaces places={places} />
+                    </Section>
+                )}
+
+                {(included.length > 0 || notIncluded.length > 0) && (
+                    <Section title={t('What’s included')}>
+                        <TripIncluded items={included} notIncluded={notIncluded} />
+                    </Section>
+                )}
+
+                {plan.length > 0 && (
+                    <Section title={t('The plan')}>
+                        <TripPlan days={plan} startDate={event.date} />
+                    </Section>
+                )}
+
                 {trip && tiers.length > 0 && (
                     <Section title={t('Packages')}>
                         {hold && (
@@ -269,12 +299,6 @@ const EventPage = ({ overlay = false }) => {
                             </p>
                         )}
                         <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={book} partPay={Boolean(hold)} />
-                    </Section>
-                )}
-
-                {plan.length > 0 && (
-                    <Section title={t('The plan')}>
-                        <TripPlan days={plan} startDate={event.date} />
                     </Section>
                 )}
 

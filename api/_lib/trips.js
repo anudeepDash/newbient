@@ -16,7 +16,10 @@
  *   ghumi-trips            every trip with its numbers
  *   ghumi-trip             {eventId, manifest?}       one trip's bookings (manifest: with traveller details)
  *   ghumi-booking          {orderId}                  one booking's travellers, with short-lived links to the ID photos
- *   ghumi-trip-save        {eventId?, data}           create or edit a trip (always saved as saleKind 'trip')
+ *   ghumi-trip-save        {eventId?, data, departures?}  create or edit a trip (always saved as saleKind 'trip').
+ *                          departures: [{ id?, date }]: the trip's other dates. Each is its own document (own spots,
+ *                          bookings and due date), tied to the first by tripGroup, with the same content shifted to its date.
+ *                          draft: true saves a trip that isn't finished: hidden everywhere and not bookable.
  *   ghumi-booking-action   {orderId, do, …}           remind | extend {dueDate} | mark-paid {note} | cancel {reason}
  *
  * Private data: ticket_orders/{id}/private/travellers and storage trip-ids/{orderId}/… are
@@ -327,6 +330,8 @@ const tripNumbers = (orders) => {
 };
 
 const tripCard = (e) => ({
+    tripGroup: e.tripGroup || '',
+    draft: e.draft === true,
     id: e.id, title: e.title || '', image: e.hubImage || e.image || '', date: String(e.date || '').slice(0, 10), endDate: e.endDate || '',
     location: e.location || '', city: e.city || '', balanceDueDate: e.balanceDueDate || '', listed: e.listed !== false, salesPaused: e.salesPaused === true,
 });
@@ -369,7 +374,14 @@ const tripAction = async (db, body) => {
             b.notes = p?.notes || '';
         });
     }
-    return { success: true, event, bookings, numbers: tripNumbers(orders) };
+    // The trip's other dates, to move between them.
+    let departures = [];
+    if (event.tripGroup) {
+        const sib = await db.collection('upcoming_events').where('tripGroup', '==', event.tripGroup).get();
+        departures = sib.docs.map(d => ({ id: d.id, date: String(d.data().date || '').slice(0, 10), endDate: d.data().endDate || '', first: d.id === event.tripGroup }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+    }
+    return { success: true, event, bookings, numbers: tripNumbers(orders), departures };
 };
 
 const adminBooking = async (db, body) => {
@@ -405,6 +417,17 @@ const ghumiBookingAction = async (db, body) => {
     };
 };
 
+const shiftDay = (day, delta) => (DAY.test(String(day || '').slice(0, 10))
+    ? `${new Date(Date.parse(`${String(day).slice(0, 10)}T00:00:00Z`) + delta * 86400000).toISOString().slice(0, 10)}${String(day).slice(10)}`
+    : day);
+/** The same trip on another date: every date in it moved by the same number of days. */
+export const shiftTrip = (data, fromDay, toDay) => {
+    const delta = Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86400000);
+    const out = { ...data };
+    ['date', 'endDate', 'balanceDueDate', 'salesStart', 'salesEnd'].forEach((k) => { if (out[k]) out[k] = shiftDay(out[k], delta); });
+    return out;
+};
+
 // What a trip may save: the sale editor's own fields, and nothing else.
 const TRIP_KEYS = Object.keys(toPayload(EMPTY_SALE('trip')));
 
@@ -415,18 +438,50 @@ const tripSaveAction = async (db, body, ctx) => {
     if (!str(clean.title, 200)) throw new TripError('VALIDATION', 'Give the trip a name.');
     if (JSON.stringify(clean).length > 200000) throw new TripError('VALIDATION', 'That’s too much to save in one trip.');
     const at = nowIso();
-    const fixed = { saleKind: 'trip', isTicketed: true, ticketMode: 'qr', updatedAt: at, updatedBy: ctx.staffEmail || null };
-    const eventId = str(body.eventId, 128);
+    // A draft: saved with things still missing (no packages, no dates…). Hidden everywhere and not bookable until it's saved complete.
+    const draft = body.draft === true;
+    const fixed = { saleKind: 'trip', isTicketed: true, ticketMode: 'qr', updatedAt: at, updatedBy: ctx.staffEmail || null, draft, isHidden: draft, ...(draft ? { salesPaused: true } : {}) };
+    const events = db.collection('upcoming_events');
+    const made = { createdIn: 'ghumi', isGuestlistEnabled: false, buttonText: 'Book this trip', createdAt: at, createdBy: ctx.staffEmail || null };
+    let eventId = str(body.eventId, 128);
+    let created = false;
     if (eventId) {
         const existing = await loadEvent(db, eventId);
         if (!existing || !isTrip(existing)) throw new TripError('NOT_FOUND', 'Trip not found.', 404);
-        await db.collection('upcoming_events').doc(eventId).update({ ...clean, ...fixed });
-        return { success: true, eventId };
+        // Editing from one of the later dates edits the trip: the first date holds it.
+        if (existing.tripGroup && existing.tripGroup !== eventId) throw new TripError('VALIDATION', 'Open the trip’s first date to edit it.');
+        await events.doc(eventId).update({ ...clean, ...fixed });
+    } else {
+        eventId = (await events.add({ ...clean, ...fixed, ...made })).id;
+        created = true;
     }
-    const ref = await db.collection('upcoming_events').add({
-        ...clean, ...fixed, createdIn: 'ghumi', isGuestlistEnabled: false, buttonText: 'Book this trip', createdAt: at, createdBy: ctx.staffEmail || null,
-    });
-    return { success: true, eventId: ref.id, created: true };
+
+    // The trip's other dates. Left out of the request: they stay as they are.
+    const kept = [];
+    if (Array.isArray(body.departures)) {
+        const start = String(clean.date || '').slice(0, 10);
+        if (!DAY.test(start)) throw new TripError('VALIDATION', 'Add the day the trip leaves.');
+        const wanted = [];
+        body.departures.slice(0, 24).forEach((d) => {
+            const date = str(d?.date, 10);
+            if (DAY.test(date) && date !== start && !wanted.some(w => w.date === date)) wanted.push({ id: str(d?.id, 128), date });
+        });
+        const siblings = (await events.where('tripGroup', '==', eventId).get()).docs.filter(d => d.id !== eventId);
+        const byId = new Map(siblings.map(d => [d.id, d]));
+        for (const w of wanted) {
+            const shifted = { ...shiftTrip(clean, start, w.date), ...fixed, tripGroup: eventId, showOnSite: false };
+            if (w.id && byId.has(w.id)) { await events.doc(w.id).update(shifted); byId.delete(w.id); }
+            else await events.add({ ...shifted, ...made });
+        }
+        // Dates taken off the list: gone when nobody has booked them, otherwise kept (with bookings paused) for the team to sort out.
+        for (const [id, doc] of byId) {
+            const orders = (await tripOrders(db, id)).filter(o => bookingState(o).state !== 'cancelled');
+            if (orders.length) { await events.doc(id).update({ salesPaused: true, updatedAt: at }); kept.push({ id, date: String(doc.data().date || '').slice(0, 10), bookings: orders.length }); }
+            else await events.doc(id).delete();
+        }
+        await events.doc(eventId).update({ tripGroup: wanted.length || kept.length ? eventId : FieldValue.delete() });
+    }
+    return { success: true, eventId, created, kept };
 };
 
 const bookingDoAction = async (db, body, ctx) => {

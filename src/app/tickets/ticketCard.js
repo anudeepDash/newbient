@@ -41,7 +41,7 @@ const tripCard = (e, from, sale) => {
         chips: [{ icon: Plane, label: venueName(e) || e.city }],
         badges: createElement(GhumiBadge),
         meta: [
-            { icon: CalendarDays, label: eventDayLabel(e) || dayLabel(e.day) },
+            { icon: CalendarDays, label: `${eventDayLabel(e) || dayLabel(e.day) || ''}${e.moreDates ? ` · ${tNow('+{n} more dates', { n: e.moreDates })}` : ''}` || null },
             { icon: MapPin, label: e.city ? tNow('From {city}', { city: e.city }) : null },
         ],
         stats: [

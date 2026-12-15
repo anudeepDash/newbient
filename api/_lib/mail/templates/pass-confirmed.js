@@ -22,7 +22,9 @@ const tripEmail = (data, { noQr, paid }) => {
         subject: `Trip booked: ${trip}`,
         preheader: `Your booking for ${trip} with ${brand} is confirmed.`,
         eyebrow: brand,
+        badge: 'trip booked',
         title: 'Your trip is booked',
+        tagline: [data.eventName, data.dateLabel].filter(Boolean).join(' · '),
         hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
         blocks: [
             { p: `Hi ${firstName(data.name)}, ${paid ? `your payment has gone through and your booking for ${trip} is confirmed.` : `your booking for ${trip} is confirmed.`} ${noQr ? 'Give your name or the booking reference below at the pickup point.' : 'Show the QR code below at the pickup point.'}` },

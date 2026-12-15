@@ -12,6 +12,7 @@
  */
 
 import { sizedJpeg } from '../../../src/lib/image.js';
+import { ghumiHtml } from './ghumiLayout.js';
 
 export const BRAND_GREEN = '#39FF14';
 
@@ -337,7 +338,7 @@ export const renderEmail = (model, opts = {}) => {
     ].filter(Boolean);
     const footLink = ([label, href]) => `<a class="flink" href="${esc(href)}" target="_blank" style="color:#d4d4d8;text-decoration:underline">${label}</a>`;
 
-    const html = `<!DOCTYPE html>
+    const html = model.brand === 'ghumi' ? ghumiHtml({ model, blocks, origin, heroSrc, ctaHref, hasCta, preheader, preheaderPad: PREHEADER_PAD, year, footLinks }) : `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

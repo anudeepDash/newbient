@@ -150,6 +150,42 @@ export const isTrip = (event) => saleKindOf(event) === 'trip';
 export const itineraryOf = (event) => (Array.isArray(event?.itinerary) ? event.itinerary : [])
     .filter(d => d && (String(d.title || '').trim() || String(d.text || '').trim()))
     .map(d => ({ title: String(d.title || '').trim(), text: String(d.text || '').trim(), image: /^https:\/\/\S+$/i.test(String(d.image || '')) ? d.image : '' }));
+/** The places a trip goes to, each with a photo: [{ name, image }]. */
+export const placesOf = (event) => (Array.isArray(event?.places) ? event.places : [])
+    .filter(p => p && String(p.name || '').trim())
+    .map(p => ({ name: String(p.name).trim(), image: /^https:\/\/\S+$/i.test(String(p.image || '')) ? p.image : '' }));
+/**
+ * A trip that runs on several dates is one document per departure, tied together by tripGroup (the id of
+ * the first one). Each departure has its own dates, spots, bookings and due date; the rest is the same.
+ */
+export const tripGroupOf = (event) => (isTrip(event) && event.tripGroup ? String(event.tripGroup) : '');
+/** Every departure of the trip `event` belongs to, from a list of events, soonest first (just itself when it has one date). */
+export const tripDepartures = (events = [], event) => {
+    const group = tripGroupOf(event);
+    if (!group) return event ? [event] : [];
+    const day = (e) => String(e.date || '').slice(0, 10);
+    return events.filter(e => tripGroupOf(e) === group).sort((a, b) => day(a).localeCompare(day(b)));
+};
+/** One entry per trip for lists: a trip with several departures shows its soonest one, with `moreDates` (how many others). */
+export const onePerTrip = (events = []) => {
+    const seen = new Map();
+    const out = [];
+    [...events].sort((a, b) => String(a.date || '').slice(0, 10).localeCompare(String(b.date || '').slice(0, 10))).forEach((e) => {
+        const group = tripGroupOf(e);
+        if (!group) { out.push(e); return; }
+        if (seen.has(group)) { seen.get(group).moreDates += 1; return; }
+        const first = { ...e, moreDates: 0 };
+        seen.set(group, first);
+        out.push(first);
+    });
+    return out;
+};
+/** What every traveller on a trip gets, whichever package: [{ title, text }] ("travel", "Delhi → Manali → Kasol → Delhi, all rides covered"). */
+export const includedOf = (event) => (Array.isArray(event?.included) ? event.included : [])
+    .filter(d => d && String(d.title || '').trim())
+    .map(d => ({ title: String(d.title).trim(), text: String(d.text || '').trim() }));
+/** What a trip's price doesn't cover, as lines. */
+export const notIncludedOf = (event) => (Array.isArray(event?.notIncluded) ? event.notIncluded : []).map(l => String(l || '').trim()).filter(Boolean);
 export const carouselOf = (event) => (Array.isArray(event?.carousel) ? event.carousel : []).filter(u => /^https:\/\/\S+$/i.test(String(u || '')));
 
 export const eventTiers = (event) => {

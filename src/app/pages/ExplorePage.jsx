@@ -27,6 +27,7 @@ import { KIND_ICON } from '../explore/exploreParts';
 import { askNewbi } from '../explore/aiSearch';
 import { useVoiceSearch } from '../explore/useVoiceSearch';
 import { DATE_FILTERS, KINDS, dateRange, fromFeed, fromShow, inRange, matchesSearch, pickFeatured } from '../explore/exploreItems';
+import { onePerTrip } from '../../lib/ticketing';
 
 /*
  * Explore: everything on at Newbi, laid out like an events app's home.
@@ -129,7 +130,8 @@ const ExplorePage = () => {
 
     // One list of everything; gigs and forms are shared as links only, never listed.
     const all = useMemo(() => [
-        ...ticketed.filter(isListed).map(e => withCard(fromShow(e, location), ticketCard(e, location))),
+        // A trip with several dates is one card (its soonest date).
+        ...onePerTrip(ticketed.filter(isListed)).map(e => withCard(fromShow(e, location), ticketCard(e, location))),
         ...feed.filter(i => i.type !== 'gig' && KINDS.includes(i.type)).map(i => withCard(fromFeed(i, location), feedCard(i, { from: location }))),
     ], [ticketed, feed, location]);
 

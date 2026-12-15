@@ -215,3 +215,131 @@ describe('Ghumi Ghumi emails come from its own domain', () => {
         expect(ev.html).not.toContain('ghumi-logo-email');
     });
 });
+
+import { onePerTrip, tripDepartures, placesOf, includedOf } from '../src/lib/ticketing.js';
+import { shiftTrip } from '../api/_lib/trips.js';
+
+describe('a trip on several dates', () => {
+    it('moves every date in the trip by the same number of days', () => {
+        const out = shiftTrip({ title: 'Manali × Kasol', date: '2027-01-02T19:00', endDate: '2027-01-05', balanceDueDate: '2026-12-28', salesEnd: '2027-01-01T18:00', salesStart: null }, '2027-01-02', '2027-01-16');
+        expect(out).toMatchObject({ title: 'Manali × Kasol', date: '2027-01-16T19:00', endDate: '2027-01-19', balanceDueDate: '2027-01-11', salesEnd: '2027-01-15T18:00', salesStart: null });
+    });
+    it('lists a trip once, with how many other dates it has, and finds its departures', () => {
+        const a = { id: 'a', saleKind: 'trip', tripGroup: 'a', date: '2027-01-16' };
+        const b = { id: 'b', saleKind: 'trip', tripGroup: 'a', date: '2027-01-02T19:00' };
+        const solo = { id: 'c', saleKind: 'trip', date: '2027-01-09' };
+        const show = { id: 'd', date: '2027-01-03', tripGroup: 'a' }; // not a trip: tripGroup means nothing on it
+        const list = onePerTrip([a, b, solo, show]);
+        expect(list.map(e => e.id)).toEqual(['b', 'd', 'c']);
+        expect(list[0].moreDates).toBe(1);
+        expect(tripDepartures([a, b, solo, show], a).map(e => e.id)).toEqual(['b', 'a']);
+        expect(tripDepartures([a, b, solo], solo)).toEqual([solo]);
+    });
+    it('saves the places and what is included with the trip', () => {
+        const ev = { ...trip, places: [{ name: 'Manali', image: 'https://a.test/m.jpg' }, { name: '', image: 'https://a.test/x.jpg' }, { name: 'Kasol', image: 'ftp://nope' }], included: [{ title: 'travel', text: 'All rides covered' }, { title: '' }], notIncluded: ['Lunch on travel days', ''] };
+        expect(placesOf(ev)).toEqual([{ name: 'Manali', image: 'https://a.test/m.jpg' }, { name: 'Kasol', image: '' }]);
+        expect(includedOf(ev)).toEqual([{ title: 'travel', text: 'All rides covered' }]);
+        const out = toPayload(fromEvent(ev));
+        expect(out.places).toHaveLength(2);
+        expect(out.included).toEqual([{ title: 'travel', text: 'All rides covered' }]);
+        expect(out.notIncluded).toEqual(['Lunch on travel days']);
+    });
+    it('draws trip emails in the Ghumi Ghumi design, always light', () => {
+        const html = render('trip-balance-due', { trip: true, name: 'Riya', eventName: 'Manali × Kasol', balance: 8998, needsPay: true, needsDetails: true, dueLabel: 'Mon, 28 Dec, 2026', ref: 'NB-7K2QXM', passUrl: 'https://app.newbi.live/p/NB-7K2QXM' }, { origin: 'https://newbi.live' }).html;
+        expect(html).toContain('light only');
+        expect(html).toContain('#FFF6E8');
+        expect(html).toContain('let&rsquo;s roam together');
+        expect(html).not.toContain('newbi-logo-email');
+    });
+});
+
+import { parseTripFormat, readDate, readTime, TRIP_FORMAT, TRIP_FORMAT_EXAMPLE } from '../src/lib/tripFormat.js';
+
+describe('the trip format', () => {
+    const today = '2026-12-16';
+    it('reads dates and times the way people write them', () => {
+        expect(readDate('2 Jan 2027', today)).toBe('2027-01-02');
+        expect(readDate('Sat, 2nd January', today)).toBe('2027-01-02');
+        expect(readDate('Jan 2, 2027', today)).toBe('2027-01-02');
+        expect(readDate('02/01/2027', today)).toBe('2027-01-02');
+        expect(readDate('2027-01-02', today)).toBe('2027-01-02');
+        expect(readDate('28 Dec', today)).toBe('2026-12-28');
+        expect(readDate('31 Feb 2027', today)).toBe('');
+        expect(readDate('soon', today)).toBe('');
+        expect(readTime('6:30 PM')).toBe('18:30');
+        expect(readTime('7pm')).toBe('19:00');
+        expect(readTime('05:45')).toBe('05:45');
+        expect(readTime('evening')).toBe('');
+    });
+    it('fills the whole trip from the example', () => {
+        const { patch, dates, read, unread } = parseTripFormat(TRIP_FORMAT_EXAMPLE, { today });
+        expect(unread).toEqual([]);
+        expect(patch).toMatchObject({ title: 'Manali × Kasol', city: 'Delhi', location: 'Manali and Kasol', date: '2027-01-02', endDate: '2027-01-05', category: 'Group trip', venueAddress: 'Kashmere Gate ISBT, gate 3', doorsOpen: '18:30', time: '19:00', balanceDueDate: '2026-12-28', info: { ageLimit: '18+' } });
+        expect(dates).toEqual(['2027-01-16', '2027-01-30']);
+        expect(patch.places.map(p => p.name)).toEqual(['Manali', 'Kasol']);
+        expect(patch.included).toHaveLength(6);
+        expect(patch.included[0]).toMatchObject({ title: 'Travel', text: 'Delhi → Manali → Kasol → Delhi, all rides covered' });
+        expect(patch.notIncluded).toBe('Lunch on travel days\nPersonal shopping');
+        expect(patch.itinerary.map(d => d.title)).toEqual(['Delhi → the hills', 'Hello, Manali', 'Adventure day', 'Kasol → home']);
+        expect(patch.itinerary[3].text).toMatch(/Parvati river/);
+        expect(patch.packages).toEqual([
+            { name: 'Triple sharing', price: '9999', bookingAmount: '2000', capacity: '18', description: 'Three to a room' },
+            { name: 'Double sharing', price: '11499', bookingAmount: '2000', capacity: '10', description: 'Two to a room' },
+        ]);
+        expect(patch.thingsToKnow.split('\n')).toHaveLength(3);
+        expect(patch.faqs[0]).toMatchObject({ q: 'Can I come alone?', a: 'Yes. Most people do, and leave with a gang.' });
+        expect(read).toContain('4-day plan');
+    });
+    it('skips what is left blank, and says what it could not read', () => {
+        const blank = parseTripFormat(TRIP_FORMAT, { today });
+        expect(blank.patch).toEqual({});
+        expect(blank.unread).toEqual([]);
+        const odd = parseTripFormat('TRIP\nName: Goa\nLeaves on: sometime in March\nBudget: low\n\nPACKAGES\njust one\nDorm | ₹4,999/- | | 20', { today });
+        expect(odd.patch.title).toBe('Goa');
+        expect(odd.patch.date).toBeUndefined();
+        expect(odd.patch.packages).toEqual([{ name: 'Dorm', price: '4999', bookingAmount: '', capacity: '20', description: '' }]);
+        expect(odd.unread).toEqual(['Leaves on: sometime in March', 'Budget: low', 'just one']);
+    });
+});
+
+import { TRIP_FORMAT_PROMPT } from '../src/lib/tripFormat.js';
+
+describe('the trip format, filled by an assistant', () => {
+    it('reads the reply as it comes: a code block, bold labels, bullets and a note after', () => {
+        const reply = `Here's the filled format:
+
+\`\`\`text
+GHUMI GHUMI TRIP
+
+## TRIP
+**Name:** Manali × Kasol
+- Leaves from: Delhi
+**Leaves on:** 2 Jan 2027
+Back on: 5 Jan 2027
+
+**PLAN**
+Day 1: Delhi → the hills | Evening departure from Delhi.
+- Day 2: Hello, Manali | Roam the town.
+
+PACKAGES
+Triple sharing |  |  |  | Three to a room
+
+BEFORE YOU GO
+Pickup point: 
+Due date: 5 days before
+\`\`\`
+
+Still needed: the price per person, spots and the pickup point.`;
+        const { patch, unread } = parseTripFormat(reply, { today: '2026-12-16' });
+        expect(unread).toEqual([]);
+        expect(patch).toMatchObject({ title: 'Manali × Kasol', city: 'Delhi', date: '2027-01-02', endDate: '2027-01-05', balanceDueDate: '2026-12-28' });
+        expect(patch.itinerary.map(d => d.title)).toEqual(['Delhi → the hills', 'Hello, Manali']);
+        expect(patch.packages).toEqual([{ name: 'Triple sharing', price: '', bookingAmount: '', capacity: '', description: 'Three to a room' }]);
+        expect(patch.venueAddress).toBeUndefined();
+    });
+    it('gives the assistant the format and tells it not to invent anything', () => {
+        expect(TRIP_FORMAT_PROMPT).toContain('BEFORE YOU GO');
+        expect(TRIP_FORMAT_PROMPT).toMatch(/Never make up prices/);
+        expect(TRIP_FORMAT_PROMPT.trim().endsWith('My trip details:')).toBe(true);
+    });
+});

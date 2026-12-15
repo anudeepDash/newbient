@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { onePerTrip } from '../../lib/ticketing';
 import { useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import UserRoundPen from 'lucide-react/dist/esm/icons/user-round-pen';
@@ -68,7 +69,7 @@ const useUpcomingShows = () => {
             byId.set(i.id, { ...(byId.get(i.id) || {}), id: i.id, title: i.title, image: i.image || byId.get(i.id)?.image, ambientColor: i.ambientColor || byId.get(i.id)?.ambientColor, day, time: i.time || byId.get(i.id)?.time, venue: i.venue, city: i.city, guestlist: true });
         });
         // A link-only sale (listed: false) stays off Home, whatever its App home switch says.
-        (ticketed || []).filter(e => e.showInApp !== false && isListed(e)).forEach(e => byId.set(e.id, {
+        onePerTrip((ticketed || []).filter(e => e.showInApp !== false && isListed(e))).forEach(e => byId.set(e.id, {
             ...(byId.get(e.id) || {}),
             id: e.id, title: e.title, image: e.image || e.poster || null, ambientColor: e.ambientColor, day: e.day, time: e.time, venue: e.venue || e.location,
             city: e.city, category: e.category || e.performanceType, ticketed: true, price: fromPrice(e),

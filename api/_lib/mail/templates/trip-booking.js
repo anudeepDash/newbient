@@ -28,6 +28,8 @@ export const tripBalanceDue = (data = {}) => {
         ...base(data),
         subject: `${overdue ? 'Overdue' : 'To finish'}: your booking for ${trip}`,
         preheader: `${todo.join(' and ')}${data.dueLabel ? ` by ${data.dueLabel}` : ''}.`,
+        badge: overdue ? 'overdue' : 'to finish',
+        tagline: [data.eventName, data.dueLabel ? `due by ${data.dueLabel}` : ''].filter(Boolean).join(' · '),
         title: overdue ? 'Your booking is overdue' : 'Finish your booking',
         blocks: [
             { p: `Hi ${firstName(data.name)}, your spot on ${trip} is held${data.dueLabel ? (overdue ? `, but what was due by ${data.dueLabel} is still open` : ` until ${data.dueLabel}`) : ''}. To keep it:` },
@@ -46,6 +48,8 @@ export const tripBalancePaid = (data = {}) => {
         ...base(data),
         subject: `Paid in full: ${trip}`,
         preheader: `We've received the balance for ${trip}.`,
+        badge: 'paid in full',
+        tagline: data.eventName || '',
         title: 'Your trip is paid in full',
         blocks: [
             { p: `Hi ${firstName(data.name)}, we've received ${rupee(data.paidNow)}. ${trip} is now paid in full.${data.needsDetails ? ' One thing left: add every traveller’s ID and an emergency contact from your booking.' : ' Your booking is complete.'}` },
@@ -63,6 +67,8 @@ export const tripBookingCancelled = (data = {}) => {
         hero: null,
         subject: `Booking cancelled: ${trip}`,
         preheader: `Your booking for ${trip} has been cancelled.`,
+        badge: 'cancelled',
+        tagline: data.eventName || '',
         title: 'Your booking was cancelled',
         blocks: [
             { p: `Hi ${firstName(data.name)}, your booking for ${trip} has been cancelled.` },
