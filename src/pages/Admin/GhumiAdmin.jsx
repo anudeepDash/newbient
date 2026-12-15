@@ -419,11 +419,27 @@ const GhumiAdmin = () => {
         window.scrollTo({ top: 0 });
     };
 
+    const today = istDay();
+    // A trip on several dates is one card: its dates are departures of the same trip (tripGroup).
+    const groups = useMemo(() => {
+        const byKey = new Map();
+        (trips || []).forEach((t) => { const k = t.tripGroup || t.id; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(t); });
+        return [...byKey.entries()].map(([key, list]) => {
+            const dated = [...list].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            const upcoming = dated.filter(t => (t.endDate || t.date) >= today);
+            const lead = dated.find(t => t.id === key) || dated[0];
+            const sum = (k) => dated.reduce((a, t) => a + (Number(t.numbers?.[k]) || 0), 0);
+            return {
+                key, lead, dates: dated, open: upcoming[0] || dated[dated.length - 1], past: upcoming.length === 0,
+                numbers: { travellers: sum('travellers'), bookings: sum('bookings'), collected: sum('collected'), balance: sum('balance'), toFinish: sum('toFinish'), overdue: sum('overdue') },
+            };
+        }).sort((a, b) => Number(a.past) - Number(b.past) || String(a.open.date).localeCompare(String(b.open.date)));
+    }, [trips, today]);
+
     const totals = useMemo(() => (trips || []).reduce((a, t) => ({
         bookings: a.bookings + t.numbers.bookings, travellers: a.travellers + t.numbers.travellers, collected: a.collected + t.numbers.collected,
         balance: a.balance + t.numbers.balance, overdue: a.overdue + t.numbers.overdue,
     }), { bookings: 0, travellers: 0, collected: 0, balance: 0, overdue: 0 }), [trips]);
-    const today = istDay();
 
 
     return (
@@ -454,7 +470,7 @@ const GhumiAdmin = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile icon={Plane} tone="indigo" label="Trips" value={(trips || []).filter(t => (t.endDate || t.date) >= today).length} hint="Coming up" />
+                        <StatTile icon={Plane} tone="indigo" label="Trips" value={groups.filter(g => !g.past).length} hint={`Coming up · ${(trips || []).filter(t => (t.endDate || t.date) >= today).length} departures`} />
                         <StatTile icon={Users} tone="blue" label="Travellers booked" value={totals.travellers} hint={`${totals.bookings} ${totals.bookings === 1 ? 'booking' : 'bookings'}`} />
                         <StatTile icon={IndianRupee} tone="green" label="Collected" value={inr(totals.collected)} hint={`${inr(totals.balance)} balance to come`} />
                         <StatTile icon={TriangleAlert} tone="red" label="Overdue bookings" value={totals.overdue} hint={totals.overdue ? 'Open a trip to chase or cancel' : 'None'} />
@@ -468,31 +484,32 @@ const GhumiAdmin = () => {
                             action={<Button variant="accent" className="h-11" onClick={() => setEditor({ event: null })}><Plus size={14} /> New trip</Button>} /></Panel>
                     ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                            {trips.map(t => {
-                                const past = (t.endDate || t.date) < today;
-                                return (
-                                    <button key={t.id} type="button" onClick={() => openTrip(t.id)}
-                                        className={cn('group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20', past && 'opacity-70')}>
-                                        <div className="relative aspect-video w-full bg-black/5 dark:bg-white/5">
-                                            {t.image ? <img src={sizedImage(t.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-gray-400"><Plane size={24} /></span>}
+                            {groups.map(({ key, lead, dates: list, open, past, numbers: n }) => (
+                                <button key={key} type="button" onClick={() => openTrip(open.id)}
+                                    className={cn('group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20', past && 'opacity-70')}>
+                                    <div className="relative aspect-video w-full bg-black/5 dark:bg-white/5">
+                                        {lead.image ? <img src={sizedImage(lead.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-gray-400"><Plane size={24} /></span>}
+                                        {list.length > 1 && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[12px] font-extrabold" style={{ background: GHUMI.lime, color: GHUMI.ink }}>{list.length} dates</span>}
+                                    </div>
+                                    <div className="flex flex-1 flex-col gap-2 p-4">
+                                        <p className="line-clamp-2 text-[15px] font-bold leading-snug">{lead.title || 'Untitled trip'}</p>
+                                        <p className="truncate text-[12px] text-gray-500 dark:text-zinc-400">{[lead.location, lead.city && `from ${lead.city}`].filter(Boolean).join(' · ')}</p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {list.map(d => <span key={d.id} className={cn('rounded-lg px-2 py-0.5 text-[11.5px] font-bold', (d.endDate || d.date) < today ? 'bg-black/[0.04] text-gray-400 line-through dark:bg-white/[0.05]' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}>{d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}</span>)}
                                         </div>
-                                        <div className="flex flex-1 flex-col gap-2 p-4">
-                                            <p className="line-clamp-2 text-[15px] font-bold leading-snug">{t.title || 'Untitled trip'}</p>
-                                            <p className="truncate text-[12px] text-gray-500 dark:text-zinc-400">{[dates(t), t.location, t.city && `from ${t.city}`].filter(Boolean).join(' · ')}</p>
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <Badge tone="indigo">{t.numbers.travellers} booked</Badge>
-                                                {t.numbers.toFinish > 0 && <Badge tone="amber">{t.numbers.toFinish} to finish</Badge>}
-                                                {t.numbers.overdue > 0 && <Badge tone="red">{t.numbers.overdue} overdue</Badge>}
-                                                {t.draft && <Badge tone="amber">Draft</Badge>}
-                                                {past && !t.draft && <Badge tone="gray">Over</Badge>}
-                                                {!t.listed && !past && <Badge tone="gray">Link only</Badge>}
-                                                {t.salesPaused && !past && <Badge tone="gray">Paused</Badge>}
-                                            </div>
-                                            <p className="mt-auto text-[12.5px] font-semibold text-gray-600 dark:text-zinc-300">{inr(t.numbers.collected)} collected{t.numbers.balance > 0 ? ` · ${inr(t.numbers.balance)} to come` : ''}</p>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <Badge tone="indigo">{n.travellers} booked</Badge>
+                                            {n.toFinish > 0 && <Badge tone="amber">{n.toFinish} to finish</Badge>}
+                                            {n.overdue > 0 && <Badge tone="red">{n.overdue} overdue</Badge>}
+                                            {lead.draft && <Badge tone="amber">Draft</Badge>}
+                                            {past && !lead.draft && <Badge tone="gray">Over</Badge>}
+                                            {!lead.listed && !past && <Badge tone="gray">Link only</Badge>}
+                                            {lead.salesPaused && !past && !lead.draft && <Badge tone="gray">Paused</Badge>}
                                         </div>
-                                    </button>
-                                );
-                            })}
+                                        <p className="mt-auto text-[12.5px] font-semibold text-gray-600 dark:text-zinc-300">{inr(n.collected)} collected{n.balance > 0 ? ` · ${inr(n.balance)} to come` : ''}</p>
+                                    </div>
+                                </button>
+                            ))}
                         </div>
                     )}
                 </div>

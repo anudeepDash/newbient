@@ -39,7 +39,7 @@ export const eventSubtitle = (e) => (e
     ? [dayLabel(e), timeRange(e), venueName(e), e.city].filter(isPresent).join(' · ') || undefined
     : undefined);
 
-const TicketSheet = ({ event, open, onClose, startTier = null }) => {
+const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     const t = useT();
     const co = useTicketCheckout(event, { open });
     const profile = useAppStore(s => s.profile);
@@ -203,6 +203,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
                 subtitle={eventSubtitle(event)}
                 header={header}
                 footer={footer}
+                // A Ghumi Ghumi trip books in its own colours (index.css .theme-ghumi).
+                className={theme === 'ghumi' ? 'theme-ghumi theme-ghumi-panel' : undefined}
+                backdrop={theme === 'ghumi' ? <div className="h-full w-full" style={{ background: 'var(--g-bg)' }} /> : undefined}
             >
                 <div ref={topRef} className="scroll-mt-4" />
                 {event && co.step === 'tickets' && <PickTickets event={event} co={co} />}

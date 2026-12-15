@@ -1581,3 +1581,29 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
   /* html.dark: Tailwind's dark: rules are emitted after this file's own rules. */
   html.dark .nb-glass { background-color: #101219; }
 }
+
+/*
+ * Ghumi Ghumi India's look, for its trip pages and their booking sheet (the class theme-ghumi).
+ * Cream and cobalt in light mode, ink and cobalt in dark mode (both from its logo kit), and its
+ * lime and cobalt in place of Newbi's green wherever the shared pieces use it.
+ */
+.theme-ghumi {
+  --g-bg: #FFF6E8; --g-card: #FFFFFF; --g-text: #0E0E12; --g-muted: #5E5A6B; --g-line: rgba(14,14,18,0.12);
+  --g-edge: #0E0E12; --g-accent: #3D3BF3; --g-soft: rgba(61,59,243,0.09); --g-bar: rgba(255,246,232,0.92);
+  --g-cobalt: #3D3BF3; --g-lime: #D4FF3F; --g-pink: #FF6BB5; --g-ink: #0E0E12; --g-cream: #FFF6E8;
+  background-color: var(--g-bg); color: var(--g-text);
+}
+.dark .theme-ghumi {
+  --g-bg: #0E0E12; --g-card: #18181F; --g-text: #FFF6E8; --g-muted: #ABA7BB; --g-line: rgba(255,246,232,0.13);
+  --g-edge: rgba(255,246,232,0.85); --g-accent: #A9A8FF; --g-soft: rgba(169,168,255,0.12); --g-bar: rgba(14,14,18,0.92);
+}
+.theme-ghumi.theme-ghumi-panel { background-color: var(--g-bg) !important; color: var(--g-text) !important; }
+/* Newbi's green, as the shared pieces use it, becomes Ghumi Ghumi's colours. */
+.theme-ghumi [class~="bg-neon-green"], .theme-ghumi [class~="dark:bg-neon-green"] { background-color: var(--g-lime) !important; color: var(--g-ink) !important; }
+.theme-ghumi [class*="text-emerald-"], .theme-ghumi [class*="text-neon-green"] { color: var(--g-accent) !important; }
+.theme-ghumi [class~="bg-emerald-500"], .theme-ghumi [class~="bg-emerald-600"] { background-color: var(--g-cobalt) !important; color: #fff !important; }
+.theme-ghumi [class*="bg-emerald-500/"], .theme-ghumi [class*="bg-neon-green/"] { background-color: var(--g-soft) !important; }
+.theme-ghumi [class*="border-emerald-"], .theme-ghumi [class*="border-neon-green"] { border-color: var(--g-accent) !important; }
+.theme-ghumi [class*="ring-emerald-"], .theme-ghumi [class*="ring-neon-green"] { --tw-ring-color: var(--g-accent) !important; }
+.theme-ghumi [class*="accent-emerald-"] { accent-color: var(--g-cobalt); }
+.theme-ghumi [class*="from-emerald-"] { --tw-gradient-from: var(--g-soft) !important; }

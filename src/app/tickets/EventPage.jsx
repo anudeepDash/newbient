@@ -43,7 +43,8 @@ import { useTicketEvent, useTicketedEvents } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
 import { useDarkMode } from './PickTickets';
 import TicketSheet from './TicketSheet';
-import { TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
+import { TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
+import { TripBody, TripHero } from './TripPage';
 import { GhumiLockup, isGhumiName } from '../../components/app/GhumiBrand';
 import { lowestBookingAmount, balanceDueDay } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
@@ -211,9 +212,24 @@ const EventPage = ({ overlay = false }) => {
                 : <BarStatus icon={Clock}>{trip ? t('Bookings have closed.') : t('Ticket sales have ended.')}</BarStatus>;
     const bar = <ActionBar onShare={share} shareLabel={trip ? 'Share trip' : 'Share show'}>{action}</ActionBar>;
 
-    const hero = photos.length > 0 ? (
-        <TripCarousel images={photos} title={event.title} chips={[{ icon: MapPin, label: venue || event.city }, { label: statusChip, tone: 'warn' }]} />
-    ) : (
+    // A Ghumi Ghumi India trip: its own page, in its own look (TripPage.jsx, index.css .theme-ghumi).
+    if (trip) {
+        const prices = tiers.filter(x => x.price > 0).map(x => x.price);
+        return (
+            <>
+                <ExpandedPage overlay={overlay} onClose={close} back={back} label={event.title} theme="ghumi"
+                    hero={<TripHero event={event} cover={banner || photos[0]} included={included} prices={prices} hold={hold} statusChip={statusChip ? statusChip.toLowerCase() : null} />}
+                    bar={bar}>
+                    <TripBody event={event} sale={sale} tiers={tiers} photos={photos} departures={departures} places={places} included={included} notIncluded={notIncluded} plan={plan}
+                        hold={hold} myPass={myPasses[0]} onBook={book} location={location} facts={facts} things={things} faqs={faqs} terms={terms}
+                        venue={venue} directions={directions} presenters={presenters} />
+                </ExpandedPage>
+                <TicketSheet event={event} open={bookOpen} onClose={closeBooking} startTier={startTier} theme="ghumi" />
+            </>
+        );
+    }
+
+    const hero = (
         <ExpandedHero
             image={banner}
             ambientColor={event.ambientColor}

@@ -93,7 +93,7 @@ export const TierCard = ({ tier, index, co, highlight, trip = false }) => {
                         <StateLine state={state} left={left} />
                         {min > 1 && onSale && <span className="text-[12px] font-semibold text-gray-500">{trip ? t('Book {n} or more together', { n: min }) : t('Sold in sets of {n}+', { n: min })}</span>}
                     </div>
-                    {trip && (
+                    {trip && ((tier.includes || []).length > 0 || (tier.excludes || []).length > 0) && (
                         <details className="group mt-2">
                             <summary className="flex h-10 cursor-pointer list-none items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-neon-green [&::-webkit-details-marker]:hidden">
                                 {t('What’s included')} <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
@@ -154,7 +154,7 @@ const PickTickets = ({ event, co }) => {
 
             <section className="space-y-2.5" aria-label={trip ? t('Packages') : t('Ticket types')}>
                 {co.visibleTiers.map((tier) => (
-                    <TierCard key={tier.id} tier={tier} index={co.tiers.indexOf(tier)} co={co} highlight={flash === tier.id} trip={trip && ((tier.includes || []).length > 0 || (tier.excludes || []).length > 0 || isPresent(tier.duration))} />
+                    <TierCard key={tier.id} tier={tier} index={co.tiers.indexOf(tier)} co={co} highlight={flash === tier.id} trip={trip} />
                 ))}
             </section>
 

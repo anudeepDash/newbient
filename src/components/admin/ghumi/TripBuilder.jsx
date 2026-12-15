@@ -128,14 +128,14 @@ const TripCard = ({ form }) => {
     const days = tripLength(form);
     const prices = form.tiers.filter(t => !t.hidden && Number(t.price) > 0).map(t => Number(t.price));
     const holds = form.tiers.filter(t => !t.hidden && Number(t.bookingAmount) > 0 && Number(t.bookingAmount) < Number(t.price)).map(t => Number(t.bookingAmount));
-    const cover = form.carousel[0] || form.image;
+    const cover = form.image || form.carousel[0];
     return (
         <div className="overflow-hidden rounded-3xl p-4" style={{ background: GHUMI.cobalt, color: GHUMI.cream }}>
             <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 font-heading text-[14px] font-extrabold lowercase tracking-tight"><GhumiMark size={24} tone="lime" title="" /> ghumi ghumi</span>
                 {form.date && <span className="rounded-full px-2.5 py-1 text-[11px] font-extrabold lowercase" style={{ background: GHUMI.cream, color: GHUMI.cobalt }}>{nice(form.date, { day: 'numeric', month: 'short' })}{form.endDate > form.date ? `–${nice(form.endDate, { day: 'numeric', month: 'short' })}` : ''}{form.city ? ` · from ${form.city}` : ''}</span>}
             </div>
-            <div className="mt-3 aspect-[4/3] overflow-hidden rounded-2xl border-4" style={{ borderColor: GHUMI.cream, background: 'rgba(255,255,255,0.12)' }}>
+            <div className="mt-3 aspect-video overflow-hidden rounded-2xl border-4" style={{ borderColor: GHUMI.cream, background: 'rgba(255,255,255,0.12)' }}>
                 {cover ? <img src={sizedImage(cover, 640)} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[12px] font-semibold opacity-70">The first photo shows here</span>}
             </div>
             <p className="mt-3 font-heading text-[28px] font-extrabold lowercase leading-[0.95] tracking-[-0.04em]" style={{ color: GHUMI.lime }}>{form.title || 'trip name'}</p>
@@ -394,7 +394,21 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                     )}
 
                     {step === 'photos' && (
-                        <Block title="photos" hint={`Travellers swipe through these at the top of the trip page, like an Instagram post. Your brochure slides work as they are: portrait 4:5 (1080 × 1350). Up to ${MAX_CAROUSEL}.`}>
+                        <Block title="photos" hint="Two kinds: one cover photo, and the slides travellers swipe through.">
+                            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+                                <div>
+                                    <Label hint="16:9, like event banners (1920 × 1080). The big photo at the top of the trip page, on its card in Explore and on shared links. Blank: the first slide.">Cover photo (16:9)</Label>
+                                    <div className="relative">
+                                        <PhotoDrop url={form.image} uploading={uploading === 'cover'} label="Cover photo" hint="Add the 16:9 cover" className="aspect-video w-full"
+                                            onFile={(f) => upload(f, 'cover', (url) => set({ image: url }))} />
+                                        {form.image && <Mini label="Remove cover photo" onClick={() => set({ image: '' })} danger><Trash2 size={15} /></Mini>}
+                                    </div>
+                                </div>
+                                <p className="rounded-2xl px-4 py-3 text-[13px] leading-snug" style={{ background: 'rgba(61,59,243,0.08)' }}>
+                                    <b>Slides</b> show under the cover, one at a time, like an Instagram post. Your brochure pages work as they are: portrait 4:5 (1080 × 1350). Up to {MAX_CAROUSEL}.
+                                </p>
+                            </div>
+                            <Label>Slides</Label>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
                                 onPaste={(e) => { const files = Array.from(e.clipboardData?.items || []).filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()); if (files.length) { e.preventDefault(); addPhotos(files); } }}>
                                 {form.carousel.map((url, i) => (

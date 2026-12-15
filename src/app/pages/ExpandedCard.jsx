@@ -98,7 +98,11 @@ export const BarStatus = ({ icon: Icon, tone = 'default', children }) => (
     </p>
 );
 
-const ExpandedCard = ({ overlay = false, onClose, label, hero, bar, children }) => {
+/* theme 'ghumi': Ghumi Ghumi India's look (index.css .theme-ghumi), for its trips. */
+const THEMED = { ghumi: { cls: 'theme-ghumi', backdrop: <div className="h-full w-full" style={{ background: 'var(--g-bg)' }} /> } };
+
+const ExpandedCard = ({ overlay = false, onClose, label, hero, bar, children, theme }) => {
+    const themed = THEMED[theme] || null;
     const content = <div className="relative space-y-6 px-5 pb-6 sm:px-7">{children}</div>;
 
     if (overlay) {
@@ -112,10 +116,30 @@ const ExpandedCard = ({ overlay = false, onClose, label, hero, bar, children }) 
                 header={<span className="sr-only">{label}</span>}
                 footer={bar}
                 bodyClassName="px-0 pb-0 pt-0 sm:px-0"
+                className={themed ? `${themed.cls} theme-ghumi-panel` : undefined}
+                backdrop={themed?.backdrop}
             >
                 {hero}
                 {content}
             </Sheet>
+        );
+    }
+
+    if (themed) {
+        return (
+            <>
+                <article className={cn('mx-auto max-w-2xl overflow-hidden rounded-[2rem] supports-[overflow:clip]:overflow-clip', themed.cls)} style={{ border: '2px solid var(--g-edge)', boxShadow: '6px 6px 0 var(--g-edge)' }}>
+                    {hero}
+                    {content}
+                    {bar && <div className="sticky bottom-0 z-20 hidden px-7 py-4 backdrop-blur-xl lg:block" style={{ background: 'var(--g-bar)', borderTop: '1px solid var(--g-line)' }}>{bar}</div>}
+                    <div className="h-4 lg:hidden" aria-hidden="true" />
+                </article>
+                {bar && (
+                    <div className={cn('fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden', themed.cls)} style={{ background: 'var(--g-bar)', borderTop: '1px solid var(--g-line)' }}>
+                        <div className="mx-auto max-w-2xl">{bar}</div>
+                    </div>
+                )}
+            </>
         );
     }
 
@@ -172,6 +196,8 @@ export const ExpandedPage = ({ overlay, onClose, back, label, body, ...card }) =
                 bleed
                 header={<span className="sr-only">{label}</span>}
                 footer={body ? null : card.bar}
+                className={THEMED[card.theme] ? `${THEMED[card.theme].cls} theme-ghumi-panel` : undefined}
+                backdrop={THEMED[card.theme]?.backdrop}
                 bodyClassName={body ? 'px-5 pb-6 pt-16 sm:px-7' : 'px-0 pb-0 pt-0 sm:px-0'}
             >
                 {body || (
