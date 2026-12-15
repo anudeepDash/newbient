@@ -1,6 +1,6 @@
-import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, includedOf, notIncludedOf, placesOf, TRIP_BRAND } from '../../../lib/ticketing';
-import { normalizeVenueMap } from '../../../lib/venueMap';
-import { cleanAmbient } from '../../../lib/ambientColor';
+import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, includedOf, notIncludedOf, placesOf, TRIP_BRAND } from '../../../lib/ticketing.js';
+import { normalizeVenueMap } from '../../../lib/venueMap.js';
+import { cleanAmbient } from '../../../lib/ambientColor.js';
 
 /*
  * The ticket-sale editor's form ↔ the upcoming_events document. Pure, so it
