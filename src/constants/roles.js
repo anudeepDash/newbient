@@ -14,6 +14,9 @@ export const ADMIN_ROLES = [
   'scanner',
   'gate_manager',
   'blog_writer',
+  // Ghumi Ghumi India's own team: sees only the Ghumi Ghumi section (trips and their bookings).
+  // Not Newbi staff: the database rules and the staff APIs don't know this role (src/lib/trips.js).
+  'ghumi_admin',
 ];
 
 /*

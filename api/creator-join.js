@@ -467,9 +467,22 @@ export default async function handler(req, res) {
         return staffCheck;
     };
 
+    // The caller's team role, whatever it is ('' when they aren't on the team). The Ghumi Ghumi
+    // section checks it itself: its own role isn't Newbi staff.
+    let roleCheck = null;
+    const role = async () => {
+        if (!decodedToken?.email) return '';
+        if (!roleCheck) {
+            roleCheck = adminDb.collection('admins').where('email', '==', decodedToken.email).limit(1).get()
+                .then(snap => (snap.empty ? '' : String(snap.docs[0].data()?.role || '')))
+                .catch(() => '');
+        }
+        return roleCheck;
+    };
+
     // Public ticketing (availability, coupons, orders) shares this function.
     if (isTicketAction(action)) {
-        return handleTicketAction(action, req, res, adminDb, decodedToken, { isStaff });
+        return handleTicketAction(action, req, res, adminDb, decodedToken, { isStaff, role });
     }
 
     // The app's creator module: apply, Instagram verification, campaign apply and submissions.

@@ -1,4 +1,4 @@
-import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf } from '../../../lib/ticketing';
+import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, TRIP_BRAND } from '../../../lib/ticketing';
 import { normalizeVenueMap } from '../../../lib/venueMap';
 import { cleanAmbient } from '../../../lib/ambientColor';
 
@@ -21,6 +21,11 @@ import { cleanAmbient } from '../../../lib/ambientColor';
  *                 ticketDelivery ('qr' | 'confirmation' | 'guestlist': what buyers get)
  *   Map           venueMap (src/lib/venueMap.js)
  *   Payments      payments { upi, gateway, requireProof }, upiId, upiName, upiMerchant, upiMerchantCode, qrCodeUrl
+ *   Trips         saleKind ('trip': a Ghumi Ghumi India group trip; absent or 'event': a show),
+ *                 carousel[] (the swipeable photos, up to 10), endDate ('YYYY-MM-DD', the day
+ *                 the trip gets back), itinerary[{ title, text, image }] (the day-by-day plan, one
+ *                 row per day from the start date). A trip's ticketCategories are its packages, each with
+ *                 duration, includes[], excludes[] and image on top of the usual fields.
  *   Where shown   listed (false: link only, off Explore, Home and the website),
  *                 showOnSite, showInApp (only while listed)
  *
@@ -64,7 +69,12 @@ export const newRowId = (p = 'row') => `${p}_${Date.now().toString(36)}${(seed++
 export const blankTier = (name = '') => ({
     id: newTierId(), name, description: '', price: '', originalPrice: '', capacity: '',
     maxPerOrder: '', minPerOrder: '', admits: '1', salesStart: '', salesEnd: '', hidden: false, badge: '', color: '',
+    duration: '', includes: '', excludes: '', image: '', bookingAmount: '',
 });
+
+export const MAX_CAROUSEL = 10;
+export const MAX_ITINERARY_DAYS = 30;
+const listText = (v) => (Array.isArray(v) ? v.filter(Boolean).join('\n') : str(v));
 
 const splitDate = (value) => {
     const raw = typeof value === 'string' ? value : '';
@@ -85,6 +95,11 @@ export const fromEvent = (e = {}) => {
     const info = e.info || {};
     const payments = e.payments || {};
     return {
+        kind: saleKindOf(e),
+        carousel: carouselOf(e),
+        itinerary: itineraryOf(e).map(d => ({ id: newRowId('day'), ...d })),
+        endDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.endDate)) ? str(e.endDate).slice(0, 10) : '',
+        balanceDueDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.balanceDueDate)) ? str(e.balanceDueDate).slice(0, 10) : '',
         title: str(e.title),
         category: str(e.category),
         genres: (Array.isArray(e.genres) ? e.genres : []).join(', '),
@@ -142,6 +157,11 @@ export const fromEvent = (e = {}) => {
                 hidden: c.hidden === true,
                 badge: str(c.badge),
                 color: str(c.color),
+                duration: str(c.duration),
+                includes: listText(c.includes),
+                excludes: listText(c.excludes),
+                image: str(c.image),
+                bookingAmount: numOrBlank(c.bookingAmount),
             }))
             : [{ ...blankTier('General admission'), price: numOrBlank(e.basePrice) }],
         ticketCapacity: numOrBlank(e.ticketCapacity),
@@ -169,7 +189,19 @@ export const fromEvent = (e = {}) => {
     };
 };
 
-export const EMPTY_SALE = () => ({ ...fromEvent({}), tiers: [blankTier('General admission')], showOnSite: true, showInApp: true });
+export const EMPTY_SALE = (kind = 'event') => ({
+    ...fromEvent({}), tiers: [blankTier('General admission')], showOnSite: true, showInApp: true,
+    ...(kind === 'trip' ? tripDefaults() : {}),
+});
+
+/* What a new trip starts with: Ghumi Ghumi as the presenter, one empty package, and a booking confirmation (no QR). */
+export const tripDefaults = () => ({
+    kind: 'trip',
+    category: 'Group trip',
+    presenters: [{ id: newRowId('presenter'), name: TRIP_BRAND, logo: '' }],
+    tiers: [blankTier('')],
+    delivery: 'confirmation',
+});
 
 /** The tiers as stored. Ids are kept so orders stay matched; fields the map/legacy code set (mapping, coords) stay too. */
 export const cleanTiers = (tiers = []) => tiers
@@ -193,6 +225,14 @@ export const cleanTiers = (tiers = []) => tiers
             badge: str(t.badge).trim().slice(0, 24),
             color: /^#[0-9a-f]{3,8}$/i.test(str(t.color)) ? t.color : '',
         };
+        // Package details, kept only when filled in, so event ticket types stay as they were.
+        ['duration', 'includes', 'excludes', 'image', 'bookingAmount'].forEach(k => delete out[k]);
+        // Pay this much now, the rest by the trip's balance date. Only when it's less than the price.
+        if (moneyOrNull(t.bookingAmount) > 0 && moneyOrNull(t.bookingAmount) < price) out.bookingAmount = moneyOrNull(t.bookingAmount);
+        if (str(t.duration).trim()) out.duration = str(t.duration).trim().slice(0, 40);
+        if (lines(t.includes).length) out.includes = lines(t.includes).slice(0, 20).map(l => l.slice(0, 120));
+        if (lines(t.excludes).length) out.excludes = lines(t.excludes).slice(0, 20).map(l => l.slice(0, 120));
+        if (httpsOrBlank(t.image)) out.image = httpsOrBlank(t.image);
         return out;
     });
 
@@ -200,22 +240,29 @@ export const cleanTiers = (tiers = []) => tiers
 export const saleProblems = (form, { soldByTier = {} } = {}) => {
     const out = [];
     const add = (section, message) => out.push({ section, message });
-    if (!form.title.trim()) add('show', 'Give the show a name.');
-    if (!form.date) add('when', 'Add the date.');
-    if (!form.location.trim()) add('where', 'Add the venue (write TBA if it isn’t fixed yet).');
+    const trip = form.kind === 'trip';
+    if (!form.title.trim()) add('show', trip ? 'Give the trip a name.' : 'Give the show a name.');
+    if (!form.date) add('when', trip ? 'Add the day the trip starts.' : 'Add the date.');
+    if (trip && form.endDate && form.date && form.endDate < form.date) add('when', 'The trip ends before it starts.');
+    const partPay = trip && form.tiers.some(t => Number(t.bookingAmount) > 0);
+    if (partPay && !form.balanceDueDate) add('tickets', 'Add the date the balance is due by.');
+    if (partPay && form.balanceDueDate && form.date && form.balanceDueDate > form.date) add('tickets', 'The balance should be due on or before the day the trip starts.');
+    if (!form.location.trim()) add('where', trip ? 'Add where the trip goes.' : 'Add the venue (write TBA if it isn’t fixed yet).');
     if (form.locationUrl.trim() && !/^https:\/\/\S+$/i.test(form.locationUrl.trim())) add('where', 'The map link should start with https://');
     const tiers = cleanTiers(form.tiers);
-    if (!tiers.length) add('tickets', 'Add at least one ticket type.');
+    if (!tiers.length) add('tickets', trip ? 'Add at least one package.' : 'Add at least one ticket type.');
     form.tiers.forEach((t, i) => {
-        const label = str(t.name).trim() || `Ticket type ${i + 1}`;
+        const label = str(t.name).trim() || `${trip ? 'Package' : 'Ticket type'} ${i + 1}`;
         if (!str(t.name).trim() && str(t.price).trim()) add('tickets', `${label} needs a name.`);
         if (Number(t.price) < 0 || Number.isNaN(Number(t.price || 0))) add('tickets', `${label}: the price must be 0 or more.`);
+        if (trip && Number(t.bookingAmount) > 0 && Number(t.bookingAmount) >= Number(t.price || 0)) add('tickets', `${label}: the amount to pay now should be less than the price.`);
         const sold = soldByTier[t.id] || 0;
         if (t.capacity !== '' && intOrNull(t.capacity) !== null && intOrNull(t.capacity) < sold) add('tickets', `${label} already has ${sold} sold, so it can’t be limited to ${t.capacity}.`);
         if (t.salesStart && t.salesEnd && t.salesStart > t.salesEnd) add('tickets', `${label}: sales end before they start.`);
         if (intOrNull(t.minPerOrder) > 1 && intOrNull(t.maxPerOrder) && intOrNull(t.minPerOrder) > intOrNull(t.maxPerOrder)) add('tickets', `${label}: the minimum per order is above the maximum.`);
     });
     if (form.salesStart && form.salesEnd && form.salesStart > form.salesEnd) add('tickets', 'Sales end before they start.');
+    if (trip) (form.itinerary || []).forEach((d, i) => { if (!str(d.title).trim() && str(d.text).trim()) add('plan', `Day ${i + 1} of the plan needs a title.`); });
     form.faqs.forEach((f, i) => { if (!f.q.trim() && f.a.trim()) add('faqs', `Question ${i + 1} has an answer but no question.`); });
     return out;
 };
@@ -224,12 +271,25 @@ export const saleProblems = (form, { soldByTier = {} } = {}) => {
 export const toPayload = (form) => {
     const ticketCategories = cleanTiers(form.tiers);
     const prices = ticketCategories.map(t => t.price);
+    const trip = form.kind === 'trip';
+    const carousel = trip ? (form.carousel || []).map(httpsOrBlank).filter(Boolean).slice(0, MAX_CAROUSEL) : [];
+    // A trip without its own banner shows its first photo on lists and cards.
+    const image = form.image.trim() || carousel[0] || '';
     return {
+        saleKind: trip ? 'trip' : 'event',
+        carousel,
+        // The plan, a day per row. Blank rows are dropped, so "Day 3" is always the third one written.
+        itinerary: trip ? (form.itinerary || []).filter(d => str(d.title).trim() || str(d.text).trim()).slice(0, MAX_ITINERARY_DAYS).map(d => ({
+            title: str(d.title).trim().slice(0, 80), text: str(d.text).trim().slice(0, 400), image: httpsOrBlank(d.image),
+        })) : [],
+        endDate: trip && form.endDate >= form.date ? form.endDate : '',
+        // The balance and every traveller's details are due by the end of this day.
+        balanceDueDate: trip ? (form.balanceDueDate || '') : '',
         title: form.title.trim(),
         category: form.category.trim(),
         genres: form.genres.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8),
-        image: form.image.trim(),
-        hubImage: form.image.trim(),
+        image,
+        hubImage: image,
         ambientColor: cleanAmbient(form.ambientColor),
         ...presenterFields(form.presenters),
         description: form.description.trim(),

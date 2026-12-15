@@ -30,10 +30,13 @@ import { firstName, formatDate } from './mail/layout.js';
 import { isCampaignCityMatch } from '../../src/lib/constants.js';
 import { cleanArea, inArea, nearbyStates, stateOfCity, STATE_NAMES } from '../../src/lib/indiaRegions.js';
 import { STOP_PAYLOAD } from '../../src/lib/outreach/whatsappTemplate.js';
-import { eventTiers, eventSaleState, SOLD_STATUSES } from '../../src/lib/ticketing.js';
+import { eventTiers, eventSaleState, isTrip, SOLD_STATUSES } from '../../src/lib/ticketing.js';
 
 export const EVENT_PROMO_ACTIONS = new Set(['event-promo-audience', 'event-promo-send']);
 export const PROMO_TEMPLATES = { listing: 'event_new_listing', offer: 'event_ticket_offer' };
+/* A Ghumi Ghumi India trip (saleKind 'trip') has its own two messages; they're live once Meta approves them. */
+export const TRIP_PROMO_TEMPLATES = { listing: 'trip_new_listing', offer: 'trip_offer' };
+export const promoTemplatesFor = (event) => (isTrip(event) ? TRIP_PROMO_TEMPLATES : PROMO_TEMPLATES);
 
 const MAX_SEND = 2000;
 const MAX_EXTRA = 500;
@@ -55,6 +58,20 @@ export const promoFacts = (event) => {
     const prices = eventTiers(event).filter(t => !t.hidden).map(t => Number(t.price) || 0);
     const free = event?.payments?.free === true || (prices.length > 0 && prices.every(p => p === 0));
     const from = prices.filter(p => p > 0);
+    if (isTrip(event)) {
+        const start = String(event.date || '').slice(0, 10);
+        const end = String(event.endDate || '').slice(0, 10) > start ? String(event.endDate).slice(0, 10) : '';
+        const dest = str(event.location || event.venue, 80);
+        const city = str(event.city, 40);
+        return {
+            trip: true,
+            title: short(event.title || 'A new trip', 80),
+            city: short(city || 'your city', 40),
+            when: short(end ? `${formatDate(start).replace(/,?\s\d{4}$/, '')} – ${formatDate(end)}` : formatDate(event.date) || 'Dates to be announced', 60),
+            where: short(dest && city ? `${dest} · leaves from ${city}` : dest || 'Destination to be announced', 100),
+            price: free ? 'Free, book your spot' : from.length ? `From ₹${Math.min(...from).toLocaleString('en-IN')} per person` : 'Booking now',
+        };
+    }
     const when = [formatDate(event.date), str(event.time, 40)].filter(Boolean).join(', ') || 'Date to be announced';
     const where = [str(event.location || event.venue, 80), str(event.city, 40)].filter(Boolean).join(', ') || 'Venue to be announced';
     return {
@@ -70,7 +87,7 @@ export const promoFacts = (event) => {
 export const promoParams = (kind, event, name, note = '') => {
     const f = promoFacts(event);
     return kind === 'offer'
-        ? [firstName(name), f.title, oneLine(note, 300) || 'Tickets are selling fast.', f.when, f.where]
+        ? [firstName(name), f.title, oneLine(note, 300) || (f.trip ? 'Spots are filling up.' : 'Tickets are selling fast.'), f.when, f.where]
         : [firstName(name), f.city, f.title, f.when, f.where, f.price];
 };
 
@@ -174,7 +191,8 @@ const handleAudience = async (req, res, { db }) => {
         region: { state: state || '', nearby: state ? nearbyStates(state) : [], states: STATE_NAMES },
         people,
         skipped,
-        live: { listing: isWhatsAppConfigured() && isTemplateLive(PROMO_TEMPLATES.listing), offer: isWhatsAppConfigured() && isTemplateLive(PROMO_TEMPLATES.offer) },
+        templates: promoTemplatesFor(event),
+        live: { listing: isWhatsAppConfigured() && isTemplateLive(promoTemplatesFor(event).listing), offer: isWhatsAppConfigured() && isTemplateLive(promoTemplatesFor(event).offer) },
         rate: await rateStatus(db),
     });
 };
@@ -183,11 +201,12 @@ const handleSend = async (req, res, { db, actor }) => {
     const b = req.body || {};
     const kind = b.kind === 'offer' ? 'offer' : b.kind === 'listing' ? 'listing' : null;
     if (!kind) return send(res, 400, { success: false, error: 'Choose which message to send.' });
-    const template = PROMO_TEMPLATES[kind];
     if (!isWhatsAppConfigured()) return send(res, 409, { success: false, error: 'The WhatsApp API isn’t set up yet.' });
-    if (!isTemplateLive(template)) return send(res, 409, { success: false, error: `${template} isn’t approved by Meta yet. Submit it from WhatsApp → Templates; it switches on by itself once Meta approves it.` });
     const event = await loadEvent(db, str(b.eventId, 128));
     if (!event) return send(res, 404, { success: false, error: 'Event not found.' });
+    // A trip sends Ghumi Ghumi India's own messages.
+    const template = promoTemplatesFor(event)[kind];
+    if (!isTemplateLive(template)) return send(res, 409, { success: false, error: `${template} isn’t approved by Meta yet. Submit it from WhatsApp → Templates; it switches on by itself once Meta approves it.` });
     if (!event.isTicketed) return send(res, 409, { success: false, error: 'This event isn’t selling tickets.' });
     const state = eventSaleState(event).state;
     if (state === 'closed') return send(res, 409, { success: false, error: 'Sales for this event have ended.' });
@@ -237,7 +256,7 @@ const handleSend = async (req, res, { db, actor }) => {
             data: {
                 phone: r.phone, name: r.name || null, template, language: null, header, bodyParams, buttons,
                 eventId: event.id,
-                text: kind === 'offer' ? `${bodyParams[1]}: ${bodyParams[2]}` : `New show: ${bodyParams[2]}`,
+                text: kind === 'offer' ? `${bodyParams[1]}: ${bodyParams[2]}` : `${isTrip(event) ? 'New trip' : 'New show'}: ${bodyParams[2]}`,
             },
         });
         if (id) out.queued += 1; else out.skipped.already += 1;

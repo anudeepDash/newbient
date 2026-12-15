@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '8 December 2026';
+const UPDATED = '15 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -46,6 +46,11 @@ const sections = [
                 <UL items={[
                     'Your name, email and phone number, what you booked, the amount, any coupon, and the Razorpay payment reference for your payment.',
                     'Your passes and their QR codes, and for some lists the task you submit (a link, a file or a short answer) and how many guests you bring.',
+                ]} />
+                <H3>Group trips (Ghumi Ghumi India)</H3>
+                <UL items={[
+                    'When you book a trip: the same booking details as a ticket, how much you’ve paid and what is still due.',
+                    'Before the trip, for each traveller on your booking: their full name, age, gender if you give it, the kind of government ID, its number and a photo of it; one emergency contact (name, phone number and how they’re related); and anything you tell the trip team, such as allergies. We ask for these only for trips, only with your OK on the form, and please get each traveller’s OK before you add theirs.',
                 ]} />
                 <H3>Creators</H3>
                 <UL items={[
@@ -153,6 +158,7 @@ const sections = [
                 <UL items={[
                     'With brands, when you take part in their campaign: your public creator profile, your posts and how they performed. Your phone number, email, UPI ID and bank details are not shared with brands unless you agree.',
                     'With event organisers and venues, the details needed to admit you (for example, the name on a pass), when we run entry for them.',
+                    'With Ghumi Ghumi India, when you book one of its trips: your booking and the traveller details above, so its trip team can arrange stays, transport and permits and reach your emergency contact if needed. Only the trip team can open them, and ID photos are kept privately and open only through links that expire in minutes.',
                     'With the service providers below, who process data for us under contract and only for that purpose.',
                     'When the law requires it, or to protect people’s safety or our rights, for example in response to a valid request from authorities.',
                 ]} />
@@ -197,6 +203,7 @@ const sections = [
                     'Your account, profile, tickets, passes, NB points and applications: for as long as your account is open, then deleted or anonymised as described below.',
                     'Instagram access tokens: until you delete your creator profile or disconnect; Instagram tokens also expire after 60 days unless refreshed.',
                     'Payment, ticket and payout records: as long as Indian tax and accounting law requires, even after your account is deleted.',
+                    'Trip traveller details (IDs, ID photos, emergency contact and notes): deleted automatically 30 days after the trip ends. The booking and payment record stays, as above.',
                     'Email open and click records: for as long as we need them to measure our campaigns, and no longer than 24 months.',
                 ]} />
                 <P>When we no longer need data, we delete it or remove what links it to you.</P>

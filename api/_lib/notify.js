@@ -57,14 +57,21 @@ const ticketLine = (d) => {
     return Number(d.qty) > 1 ? `${d.qty} people` : '1 person';
 };
 // "Ekana Football Stadium, Lucknow" (the city only when the venue doesn't already say it).
+// What a trip booking still has to do: "Pay the balance of ₹8,998 and add traveller details".
+const tripToDo = (d) => [d.needsPay ? `Pay the balance of ₹${rupees(d.balance)}` : '', d.needsDetails ? `${d.needsPay ? 'add' : 'Add'} traveller IDs and an emergency contact` : ''].filter(Boolean).join(' and ') || 'Check your booking';
 const placeLine = (d) => {
     const venue = String(d.venue || '').trim();
     const city = String(d.city || '').trim();
+    // A trip: where it goes, and the city it leaves from.
+    if (d.trip) return venue && city ? `${venue} · leaves from ${city}` : venue || (city ? `Leaves from ${city}` : '');
     return venue && city && !venue.toLowerCase().includes(city.toLowerCase()) ? `${venue}, ${city}` : venue || city;
 };
 // The pass drawn as a ticket (api/qr.js?ticket=): picture, details and QR. A new v each send, so WhatsApp fetches it fresh.
 const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(d.ref)}&v=${Date.now().toString(36)}`;
 const passTemplate = (d) => {
+    // A Ghumi Ghumi India trip has its own messages, once Meta approves them; until then, the event ones.
+    if (d.trip && d.mode === 'confirmation' && isTemplateLive('trip_booking_confirmed')) return 'trip_booking_confirmed';
+    if (d.trip && d.mode === 'qr' && isTemplateLive('trip_booking_qr')) return 'trip_booking_qr';
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (isTemplateLive('ticket_qr_confirmed')) return 'ticket_qr_confirmed';
@@ -81,7 +88,7 @@ const campaignQrTemplate = (d) => {
     const t = passTemplate(asQrTicket(d));
     return isTemplateLive(t) ? t : null;
 };
-const atTheDoor = (d) => (d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
+const atTheDoor = (d) => (d.trip ? (noQr(d) ? 'Give your name or booking reference at the pickup point.' : 'Show the QR code at the pickup point.') : d.mode === 'confirmation' ? 'Give your name or booking reference at the entrance.' : noQr(d) ? 'Give your name at the entrance.' : 'Show the QR code at the entrance.');
 const extraGuests = (d) => Math.max(0, (Number(d.qty) || 1) - 1);
 // "Riya Sharma + 1": the name the door checks on an RSVP list.
 const doorName = (d) => `${String(d.name || '').trim() || 'Your name'}${extraGuests(d) ? ` + ${extraGuests(d)}` : ''}`;
@@ -105,22 +112,22 @@ export const EVENTS = {
             template: (d) => passTemplate(d),
             build: (d) => {
                 const t = passTemplate(d);
-                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed'].includes(t)) {
-                    // The QR tickets carry the ticket picture (QR and all); booking_confirmed the event's picture.
-                    return { ...(t !== 'booking_confirmed' && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed', 'trip_booking_confirmed', 'trip_booking_qr'].includes(t)) {
+                    // The QR tickets carry the ticket picture (QR and all); booking_confirmed and trip_booking_confirmed the event's or trip's picture.
+                    return { ...(!['booking_confirmed', 'trip_booking_confirmed'].includes(t) && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
                 if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See the guestlist', short(doorName(d), 80)] };
                 return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See pass', d.ref || '-'], buttons: passButton(d) };
             },
         },
         push: (d) => ({
-            title: d.mode === 'guestlist' || d.mode === 'rsvp' ? `On the list: ${short(eventOf(d), 32)}` : d.mode === 'confirmation' ? `Booked: ${short(eventOf(d), 36)}` : `Your pass for ${short(eventOf(d), 30)}`,
+            title: d.trip ? `Trip booked: ${short(eventOf(d), 30)}` : d.mode === 'guestlist' || d.mode === 'rsvp' ? `On the list: ${short(eventOf(d), 32)}` : d.mode === 'confirmation' ? `Booked: ${short(eventOf(d), 36)}` : `Your pass for ${short(eventOf(d), 30)}`,
             body: `${join(when(d), d.venue) || 'Saved in the app'}. ${atTheDoor(d)}`,
             link: passLink(d),
             tag: `pass-${d.ref || d.eventName || ''}`,
         }),
         inApp: (d) => ({
-            title: `${d.mode === 'guestlist' || d.mode === 'rsvp' ? 'On the guestlist' : d.mode === 'confirmation' ? 'Booking confirmed' : 'Pass ready'}: ${eventOf(d)}`,
+            title: `${d.trip ? 'Trip booked' : d.mode === 'guestlist' || d.mode === 'rsvp' ? 'On the guestlist' : d.mode === 'confirmation' ? 'Booking confirmed' : 'Pass ready'}: ${eventOf(d)}`,
             message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}${atTheDoor(d)}`,
             type: 'ticket',
             link: passLink(d),
@@ -185,7 +192,30 @@ export const EVENTS = {
             template: () => 'order_received',
             build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event'), rupees(d.totalAmount), d.paymentRef || 'Not needed'] }),
         },
-        inApp: (d) => ({ title: `Order received: ${d.eventName || 'your tickets'}`, message: "We're checking your payment. Your tickets show up here once it's confirmed, usually within a few hours.", type: 'ticket', link: '' }),
+        inApp: (d) => ({ title: `${d.trip ? 'Booking received' : 'Order received'}: ${d.eventName || (d.trip ? 'your trip' : 'your tickets')}`, message: d.trip ? "We're checking your payment. Your booking shows up here once it's confirmed, usually within a few hours." : "We're checking your payment. Your tickets show up here once it's confirmed, usually within a few hours.", type: 'ticket', link: '' }),
+    },
+    // Ghumi Ghumi India trips (api/_lib/trips.js). A booking that still owes the balance or the traveller
+    // details: sent 7, 3 and 1 days before the due date and on it, and when the team presses Remind.
+    'trip-balance-due': {
+        email: 'always',
+        whatsapp: {
+            mode: 'always',
+            // Goes out once Meta approves trip_balance_due; until then email, push and the app carry it.
+            template: () => (isTemplateLive('trip_balance_due') ? 'trip_balance_due' : null),
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your trip', 60), tripToDo(d), d.dueLabel || 'before the trip', d.ref || '-'], buttons: passButton(d) }),
+        },
+        push: (d) => ({ title: `${d.daysLeft < 0 ? 'Overdue' : 'To finish'}: ${short(eventOf(d), 30)}`, body: `${tripToDo(d)}${d.dueLabel ? ` by ${d.dueLabel.replace(/^\w+,\s*/, '')}` : ''} to keep your spot.`, link: passLink(d), tag: `trip-due-${d.ref || ''}` }),
+        inApp: (d) => ({ title: `Finish your booking: ${eventOf(d)}`, message: `${tripToDo(d)}${d.dueLabel ? ` by ${d.dueLabel}` : ''}. Bookings that aren't complete by then can be cancelled.`, type: 'ticket', link: passLink(d) }),
+    },
+    'trip-balance-paid': {
+        email: 'always',
+        push: (d) => ({ title: `Paid in full: ${short(eventOf(d), 30)}`, body: d.needsDetails ? 'Thanks. Add every traveller’s ID and emergency contact to finish.' : 'Thanks. Your booking is complete.', link: passLink(d), tag: `trip-paid-${d.ref || ''}` }),
+        inApp: (d) => ({ title: `Balance received: ${eventOf(d)}`, message: d.needsDetails ? 'Your trip is paid in full. Add every traveller’s ID and emergency contact to finish.' : 'Your trip is paid in full and your booking is complete.', type: 'ticket', link: passLink(d) }),
+    },
+    'trip-booking-cancelled': {
+        email: 'always',
+        push: (d) => ({ title: `Booking cancelled: ${short(eventOf(d), 28)}`, body: short(d.reason || 'The team cancelled this booking.', 110), link: passLink(d), tag: `trip-cancel-${d.ref || ''}` }),
+        inApp: (d) => ({ title: `Booking cancelled: ${eventOf(d)}`, message: `${d.reason || 'The team cancelled this booking.'} Reply to the email we sent if this is a mistake.`, type: 'ticket', link: passLink(d) }),
     },
     // A ticket order the team couldn't match to a payment (rejected in Ticket sales). No email yet.
     'order-declined': {

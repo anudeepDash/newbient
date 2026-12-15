@@ -38,7 +38,9 @@ import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import Receipt from 'lucide-react/dist/esm/icons/receipt';
 import Wallet from 'lucide-react/dist/esm/icons/wallet';
 import WhatsAppLogo from '../components/app/WhatsAppLogo';
+import Plane from 'lucide-react/dist/esm/icons/plane';
 import { FINANCE_ROLES, FULL_ACCESS_ROLES, SCANNER_ROLES, CONTENT_ROLES } from './roles';
+import { GHUMI_ROLES, GHUMI_ONLY_ROLE } from '../lib/trips';
 
 const NOT_SCANNER = { deny: [...SCANNER_ROLES] };
 const OPERATIONS = { deny: [...SCANNER_ROLES, 'blog_writer'] };
@@ -90,6 +92,14 @@ export const ADMIN_NAV_GROUPS = [
         ],
     },
     {
+        // Ghumi Ghumi India group trips: their own trips, bookings, balances and traveller details.
+        id: 'ghumi',
+        title: 'Ghumi Ghumi India',
+        items: [
+            { id: 'ghumi', accent: 'indigo', name: 'Trips & bookings', path: '/admin/ghumi', icon: Plane, roles: GHUMI_ROLES },
+        ],
+    },
+    {
         id: 'events',
         title: 'App · Events & tickets',
         items: [
@@ -137,6 +147,7 @@ export const ADMIN_QUICK_ACTIONS = [
     { id: 'new-invoice', name: 'New invoice', path: '/admin/create-invoice', icon: Plus, requires: 'invoices' },
     { id: 'new-proposal', name: 'New proposal', path: '/admin/create-proposal', icon: Plus, requires: 'proposals' },
     { id: 'new-contract', name: 'New contract', path: '/admin/agreements/new', icon: Plus, requires: 'contracts' },
+    { id: 'new-trip', name: 'New Ghumi Ghumi trip', path: '/admin/ghumi?new=1', icon: Plus, requires: 'ghumi' },
     { id: 'new-event', name: 'New event', path: '/admin/upcoming-events?new=1', icon: Plus, requires: 'upcoming' },
     { id: 'scan', name: 'Scan tickets', path: '/admin/scanner', icon: ScanLine, requires: 'scanner' },
     { id: 'new-post', name: 'New blog post', path: '/admin/blog/create', icon: Plus, requires: 'blog' },
@@ -144,6 +155,8 @@ export const ADMIN_QUICK_ACTIONS = [
 ];
 
 const canSee = (item, role, cards) => {
+    // Ghumi Ghumi's own team sees its section and nothing of Newbi's.
+    if (role === GHUMI_ONLY_ROLE) return item.id === 'ghumi';
     if (item.card && cards?.[item.card]) return false;
     if (item.roles && !item.roles.includes(role)) return false;
     if (item.deny && item.deny.includes(role)) return false;

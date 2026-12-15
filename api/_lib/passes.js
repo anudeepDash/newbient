@@ -782,7 +782,8 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
         // A Season Pass on a show over several days: good every day, scanned once a day (checkIns.{date}).
         multiDay: when?.multiDay || undefined,
         days: when?.multiDay ? when.days : undefined,
-        event: compact({ title: ev.title || order.eventTitle, date: when?.date || toIso(ev.date), lastDate: when?.multiDay ? when.days[when.days.length - 1] : undefined, time: ev.time, venue: ev.location || ev.venue, city: ev.city, mapUrl: mapLink(ev.locationUrl), image: ev.hubImage || ev.image, ambientColor: cleanAmbient(ev.ambientColor) }),
+        // A Ghumi Ghumi India trip (saleKind 'trip'): the pass says "Trip booking" and runs to the day the trip is back.
+        event: compact({ trip: ev.saleKind === 'trip' ? true : undefined, title: ev.title || order.eventTitle, date: when?.date || toIso(ev.date), lastDate: when?.multiDay ? when.days[when.days.length - 1] : (ev.saleKind === 'trip' && String(ev.endDate || '').slice(0, 10) > String(ev.date || '').slice(0, 10) ? String(ev.endDate).slice(0, 10) : undefined), time: ev.time, venue: ev.location || ev.venue, city: ev.city, mapUrl: mapLink(ev.locationUrl), image: ev.hubImage || ev.image, ambientColor: cleanAmbient(ev.ambientColor) }),
         issuedAt: nowIso(),
         issuedBy: 'order',
     }));

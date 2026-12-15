@@ -22,10 +22,11 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Instagram from 'lucide-react/dist/esm/icons/instagram';
 import Check from 'lucide-react/dist/esm/icons/check';
 import Navigation from 'lucide-react/dist/esm/icons/navigation';
+import Plane from 'lucide-react/dist/esm/icons/plane';
 import { Button, CARD_TYPES, Field, Section, Stat, StatRow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
-import { eventSaleState, eventTiers, presentersOf } from '../../lib/ticketing';
+import { carouselOf, eventSaleState, eventTiers, isTrip, itineraryOf, presentersOf } from '../../lib/ticketing';
 import { eventVenueMap } from '../../lib/venueMap';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { useAppStore } from '../../lib/store/appStore';
@@ -42,6 +43,9 @@ import { useTicketEvent } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
 import { useDarkMode } from './PickTickets';
 import TicketSheet from './TicketSheet';
+import { TripCarousel, TripPackages, TripPlan } from './tripParts';
+import { GhumiLockup, isGhumiName } from '../../components/app/GhumiBrand';
+import { lowestBookingAmount, balanceDueDay } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
 
 /*
@@ -59,6 +63,11 @@ import { sizedImage } from '../../lib/image';
  * facts (age, duration, gates open, seating…) are hidden when the sale has
  * info.hideFacts set.
  *
+ * A Ghumi Ghumi India trip (saleKind 'trip') is the same card with a
+ * traveller's page: the photos as a swipeable carousel in place of the
+ * banner, the dates as a range, and the packages listed with prices and what
+ * each includes (a show keeps its prices in the booking sheet).
+ *
  * Booking opens TicketSheet over the card (?book=1, so Back closes it;
  * ?tier=ID starts with that ticket type). Buying needs an account, so the
  * sign-in comes first and the sheet opens where you left off.
@@ -74,6 +83,7 @@ const FACT_ICON = {
 const TILE_FACTS = ['age', 'duration'];
 // Badges whose value alone wouldn't say what it is ("3:00 PM"): a short word goes before it.
 const BADGE_PREFIX = { doors: 'Gates', dress: 'Dress code:' };
+const TRIP_BADGE_PREFIX = { doors: 'Report by' };
 
 const ReadMore = ({ text }) => {
     const t = useT();
@@ -172,25 +182,32 @@ const EventPage = ({ overlay = false }) => {
     const faqs = (Array.isArray(event.faqs) ? event.faqs : []).filter(f => isPresent(f?.q));
     const genres = (Array.isArray(event.genres) ? event.genres : []).filter(isPresent);
     const banner = event.hubImage || event.image || event.poster;
+    const trip = isTrip(event);
+    const photos = trip ? carouselOf(event) : [];
+    const plan = trip ? itineraryOf(event) : [];
+    // The least one person pays now to hold a spot (part payment), or null.
+    const hold = trip ? lowestBookingAmount(event) : null;
     const venue = venueName(event);
     const directions = directionsUrl(event);
     const time = timeRange(event);
     const opens = sale.opensAt ? sale.opensAt.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-    const KindIcon = CARD_TYPES.event.icon;
+    const KindIcon = trip ? Plane : CARD_TYPES.event.icon;
 
     const share = () => shareLink({ title: event.title, text: [event.title, dayLabel(event), venue].filter(Boolean).join(' · '), url: window.location.href.split('?')[0] });
 
     const statusChip = sale.state === 'upcoming' ? t('Soon') : sale.state === 'paused' ? t('Paused') : sale.state === 'closed' ? t('Ended') : null;
     const action = sale.state === 'open'
-        ? <Button className="flex-1" size="lg" icon={Ticket} onClick={() => book()}>{t('Book tickets')}</Button>
+        ? <Button className="flex-1" size="lg" icon={trip ? Plane : Ticket} onClick={() => book()}>{trip ? t('Book this trip') : t('Book tickets')}</Button>
         : sale.state === 'upcoming'
-            ? <BarStatus icon={Hourglass} tone="warn">{t('Tickets go on sale {when}.', { when: opens })}</BarStatus>
+            ? <BarStatus icon={Hourglass} tone="warn">{trip ? t('Bookings open {when}.', { when: opens }) : t('Tickets go on sale {when}.', { when: opens })}</BarStatus>
             : sale.state === 'paused'
-                ? <BarStatus icon={Hourglass} tone="warn">{t('Sales are paused. Check back soon.')}</BarStatus>
-                : <BarStatus icon={Clock}>{t('Ticket sales have ended.')}</BarStatus>;
-    const bar = <ActionBar onShare={share} shareLabel="Share show">{action}</ActionBar>;
+                ? <BarStatus icon={Hourglass} tone="warn">{trip ? t('Bookings are paused. Check back soon.') : t('Sales are paused. Check back soon.')}</BarStatus>
+                : <BarStatus icon={Clock}>{trip ? t('Bookings have closed.') : t('Ticket sales have ended.')}</BarStatus>;
+    const bar = <ActionBar onShare={share} shareLabel={trip ? 'Share trip' : 'Share show'}>{action}</ActionBar>;
 
-    const hero = (
+    const hero = photos.length > 0 ? (
+        <TripCarousel images={photos} title={event.title} chips={[{ icon: MapPin, label: venue || event.city }, { label: statusChip, tone: 'warn' }]} />
+    ) : (
         <ExpandedHero
             image={banner}
             ambientColor={event.ambientColor}
@@ -224,6 +241,9 @@ const EventPage = ({ overlay = false }) => {
                             {presenters.map((p, i) => (p.logo ? (
                                 <img key={`${p.name}-${i}`} src={sizedImage(p.logo, 320)} alt={p.name || t('Presenter logo')} title={p.name || undefined}
                                     className="h-auto max-h-14 w-auto max-w-[240px] shrink-0" loading="lazy" />
+                            ) : isGhumiName(p.name) ? (
+                                // Ghumi Ghumi India without an uploaded logo: its own lockup, on its cobalt.
+                                <span key={`${p.name}-${i}`} className="inline-flex rounded-2xl px-3 py-2" style={{ background: '#3D3BF3' }}><GhumiLockup onDark size="sm" /></span>
                             ) : (
                                 <span key={`${p.name}-${i}`} className="text-[14px] font-bold">{p.name}</span>
                             )))}
@@ -235,23 +255,40 @@ const EventPage = ({ overlay = false }) => {
                 {myPasses.length > 0 && (
                     <Link to={appPath(`/p/${myPasses[0].ref}`)} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-emerald-500/[0.08] px-4 py-3 text-[14px] font-bold text-emerald-800 ring-1 ring-inset ring-emerald-500/25 dark:bg-neon-green/[0.07] dark:text-neon-green dark:ring-neon-green/20">
                         <Check size={18} className="shrink-0" />
-                        <span className="min-w-0 flex-1">{myPasses[0].status === 'pending' ? t('Your booking is being verified') : t('You have tickets for this show')}</span>
+                        <span className="min-w-0 flex-1">{myPasses[0].status === 'pending' ? t('Your booking is being verified') : trip ? t('You’re booked on this trip') : t('You have tickets for this show')}</span>
                         <ChevronRight size={18} className="shrink-0" />
                     </Link>
                 )}
                 {/* The note above the tickets (Edit sale → Tickets) shows only where tickets are picked (PickTickets). */}
 
+                {trip && tiers.length > 0 && (
+                    <Section title={t('Packages')}>
+                        {hold && (
+                            <p className="mb-3 rounded-2xl px-4 py-3 text-[13.5px] font-semibold leading-snug" style={{ background: 'rgba(61,59,243,0.1)' }}>
+                                {t('Book with {amount} per person now. Pay the rest by {date}.', { amount: `₹${hold.toLocaleString('en-IN')}`, date: dayLabel({ date: balanceDueDay(event) }) })}
+                            </p>
+                        )}
+                        <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={book} partPay={Boolean(hold)} />
+                    </Section>
+                )}
+
+                {plan.length > 0 && (
+                    <Section title={t('The plan')}>
+                        <TripPlan days={plan} startDate={event.date} />
+                    </Section>
+                )}
+
                 <Section title={t('Details')}>
                     <div className={`divide-y divide-black/[0.05] px-4 dark:divide-white/[0.06] ${ROW}`}>
                         <Field icon={CalendarDays} label={t('When')} value={[dayLabel(event, true), time].filter(isPresent).join(' · ')} />
-                        <Field icon={MapPin} label={t('Venue')}>
+                        <Field icon={MapPin} label={trip ? t('Where') : t('Venue')}>
                             {(venue || isPresent(event.venueAddress)) ? (
                                 <>
                                     {venue && <span className="block">{venue}</span>}
-                                    {[event.venueAddress, event.city].filter(isPresent).length > 0 && <span className="block text-[13.5px] font-medium text-gray-600 dark:text-zinc-400">{[event.venueAddress, event.city].filter(isPresent).join(', ')}</span>}
-                                    {directions && (
+                                    {[event.venueAddress, event.city].filter(isPresent).length > 0 && <span className="block text-[13.5px] font-medium text-gray-600 dark:text-zinc-400">{trip ? `${t('Leaves from')} ` : ''}{[event.venueAddress, event.city].filter(isPresent).join(', ')}</span>}
+                                    {directions && (trip ? isPresent(event.locationUrl) || isPresent(event.venueAddress) : true) && (
                                         <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green">
-                                            <Navigation size={14} /> {t('Get directions')}
+                                            <Navigation size={14} /> {trip ? t('Directions to the pickup point') : t('Get directions')}
                                         </a>
                                     )}
                                 </>
@@ -266,7 +303,7 @@ const EventPage = ({ overlay = false }) => {
                                         <li key={f.key} title={t(f.label)} aria-label={`${t(f.label)}: ${t(f.value)}`}
                                             className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/[0.04] px-3 py-1 text-[13px] font-semibold text-gray-800 dark:bg-white/[0.07] dark:text-zinc-200">
                                             <Icon size={14} className="shrink-0 text-gray-500 dark:text-zinc-400" aria-hidden="true" />
-                                            <span>{BADGE_PREFIX[f.key] ? `${t(BADGE_PREFIX[f.key])} ${t(f.value)}` : t(f.value)}</span>
+                                            <span>{((trip && TRIP_BADGE_PREFIX[f.key]) || BADGE_PREFIX[f.key]) ? `${t((trip && TRIP_BADGE_PREFIX[f.key]) || BADGE_PREFIX[f.key])} ${t(f.value)}` : t(f.value)}</span>
                                         </li>
                                     );
                                 })}
@@ -276,7 +313,7 @@ const EventPage = ({ overlay = false }) => {
                 </Section>
 
                 {/* Ticket types and prices are only in the booking sheet; here the venue map shows the layout. */}
-                {map && (
+                {map && !trip && (
                     <Section title={t('Venue map')}>
                         <button type="button" onClick={() => book()} disabled={sale.state !== 'open'} aria-label={t('Open the venue map to pick tickets')}
                             className={cn('block w-full overflow-hidden text-left', ROW)}>

@@ -48,6 +48,8 @@ import { DATE_FILTERS, KINDS, dateRange, fromFeed, fromShow, inRange, matchesSea
 
 const KIND_META = {
     shows: { label: 'Shows', section: 'Shows with tickets', tile: 'from-fuchsia-600/90 to-violet-700/90' },
+    // Ghumi Ghumi India's cobalt.
+    trips: { label: 'Trips', section: 'Group trips with Ghumi Ghumi', tile: 'from-[#3D3BF3] to-[#2A28C9]' },
     guestlist: { label: 'Guestlists', section: 'Guestlists', tile: 'from-emerald-500/90 to-green-700/90' },
     giveaway: { label: 'Giveaways', section: 'Giveaways', tile: 'from-amber-400/90 to-orange-600/90' },
 };

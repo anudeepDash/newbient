@@ -22,6 +22,7 @@ export const BRAND_GREEN = '#39FF14';
  *                 media | marketing) on a light band, for invoices, proposals,
  *                 contracts and receipts
  *   'weekly'      the Weekly by Concert Zone logo and cyan accent, for the newsletter
+ *   'ghumi'       Ghumi Ghumi India's lockup on a cobalt band with lime buttons, for its trip bookings
  * Logos are served from the site (public/brand, public/weekly_logo_dark.png).
  * `ink` is the accent dark enough to read on white (neon green isn't).
  */
@@ -35,6 +36,14 @@ export const brandFor = (model = {}, origin = DEFAULT_ORIGIN) => {
             accent: COMPANY_ACCENT[company], onAccent: company === 'marketing' ? '#FFFFFF' : '#000000', ink: COMPANY_INK[company], headerBg: '#FFFFFF', headerClass: 'hdr-light',
             logo: `${origin}/brand/newbi-logo-${company}-email.png`, logoAlt: `Newbi ${company.charAt(0).toUpperCase()}${company.slice(1)}`, logoWidth: 132, logoHeight: 75, align: 'left',
             note: '',
+        };
+    }
+    if (model.brand === 'ghumi') {
+        // Ghumi Ghumi India's trip emails: its lockup on its cobalt, lime buttons. The header stays cobalt in light mode.
+        return {
+            accent: '#D4FF3F', onAccent: '#0E0E12', ink: '#3D3BF3', headerBg: '#3D3BF3', headerClass: 'hdr-ghumi', headerLink: 'https://ghumighumiindia.com',
+            logo: `${origin}/brand/ghumi-logo-email.png`, logoLight: `${origin}/brand/ghumi-logo-email.png`, logoAlt: 'Ghumi Ghumi India', logoWidth: 172, logoHeight: 45, align: 'left',
+            note: 'Ghumi Ghumi India trips are booked and paid for through Newbi (newbi.live).',
         };
     }
     if (model.brand === 'weekly') {
@@ -368,7 +377,7 @@ a{color:${brand.ink}!important}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" bgcolor="#05070a" style="background:#05070a">
 <tr><td align="center" class="wrap" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="box" bgcolor="#0b0f17" style="max-width:600px;background:#0b0f17;border:1px solid #1f2630;border-radius:28px;overflow:hidden">
-<tr><td class="hdr" align="left" bgcolor="#0b0f17" style="padding:20px 32px;background:#0b0f17;text-align:left"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="left" valign="middle"><a href="${esc(origin)}" target="_blank" style="display:inline-block;text-decoration:none"><img class="dk" src="${esc(brand.logo)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:block;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--[if !mso]><!--><img class="lt" src="${esc(brand.logoLight)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:none;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--<![endif]--></a></td>${isPresent(model.eyebrow) ? `<td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:12px;background:#000000;border:1px solid #2a3340;color:${brand.accent};font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase">${esc(model.eyebrow)}</span></td>` : ''}</tr></table></td></tr>
+<tr><td class="${brand.headerClass === 'hdr-ghumi' ? 'hdr-ghumi' : 'hdr'}" align="left" bgcolor="${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'}" style="padding:20px 32px;background:${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'};text-align:left"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="left" valign="middle"><a href="${esc(brand.headerLink || origin)}" target="_blank" style="display:inline-block;text-decoration:none"><img class="dk" src="${esc(brand.logo)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:block;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--[if !mso]><!--><img class="lt" src="${esc(brand.logoLight)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:none;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--<![endif]--></a></td>${isPresent(model.eyebrow) ? `<td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:12px;background:#000000;border:1px solid #2a3340;color:${brand.accent};font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase">${esc(model.eyebrow)}</span></td>` : ''}</tr></table></td></tr>
 ${heroSrc ? `<tr><td class="herobg" style="padding:0;font-size:0;line-height:0;background:#0b0f17">${(() => {
         const alt = esc(model.hero.alt || model.title || '');
         const img = (src, cls, hide) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="${alt}" width="600" style="display:${hide ? 'none' : 'block'};width:100%;max-width:600px;height:auto;border:0" />`;

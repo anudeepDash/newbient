@@ -9,6 +9,7 @@
 import { getDb, nowIso, istDate, SITE_URL } from '../db.js';
 import { notify, campaignInvitePush } from '../notify.js';
 import { sendTransactional } from './send.js';
+import { formatDate } from './layout.js';
 import { render } from './templates/index.js';
 import { createCampaign } from './campaigns.js';
 import { sendPush } from '../push.js';
@@ -21,7 +22,7 @@ import { tellPassHolders, countPassHolders } from '../passHolders.js';
 import { tellPostsOpened } from '../postsOpen.js';
 import { isRequiredTask } from '../../../src/lib/creator/tasks.js';
 import { approvedSummary } from '../../../src/lib/outreach/whatsappTemplate.js';
-import { ticketDeliveryOf } from '../../../src/lib/ticketing.js';
+import { ticketDeliveryOf, isTrip, TRIP_BRAND } from '../../../src/lib/ticketing.js';
 
 // The admin has its own host; staff emails link there.
 const ADMIN_URL = 'https://admin.newbi.live';
@@ -169,11 +170,24 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     const getsWhat = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
     // On a show over several days: a Season Pass says every date, a one-day ticket its own day's.
     const days = orderPassDates(order, ev);
+    // A Ghumi Ghumi India trip: the day it leaves to the day it's back.
+    const trip = isTrip(ev);
+    const tripEnd = trip && String(ev.endDate || '').slice(0, 10) > String(ev.date || '').slice(0, 10) ? String(ev.endDate).slice(0, 10) : '';
+    const tripDates = tripEnd ? `${formatDate(String(ev.date).slice(0, 10)).replace(/,?\s\d{4}$/, '')} – ${formatDate(tripEnd)}` : '';
     const data = {
+        trip: trip || undefined,
+        brand: trip ? (ev.presenters?.[0]?.name || ev.organizer || TRIP_BRAND) : undefined,
+        pickup: trip ? String(ev.venueAddress || '').trim() : undefined,
+        reportBy: trip ? String(ev.doorsOpen || '').trim() : undefined,
+        // Part payment: what's paid, what's left and by when. Traveller details are due by the same day.
+        amountPaid: trip && order.paymentPlan === 'part' ? Number(order.amountPaid ?? order.payNow ?? 0) : undefined,
+        balance: trip ? Number(order.balanceDue || 0) : undefined,
+        dueLabel: trip && order.balanceDueDate ? formatDate(order.balanceDueDate) : undefined,
+        needsDetails: trip && !order.detailsSubmittedAt ? true : undefined,
         name: order.customerName,
         eventName: ev.title || order.eventTitle,
         date: days?.date || ev.date,
-        dateLabel: days?.dateLabel || undefined,
+        dateLabel: days?.dateLabel || tripDates || undefined,
         time: ev.time,
         venue: ev.location || ev.venue,
         mapUrl: /^https:\/\/\S+$/i.test(String(ev.locationUrl || '').trim()) ? String(ev.locationUrl).trim() : '',

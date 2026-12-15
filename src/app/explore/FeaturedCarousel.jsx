@@ -55,7 +55,7 @@ const Slide = ({ item, eager }) => {
                 <div className="mt-auto flex items-center justify-between gap-3 pt-4">
                     <span className="text-[14px] font-bold">{item.priceLabel}</span>
                     <span className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-neon-green px-4 font-heading text-[13px] font-bold text-black">
-                        {item.kind === 'shows' ? t('Book') : t('Open')} <ArrowRight size={15} />
+                        {item.kind === 'shows' || item.kind === 'trips' ? t('Book') : t('Open')} <ArrowRight size={15} />
                     </span>
                 </div>
             </div>

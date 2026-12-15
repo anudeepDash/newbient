@@ -49,7 +49,15 @@ const Chip = ({ on, onClick, disabled, children }) => (
 
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
 
-const preview = (kind, facts, note) => (kind === 'offer'
+const TRIP_MESSAGES = [
+    { value: 'listing', label: 'New trip', hint: 'Booking is open: dates, where, price' },
+    { value: 'offer', label: 'Trip offer', hint: 'Your own line: an offer, a code, news' },
+];
+const tripPreview = (kind, facts, note) => (kind === 'offer'
+    ? `🌄 Hi Riya, news about ${facts.title}\n\n${note.trim() || 'Your line goes here.'}\n\nDates: ${facts.when}\nWhere: ${facts.where}\n\nTap See the trip to book your spot with Ghumi Ghumi India on Newbi.`
+    : `🧳 Hi Riya, a new group trip is leaving from ${facts.city}\n\nTrip: ${facts.title}\nDates: ${facts.when}\nWhere: ${facts.where}\nPackages: ${facts.price}\n\nGhumi Ghumi India is taking bookings now on Newbi. Tap See the trip for the photos, the packages and what each one includes.`);
+
+const preview = (kind, facts, note) => (facts?.trip ? tripPreview(kind, facts, note) : kind === 'offer'
     ? `🔥 Hi Riya, don't miss ${facts.title}\n\n${note.trim() || 'Your line goes here.'}\n\nWhen: ${facts.when}\nWhere: ${facts.where}\n\nTap Get tickets to book on Newbi before they're gone.`
     : `🎟️ Hi Riya, a new show is coming to ${facts.city}\n\nEvent: ${facts.title}\nWhen: ${facts.when}\nWhere: ${facts.where}\nTickets: ${facts.price}\n\nTickets are on sale now on Newbi. Tap Get tickets to see the line-up and book your spot.`);
 
@@ -102,6 +110,8 @@ const PromoteSheet = ({ open, onClose, event }) => {
     const extra = useMemo(() => parseNumbers(extraText), [extraText]);
     const total = picked.size + extra.length;
     const live = data?.live?.[kind];
+    // A Ghumi Ghumi India trip sends its own two messages.
+    const trip = Boolean(data?.event?.facts?.trip);
     const toldCount = people.filter(p => ['sent', 'queued'].includes(p.told?.[kind])).length;
     const tooShort = kind === 'offer' && note.trim().length < 8;
 
@@ -124,7 +134,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
 
     const send = () => ask({
         title: `Send to ${total} ${total === 1 ? 'person' : 'people'}?`,
-        body: `They get the “${MESSAGES.find(m => m.value === kind).label}” message on WhatsApp, with a Get tickets button and Stop updates. This can’t be unsent.`,
+        body: `They get the “${(trip ? TRIP_MESSAGES : MESSAGES).find(m => m.value === kind).label}” message on WhatsApp, with a ${trip ? 'See the trip' : 'Get tickets'} button and Stop updates. This can’t be unsent.`,
         confirmLabel: 'Send',
         action: doSend,
     });
@@ -149,7 +159,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                 <div className="space-y-5">
                     <div className="space-y-2">
                         <p className="text-[13px] font-bold">Message</p>
-                        <Choice value={kind} onChange={setKind} options={MESSAGES} />
+                        <Choice value={kind} onChange={setKind} options={trip ? TRIP_MESSAGES : MESSAGES} />
                         {kind === 'offer' && (
                             <Field label="Your line" hint={`${note.trim().length}/300 · one or two sentences, e.g. the offer and its code`}>
                                 <textarea className={cn(areaCls, 'min-h-[84px]')} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Early bird tickets end on Friday. Use code NEWBI10 for 10% off." />
@@ -159,7 +169,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                         {!live && (
                             <p className="flex gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-[13px]">
                                 <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                                <span>Meta hasn’t approved <b>{kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing'}</b> yet. Submit it from WhatsApp → Templates; it switches on here by itself once Meta approves it (it can take up to 10 minutes to show).</span>
+                                <span>Meta hasn’t approved <b>{data?.templates?.[kind] || (kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing')}</b> yet. Submit it from WhatsApp → Templates; it switches on here by itself once Meta approves it (it can take up to 10 minutes to show).</span>
                             </p>
                         )}
                         {data.event.sale === 'closed' && <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">Sales for this event have ended, so it can’t be promoted.</p>}

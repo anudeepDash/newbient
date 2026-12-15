@@ -30,7 +30,10 @@ export const passWhen = (event = {}) => {
 };
 
 /* "Hard Rock Cafe, Mumbai" from a pass's event (or a guestlist), or null. */
-export const venueLine = (event = {}) => [event.venue, event.city && !String(event.venue || '').includes(event.city) ? event.city : null].filter(Boolean).join(', ') || null;
+export const venueLine = (event = {}) => (event.trip && event.venue && event.city
+    // A trip: where it goes, and the city it leaves from.
+    ? `${event.venue} · ${t('leaves from {city}', { city: event.city })}`
+    : null) || [event.venue, event.city && !String(event.venue || '').includes(event.city) ? event.city : null].filter(Boolean).join(', ') || null;
 
 /* The Venue row, with a Directions link when the event has a map link. */
 export const VenueField = ({ event = {} }) => {
@@ -39,11 +42,11 @@ export const VenueField = ({ event = {} }) => {
     const map = /^https:\/\//i.test(String(event.mapUrl || '')) ? event.mapUrl : null;
     if (!venue && !map) return null;
     return (
-        <Field icon={MapPin} label={tr('Venue')}>
+        <Field icon={MapPin} label={event.trip ? tr('Where') : tr('Venue')}>
             {venue && <span className="block">{venue}</span>}
             {map && (
                 <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green">
-                    <Navigation size={14} /> {tr('Get directions')}
+                    <Navigation size={14} /> {event.trip ? tr('Directions to the pickup point') : tr('Get directions')}
                 </a>
             )}
         </Field>

@@ -14,7 +14,8 @@ import { useT } from '../../i18n';
 import { directionsUrl, googleCalendarUrl, icsDataUrl, platform } from './eventDetails';
 import { rupees } from './ticketParts';
 import { PassQr } from '../passes/passParts';
-import { ticketDeliveryOf } from '../../lib/ticketing';
+import { isTrip, ticketDeliveryOf } from '../../lib/ticketing';
+import { format } from 'date-fns';
 
 /*
  * Booking done. A free or card-paid order has its pass at /p/{ref} already;
@@ -47,6 +48,8 @@ const TicketDone = ({ result, event }) => {
     const Icon = confirmed ? CircleCheck : Hourglass;
     // What the event gives: a QR ticket, a confirmation without a QR, or a place on the guestlist.
     const delivery = ticketDeliveryOf(event);
+    // A Ghumi Ghumi India trip: a booking and a pickup point, not a ticket and a gate.
+    const trip = isTrip(event);
     const hasQr = delivery === 'qr';
     const directions = event ? directionsUrl(event) : '';
     const gcal = event ? googleCalendarUrl(event, { ref: result.bookingRef }) : '';
@@ -71,7 +74,7 @@ const TicketDone = ({ result, event }) => {
                     : 'flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400'}>
                     <Icon size={30} />
                 </span>
-                <h3 className="mt-3 font-heading text-[26px] font-black tracking-tight">{confirmed ? t('You’re in!') : t('Confirming your payment')}</h3>
+                <h3 className="mt-3 font-heading text-[26px] font-black tracking-tight">{confirmed ? (trip ? t('Your trip is booked!') : t('You’re in!')) : t('Confirming your payment')}</h3>
                 <p className="mt-1 max-w-sm text-[15px] text-gray-600 dark:text-zinc-400">
                     {confirmed
                         ? delivery === 'guestlist'
@@ -79,19 +82,19 @@ const TicketDone = ({ result, event }) => {
                             : delivery === 'confirmation'
                                 ? (result.emailed && result.email ? t('Your booking is confirmed. We’ve also emailed it to {email}.', { email: result.email }) : t('Your booking is confirmed.'))
                                 : (result.emailed && result.email ? t('Your pass is ready. We’ve also emailed it to {email}.', { email: result.email }) : t('Your pass is ready.'))
-                        : t('We’re confirming your payment. Your ticket comes to the app, email and WhatsApp as soon as it’s done.')}
+                        : trip ? t('We’re confirming your payment. Your booking comes to the app, email and WhatsApp as soon as it’s done.') : t('We’re confirming your payment. Your ticket comes to the app, email and WhatsApp as soon as it’s done.')}
                 </p>
             </div>
 
             {confirmed && result.bookingRef && hasQr && (
                 <section className="space-y-2 text-center">
                     <PassQr value={result.bookingRef} size={208} />
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Show this QR code at the entrance.')}</p>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{trip ? t('Show this QR code at the pickup point.') : t('Show this QR code at the entrance.')}</p>
                 </section>
             )}
             {confirmed && !hasQr && (
                 <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-center text-[14px] text-gray-600 dark:bg-white/[0.05] dark:text-zinc-300">
-                    {delivery === 'guestlist' ? t('There’s no QR code for this event. Give your name at the entrance.') : t('There’s no QR code for this event. Give your name or booking reference at the entrance.')}
+                    {trip ? t('There’s no QR code for this trip. Give your name or booking reference at the pickup point.') : delivery === 'guestlist' ? t('There’s no QR code for this event. Give your name at the entrance.') : t('There’s no QR code for this event. Give your name or booking reference at the entrance.')}
                 </p>
             )}
 
@@ -111,16 +114,28 @@ const TicketDone = ({ result, event }) => {
                     <Timeline steps={[
                         { label: t('Booking placed'), done: true },
                         { label: t('Payment check'), now: true, hint: t('Usually within a few minutes.') },
-                        { label: delivery === 'guestlist' ? t('Added to the guestlist') : t('Ticket issued'), hint: hasQr ? t('Your QR pass, in the app') : t('Your confirmation, in the app') },
+                        { label: trip ? t('Booking confirmed') : delivery === 'guestlist' ? t('Added to the guestlist') : t('Ticket issued'), hint: hasQr ? t('Your QR pass, in the app') : t('Your confirmation, in the app') },
                     ]} />
                 </section>
             )}
 
             <StatRow>
-                <Stat label={t('Tickets')} value={result.count} />
+                <Stat label={trip ? t('Packages') : t('Tickets')} value={result.count} />
                 <Stat label={t('People')} value={result.people > result.count ? result.people : null} />
-                <Stat label={confirmed ? t('Paid') : t('Amount')} value={result.total > 0 ? rupees(result.total) : t('Free')} tone="accent" />
+                <Stat label={confirmed ? (result.balance > 0 ? t('Paid now') : t('Paid')) : t('Amount')} value={result.total > 0 ? rupees(result.total) : t('Free')} tone="accent" />
             </StatRow>
+
+            {trip && confirmed && (
+                // What's left before the trip: the balance (if they paid part) and every traveller's details.
+                <section className="rounded-3xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
+                    <p className="text-[15px] font-extrabold">{result.balance > 0 ? t('{amount} left to pay', { amount: rupees(result.balance) }) : t('One thing left')}</p>
+                    <p className="mt-1 text-[13.5px] leading-snug text-gray-700 dark:text-zinc-300">
+                        {result.balance > 0
+                            ? t('Pay the balance and add every traveller’s ID and an emergency contact{by}. Open your booking to do it; we’ll remind you too.', { by: result.dueDate ? ` ${t('by')} ${format(new Date(`${result.dueDate}T12:00:00`), 'EEE, d MMM')}` : '' })
+                            : t('Add every traveller’s ID and an emergency contact from your booking{by}.', { by: event?.balanceDueDate ? ` ${t('by')} ${format(new Date(`${String(event.balanceDueDate).slice(0, 10)}T12:00:00`), 'EEE, d MMM')}` : ` ${t('before the trip')}` })}
+                    </p>
+                </section>
+            )}
 
             {(gcal || directions) && (
                 <div className="grid grid-cols-2 gap-2">

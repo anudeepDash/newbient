@@ -20,6 +20,7 @@ import fs from 'node:fs';
 
 const APP = 'https://app.newbi.live';
 const MEMBER_FOOTER = 'Newbi · app.newbi.live';
+const TRIP_FOOTER = 'Ghumi Ghumi India · on Newbi';
 
 const pass = (example) => ({ type: 'URL', text: 'Open pass', url: `${APP}/p/{{1}}`, example: [`${APP}/p/${example}`] });
 const list = (text, example) => ({ type: 'URL', text, url: `${APP}/community/g/{{1}}`, example: [`${APP}/community/g/${example}`] });
@@ -290,6 +291,65 @@ export const TEMPLATES = [
             { type: 'QUICK_REPLY', text: 'Stop updates' },
         ],
         footer: MEMBER_FOOTER,
+    },
+    {
+        // Ghumi Ghumi India trips (Ticket sales → a trip, saleKind 'trip'), added 15 Dec 2026. A booked trip without
+        // a QR code (the default for trips): the trip's picture, dates, where it goes and leaves from, the package
+        // and the booking reference. Takes over from booking_confirmed for trips once Meta approves it. Utility.
+        name: 'trip_booking_confirmed',
+        body: "✅ *Trip booked, {{1}}*\n\n*Trip:* {{2}}\n*Dates:* {{3}}\n*Where:* {{4}}\n*Package:* {{5}}\n*Booking reference:* {{6}}\n\nYour spot with Ghumi Ghumi India is confirmed. Give your name or this booking reference at the pickup point. The button below opens your booking any time.",
+        samples: ['Riya', 'Coorg Monsoon Weekend', 'Fri, 8 Jan – Sun, 10 Jan 2027 · 06:00', 'Coorg · leaves from Bengaluru', '2× Triple sharing', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-pass-v1.jpg' },
+        buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+        footer: TRIP_FOOTER,
+    },
+    {
+        // A booked trip with a QR pass (the trip's "What travellers get" is QR ticket): the pass picture with its QR
+        // code as the header, scanned at the pickup point. Takes over from ticket_qr_confirmed for trips. Utility.
+        name: 'trip_booking_qr',
+        body: "✅ *Trip booked, {{1}}*\n\n*Trip:* {{2}}\n*Dates:* {{3}}\n*Where:* {{4}}\n*Package:* {{5}}\n*Booking reference:* {{6}}\n\nYour spot with Ghumi Ghumi India is confirmed. Your pass with its QR code is attached above. Show it at the pickup point. The button below opens it any time.",
+        samples: ['Riya', 'Coorg Monsoon Weekend', 'Fri, 8 Jan – Sun, 10 Jan 2027 · 06:00', 'Coorg · leaves from Bengaluru', '2× Triple sharing', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-ticket-booking-sample.png' },
+        buttons: [pass('NB-7K2QXM')],
+        footer: TRIP_FOOTER,
+    },
+    {
+        // A trip booking that still owes the balance or the traveller details (api/_lib/trips.js): sent 7, 3 and 1
+        // days before the due date and on it, and from Ghumi Ghumi → a booking → Remind. {{3}} is what's left to do.
+        // About a booking the person made, so Utility.
+        name: 'trip_balance_due',
+        body: "⏳ *A reminder about your trip, {{1}}*\n\n*Trip:* {{2}}\n*To do:* {{3}}\n*Due by:* {{4}}\n*Booking reference:* {{5}}\n\nYour spot with Ghumi Ghumi India is held until the due date. Bookings that aren't complete by then can be cancelled. The button below opens your booking.",
+        samples: ['Riya', 'Coorg Monsoon Weekend', 'Pay the balance of ₹8,998 and add traveller IDs and an emergency contact', 'Fri, 1 Jan, 2027', 'NB-7K2QXM'],
+        buttons: [{ type: 'URL', text: 'Finish booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+        footer: TRIP_FOOTER,
+    },
+    {
+        // Ticket sales → a trip → Promote on WhatsApp → New trip: people in the city the trip leaves from (and numbers
+        // the team adds). "See the trip" opens its page (photos and packages). An announcement, so Marketing.
+        name: 'trip_new_listing',
+        category: 'MARKETING',
+        body: "🧳 *Hi {{1}}, a new group trip is leaving from {{2}}*\n\n*Trip:* {{3}}\n*Dates:* {{4}}\n*Where:* {{5}}\n*Packages:* {{6}}\n\nGhumi Ghumi India is taking bookings now on Newbi. Tap *See the trip* for the photos, the packages and what each one includes.",
+        samples: ['Riya', 'Bengaluru', 'Coorg Monsoon Weekend', 'Fri, 8 Jan – Sun, 10 Jan 2027', 'Coorg · leaves from Bengaluru', 'From ₹6,499 per person'],
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'See the trip', url: `${APP}/tickets/{{1}}`, example: [`${APP}/tickets/sample-trip`] },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: TRIP_FOOTER,
+    },
+    {
+        // Ticket sales → a trip → Promote on WhatsApp → Trip offer: the team's own line ({{3}}: an offer, a code,
+        // "4 spots left"), then the dates and where. Same audience and buttons as trip_new_listing. Marketing.
+        name: 'trip_offer',
+        category: 'MARKETING',
+        body: "🌄 *Hi {{1}}, news about {{2}}*\n\n{{3}}\n\n*Dates:* {{4}}\n*Where:* {{5}}\n\nTap *See the trip* to book your spot with Ghumi Ghumi India on Newbi.",
+        samples: ['Riya', 'Coorg Monsoon Weekend', 'Only 4 spots left on triple sharing. Book by Friday to hold yours.', 'Fri, 8 Jan – Sun, 10 Jan 2027', 'Coorg · leaves from Bengaluru'],
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'See the trip', url: `${APP}/tickets/{{1}}`, example: [`${APP}/tickets/sample-trip`] },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: TRIP_FOOTER,
     },
     {
         // Ticketing → an event → Promote on WhatsApp → Ticket offer: the team's own line ({{3}}: an offer, a code,

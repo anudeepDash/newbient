@@ -19,7 +19,7 @@ export const EXPLORE_AI_ACTIONS = new Set(['explore-search']);
 const MAX_QUERY = 240;
 const MAX_ITEMS = 80;
 const MAX_PICKS = 12;
-const KINDS = new Set(['shows', 'guestlist', 'giveaway']);
+const KINDS = new Set(['shows', 'trips', 'guestlist', 'giveaway']);
 const LIMITS = { signedIn: 40, signedOut: 20 }; // per window
 const WINDOW_MS = 10 * 60 * 1000;
 

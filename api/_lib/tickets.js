@@ -29,7 +29,10 @@ import { razorpay, razorpayConfigured, razorpayKeyId, gatewaySignatureOk, paidPa
 import {
     computeAvailability, priceCart, applyCoupon, couponProblem, normalizeCouponCode, makeBookingRef,
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
+    isTrip,
 } from '../../src/lib/ticketing.js';
+import { tripDeposit } from '../../src/lib/trips.js';
+import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 
 class TicketError extends Error {
     constructor(code, message, status = 400) {
@@ -200,7 +203,9 @@ const checkAction = async (db, body) => {
     const { discount, total } = applyCoupon(subtotal, coupon);
     const keep = typeof body.bookingRef === 'string' ? body.bookingRef.toUpperCase() : null;
     const bookingRef = await freeBookingRef(db, keep);
-    return { success: true, subtotal, discount, total, bookingRef, availability: publicAvailability(event, availability) };
+    // A trip that takes part payment: what's paid now and what's left, so the buyer can choose.
+    const part = tripDeposit(event, lines, total);
+    return { success: true, subtotal, discount, total, bookingRef, availability: publicAvailability(event, availability), part: part.available ? part : null };
 };
 
 /**
@@ -252,7 +257,22 @@ const placeOrder = async (db, body, decodedToken, method) => {
         const now = new Date();
         const nowIso = now.toISOString();
         const status = !isPaid ? 'confirmed' : AWAITING_PAYMENT;
+        // A Ghumi Ghumi India trip: pay part now when the buyer chose to and the trip allows it.
+        const trip = isTrip(freshEvent);
+        const part = trip && body.payPlan === 'part' && method === 'gateway' ? tripDeposit(freshEvent, lines, total, now) : null;
+        if (body.payPlan === 'part' && method === 'gateway' && !part?.available) throw new TicketError('PLAN', 'Paying part now isn’t available for this booking any more. Pay in full to book.', 409);
+        const payNow = part?.available ? part.payNow : total;
         const order = {
+            ...(trip ? {
+                saleKind: 'trip',
+                tripEndDate: String(freshEvent.endDate || freshEvent.date || '').slice(0, 10),
+                paymentPlan: part?.available ? 'part' : 'full',
+                amountPaid: 0,
+                payNow,
+                balanceDue: 0,
+                // Traveller details are due by this day too, even on a booking paid in full.
+                balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,
+            } : {}),
             eventId: event.id,
             eventTitle: freshEvent.title || '',
             userId: decodedToken?.uid || null,
@@ -292,6 +312,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 bookingRef,
                 status,
                 totalAmount: total,
+                payNow,
                 overCapacity: Boolean(shortage),
                 couponRejected: Boolean(couponIssue && couponCandidate),
             },
@@ -311,7 +332,7 @@ const gatewayStartAction = async (db, body, decodedToken) => {
         const gw = await razorpay('/orders', {
             method: 'POST',
             body: {
-                amount: Math.round(result.totalAmount * 100),
+                amount: Math.round((result.payNow ?? result.totalAmount) * 100),
                 currency: 'INR',
                 receipt: result.bookingRef,
                 notes: { orderId: result.orderId, eventId: event.id, bookingRef: result.bookingRef },
@@ -345,12 +366,19 @@ const settleOrder = async (db, orderRef, order, paymentId) => {
     const now = new Date().toISOString();
     // Paid after the hold ran out: they keep the order, the team sees the flag.
     const late = order.status !== AWAITING_PAYMENT;
+    // A trip booked with part payment: this was the booking amount, and the rest is still due.
+    const paidNow = order.saleKind === 'trip' ? Math.min(Number(order.payNow ?? order.totalAmount) || 0, Number(order.totalAmount) || 0) : null;
     await orderRef.update({
         status: 'dispatched',
         paymentRef: paymentId,
         approvedAt: now,
         dispatchedAt: now,
         holdUntil: null,
+        ...(paidNow !== null ? {
+            amountPaid: paidNow,
+            balanceDue: Math.max(0, Math.round(((Number(order.totalAmount) || 0) - paidNow) * 100) / 100),
+            payments: FieldValue.arrayUnion({ id: paymentId, amount: paidNow, at: now, kind: 'booking' }),
+        } : {}),
         ...(late ? { overCapacity: true, overCapacityNote: 'Paid online after the seat hold expired. Check capacity.' } : {}),
     });
     const result = { success: true, paid: true, status: 'dispatched', bookingRef: order.bookingRef, orderId: orderRef.id };
@@ -360,7 +388,8 @@ const settleOrder = async (db, orderRef, order, paymentId) => {
 /** Razorpay's webhook says this gateway order was paid. Returns true when it was one of our ticket orders. */
 export const settleTicketByGatewayOrder = async (db, gatewayOrderId, paymentId) => {
     const q = await db.collection('ticket_orders').where('gatewayOrderId', '==', gatewayOrderId).limit(1).get();
-    if (q.empty) return false;
+    // Not a first payment: it may be the balance of a part-paid trip.
+    if (q.empty) return settleTripBalanceByGatewayOrder(db, gatewayOrderId, paymentId);
     const doc = q.docs[0];
     await settleOrder(db, doc.ref, doc.data(), String(paymentId));
     return true;
@@ -531,6 +560,20 @@ const staffOnly = (fn) => async (db, body, decodedToken, ctx = {}) => {
 };
 Object.entries(RESALE_ACTIONS).forEach(([name, fn]) => { ACTIONS[name] = staffOnly(fn); });
 ACTIONS['ticket-issue'] = staffOnly((db, body, ctx) => issueTickets(db, body, { staffEmail: ctx.staffEmail }));
+
+// Ghumi Ghumi India trips: a traveller's own booking, and the Ghumi Ghumi admin (api/_lib/trips.js checks who's asking).
+Object.entries(TRIP_ACTIONS).forEach(([name, fn]) => {
+    ACTIONS[name] = async (db, body, decodedToken, ctx = {}) => {
+        try {
+            return await fn(db, body, decodedToken, ctx);
+        } catch (err) {
+            if (!(err instanceof TripError)) throw err;
+            const out = new TicketError(err.code, err.message, err.status);
+            if (err.errors) out.errors = err.errors;
+            throw out;
+        }
+    };
+});
 
 // Payment pages are public: anyone with the link can pay on them.
 const asTicketError = (fn) => async (db, body, decodedToken, ctx = {}) => {

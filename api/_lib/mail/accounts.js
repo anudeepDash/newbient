@@ -6,6 +6,13 @@
  *   SMTP_FROM_<KEY>="Name <alias@newbi.live>"
  * and fall back to SMTP_USER / SMTP_PASS. Each From alias must be set up as
  * "Send mail as" on the login it goes through, or Gmail rewrites it.
+ *
+ * A sender on another domain (Ghumi Ghumi India: ghumighumiindia.com) needs its own
+ * mailbox login, SMTP_USER_GHUMI / SMTP_PASS_GHUMI, and, when that mailbox isn't on
+ * Gmail, SMTP_HOST_GHUMI / SMTP_PORT_GHUMI / SMTP_SECURE_GHUMI. A Newbi login can't
+ * send as that domain (its SPF and DKIM wouldn't match and the mail would be marked
+ * as spam or rewritten), so until the login is set its mail goes out through the
+ * sender named in `fallback`, under its own name, with replies going to its address.
  */
 
 const unquote = (value) => {
@@ -42,7 +49,19 @@ export const getEmailConfig = (serviceKey, defaultName, defaultEmail) => {
         if (parsed.email) fromEmailAddress = parsed.email;
     }
 
-    return { smtpUser: unquote(smtpUser), smtpPass: unquote(smtpPass), fromDisplayName, fromEmailAddress };
+    // A mailbox that isn't on the default server (Gmail) names its own.
+    const smtpHost = unquote(process.env[`SMTP_HOST_${key}`] || '') || null;
+    const smtpPort = parseInt(process.env[`SMTP_PORT_${key}`] || '', 10) || null;
+    const secureEnv = process.env[`SMTP_SECURE_${key}`];
+    const smtpSecure = secureEnv === undefined ? null : unquote(secureEnv) === 'true';
+
+    return { smtpUser: unquote(smtpUser), smtpPass: unquote(smtpPass), fromDisplayName, fromEmailAddress, smtpHost, smtpPort, smtpSecure };
+};
+
+/** True when this service key has a mailbox login of its own (not the shared SMTP_USER / SMTP_PASS). */
+export const hasOwnLogin = (serviceKey) => {
+    const key = String(serviceKey || '').toUpperCase();
+    return Boolean(unquote(process.env[`SMTP_USER_${key}`] || process.env[`${key}_SMTP_USER`]) && unquote(process.env[`SMTP_PASS_${key}`] || process.env[`${key}_SMTP_PASS`]));
 };
 
 /**
@@ -61,11 +80,21 @@ export const SENDERS = {
     partnerships: { key: 'PARTNERSHIP', name: 'Newbi Partnerships', email: 'partnership@newbi.live' },
     legal: { key: 'LEGAL', name: 'Newbi Legal', email: 'partnership@newbi.live' },
     weekly: { key: 'WEEKLY', name: 'Weekly by Concert Zone', email: 'weekly@newbi.live' },
+    // Ghumi Ghumi India's trip bookings: from its own domain once SMTP_USER_GHUMI / SMTP_PASS_GHUMI are set
+    // (SMTP_FROM_GHUMI changes the address). Until then: through the ticket sender, named Ghumi Ghumi India,
+    // with replies going to its address.
+    ghumi: { key: 'GHUMI', name: 'Ghumi Ghumi India', email: 'hello@ghumighumiindia.com', ownLogin: true, fallback: 'tickets' },
 };
 
 /** A resolved account: credentials, the From header, and a quota id per Gmail login. */
 export const resolveSender = (senderName = 'official', { fromName, fromEmail, credentialKey } = {}) => {
     const sender = SENDERS[senderName] || SENDERS.official;
+    if (sender.ownLogin && !hasOwnLogin(sender.key)) {
+        // No mailbox on its domain yet: the fallback sender's address and login, this sender's name, replies to its own address.
+        const via = SENDERS[sender.fallback] || SENDERS.official;
+        const out = resolveSender(sender.fallback, { fromName: fromName || sender.name, fromEmail: getEmailConfig(via.key, via.name, via.email).fromEmailAddress, credentialKey });
+        return { ...out, senderName, replyTo: getEmailConfig(sender.key, sender.name, sender.email).fromEmailAddress, viaFallback: true };
+    }
     const from = getEmailConfig(sender.key, fromName || sender.name, fromEmail || sender.email);
     const creds = credentialKey ? getEmailConfig(credentialKey, from.fromDisplayName, from.fromEmailAddress) : from;
     // Bulk mail uses its own login when SMTP_USER_NEWSLETTER is set, else the sender's.
@@ -75,6 +104,9 @@ export const resolveSender = (senderName = 'official', { fromName, fromEmail, cr
         serviceKey: sender.key,
         smtpUser: useCreds.smtpUser,
         smtpPass: useCreds.smtpPass,
+        smtpHost: useCreds.smtpHost || null,
+        smtpPort: useCreds.smtpPort || null,
+        smtpSecure: useCreds.smtpSecure ?? null,
         fromName: from.fromDisplayName,
         fromEmail: from.fromEmailAddress,
         from: `"${String(from.fromDisplayName || '').replace(/["\r\n]/g, '')}" <${from.fromEmailAddress}>`,

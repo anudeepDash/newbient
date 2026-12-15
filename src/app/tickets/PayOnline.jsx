@@ -13,6 +13,7 @@ import { useT } from '../../i18n';
 import { dayLabel, timeRange, venueName } from './eventDetails';
 import { PriceLine, rupees } from './ticketParts';
 import { sizedImage } from '../../lib/image';
+import { format } from 'date-fns';
 
 /*
  * Booking step 3, paying. Razorpay is the only way to pay: UPI, cards,
@@ -33,7 +34,9 @@ const NEXT = [
 
 const PayOnline = ({ event, co, onPay }) => {
     const t = useT();
-    const amount = co.amountDue || co.total;
+    const amount = co.payNow;
+    const whole = co.amountDue || co.total;
+    const dueLabel = co.part?.dueDate ? format(new Date(`${co.part.dueDate}T12:00:00`), 'EEE, d MMM') : '';
     const when = [dayLabel(event), timeRange(event)].filter(isPresent).join(' · ');
     const where = [venueName(event), event?.city].filter(isPresent).join(', ');
     const image = event?.hubImage || event?.image || event?.poster;
@@ -58,8 +61,10 @@ const PayOnline = ({ event, co, onPay }) => {
                         <PriceLine key={l.id} label={`${l.name} × ${l.count}`} value={l.price > 0 ? rupees(l.count * l.price) : t('Free')} />
                     ))}
                     {co.discount > 0 && <PriceLine label={t('Coupon {code}', { code: co.coupon?.code || '' })} value={`− ${rupees(co.discount)}`} tone="accent" />}
+                    {co.part && <PriceLine label={t('Trip total')} value={rupees(whole)} />}
+                    {co.part && co.payPlan === 'part' && <PriceLine label={t('Balance, due by {date}', { date: dueLabel })} value={rupees(co.part.balance)} />}
                     <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-black/10 pt-3 dark:border-white/15">
-                        <span className="text-[14px] font-extrabold">{t('Amount to pay')}</span>
+                        <span className="text-[14px] font-extrabold">{co.part ? t('To pay now') : t('Amount to pay')}</span>
                         <span className="font-heading text-[28px] font-black leading-none tracking-tight tabular-nums">{rupees(amount)}</span>
                     </div>
                     <p className="text-[12px] text-gray-500 dark:text-zinc-500">
@@ -67,6 +72,37 @@ const PayOnline = ({ event, co, onPay }) => {
                     </p>
                 </div>
             </Box>
+
+            {co.part && (
+                // Pay the booking amount now and the rest later, or all of it now.
+                <Box>
+                    <h3 className="text-[14px] font-extrabold">{t('How much to pay now')}</h3>
+                    <div className="mt-3 space-y-2" role="radiogroup" aria-label={t('How much to pay now')}>
+                        {[
+                            ['part', t('Pay {amount} now', { amount: rupees(co.part.payNow) }), t('Then {balance} by {date}', { balance: rupees(co.part.balance), date: dueLabel })],
+                            ['full', t('Pay in full: {amount}', { amount: rupees(whole) }), t('Nothing left to pay later')],
+                        ].map(([value, title, hint]) => {
+                            const on = co.payPlan === value;
+                            return (
+                                <button key={value} type="button" role="radio" aria-checked={on} disabled={co.busy} onClick={() => co.setPayPlan(value)}
+                                    className={cn('flex min-h-[60px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors',
+                                        on ? 'border-emerald-500/60 bg-emerald-500/[0.06] dark:border-neon-green/50 dark:bg-neon-green/[0.06]' : 'border-black/[0.08] dark:border-white/[0.1]')}>
+                                    <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-emerald-600 dark:border-neon-green' : 'border-gray-300 dark:border-zinc-600')}>
+                                        {on && <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-neon-green" />}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block text-[15px] font-extrabold tabular-nums">{title}</span>
+                                        <span className="block text-[12.5px] text-gray-600 dark:text-zinc-400">{hint}</span>
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <p className="mt-3 text-[12.5px] leading-snug text-gray-600 dark:text-zinc-400">
+                        {t('Either way, by {date} you add every traveller’s ID and an emergency contact from your booking. A booking that isn’t complete by then can be cancelled.', { date: dueLabel })}
+                    </p>
+                </Box>
+            )}
 
             <Box>
                 <h3 className="text-[14px] font-extrabold">{t('Choose how to pay')}</h3>

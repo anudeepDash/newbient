@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { appPath } from '../host';
-import { eventSaleState } from '../../lib/ticketing';
+import { eventSaleState, isTrip } from '../../lib/ticketing';
+import { lowestBookingAmount } from '../../lib/trips';
 import { fromPrice } from '../tickets/useTicketedEvents';
 import { clock, venueName } from '../tickets/eventDetails';
 import { isPresent } from '../../lib/present';
@@ -21,7 +22,8 @@ import { brandThumb } from '../../lib/brandThumbs';
  * here: each is shared as its own link (/gig/:id, /forms/:id).
  */
 
-export const KINDS = ['shows', 'guestlist', 'giveaway'];
+// 'trips': Ghumi Ghumi India group trips (ticket sales with saleKind 'trip').
+export const KINDS = ['shows', 'trips', 'guestlist', 'giveaway'];
 
 const dayDate = (day) => {
     if (!day) return null;
@@ -32,9 +34,12 @@ const dayDate = (day) => {
 export const fromShow = (e, from) => {
     const sale = eventSaleState(e);
     const price = fromPrice(e);
+    const trip = isTrip(e);
+    const hold = trip ? lowestBookingAmount(e) : null;
     return {
         key: `show:${e.id}`,
-        kind: 'shows',
+        kind: trip ? 'trips' : 'shows',
+        brand: trip ? 'ghumi' : null,
         title: e.title || '',
         image: e.image || e.poster || brandThumb(e.title),
         ambientColor: e.ambientColor || null,
@@ -43,7 +48,11 @@ export const fromShow = (e, from) => {
         venue: venueName(e) || null,
         city: e.city || null,
         category: e.category || e.performanceType || null,
-        priceLabel: sale.state === 'open'
+        priceLabel: trip
+            ? (sale.state === 'open'
+                ? (hold ? t('Book with ₹{amount}', { amount: Number(hold).toLocaleString('en-IN') }) : price ? t('₹{amount} per person', { amount: Number(price).toLocaleString('en-IN') }) : t('Booking open'))
+                : sale.state === 'upcoming' ? t('Booking opens soon') : t('Booking closed'))
+            : sale.state === 'open'
             ? (price ? t('₹{amount} onwards', { amount: Number(price).toLocaleString('en-IN') }) : t('Tickets on sale'))
             : sale.state === 'upcoming' ? t('Tickets soon') : t('Sales closed'),
         onSale: sale.state === 'open',
@@ -143,7 +152,7 @@ export const matchesSearch = (item, query) => {
  */
 export const pickFeatured = (items, max = 6) => {
     const soonest = (a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity);
-    const rank = (i) => (i.promoted ? 0 : i.featured ? 1 : i.kind === 'shows' && i.onSale ? 2 : 3);
+    const rank = (i) => (i.promoted ? 0 : i.featured ? 1 : (i.kind === 'shows' || i.kind === 'trips') && i.onSale ? 2 : 3);
     return items
         .filter(i => i.image)
         .sort((a, b) => rank(a) - rank(b) || soonest(a, b))

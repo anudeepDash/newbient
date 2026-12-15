@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { eventStartMoment, istMoment } from '../../lib/ticketing';
+import { eventStartMoment, istMoment, isTrip } from '../../lib/ticketing';
 import { isPresent } from '../../lib/present';
 
 /*
@@ -26,16 +26,36 @@ const dayDate = (e) => {
     return d && !Number.isNaN(d.getTime()) ? d : null;
 };
 
-/** "Sat, 31 Oct" / "Saturday, 31 October 2026". */
+/** The day a trip gets back (endDate), when it's after the day it starts. */
+const endDayDate = (e) => {
+    const start = dayDate(e);
+    const day = String(e?.endDate || '').slice(0, 10);
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T12:00:00`) : null;
+    return start && d && !Number.isNaN(d.getTime()) && d > start ? d : null;
+};
+
+/** How many days a trip runs, counting the first and last (0 when it has no end date). */
+export const tripDays = (e) => {
+    const start = dayDate(e);
+    const end = endDayDate(e);
+    return start && end ? Math.round((end - start) / 86400000) + 1 : 0;
+};
+
+/** "Sat, 31 Oct" / "Saturday, 31 October 2026". A trip with an end date: "Fri, 2 Jan – Mon, 5 Jan" (long adds the year). */
 export const dayLabel = (e, long = false) => {
     const d = dayDate(e);
-    return d ? format(d, long ? 'EEEE, d MMMM yyyy' : 'EEE, d MMM') : '';
+    if (!d) return '';
+    const end = endDayDate(e);
+    if (end) return `${format(d, 'EEE, d MMM')} – ${format(end, long ? 'EEE, d MMM yyyy' : 'EEE, d MMM')}`;
+    return format(d, long ? 'EEEE, d MMMM yyyy' : 'EEE, d MMM');
 };
 
 /** "8:00 PM – 1:00 AM" or "8:00 PM onwards". */
 export const timeRange = (e) => {
     const start = startTime(e);
     if (!start) return '';
+    // A trip has a departure time, not a running time.
+    if (isTrip(e)) return `Leaves ${clock(start)}`;
     const end = HHMM.test(String(e?.endTime || '')) ? e.endTime : '';
     return end ? `${clock(start)} – ${clock(end)}` : `${clock(start)} onwards`;
 };
@@ -72,9 +92,10 @@ const VENUE_TYPE = { indoor: 'Indoor', outdoor: 'Outdoor', both: 'Indoor and out
 /** The quick facts, each { key, label, value }. Only what's set. */
 export const quickFacts = (e) => {
     const info = e?.info || {};
+    const days = tripDays(e);
     const facts = [
-        ['duration', 'Duration', durationLabel(e)],
-        ['doors', 'Gates open', HHMM.test(String(e?.doorsOpen || '')) ? clock(e.doorsOpen) : ''],
+        ['duration', 'Duration', isTrip(e) ? (days ? `${days} days · ${days - 1} ${days === 2 ? 'night' : 'nights'}` : '') : durationLabel(e)],
+        ['doors', isTrip(e) ? 'Reporting time' : 'Gates open', HHMM.test(String(e?.doorsOpen || '')) ? clock(e.doorsOpen) : ''],
         ['age', 'Age limit', info.ageLimit || e?.ageLimit || ''],
         ['language', 'Language', info.languages || ''],
         ['seating', 'Seating', SEATING[info.seating] || ''],

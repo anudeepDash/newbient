@@ -28,16 +28,17 @@ const transportFor = (account) => {
         err.permanent = true;
         throw err;
     }
-    const id = `${account.smtpUser}`;
+    const id = `${account.smtpUser}${account.smtpHost ? `@${account.smtpHost}` : ''}`;
     let t = pools.get(id);
     if (!t) {
         t = nodemailer.createTransport({
             pool: true,
             maxConnections: 3,
             maxMessages: 100,
-            host: process.env.SMTP_HOST || 'smtp.gmail.com',
-            port: parseInt(process.env.SMTP_PORT || '587', 10),
-            secure: process.env.SMTP_SECURE === 'true',
+            // A sender with a mailbox elsewhere (SMTP_HOST_<KEY>) uses its own server.
+            host: account.smtpHost || process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: account.smtpPort || parseInt(process.env.SMTP_PORT || '587', 10),
+            secure: account.smtpHost ? (account.smtpSecure ?? account.smtpPort === 465) : process.env.SMTP_SECURE === 'true',
             auth: { user: account.smtpUser, pass: account.smtpPass },
             connectionTimeout: 10000,
             greetingTimeout: 8000,

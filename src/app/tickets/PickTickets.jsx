@@ -4,14 +4,16 @@ import Users from 'lucide-react/dist/esm/icons/users';
 import ZoomIn from 'lucide-react/dist/esm/icons/zoom-in';
 import ZoomOut from 'lucide-react/dist/esm/icons/zoom-out';
 import Clock from 'lucide-react/dist/esm/icons/clock';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { eventVenueMap, mapHasPickableZones, tierColor } from '../../lib/venueMap';
-import { tierMinPerOrder } from '../../lib/ticketing';
+import { isTrip, tierMinPerOrder } from '../../lib/ticketing';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { Notice } from '../creator/ui';
 import { useT } from '../../i18n';
 import { rupees, Stepper } from './ticketParts';
+import { PackageLists } from './tripParts';
 
 /*
  * Booking step 1: the ticket types (and, when the event has one, the venue
@@ -53,7 +55,7 @@ const StateLine = ({ state, left }) => {
     return null;
 };
 
-export const TierCard = ({ tier, index, co, highlight }) => {
+export const TierCard = ({ tier, index, co, highlight, trip = false }) => {
     const t = useT();
     const n = co.cart[tier.id] || 0;
     const state = co.tierState(tier);
@@ -71,7 +73,7 @@ export const TierCard = ({ tier, index, co, highlight }) => {
             )}
         >
             <div className="flex items-start gap-3">
-                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: tierColor(tier, index) }} aria-hidden="true" />
+                {!trip && <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: tierColor(tier, index) }} aria-hidden="true" />}
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-[16px] font-extrabold leading-tight">{tier.name}</p>
@@ -82,13 +84,23 @@ export const TierCard = ({ tier, index, co, highlight }) => {
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[17px] font-black tabular-nums text-gray-900 dark:text-white">
                         {tier.price > 0 ? rupees(tier.price) : t('Free')}
                         {tier.originalPrice && <span className="text-[13px] font-bold text-gray-400 line-through">{rupees(tier.originalPrice)}</span>}
-                        {tier.admits > 1 && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400"><Users size={12} /> {t('Admits {n}', { n: tier.admits })}</span>}
+                        {trip && tier.price > 0 && tier.admits <= 1 && <span className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{t('per person')}</span>}
+                        {tier.admits > 1 && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400"><Users size={12} /> {trip ? t('For {n} people', { n: tier.admits }) : t('Admits {n}', { n: tier.admits })}</span>}
+                        {trip && isPresent(tier.duration) && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400"><Clock size={12} /> {tier.duration}</span>}
                     </p>
                     {isPresent(tier.description) && <p className="mt-1.5 text-[13.5px] leading-snug text-gray-600 dark:text-zinc-400">{tier.description}</p>}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <StateLine state={state} left={left} />
-                        {min > 1 && onSale && <span className="text-[12px] font-semibold text-gray-500">{t('Sold in sets of {n}+', { n: min })}</span>}
+                        {min > 1 && onSale && <span className="text-[12px] font-semibold text-gray-500">{trip ? t('Book {n} or more together', { n: min }) : t('Sold in sets of {n}+', { n: min })}</span>}
                     </div>
+                    {trip && (
+                        <details className="group mt-2">
+                            <summary className="flex h-10 cursor-pointer list-none items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-neon-green [&::-webkit-details-marker]:hidden">
+                                {t('What’s included')} <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+                            </summary>
+                            <PackageLists tier={tier} className="pb-1" />
+                        </details>
+                    )}
                 </div>
                 {onSale || n > 0 ? (
                     <Stepper
@@ -113,6 +125,7 @@ const PickTickets = ({ event, co }) => {
     const [flash, setFlash] = useState(null);
     const timer = useRef(null);
     const dark = useDarkMode();
+    const trip = isTrip(event);
 
     const pickZone = (tierId) => {
         if (!co.cart[tierId]) co.changeTier(tierId, 1);
@@ -124,13 +137,13 @@ const PickTickets = ({ event, co }) => {
 
     return (
         <div className="space-y-5">
-            {co.sale.state === 'upcoming' && <Notice tone="info" title={t('Sales open soon')}>{t('Tickets go on sale {when}.', { when: when(co.sale.opensAt) })}</Notice>}
+            {co.sale.state === 'upcoming' && <Notice tone="info" title={t('Sales open soon')}>{trip ? t('Bookings open {when}.', { when: when(co.sale.opensAt) }) : t('Tickets go on sale {when}.', { when: when(co.sale.opensAt) })}</Notice>}
             {co.sale.state === 'paused' && <Notice tone="warn" title={t('Sales are paused')}>{t('Check back soon.')}</Notice>}
-            {co.sale.state === 'closed' && <Notice tone="warn" title={t('Sales have ended')}>{t('Tickets for this show aren’t on sale any more.')}</Notice>}
-            {co.sale.state === 'open' && co.soldOut && <Notice tone="warn" title={t('Sold out')}>{t('Every ticket for this show has gone. Check back in case more are released.')}</Notice>}
+            {co.sale.state === 'closed' && <Notice tone="warn" title={t('Sales have ended')}>{trip ? t('Bookings for this trip have closed.') : t('Tickets for this show aren’t on sale any more.')}</Notice>}
+            {co.sale.state === 'open' && co.soldOut && <Notice tone="warn" title={t('Sold out')}>{trip ? t('Every spot on this trip has gone. Check back in case one opens up.') : t('Every ticket for this show has gone. Check back in case more are released.')}</Notice>}
             {isPresent(event.ticketingDescription) && <Notice tone="info">{event.ticketingDescription}</Notice>}
 
-            {map && (
+            {map && !trip && (
                 <section className="space-y-2">
                     <ZoomableMap label={t('Venue map')}>
                         <VenueMapView map={map} tiers={co.tiers} picked={co.cart} tierLeft={co.tierLeft} onPick={pickable && co.sale.state === 'open' ? pickZone : undefined} dark={dark} />
@@ -139,14 +152,14 @@ const PickTickets = ({ event, co }) => {
                 </section>
             )}
 
-            <section className="space-y-2.5" aria-label={t('Ticket types')}>
+            <section className="space-y-2.5" aria-label={trip ? t('Packages') : t('Ticket types')}>
                 {co.visibleTiers.map((tier) => (
-                    <TierCard key={tier.id} tier={tier} index={co.tiers.indexOf(tier)} co={co} highlight={flash === tier.id} />
+                    <TierCard key={tier.id} tier={tier} index={co.tiers.indexOf(tier)} co={co} highlight={flash === tier.id} trip={trip && ((tier.includes || []).length > 0 || (tier.excludes || []).length > 0 || isPresent(tier.duration))} />
                 ))}
             </section>
 
             {co.count > 0 && co.orderMax < 20 && (
-                <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">{t('Up to {max} tickets per booking.', { max: co.orderMax })}</p>
+                <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">{trip ? t('Up to {max} per booking.', { max: co.orderMax }) : t('Up to {max} tickets per booking.', { max: co.orderMax })}</p>
             )}
         </div>
     );

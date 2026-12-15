@@ -14,6 +14,7 @@ import { runPostReminders } from './_lib/postReminders.js';
 import { runTaskReminders } from './_lib/taskReminders.js';
 import { runPostsOpen } from './_lib/postsOpen.js';
 import { runWaitlists } from './_lib/waitlistSweep.js';
+import { runTripSweeps } from './_lib/trips.js';
 import { runCampaignFeedback, runPendingEmails as runFeedbackEmails } from './_lib/campaignFeedback.js';
 import { STAFF_TEMPLATES, hasTemplate } from './_lib/mail/templates/index.js';
 
@@ -123,6 +124,11 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     const feedback = sweeps
         ? await runCampaignFeedback({ deadline: Date.now() + 12000 }).catch(e => { console.error('[MAIL] campaign feedback failed:', e.message); return null; })
         : await runFeedbackEmails(undefined, { deadline: Date.now() + 15000 }).catch(e => { console.error('[MAIL] feedback emails failed:', e.message); return null; });
+    // Ghumi Ghumi trips: balance and traveller-detail reminders before the due date, and ID details deleted 30 days after a trip.
+    const trips = sweeps
+        ? await runTripSweeps(getDb(), { deadline: Date.now() + 10000 }).catch(e => { console.error('[MAIL] trip sweep failed:', e.message); return null; })
+        : null;
+    void trips;
     // Task reminders whose time has come (on every run, not just sweeps: it's one small query), queued for the pass below.
     const taskReminders = depth === 0
         ? await runTaskReminders().catch(e => { console.error('[MAIL] task reminders failed:', e.message); return null; })

@@ -60,7 +60,9 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     const tier = pass.tier || pass.externalTicket?.tier;
     const guests = Array.isArray(pass.plusOneNames) ? pass.plusOneNames.filter(Boolean).join(', ') : '';
     const note = pass.note || pass.externalTicket?.note;
-    const kindLabel = onList ? t('Guestlist') : confirmation ? t('Confirmation') : t(SOURCE_LABEL[pass.source] || 'Pass');
+    // A Ghumi Ghumi India trip booked through ticket sales.
+    const trip = pass.source === 'order' && pass.event?.trip === true;
+    const kindLabel = trip ? t('Trip booking') : onList ? t('Guestlist') : confirmation ? t('Confirmation') : t(SOURCE_LABEL[pass.source] || 'Pass');
     const KindIcon = CARD_TYPES[pass.source === 'campaign' ? 'campaign' : pass.source === 'order' ? 'event' : 'guestlist'].icon;
     const firstName = isPresent(pass.holderName) ? String(pass.holderName).split(/\s+/)[0] : '';
 
@@ -143,7 +145,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                                 </span>
                             </span>
                         )}
-                        {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{t('Show this at the gate. Turn your brightness up.')}</p>}
+                        {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>}
                     </div>
                 ) : confirmed ? (
                     <div className="flex items-center gap-3">

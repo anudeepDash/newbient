@@ -13,6 +13,7 @@ import orderTicket from './order-ticket.js';
 import campaignFeedback from './campaign-feedback.js';
 import campaignPayoutDetails from './campaign-payout-details.js';
 import orderReceived from './order-received.js';
+import { tripBalanceDue, tripBalancePaid, tripBookingCancelled } from './trip-booking.js';
 import creatorApplicationReceived from './creator-application-received.js';
 import creatorApproved from './creator-approved.js';
 import creatorRejected from './creator-rejected.js';
@@ -49,6 +50,9 @@ export const TEMPLATES = {
     'campaign-feedback': campaignFeedback,
     'campaign-payout-details': campaignPayoutDetails,
     'order-received': orderReceived,
+    'trip-balance-due': tripBalanceDue,
+    'trip-balance-paid': tripBalancePaid,
+    'trip-booking-cancelled': tripBookingCancelled,
     'creator-application-received': creatorApplicationReceived,
     'creator-approved': creatorApproved,
     'creator-rejected': creatorRejected,

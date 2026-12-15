@@ -10,6 +10,7 @@ import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import { missingFields, requirementsFor } from '../profile/requirements';
 import { useT } from '../../i18n';
 import { useTicketCheckout } from './useTicketCheckout';
+import { isTrip } from '../../lib/ticketing';
 import PickTickets from './PickTickets';
 import ReviewOrder from './ReviewOrder';
 import PayOnline from './PayOnline';
@@ -80,15 +81,20 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
 
     // Free when what's picked costs nothing (or, before picking, when every ticket type is free).
     const free = co.count ? co.total <= 0 : !co.tiers.some(x => x.price > 0);
+    // A Ghumi Ghumi trip: packages and travellers, in place of tickets.
+    const trip = isTrip(event);
+    const pickLabel = trip ? t('Package') : t('Tickets');
     const steps = free
-        ? [['tickets', t('Tickets')], ['review', t('Review')]]
-        : [['tickets', t('Tickets')], ['review', t('Review')], ['pay', t('Pay')]];
+        ? [['tickets', pickLabel], ['review', t('Review')]]
+        : [['tickets', pickLabel], ['review', t('Review')], ['pay', t('Pay')]];
 
     const Summary = () => (
         co.count ? (
             <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">
-                    {co.count} {co.count === 1 ? t('ticket') : t('tickets')}{co.people > co.count ? ` · ${t('admits {n}', { n: co.people })}` : ''}
+                    {trip
+                        ? `${co.people} ${co.people === 1 ? t('traveller') : t('travellers')}`
+                        : `${co.count} ${co.count === 1 ? t('ticket') : t('tickets')}${co.people > co.count ? ` · ${t('admits {n}', { n: co.people })}` : ''}`}
                 </p>
                 <p className="flex items-baseline gap-2 text-[22px] font-black leading-tight tabular-nums">
                     {free ? t('Free') : rupees(co.total)}
@@ -97,7 +103,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
             </div>
         ) : (
             <p className="min-w-0 flex-1 text-[15px] font-semibold text-gray-500 dark:text-zinc-400">
-                {co.sale.state !== 'open' ? t('Not on sale') : co.soldOut ? t('Sold out') : t('Pick your tickets')}
+                {co.sale.state !== 'open' ? t('Not on sale') : co.soldOut ? t('Sold out') : trip ? t('Pick a package') : t('Pick your tickets')}
             </p>
         )
     );
@@ -123,13 +129,15 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
                         <input type="checkbox" checked={co.agreed} onChange={(e) => { co.setAgreed(e.target.checked); co.setError(''); }}
                             className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-600" />
                         <span className="text-[13px] leading-snug text-gray-700 dark:text-zinc-300">
-                            {termsOf(event).length ? t('I agree to the terms above and that entry needs a valid ticket.') : t('I understand entry needs a valid ticket and the venue’s entry rules apply.')}
+                            {trip
+                                ? (termsOf(event).length ? t('I agree to the terms above for this trip.') : t('I understand my spot is confirmed once the booking goes through.'))
+                                : termsOf(event).length ? t('I agree to the terms above and that entry needs a valid ticket.') : t('I understand entry needs a valid ticket and the venue’s entry rules apply.')}
                         </span>
                     </label>
                     <div className="flex items-center gap-4">
                         <Summary />
                         <Button size="lg" className="shrink-0 px-7" onClick={confirmReview} loading={co.busy} disabled={!co.count}>
-                            {free ? t('Get tickets') : t('Continue to pay')}
+                            {free ? (trip ? t('Confirm booking') : t('Get tickets')) : t('Continue to pay')}
                         </Button>
                     </div>
                 </div>
@@ -142,7 +150,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
                     <div className="flex items-center gap-4">
                         <Summary />
                         <Button size="lg" icon={Lock} className="shrink-0 px-7" onClick={() => co.payOnline(customer())} loading={co.busy} disabled={!co.payments.gateway}>
-                            {t('Pay {amount}', { amount: rupees(co.amountDue || co.total) })}
+                            {t('Pay {amount}', { amount: rupees(co.payNow) })}
                         </Button>
                     </div>
                 </div>
@@ -154,7 +162,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
                 <div className="flex gap-2">
                     <Button variant="secondary" size="lg" className="flex-1" onClick={onClose}>{t('Done')}</Button>
                     <Button size="lg" className="flex-[2]" icon={Ticket} to={appPath(`/p/${co.result.bookingRef}`)}>
-                        {confirmed ? t('Open my pass') : t('Track my ticket')}
+                        {confirmed ? (trip ? t('Open my booking') : t('Open my pass')) : (trip ? t('Track my booking') : t('Track my ticket'))}
                     </Button>
                 </div>
             );
@@ -219,7 +227,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null }) => {
                 required={editAll ? ['name', 'phoneVerified'] : requirementsFor('tickets')}
                 editAll={editAll}
                 title={editAll ? 'Your details' : 'A few details first'}
-                reason={t('for your ticket')}
+                reason={trip ? t('for your booking') : t('for your ticket')}
                 onClose={() => setProfileOpen(false)}
                 onComplete={() => { setProfileOpen(false); if (!editAll) setTimeout(toPayment, 0); }}
             />

@@ -4,10 +4,14 @@ import Clock from 'lucide-react/dist/esm/icons/clock';
 import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
 import { format } from 'date-fns';
 import { isPresent } from '../../lib/present';
-import { eventSaleState } from '../../lib/ticketing';
+import { createElement } from 'react';
+import Plane from 'lucide-react/dist/esm/icons/plane';
+import { eventSaleState, isTrip } from '../../lib/ticketing';
+import { lowestBookingAmount } from '../../lib/trips';
+import { GhumiBadge } from '../../components/app/GhumiBrand';
 import { appPath } from '../host';
 import { fromPrice } from './useTicketedEvents';
-import { clock, venueName } from './eventDetails';
+import { clock, venueName, dayLabel as eventDayLabel } from './eventDetails';
 import { t as tNow } from '../../i18n';
 
 /*
@@ -23,8 +27,36 @@ const dayLabel = (day) => {
 };
 const rupees = (n) => (n ? tNow('From ₹{amount}', { amount: Number(n).toLocaleString('en-IN') }) : null);
 
+/* A Ghumi Ghumi India trip: its badge, the dates as a range, the price per person and what holds a spot. */
+const tripCard = (e, from, sale) => {
+    const price = fromPrice(e);
+    const hold = lowestBookingAmount(e);
+    return {
+        type: 'event',
+        image: e.image || e.poster || null,
+        ambientColor: e.ambientColor,
+        title: e.title,
+        eyebrow: e.category || tNow('Group trip'),
+        description: e.description,
+        chips: [{ icon: Plane, label: venueName(e) || e.city }],
+        badges: createElement(GhumiBadge),
+        meta: [
+            { icon: CalendarDays, label: eventDayLabel(e) || dayLabel(e.day) },
+            { icon: MapPin, label: e.city ? tNow('From {city}', { city: e.city }) : null },
+        ],
+        stats: [
+            { label: tNow('Per person'), value: sale.state === 'open' ? (price ? `₹${Number(price).toLocaleString('en-IN')}` : tNow('Free')) : sale.state === 'upcoming' ? tNow('Soon') : tNow('Closed'), icon: IndianRupee, tone: 'accent' },
+            { label: tNow('Book with'), value: sale.state === 'open' && hold ? `₹${Number(hold).toLocaleString('en-IN')}` : null, icon: IndianRupee },
+        ],
+        cta: { label: sale.state === 'open' ? tNow('See the trip') : tNow('See details') },
+        to: appPath(`/tickets/${encodeURIComponent(e.id)}`),
+        linkState: from ? { backgroundLocation: from } : undefined,
+    };
+};
+
 export const ticketCard = (e, from) => {
     const sale = eventSaleState(e);
+    if (isTrip(e)) return tripCard(e, from, sale);
     return {
         type: 'event',
         image: e.image || e.poster || null,

@@ -110,6 +110,13 @@ const storedTiers = (event) => {
                 badge: c.badge || '',
                 mapping: c.mapping,
                 coords: c.coords,
+                // Travel packages (saleKind 'trip'): how long, what's in and out, and a photo.
+                duration: c.duration || '',
+                includes: Array.isArray(c.includes) ? c.includes.filter(Boolean) : [],
+                excludes: Array.isArray(c.excludes) ? c.excludes.filter(Boolean) : [],
+                image: c.image || '',
+                // What one person pays now to hold a spot; the rest is due by the trip's balanceDueDate (src/lib/trips.js).
+                bookingAmount: numOrNull(c.bookingAmount) > 0 ? numOrNull(c.bookingAmount) : null,
             };
         });
     }
@@ -126,6 +133,24 @@ const storedTiers = (event) => {
  * so turning it off brings them back.
  */
 export const eventIsFree = (event) => event?.payments?.free === true;
+
+/**
+ * What a ticket sale sells: 'event' (a show) or 'trip' (a Ghumi Ghumi India group
+ * trip, sold as packages). Sales made before trips existed have no saleKind.
+ */
+export const SALE_KINDS = [
+    { value: 'event', label: 'Event', hint: 'A show, party or gig. Buyers pick ticket types.' },
+    { value: 'trip', label: 'Ghumi Ghumi trip', hint: 'A group trip. Buyers swipe the photos and pick a package.' },
+];
+export const TRIP_BRAND = 'Ghumi Ghumi India';
+export const saleKindOf = (event) => (event?.saleKind === 'trip' ? 'trip' : 'event');
+export const isTrip = (event) => saleKindOf(event) === 'trip';
+/** The trip's swipeable photos (Instagram-carousel style), in order. */
+/** A trip's day-by-day plan: [{ title, text, image }], one per day in order (day 1 is the trip's start date). */
+export const itineraryOf = (event) => (Array.isArray(event?.itinerary) ? event.itinerary : [])
+    .filter(d => d && (String(d.title || '').trim() || String(d.text || '').trim()))
+    .map(d => ({ title: String(d.title || '').trim(), text: String(d.text || '').trim(), image: /^https:\/\/\S+$/i.test(String(d.image || '')) ? d.image : '' }));
+export const carouselOf = (event) => (Array.isArray(event?.carousel) ? event.carousel : []).filter(u => /^https:\/\/\S+$/i.test(String(u || '')));
 
 export const eventTiers = (event) => {
     const tiers = storedTiers(event);

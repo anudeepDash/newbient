@@ -1622,7 +1622,8 @@ export const useStore = create((set, get) => ({
 
         const eventsToArchive = upcomingEvents.filter(event => {
             if (!event.date) return false; // Keep events without dates
-            const eventDate = new Date(event.date);
+            // A trip (endDate) stays until the day it gets back.
+            const eventDate = new Date(event.endDate || event.date);
             return eventDate < today;
         });
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import LogIn from 'lucide-react/dist/esm/icons/log-in';
@@ -51,6 +51,7 @@ const getAdminTitle = (pathname) => {
     if (path === '/admin/newsletter/studio') return 'Newsletter Studio';
     if (path === '/admin/scanner') return 'Event Scanner';
     if (path === '/admin/ticketing') return 'Ticketing Management';
+    if (path === '/admin/ghumi') return 'Ghumi Ghumi India';
     return 'Admin';
 };
 
@@ -85,7 +86,8 @@ const AdminGuard = ({ children }) => {
         user.role !== 'scanner' && 
         user.role !== 'content_admin' && 
         user.role !== 'gate_manager' && 
-        user.role !== 'blog_writer'
+        user.role !== 'blog_writer' &&
+        user.role !== 'ghumi_admin'
     )) {
         const isPending = user?.role === 'pending';
         const canRequest = user?.role === 'unauthorized';
@@ -135,6 +137,9 @@ const AdminGuard = ({ children }) => {
             </AccessNotice>
         );
     }
+
+    // Ghumi Ghumi India's own team opens only its section.
+    if (user.role === 'ghumi_admin' && !location.pathname.startsWith('/admin/ghumi')) return <Navigate to="/admin/ghumi" replace />;
 
     return children;
 };

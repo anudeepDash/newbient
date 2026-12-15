@@ -5,8 +5,41 @@ import { firstName, formatDate } from '../layout.js';
  * team has dispatched. Merges the old guestlist, free ticket and booking emails.
  * data: { name, eventName, date, time, venue, mapUrl, qty, guestNames, tier, ref, passUrl,
  *         mode: 'qr'|'rsvp'|'confirmation'|'guestlist' (the last two: ticket orders without a QR code),
- *         source: 'guestlist'|'order', items, totalAmount, paymentRef }
+ *         source: 'guestlist'|'order', items, totalAmount, paymentRef,
+ *         trip (a Ghumi Ghumi India trip: booking wording), brand, pickup, reportBy }
  */
+/* A booked Ghumi Ghumi India trip: the same facts in a traveller's words (trip, dates, pickup, package). */
+const tripEmail = (data, { noQr, paid }) => {
+    const trip = data.eventName || 'your trip';
+    const brand = data.brand || 'Ghumi Ghumi India';
+    const rupee = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN')}`;
+    const clock = (v) => { const m = String(v || '').match(/^(\d{2}):(\d{2})$/); if (!m) return String(v || ''); const h = Number(m[1]); return `${((h + 11) % 12) + 1}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`; };
+    return {
+        // From Ghumi Ghumi India's own address (api/_lib/mail/accounts.js), in its colours.
+        sender: 'ghumi',
+        brand: 'ghumi',
+        kind: 'transactional',
+        subject: `Trip booked: ${trip}`,
+        preheader: `Your booking for ${trip} with ${brand} is confirmed.`,
+        eyebrow: brand,
+        title: 'Your trip is booked',
+        hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
+        blocks: [
+            { p: `Hi ${firstName(data.name)}, ${paid ? `your payment has gone through and your booking for ${trip} is confirmed.` : `your booking for ${trip} is confirmed.`} ${noQr ? 'Give your name or the booking reference below at the pickup point.' : 'Show the QR code below at the pickup point.'}` },
+            { details: [['Trip', data.eventName], ['Dates', data.dateLabel || formatDate(data.date)], ['Destination', data.venue], ['Leaves from', [data.pickup, data.city].filter(Boolean).join(', ')], ['Report by', clock(data.reportBy)], ['Leaves at', clock(data.time)], ['Payment ref', paid ? data.paymentRef : ''],
+                ['Paid now', data.balance > 0 ? rupee(data.amountPaid) : ''], ['Balance', data.balance > 0 ? `${rupee(data.balance)}${data.dueLabel ? `, due by ${data.dueLabel}` : ''}` : '']] },
+            data.balance > 0 || data.needsDetails ? { note: `${data.balance > 0 ? `Pay the balance of ${rupee(data.balance)}` : 'Add every traveller’s ID and an emergency contact'}${data.balance > 0 && data.needsDetails ? ' and add every traveller’s ID and an emergency contact' : ''}${data.dueLabel ? ` by ${data.dueLabel}` : ' before the trip'}. Open your booking to do it. Bookings that aren’t complete by then can be cancelled.` } : null,
+            data.mapUrl ? { button: { label: 'Directions to the pickup point', url: data.mapUrl } } : null,
+            data.items && data.items.length ? { items: data.items, total: paid ? data.totalAmount : null, totalLabel: data.balance > 0 ? 'Trip total' : 'Total paid' } : null,
+            !noQr ? { qr: { value: data.ref, caption: 'Show this at the pickup point.' } } : null,
+            { code: data.ref, label: 'Booking reference' },
+            { note: "We'll let you know if anything about the trip changes." },
+        ],
+        cta: data.passUrl ? { label: 'Open my booking', url: data.passUrl } : null,
+        reason: `You're getting this because you booked a ${brand} trip on Newbi.`,
+    };
+};
+
 export default (data = {}) => {
     // A guestlist place (an RSVP list, or a ticket sold as "name on the guestlist"): no QR code, the door checks the name.
     const rsvp = data.mode === 'rsvp' || data.mode === 'guestlist';
@@ -15,6 +48,7 @@ export default (data = {}) => {
     const noQr = rsvp || confirmation;
     const paid = Number(data.totalAmount) > 0;
     const event = data.eventName || 'your event';
+    if (data.trip) return tripEmail(data, { noQr, paid });
     return {
         sender: 'tickets',
         kind: 'transactional',

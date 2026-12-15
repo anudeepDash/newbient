@@ -16,6 +16,7 @@ export const ROLE_INFO = {
     super_admin: { label: 'Super admin', tone: 'violet', summary: 'Runs day-to-day work in every module except finance. Can see the team and system settings, but not change roles.' },
     content_admin: { label: 'Content admin', tone: 'green', summary: 'Documents, creators, events, community tools, site content and the inbox. No finance, team or system settings.' },
     editor: { label: 'Content admin (old role)', tone: 'green', summary: 'Same access as a content admin. Switch them to Content admin to tidy up.' },
+    ghumi_admin: { label: 'Ghumi Ghumi admin', tone: 'indigo', summary: 'Ghumi Ghumi India’s trips, bookings, balances and traveller details. Nothing of Newbi’s.' },
     gate_manager: { label: 'Ticketing admin', tone: 'orange', summary: 'Ticket orders and the gate scanner for event days. Nothing else.' },
     scanner: { label: 'Ticketing admin (old role)', tone: 'orange', summary: 'Same access as a ticketing admin. Switch them to Ticketing admin to tidy up.' },
     blog_writer: { label: 'Blog writer', tone: 'blue', summary: 'Blog, announcements, portfolio and site content, plus events and tickets.' },
@@ -30,7 +31,7 @@ export const TOP_ROLES = ['founder', 'developer'];
 
 /** Roles the current user may pick for someone whose role is now `currentRole`. */
 export const assignableRoles = (actorRole, currentRole) => {
-    const list = ['content_admin', 'gate_manager', 'blog_writer', 'super_admin'];
+    const list = ['content_admin', 'gate_manager', 'blog_writer', 'ghumi_admin', 'super_admin'];
     if (actorRole === 'founder' || actorRole === 'developer') list.push('founder', 'developer');
     if (currentRole && ROLE_INFO[currentRole] && currentRole !== 'pending' && !list.includes(currentRole)) list.push(currentRole);
     return list;

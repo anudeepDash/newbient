@@ -14,6 +14,7 @@ import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { appPath } from '../host';
 import { PageBody } from '../pages/PageHeader';
 import PassView from './PassView';
+import TripBooking from '../tickets/TripBooking';
 import { canHintAddToHome, warmOfflineCache } from './offline';
 import { useT } from '../../i18n';
 
@@ -130,10 +131,13 @@ const PassPage = ({ overlay = false }) => {
     }, [pass, fromCache]);
 
     const close = useCloseExpanded(appPath('/profile'));
+    // A Ghumi Ghumi India trip, for the signed-in person who booked it: the balance and traveller details to finish.
+    const tripPanel = pass?.source === 'order' && pass.event?.trip === true && uid && !fromCache
+        ? <TripBooking key={pass.ref} bookingRef={pass.ref} /> : null;
     if (overlay) {
         return (
             <TicketOverlay onClose={close} label={t('Your pass')}>
-                {pass ? <PassView pass={pass} bare offline={fromCache && typeof navigator !== 'undefined' && navigator.onLine === false} />
+                {pass ? <>{tripPanel && <div className="px-4 pb-4 pt-14 sm:px-6">{tripPanel}</div>}<PassView pass={pass} bare offline={fromCache && typeof navigator !== 'undefined' && navigator.onLine === false} /></>
                     : error ? <PassMissing message={error} /> : <PassSkeleton />}
             </TicketOverlay>
         );
@@ -143,6 +147,7 @@ const PassPage = ({ overlay = false }) => {
         <PageBody>
             {pass ? (
                 <>
+                    {tripPanel && <div className="mx-auto mb-5 max-w-md">{tripPanel}</div>}
                     <PassView pass={pass} offline={fromCache && typeof navigator !== 'undefined' && navigator.onLine === false} />
                     <AddToHomeHint />
                 </>

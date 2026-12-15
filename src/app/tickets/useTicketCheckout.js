@@ -52,6 +52,9 @@ export function useTicketCheckout(event, { open }) {
     const [couponBusy, setCouponBusy] = useState(false);
     const [couponError, setCouponError] = useState('');
     const [amountDue, setAmountDue] = useState(0);
+    // A trip that takes part payment: { payNow, balance, dueDate } from the server, and what the buyer chose.
+    const [part, setPart] = useState(null);
+    const [payPlan, setPayPlan] = useState('full');
     const [bookingRef, setBookingRef] = useState('');
     const [agreed, setAgreed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -251,6 +254,9 @@ export function useTicketCheckout(event, { open }) {
             setAvailability(res.data.availability);
             setBookingRef(res.data.bookingRef || '');
             setAmountDue(res.data.total);
+            setPart(res.data.part || null);
+            // Offered part payment: that's the default, as on District.
+            setPayPlan(res.data.part ? 'part' : 'full');
             if (res.data.total <= 0) return placeOrder(customer, { ref: res.data.bookingRef });
             setStep('pay');
             return true;
@@ -260,6 +266,7 @@ export function useTicketCheckout(event, { open }) {
     };
 
     const finish = (done, customer, paidAmount) => {
+        const partPaid = Boolean(part && payPlan === 'part' && paidAmount > 0);
         setResult({
             bookingRef: done.bookingRef,
             status: done.status,
@@ -270,6 +277,10 @@ export function useTicketCheckout(event, { open }) {
             email: customer.email,
             emailed: done.emailed,
             flagged: Boolean(done.overCapacity || done.couponRejected),
+            // Booked with part payment: what's left, and by when.
+            balance: partPaid ? part.balance : 0,
+            dueDate: partPaid ? part.dueDate : '',
+            tripTotal: partPaid ? part.payNow + part.balance : null,
         });
         setStep('done');
     };
@@ -322,11 +333,12 @@ export function useTicketCheckout(event, { open }) {
         try {
             const [Razorpay, res] = await Promise.all([
                 loadRazorpay().catch(() => null),
-                callTicketApi('ticket-gateway-start', { eventId, items: itemsForApi(), couponCode: coupon?.code || null, bookingRef: bookingRef || null, customer }),
+                callTicketApi('ticket-gateway-start', { eventId, items: itemsForApi(), couponCode: coupon?.code || null, bookingRef: bookingRef || null, customer, payPlan: part && payPlan === 'part' ? 'part' : 'full' }),
             ]);
             if (!res.ok) {
                 if (res.unavailable) setError(UNREACHABLE);
                 else if (['SOLD_OUT', 'COUPON_INVALID', 'NOT_ON_SALE'].includes(res.code)) refused(res);
+                else if (res.code === 'PLAN') { setPart(null); setPayPlan('full'); setError(res.error); }
                 else setError(res.error || 'Online payment isn’t working right now. Please try again in a moment.');
                 return false;
             }
@@ -383,6 +395,7 @@ export function useTicketCheckout(event, { open }) {
         lines, subtotal, discount, total, count, people, orderMax,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon,
         amountDue, bookingRef,
+        part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),
         agreed, setAgreed,
         payments,
         busy, error, setError,
