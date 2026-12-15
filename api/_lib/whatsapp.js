@@ -77,6 +77,7 @@ const IMAGE_HEADERS = {
     trip_new_listing: 'wa-ticket',
     trip_offer: 'wa-ticket',
     trip_booking_confirmed: 'wa-pass',
+    trip_booking_details: 'wa-pass',
 };
 
 const HEADER_TYPES = new Set(['image/jpeg', 'image/png']);
@@ -107,7 +108,7 @@ export const imageHeaderFor = (template, image = null) => {
  */
 const AUTO_LIVE = new Set(['event_new_listing', 'event_ticket_offer', 'ticket_qr_confirmed', 'ticket_booking_qr', 'booking_confirmed', 'order_ticket_pdf', 'pass_ready',
     // Ghumi Ghumi India trips (saleKind 'trip'), added 15 Dec 2026.
-    'trip_booking_confirmed', 'trip_booking_qr', 'trip_new_listing', 'trip_offer', 'trip_balance_due']);
+    'trip_booking_confirmed', 'trip_booking_details', 'trip_booking_qr', 'trip_new_listing', 'trip_offer', 'trip_balance_due']);
 const APPROVED_TTL_MS = 10 * 60 * 1000;
 let approved = { at: 0, names: new Set() };
 let approvedLoading = null;

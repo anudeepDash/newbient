@@ -296,12 +296,26 @@ export const TEMPLATES = [
         // Ghumi Ghumi India trips (Ticket sales → a trip, saleKind 'trip'), added 15 Dec 2026. A booked trip without
         // a QR code (the default for trips): the trip's picture, dates, where it goes and leaves from, the package
         // and the booking reference. Takes over from booking_confirmed for trips once Meta approves it. Utility.
+        // REJECTED by Meta on 16 Dec 2026 as "Incorrect category" (its sample was the green brand card, and the body
+        // named the company in a sentence of its own): replaced by trip_booking_details below. Kept as the record.
         name: 'trip_booking_confirmed',
         body: "✅ *Trip booked, {{1}}*\n\n*Trip:* {{2}}\n*Dates:* {{3}}\n*Where:* {{4}}\n*Package:* {{5}}\n*Booking reference:* {{6}}\n\nYour spot with Ghumi Ghumi India is confirmed. Give your name or this booking reference at the pickup point. The button below opens your booking any time.",
         samples: ['Riya', 'Coorg Monsoon Weekend', 'Fri, 8 Jan – Sun, 10 Jan 2027 · 06:00', 'Coorg · leaves from Bengaluru', '2× Triple sharing', 'NB-7K2QXM'],
         header: { image: 'public/og/wa-pass-v1.jpg' },
         buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
         footer: TRIP_FOOTER,
+    },
+    {
+        // The trip booking confirmation, after trip_booking_confirmed was rejected as "Incorrect category". Written
+        // like ticket_booking_qr, which came out of the same rejection for tickets: a plain confirmation of the
+        // booking the person made (nothing about the company, no offers), reviewed with the neutral sample picture.
+        // At send time the header is the trip's own picture. Switches on by itself once Meta approves it. Utility.
+        name: 'trip_booking_details',
+        body: "✅ *Booking confirmed, {{1}}*\n\n*Trip:* {{2}}\n*Dates:* {{3}}\n*Where:* {{4}}\n*Package:* {{5}}\n*Booking reference:* {{6}}\n\nGive your name or this booking reference at the pickup point. The button below opens your booking any time.",
+        samples: ['Riya', 'Coorg Weekend Trip', 'Fri, 8 Jan – Sun, 10 Jan 2027 · 06:00', 'Coorg · leaves from Bengaluru', '2× Triple sharing', 'NB-7K2QXM'],
+        header: { image: 'public/og/wa-ticket-booking-sample.png' },
+        buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+        footer: 'Ghumi Ghumi India',
     },
     {
         // A booked trip with a QR pass (the trip's "What travellers get" is QR ticket): the pass picture with its QR

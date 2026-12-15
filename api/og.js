@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import {
     PAGES,
     LANDING_ORIGIN,
+    APP_ORIGIN,
     brandOf,
     defaultOgImage,
     ogImageOf,
@@ -300,6 +301,16 @@ const loaders = {
         if (!snap.exists) return null;
         const data = snap.data();
         const title = stripHtml(data.title) || 'Newbi event';
+        if (data.saleKind === 'trip') {
+            // A Ghumi Ghumi India trip: its own card, drawn for it (api/qr.js?trip=), as the link preview.
+            const v = encodeURIComponent(String(data.updatedAt || data.createdAt || '').replace(/\D/g, '').slice(0, 14));
+            return {
+                title: `${title}${data.city ? ` | Group trip from ${stripHtml(data.city)}` : ' | Group trip'} | Ghumi Ghumi India`,
+                description: eventDescription(data) || 'A group trip with Ghumi Ghumi India. See the plan, the packages and what’s included, and book your spot.',
+                ogImage: { url: `${APP_ORIGIN}/api/qr?trip=${encodeURIComponent(id)}${v ? `&v=${v}` : ''}`, width: 1200, height: 630, type: 'image/png' },
+                alt: `${title}: a Ghumi Ghumi India group trip`,
+            };
+        }
         return {
             title: `${title}${data.city ? ` | ${stripHtml(data.city)}` : ''} | Tickets`,
             description: eventDescription(data) || PAGES['ticket-event'].description,
@@ -518,7 +529,7 @@ export async function buildPreview({ host, query = {}, url = '/', userAgent = ''
 
     const brand = brandOf(route);
     const title = formatTitle(result?.title || page.title, brand);
-    const image = toOgImage(result?.image, originFor(page.site, host)) || defaultOgImage(originFor('landing', host), ogImageOf(route));
+    const image = result?.ogImage || toOgImage(result?.image, originFor(page.site, host)) || defaultOgImage(originFor('landing', host), ogImageOf(route));
 
     return {
         route,

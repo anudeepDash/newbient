@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { getDb } from './_lib/db.js';
 import { renderTicketPng, ticketFromPass } from './_lib/ticketImage.js';
+import { renderTripCardPng, renderTripPassPng, tripDatesLabel } from './_lib/tripImage.js';
 
 /*
  * GET /api/qr?text=…&size=&margin=   a plain QR code (PNG)
@@ -8,8 +9,33 @@ import { renderTicketPng, ticketFromPass } from './_lib/ticketImage.js';
  *                                    (api/_lib/ticketImage.js): the WhatsApp pass messages' picture.
  *                                    Anyone with the code sees the same as on its pass page.
  *                                    If it can't be drawn, the plain QR code is sent instead, so a
- *                                    message's picture never breaks.
+ *                                    message's picture never breaks. A Ghumi Ghumi India trip's pass
+ *                                    is drawn in its own design (api/_lib/tripImage.js).
+ * GET /api/qr?trip=<event id>&kind=&v=  a trip's own card, 1200×630, in Ghumi Ghumi's design: its link
+ *                                    preview (og:image) and the picture on its WhatsApp messages.
+ *                                    kind: listing (default) | booked | due. Only public trip facts are on it.
  */
+const sendTripCard = async (req, res) => {
+    const id = String(req.query.trip || '').trim();
+    if (!/^[\w-]{1,128}$/.test(id)) return res.status(400).json({ error: 'Bad trip' });
+    const kind = ['booked', 'due'].includes(String(req.query.kind)) ? String(req.query.kind) : 'listing';
+    try {
+        const snap = await getDb().collection('upcoming_events').doc(id).get();
+        const event = snap.exists ? snap.data() : null;
+        // Drafts and hidden trips have no public card.
+        if (!event || event.saleKind !== 'trip' || event.isHidden === true || event.draft === true) return res.status(404).json({ error: 'Trip not found' });
+        const png = await renderTripCardPng(event, { kind });
+        res.setHeader('Content-Type', 'image/png');
+        // A new v in the link (the trip's last change) fetches a new picture; the same link is kept for a day.
+        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+        return res.send(png);
+    } catch (err) {
+        console.warn('[QR] trip card failed, sending the plain card:', id, err.message);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.redirect(302, '/og/wa-ticket-v1.jpg');
+    }
+};
+
 const sendTicket = async (req, res) => {
     const ref = String(req.query.ticket || '').trim().toUpperCase();
     if (!/^[A-Z0-9-]{5,16}$/.test(ref)) return res.status(400).json({ error: 'Bad pass code' });
@@ -21,7 +47,12 @@ const sendTicket = async (req, res) => {
         if (!pass || pass.status === 'revoked' || pass.qr === false) throw new Error('no QR pass');
         // The event, for its presenters (and their logos) as they are now.
         const evSnap = /^[\w-]{1,128}$/.test(String(pass.eventId || '')) ? await getDb().collection('upcoming_events').doc(pass.eventId).get().catch(() => null) : null;
-        png = await renderTicketPng(ticketFromPass(pass, evSnap?.exists ? evSnap.data() : null));
+        const event = evSnap?.exists ? evSnap.data() : null;
+        const ticket = ticketFromPass(pass, event);
+        // A Ghumi Ghumi India trip: its pass in its own design, with the trip's dates as a range.
+        png = pass.event?.trip === true
+            ? await renderTripPassPng({ ...ticket, dates: tripDatesLabel({ date: pass.event?.date, endDate: pass.event?.lastDate }) })
+            : await renderTicketPng(ticket);
     } catch (err) {
         console.warn('[QR] ticket picture failed, sending the plain code:', ref, err.message);
         png = await QRCode.toBuffer(ref, { width: 1080, margin: 6 });
@@ -49,6 +80,7 @@ export default async function handler(req, res) {
     }
 
     if (req.query.ticket) return sendTicket(req, res);
+    if (req.query.trip) return sendTripCard(req, res);
 
     const { text, size = 300, margin = 2 } = req.query;
 

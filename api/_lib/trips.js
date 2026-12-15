@@ -241,6 +241,7 @@ const tripNotifyData = (order, id, event = {}) => {
         needsPay: st.needsPay,
         needsDetails: st.needsDetails,
         orderId: id,
+        eventId: order.eventId || '',
     };
 };
 const tell = (event, order, id, data) => notify(event, order.userId || null, data, {

@@ -241,7 +241,10 @@ const handleSend = async (req, res, { db, actor }) => {
         });
     }
 
-    const header = imageHeaderFor(template, headerImageUrl(event.hubImage || event.image) ? (event.hubImage || event.image) : null);
+    // A Ghumi Ghumi India trip sends its own card, drawn for it (api/qr.js?trip=); a show, its picture (else the ticket card).
+    const header = isTrip(event)
+        ? { type: 'image', link: `${APP_URL}/api/qr?trip=${encodeURIComponent(event.id)}&kind=listing&v=${String(event.updatedAt || '').replace(/\D/g, '').slice(0, 14) || Date.now().toString(36)}` }
+        : imageHeaderFor(template, headerImageUrl(event.hubImage || event.image) ? (event.hubImage || event.image) : null);
     const buttons = [{ index: 0, param: event.id }, { index: 1, payload: STOP_PAYLOAD }];
     const seen = new Set();
     for (const r of recipients) {

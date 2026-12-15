@@ -67,9 +67,13 @@ const placeLine = (d) => {
     return venue && city && !venue.toLowerCase().includes(city.toLowerCase()) ? `${venue}, ${city}` : venue || city;
 };
 // The pass drawn as a ticket (api/qr.js?ticket=): picture, details and QR. A new v each send, so WhatsApp fetches it fresh.
+// A Ghumi Ghumi India trip's own card (api/qr.js?trip=): the picture on its WhatsApp messages. null without the trip's id.
+const tripPicture = (d, kind) => (d.eventId ? `${PASS_ORIGIN}/api/qr?trip=${encodeURIComponent(d.eventId)}&kind=${kind}&v=${Date.now().toString(36)}` : null);
 const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(d.ref)}&v=${Date.now().toString(36)}`;
 const passTemplate = (d) => {
     // A Ghumi Ghumi India trip has its own messages, once Meta approves them; until then, the event ones.
+    // trip_booking_details replaced trip_booking_confirmed, which Meta rejected ("Incorrect category").
+    if (d.trip && d.mode === 'confirmation' && isTemplateLive('trip_booking_details')) return 'trip_booking_details';
     if (d.trip && d.mode === 'confirmation' && isTemplateLive('trip_booking_confirmed')) return 'trip_booking_confirmed';
     if (d.trip && d.mode === 'qr' && isTemplateLive('trip_booking_qr')) return 'trip_booking_qr';
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
@@ -112,9 +116,11 @@ export const EVENTS = {
             template: (d) => passTemplate(d),
             build: (d) => {
                 const t = passTemplate(d);
-                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed', 'trip_booking_confirmed', 'trip_booking_qr'].includes(t)) {
+                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed', 'trip_booking_confirmed', 'trip_booking_details', 'trip_booking_qr'].includes(t)) {
                     // The QR tickets carry the ticket picture (QR and all); booking_confirmed and trip_booking_confirmed the event's or trip's picture.
-                    return { ...(!['booking_confirmed', 'trip_booking_confirmed'].includes(t) && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                    return { ...(!['booking_confirmed', 'trip_booking_confirmed', 'trip_booking_details'].includes(t) && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}),
+                        // A trip booking carries the trip's own "you're in." card.
+                        ...(['trip_booking_confirmed', 'trip_booking_details'].includes(t) && tripPicture(d, 'booked') ? { header: { type: 'image', link: tripPicture(d, 'booked') } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
                 if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See the guestlist', short(doorName(d), 80)] };
                 return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See pass', d.ref || '-'], buttons: passButton(d) };

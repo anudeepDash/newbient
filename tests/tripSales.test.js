@@ -343,3 +343,49 @@ Still needed: the price per person, spots and the pickup point.`;
         expect(TRIP_FORMAT_PROMPT.trim().endsWith('My trip details:')).toBe(true);
     });
 });
+
+describe('the trip booking message after Meta rejected the first one', () => {
+    it('prefers the plain replacement once approved', () => {
+        const wa = EVENTS['pass-confirmed'].whatsapp;
+        const d = { trip: true, name: 'Riya', eventName: 'Coorg', date: '2027-01-08', venue: 'Coorg', city: 'Bengaluru', ref: 'NB-7K2QXM', mode: 'confirmation', items: [{ name: 'Triple sharing', count: 2 }] };
+        setApprovedTemplatesForTests(['booking_confirmed', 'trip_booking_details']);
+        expect(wa.template(d)).toBe('trip_booking_details');
+        const built = wa.build(d);
+        expect(built.header).toBeUndefined();
+        expect(built.bodyParams).toHaveLength(6);
+        setApprovedTemplatesForTests(['booking_confirmed']);
+        expect(wa.template(d)).toBe('booking_confirmed');
+        setApprovedTemplatesForTests([]);
+    });
+});
+
+import { tripCardFacts, tripDatesLabel, tripCardTree, tripPassTree, renderTripCardPng } from '../api/_lib/tripImage.js';
+
+describe('Ghumi Ghumi trip pictures', () => {
+    const ev = { saleKind: 'trip', title: 'Manali × Kasol', description: '4 days of snow, adventures and bonfire nights, straight from Delhi. Bring the gang or make a new one.', date: '2027-01-02T19:00', endDate: '2027-01-05', city: 'Delhi', location: 'Manali and Kasol', balanceDueDate: '2999-01-01', included: [{ title: 'Travel' }, { title: 'Stay' }], carousel: ['https://a.test/1.jpg'], ticketCategories: [{ id: 'a', name: 'Triple', price: 9999, bookingAmount: 2000 }, { id: 'b', name: 'Double', price: 11499 }] };
+    it('writes the dates the way the brochure does', () => {
+        expect(tripDatesLabel(ev)).toBe('2–5 jan');
+        expect(tripDatesLabel({ date: '2027-01-30', endDate: '2027-02-02' })).toBe('30 jan – 2 feb');
+        expect(tripDatesLabel({ date: '2027-01-30' })).toBe('30 jan');
+        expect(tripDatesLabel({})).toBe('');
+    });
+    it('takes what the card says from the trip, and never cuts the one-liner mid-word', () => {
+        const f = tripCardFacts(ev);
+        expect(f).toMatchObject({ title: 'manali × kasol', dates: '2–5 jan', from: 'delhi', days: '4 days', chips: ['travel', 'stay'], price: 'Rs 9,999', hold: 'Rs 2,000', image: 'https://a.test/1.jpg' });
+        expect(f.line).toBe('4 days of snow, adventures and bonfire nights, straight from Delhi.');
+        expect(tripCardFacts({ saleKind: 'trip', title: 'Goa' })).toMatchObject({ title: 'goa', price: '', hold: '', days: '' });
+    });
+    it('draws the card and the pass without a photo too', async () => {
+        expect(JSON.stringify(tripCardTree(tripCardFacts(ev), { kind: 'booked' }))).toContain("you're in.");
+        expect(JSON.stringify(tripPassTree({ ref: 'NB-7K2QXM', title: 'Manali × Kasol', dates: '2–5 jan', city: 'Delhi', venue: 'manali and kasol', tier: '2× Triple', people: 2, holder: 'Riya S.' }, { qr: 'data:image/png;base64,AAAA' }))).toContain('NB-7K2QXM');
+        const png = await renderTripCardPng({ ...ev, carousel: [], image: '' });
+        expect(png.subarray(1, 4).toString()).toBe('PNG');
+        expect(png.length).toBeGreaterThan(10000);
+    });
+    it('puts the trip card on its booking message', () => {
+        setApprovedTemplatesForTests(['trip_booking_details']);
+        const built = EVENTS['pass-confirmed'].whatsapp.build({ trip: true, eventId: 'ev1', name: 'Riya', eventName: 'Manali × Kasol', ref: 'NB-7K2QXM', mode: 'confirmation' });
+        expect(built.header.link).toMatch(/\/api\/qr\?trip=ev1&kind=booked/);
+        setApprovedTemplatesForTests([]);
+    });
+});

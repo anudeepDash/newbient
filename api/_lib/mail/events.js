@@ -176,6 +176,7 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     const tripDates = tripEnd ? `${formatDate(String(ev.date).slice(0, 10)).replace(/,?\s\d{4}$/, '')} – ${formatDate(tripEnd)}` : '';
     const data = {
         trip: trip || undefined,
+        eventId: trip ? order.eventId : undefined,
         brand: trip ? (ev.presenters?.[0]?.name || ev.organizer || TRIP_BRAND) : undefined,
         pickup: trip ? String(ev.venueAddress || '').trim() : undefined,
         reportBy: trip ? String(ev.doorsOpen || '').trim() : undefined,
