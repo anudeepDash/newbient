@@ -219,6 +219,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         onEmail={(v) => { setEmail(v); setEmailError(''); }}
                         emailError={emailError}
                         onEditProfile={() => { setEditAll(true); setProfileOpen(true); }}
+                        theme={theme}
                     />
                 )}
                 {event && co.step === 'pay' && <PayOnline event={event} co={co} onPay={(method) => co.payOnline(customer(), { method })} />}
