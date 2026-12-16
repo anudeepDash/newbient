@@ -196,9 +196,14 @@ export function useTicketCheckout(event, { open }) {
 
     // ── coupon ───────────────────────────────────────────────────────────────
 
-    const applyCode = async () => {
-        const code = normalizeCouponCode(couponInput);
+    // Live codes the team shows at checkout (from ticket-availability).
+    const offers = Array.isArray(availability?.offers) ? availability.offers : [];
+
+    /* Applies the typed code, or the one passed in (an offer tapped at checkout). */
+    const applyCode = async (given) => {
+        const code = normalizeCouponCode(typeof given === 'string' ? given : couponInput);
         if (!code) return;
+        setCouponInput(code);
         setCouponBusy(true);
         setCouponError('');
         try {
@@ -393,7 +398,7 @@ export function useTicketCheckout(event, { open }) {
         cart, changeTier, canAdd, tierLeft, tierState, tierCap,
         availability, soldOut, sale, now,
         lines, subtotal, discount, total, count, people, orderMax,
-        coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon,
+        coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
         part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),
         agreed, setAgreed,

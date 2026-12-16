@@ -169,10 +169,35 @@ const sendFirstEmail = async (result, orderId, event) => {
 
 // ── actions ──────────────────────────────────────────────────────────────────
 
+// Live coupons the team chose to show at checkout, for this event or every event.
+// Never fails the availability call: no offers is a fine answer.
+const checkoutOffers = async (db, eventId) => {
+    try {
+        const snap = await db.collection('coupons').where('showAtCheckout', '==', true).limit(30).get();
+        const seen = new Set();
+        return snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(c => !couponProblem(c, eventId))
+            .sort((a, b) => Number(Boolean(b.eventId)) - Number(Boolean(a.eventId)))
+            .filter(c => { const code = normalizeCouponCode(c.code); if (seen.has(code)) return false; seen.add(code); return true; })
+            .slice(0, 6)
+            .map(c => ({
+                code: normalizeCouponCode(c.code),
+                discountType: c.discountType === 'flat' ? 'flat' : 'percentage',
+                discountValue: Number(c.discountValue) || 0,
+                expiryDate: c.expiryDate || null,
+            }));
+    } catch (err) {
+        console.warn('[API/TICKETS] Checkout offers not loaded:', err.message);
+        return [];
+    }
+};
+
 const availabilityAction = async (db, body) => {
     const event = await loadEvent(db, body.eventId);
-    const availability = computeAvailability(event, await eventOrders(db, event.id));
-    return { success: true, availability: publicAvailability(event, availability) };
+    const [orders, offers] = await Promise.all([eventOrders(db, event.id), checkoutOffers(db, event.id)]);
+    const availability = computeAvailability(event, orders);
+    return { success: true, availability: { ...publicAvailability(event, availability), offers } };
 };
 
 const couponAction = async (db, body) => {

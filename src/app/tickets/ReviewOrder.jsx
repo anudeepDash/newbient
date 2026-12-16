@@ -90,6 +90,23 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                             </form>
                         )}
                         <ErrorText className="mt-2">{co.couponError}</ErrorText>
+                        {!co.coupon && co.offers?.length > 0 && (
+                            <div className="mt-3 space-y-2">
+                                <p className="text-[12px] font-bold uppercase tracking-wide text-gray-500 dark:text-zinc-500">{t('Offers for this event')}</p>
+                                {co.offers.map(o => (
+                                    <div key={o.code} className="flex items-center gap-3 rounded-2xl border border-dashed border-emerald-500/40 px-3.5 py-2.5 dark:border-neon-green/30">
+                                        <TicketPercent size={17} className="shrink-0 text-emerald-600 dark:text-neon-green" />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate font-mono text-[14px] font-bold">{o.code}</p>
+                                            <p className="text-[12px] text-gray-600 dark:text-zinc-400">
+                                                {o.discountType === 'flat' ? t('{amount} off', { amount: rupees(o.discountValue) }) : t('{n}% off', { n: o.discountValue })}
+                                            </p>
+                                        </div>
+                                        <Button type="button" variant="secondary" disabled={co.couponBusy} onClick={() => co.applyCode(o.code)}>{t('Apply')}</Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
 

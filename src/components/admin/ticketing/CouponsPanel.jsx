@@ -15,7 +15,9 @@ import { normalizeCouponCode, couponExpiryMoment, SOLD_STATUSES } from '../../..
 import Sheet from '../Sheet';
 import { Button, Badge, EmptyState, Menu, MenuItem, StatTile, SegmentedTabs } from '../ui';
 import { accent } from '../theme';
-import { Field, Choice, fieldCls } from '../uploads/UploadKit';
+import Eye from 'lucide-react/dist/esm/icons/eye';
+import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
+import { Field, Choice, Toggle, fieldCls } from '../uploads/UploadKit';
 import { Panel, Meter, useConfirm, useBusy } from './kit';
 import { inr } from './format';
 
@@ -27,7 +29,7 @@ const couponState = (c) => {
     return { key: 'live', label: 'Live', tone: 'green' };
 };
 
-const EMPTY = { code: '', type: 'percentage', value: '', limit: '', expiry: '' };
+const EMPTY = { code: '', type: 'percentage', value: '', limit: '', expiry: '', show: false };
 
 const CouponSheet = ({ open, onClose, eventId, coupons }) => {
     const addToast = useStore(s => s.addToast);
@@ -60,6 +62,7 @@ const CouponSheet = ({ open, onClose, eventId, coupons }) => {
                 discountValue: value,
                 usageLimit: limit,
                 expiryDate: form.expiry || null,
+                showAtCheckout: Boolean(form.show),
                 eventId,
             });
             addToast(`Coupon ${code} created.`, 'success');
@@ -79,7 +82,7 @@ const CouponSheet = ({ open, onClose, eventId, coupons }) => {
             onClose={close}
             size="sm"
             title="New coupon"
-            subtitle="Works only for this event. Buyers type the code at checkout."
+            subtitle="Works only for this event. Buyers type the code at checkout, or tap it there if you show it."
             footer={(
                 <div className="space-y-2">
                     {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
@@ -120,6 +123,12 @@ const CouponSheet = ({ open, onClose, eventId, coupons }) => {
                         <input className={fieldCls} type="date" value={form.expiry} onChange={e => setForm({ ...form, expiry: e.target.value })} />
                     </Field>
                 </div>
+                <Toggle
+                    label="Show at checkout"
+                    hint="While it's live, buyers see this code on the order page and can apply it with one tap."
+                    checked={form.show}
+                    onChange={(v) => setForm({ ...form, show: v })}
+                />
             </form>
         </Sheet>
     );
@@ -160,6 +169,11 @@ const CouponsPanel = ({ eventId, coupons, orders, canSeeMoney = true }) => {
     const toggle = (c) => run(c.id, 'toggle', async () => {
         await useStore.getState().updateCoupon(c.id, { isActive: c.isActive === false });
         addToast(c.isActive === false ? `${c.code} is live again.` : `${c.code} paused.`, 'success');
+    }, { errorTitle: "Couldn't update the coupon" });
+
+    const toggleShown = (c) => run(c.id, 'show', async () => {
+        await useStore.getState().updateCoupon(c.id, { showAtCheckout: !c.showAtCheckout });
+        addToast(c.showAtCheckout ? `${c.code} is hidden from checkout.` : `${c.code} now shows at checkout while it's live.`, 'success');
     }, { errorTitle: "Couldn't update the coupon" });
 
     const remove = (c) => {
@@ -223,6 +237,7 @@ const CouponsPanel = ({ eventId, coupons, orders, canSeeMoney = true }) => {
                                         <Button variant="ghost" onClick={t} aria-label={`More for ${c.code}`} className="h-10 w-10 px-0"><MoreHorizontal size={17} /></Button>
                                     )}>
                                         <MenuItem icon={Copy} onClick={() => copy(c.code)}>Copy code</MenuItem>
+                                        <MenuItem icon={c.showAtCheckout ? EyeOff : Eye} onClick={() => toggleShown(c)}>{c.showAtCheckout ? 'Hide from checkout' : 'Show at checkout'}</MenuItem>
                                         <MenuItem icon={c.isActive === false ? Play : Pause} onClick={() => toggle(c)}>{c.isActive === false ? 'Make live again' : 'Pause'}</MenuItem>
                                         <MenuItem icon={Trash2} danger onClick={() => remove(c)}>Delete</MenuItem>
                                     </Menu>
@@ -231,6 +246,7 @@ const CouponsPanel = ({ eventId, coupons, orders, canSeeMoney = true }) => {
                                     <Badge tone={state.tone}>{state.label}</Badge>
                                     <Badge tone="orange">{c.discountType === 'percentage' ? `${c.discountValue}% off` : `${inr(c.discountValue)} off`}</Badge>
                                     {!c.eventId && <Badge tone="blue">All events</Badge>}
+                                    {c.showAtCheckout && <Badge tone="violet">At checkout</Badge>}
                                 </div>
                                 <div>
                                     <div className="mb-1 flex justify-between text-[12px] text-gray-500">
