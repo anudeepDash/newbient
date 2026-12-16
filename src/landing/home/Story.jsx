@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import Sticker from '../components/Sticker';
 import useSidewaysScroll from '../components/useSidewaysScroll';
 import SectionLabel from '../components/SectionLabel';
-import { ArrowDown } from 'lucide-react';
+import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
 import ScrollCue from '../components/ScrollCue';
 import { useT } from '../../i18n';
 

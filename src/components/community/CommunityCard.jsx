@@ -1,8 +1,20 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    Calendar, MapPin, Share2, ArrowRight, X, Info, FileText, ExternalLink, Zap, Users, Ticket, Pin, Star, ClipboardList, Megaphone
-} from 'lucide-react';
+import Calendar from 'lucide-react/dist/esm/icons/calendar';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import X from 'lucide-react/dist/esm/icons/x';
+import Info from 'lucide-react/dist/esm/icons/info';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Zap from 'lucide-react/dist/esm/icons/zap';
+import Users from 'lucide-react/dist/esm/icons/users';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Pin from 'lucide-react/dist/esm/icons/pin';
+import Star from 'lucide-react/dist/esm/icons/star';
+import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
+import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import { cn } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';
 

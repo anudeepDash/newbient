@@ -1,5 +1,16 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Briefcase, Ticket, LayoutDashboard, Coins, Instagram, Star, Plus, Wallet, Music2, Gift } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import Coins from 'lucide-react/dist/esm/icons/coins';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Star from 'lucide-react/dist/esm/icons/star';
+import Plus from 'lucide-react/dist/esm/icons/plus';
+import Wallet from 'lucide-react/dist/esm/icons/wallet';
+import Music2 from 'lucide-react/dist/esm/icons/music-2';
+import Gift from 'lucide-react/dist/esm/icons/gift';
 import SectionHeading from '../components/SectionHeading';
 import Timeline from '../components/Timeline';
 import ClosingCta from '../components/ClosingCta';

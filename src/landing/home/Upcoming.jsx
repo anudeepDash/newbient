@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
 import SectionHeading from '../components/SectionHeading';
 import { APP_LINKS, sizedImage } from '../links';
 import { useT } from '../../i18n';

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, X, CheckCheck, Trash2 } from 'lucide-react';
+import Bell from 'lucide-react/dist/esm/icons/bell';
+import X from 'lucide-react/dist/esm/icons/x';
+import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
 import { NotificationIcon } from './ui/NotificationIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../lib/store';

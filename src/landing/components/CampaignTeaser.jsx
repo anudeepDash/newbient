@@ -1,4 +1,10 @@
-import { Instagram, FileText, ArrowUpRight, MapPin, Users, Award, Flame } from 'lucide-react';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Users from 'lucide-react/dist/esm/icons/users';
+import Award from 'lucide-react/dist/esm/icons/award';
+import Flame from 'lucide-react/dist/esm/icons/flame';
 import { APP_LINKS, sizedImage } from '../links';
 import { useT } from '../../i18n';
 import { useLocalizedCampaign } from '../../i18n/useHinglish';

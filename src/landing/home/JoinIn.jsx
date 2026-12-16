@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import Check from 'lucide-react/dist/esm/icons/check';
 import SectionHeading from '../components/SectionHeading';
 import { APP_LINKS } from '../links';
 import { useT } from '../../i18n';

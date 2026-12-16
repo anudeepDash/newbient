@@ -1,20 +1,18 @@
 import React, { useState, useRef } from 'react';
-import { 
-    FileUp, 
-    Link as LinkIcon, 
-    FileText, 
-    Sparkles, 
-    UploadCloud, 
-    CheckCircle2, 
-    X, 
-    AlertCircle, 
-    ChevronLeft, 
-    ArrowRight,
-    Music,
-    Film,
-    FileIcon,
-    Loader2
-} from 'lucide-react';
+import FileUp from 'lucide-react/dist/esm/icons/file-up';
+import LinkIcon from 'lucide-react/dist/esm/icons/link';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import UploadCloud from 'lucide-react/dist/esm/icons/cloud-upload';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import X from 'lucide-react/dist/esm/icons/x';
+import AlertCircle from 'lucide-react/dist/esm/icons/circle-alert';
+import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import Music from 'lucide-react/dist/esm/icons/music';
+import Film from 'lucide-react/dist/esm/icons/film';
+import FileIcon from 'lucide-react/dist/esm/icons/file';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
 import { useStore } from '../../lib/store';
 import { Button } from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';

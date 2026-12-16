@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import Play from 'lucide-react/dist/esm/icons/play';
 import { sizedImage } from '../links';
 import { useT } from '../../i18n';
 

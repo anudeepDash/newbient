@@ -1,6 +1,7 @@
 import Sticker from './Sticker';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
 import { useT } from '../../i18n';
 
 // The big line before the footer, with one way in.

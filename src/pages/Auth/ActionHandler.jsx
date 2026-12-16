@@ -6,7 +6,10 @@ import { useStore } from '../../lib/store';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Shield, CheckCircle, AlertCircle, Lock } from 'lucide-react';
+import Shield from 'lucide-react/dist/esm/icons/shield';
+import CheckCircle from 'lucide-react/dist/esm/icons/circle-check-big';
+import AlertCircle from 'lucide-react/dist/esm/icons/circle-alert';
+import Lock from 'lucide-react/dist/esm/icons/lock';
 
 const ActionHandler = () => {
     const [searchParams] = useSearchParams();

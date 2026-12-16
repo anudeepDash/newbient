@@ -1,6 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Instagram, FileText, ArrowRight, Zap, MapPin, Users, Award, CheckCircle2, Flame } from 'lucide-react';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import Zap from 'lucide-react/dist/esm/icons/zap';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Users from 'lucide-react/dist/esm/icons/users';
+import Award from 'lucide-react/dist/esm/icons/award';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import Flame from 'lucide-react/dist/esm/icons/flame';
 import { useStore } from '../../lib/store';
 import { cn, getCampaignSpotsInfo } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';

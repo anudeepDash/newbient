@@ -1,10 +1,31 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-    X, Check, Loader2, Instagram, Youtube, Linkedin, Twitter,
-    Phone, Mail, ArrowUpRight, MessageCircle, Pencil, Star, Copy, Trash2, Send,
-    ShieldCheck, Clock, Ban, Bell, Plus,
-    MapPin, Users, MoreHorizontal, Eye, AlertTriangle, RotateCcw
-} from 'lucide-react';
+import X from 'lucide-react/dist/esm/icons/x';
+import Check from 'lucide-react/dist/esm/icons/check';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Youtube from 'lucide-react/dist/esm/icons/youtube';
+import Linkedin from 'lucide-react/dist/esm/icons/linkedin';
+import Twitter from 'lucide-react/dist/esm/icons/twitter';
+import Phone from 'lucide-react/dist/esm/icons/phone';
+import Mail from 'lucide-react/dist/esm/icons/mail';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
+import Pencil from 'lucide-react/dist/esm/icons/pencil';
+import Star from 'lucide-react/dist/esm/icons/star';
+import Copy from 'lucide-react/dist/esm/icons/copy';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import Send from 'lucide-react/dist/esm/icons/send';
+import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
+import Clock from 'lucide-react/dist/esm/icons/clock';
+import Ban from 'lucide-react/dist/esm/icons/ban';
+import Bell from 'lucide-react/dist/esm/icons/bell';
+import Plus from 'lucide-react/dist/esm/icons/plus';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Users from 'lucide-react/dist/esm/icons/users';
+import MoreHorizontal from 'lucide-react/dist/esm/icons/ellipsis';
+import Eye from 'lucide-react/dist/esm/icons/eye';
+import AlertTriangle from 'lucide-react/dist/esm/icons/triangle-alert';
+import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import RichEditor from './RichEditor';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import UserRound from 'lucide-react/dist/esm/icons/user-round';

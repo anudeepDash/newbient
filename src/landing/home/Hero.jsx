@@ -1,6 +1,10 @@
 import Sticker from '../components/Sticker';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, Megaphone, Ticket, Music2 } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import Building2 from 'lucide-react/dist/esm/icons/building-2';
+import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Music2 from 'lucide-react/dist/esm/icons/music-2';
 import { APP_LINKS } from '../links';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
 import { useT } from '../../i18n';

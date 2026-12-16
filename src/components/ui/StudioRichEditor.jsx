@@ -1,10 +1,22 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
-import { 
-    Bold, Italic, List, ListOrdered, Undo2, Redo2, 
-    Type, AlignLeft, AlignCenter, AlignRight, 
-    Link as LinkIcon, Image as ImageIcon,
-    Loader2, Heading1, Heading2, Table, Split, Tag
-} from 'lucide-react';
+import Bold from 'lucide-react/dist/esm/icons/bold';
+import Italic from 'lucide-react/dist/esm/icons/italic';
+import List from 'lucide-react/dist/esm/icons/list';
+import ListOrdered from 'lucide-react/dist/esm/icons/list-ordered';
+import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
+import Redo2 from 'lucide-react/dist/esm/icons/redo-2';
+import Type from 'lucide-react/dist/esm/icons/type';
+import AlignLeft from 'lucide-react/dist/esm/icons/text-align-start';
+import AlignCenter from 'lucide-react/dist/esm/icons/text-align-center';
+import AlignRight from 'lucide-react/dist/esm/icons/text-align-end';
+import LinkIcon from 'lucide-react/dist/esm/icons/link';
+import ImageIcon from 'lucide-react/dist/esm/icons/image';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
+import Heading1 from 'lucide-react/dist/esm/icons/heading-1';
+import Heading2 from 'lucide-react/dist/esm/icons/heading-2';
+import Table from 'lucide-react/dist/esm/icons/table';
+import Split from 'lucide-react/dist/esm/icons/split';
+import Tag from 'lucide-react/dist/esm/icons/tag';
 import { cn } from '../../lib/utils';
 import { useEditorHistory } from '../../hooks/useEditorHistory';
 import { useStore } from '../../lib/store';

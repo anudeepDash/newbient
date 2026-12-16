@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
 import { AUDIENCES, BUDGETS, TIMELINES, validateEnquiry } from '../../../api/_lib/enquiryRules.js';
 import { ENQUIRY_URL } from '../links';
 import { useT } from '../../i18n';

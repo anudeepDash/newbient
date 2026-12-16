@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import WorkPoster from '../components/WorkPoster';
 import { ARCHIVE_URL } from '../links';
 import { useT } from '../../i18n';

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { X, ChevronRight } from 'lucide-react';
+import X from 'lucide-react/dist/esm/icons/x';
+import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import { useStore } from '../../lib/store';
 import { TOAST_LABELS, TOAST_EYEBROWS } from '../../lib/toastCopy';
 import { useT } from '../../i18n';

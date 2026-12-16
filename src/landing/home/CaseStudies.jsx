@@ -4,7 +4,7 @@ import useSidewaysScroll from '../components/useSidewaysScroll';
 import Sticker from '../components/Sticker';
 import SectionLabel from '../components/SectionLabel';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import WorkPoster from '../components/WorkPoster';
 import { useT } from '../../i18n';
 

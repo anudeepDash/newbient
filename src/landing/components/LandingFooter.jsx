@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Instagram, Linkedin, Mail } from 'lucide-react';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Linkedin from 'lucide-react/dist/esm/icons/linkedin';
+import Mail from 'lucide-react/dist/esm/icons/mail';
 import Logo from './Logo';
 import { usePublicFeed } from '../feed';
 import { ADMIN_URL } from '../links';

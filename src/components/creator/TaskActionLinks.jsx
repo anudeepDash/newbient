@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { 
-    ExternalLink, 
-    Copy, 
-    Check, 
-    Ticket, 
-    Instagram, 
-    Sparkles, 
-    Download, 
-    Globe,
-    FileText,
-    Lock,
-    ArrowRight
-} from 'lucide-react';
+import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Copy from 'lucide-react/dist/esm/icons/copy';
+import Check from 'lucide-react/dist/esm/icons/check';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Download from 'lucide-react/dist/esm/icons/download';
+import Globe from 'lucide-react/dist/esm/icons/globe';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Lock from 'lucide-react/dist/esm/icons/lock';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import { extractTaskActionLinks } from '../../lib/taskLinks';
 import { cn } from '../../lib/utils';
 import { copyToClipboard } from '../../lib/clipboard';

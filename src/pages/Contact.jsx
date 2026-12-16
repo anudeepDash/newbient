@@ -1,4 +1,11 @@
-import { ArrowUpRight, Instagram, Mail, MapPin, MessageCircle, Sparkles, Ticket, Newspaper } from 'lucide-react';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Mail from 'lucide-react/dist/esm/icons/mail';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Newspaper from 'lucide-react/dist/esm/icons/newspaper';
 import EnquiryForm from '../landing/components/EnquiryForm';
 import SectionLabel from '../landing/components/SectionLabel';
 import Sticker from '../landing/components/Sticker';

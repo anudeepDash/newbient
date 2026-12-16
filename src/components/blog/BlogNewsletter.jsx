@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Send, Loader2, Instagram, Linkedin, Globe, CheckCircle2 } from 'lucide-react';
+import Send from 'lucide-react/dist/esm/icons/send';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Linkedin from 'lucide-react/dist/esm/icons/linkedin';
+import Globe from 'lucide-react/dist/esm/icons/globe';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
 import { useStore } from '../../lib/store';
 import WeeklyLogo from './WeeklyLogo';
 

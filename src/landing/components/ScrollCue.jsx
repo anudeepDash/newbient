@@ -1,4 +1,5 @@
-import { ChevronsDown, ChevronsRight } from 'lucide-react';
+import ChevronsDown from 'lucide-react/dist/esm/icons/chevrons-down';
+import ChevronsRight from 'lucide-react/dist/esm/icons/chevrons-right';
 
 /*
  * "Scroll or swipe" at the bottom of a pinned section whose slides move

@@ -1,14 +1,46 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    Instagram, MapPin, Users, Zap, ArrowRight, ShieldCheck, Trophy, 
-    Target, Ban, Camera, Video, Eye, Layers, Globe, Youtube, Twitter, 
-    Calendar, CheckCircle2, Clock, MessageCircle, ChevronLeft, ChevronDown, 
-    ExternalLink, FileText, Check, X, AlertTriangle, Sparkles,
-    RefreshCw, AlertCircle, Lock, Pencil, User, Phone, Flame, Share2,
-    Mail, Plus, Upload, Link2
-} from 'lucide-react';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Users from 'lucide-react/dist/esm/icons/users';
+import Zap from 'lucide-react/dist/esm/icons/zap';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
+import Trophy from 'lucide-react/dist/esm/icons/trophy';
+import Target from 'lucide-react/dist/esm/icons/target';
+import Ban from 'lucide-react/dist/esm/icons/ban';
+import Camera from 'lucide-react/dist/esm/icons/camera';
+import Video from 'lucide-react/dist/esm/icons/video';
+import Eye from 'lucide-react/dist/esm/icons/eye';
+import Layers from 'lucide-react/dist/esm/icons/layers';
+import Globe from 'lucide-react/dist/esm/icons/globe';
+import Youtube from 'lucide-react/dist/esm/icons/youtube';
+import Twitter from 'lucide-react/dist/esm/icons/twitter';
+import Calendar from 'lucide-react/dist/esm/icons/calendar';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import Clock from 'lucide-react/dist/esm/icons/clock';
+import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
+import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Check from 'lucide-react/dist/esm/icons/check';
+import X from 'lucide-react/dist/esm/icons/x';
+import AlertTriangle from 'lucide-react/dist/esm/icons/triangle-alert';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import AlertCircle from 'lucide-react/dist/esm/icons/circle-alert';
+import Lock from 'lucide-react/dist/esm/icons/lock';
+import Pencil from 'lucide-react/dist/esm/icons/pencil';
+import User from 'lucide-react/dist/esm/icons/user';
+import Phone from 'lucide-react/dist/esm/icons/phone';
+import Flame from 'lucide-react/dist/esm/icons/flame';
+import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import Mail from 'lucide-react/dist/esm/icons/mail';
+import Plus from 'lucide-react/dist/esm/icons/plus';
+import Upload from 'lucide-react/dist/esm/icons/upload';
+import Link2 from 'lucide-react/dist/esm/icons/link-2';
 import { useStore } from '../../lib/store';
 import { cn, normalizePhoneNumber, getCampaignSpotsInfo } from '../../lib/utils';
 import { extractSocialUsername, hasDisallowedLink } from '../../lib/socialUtils';

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Languages } from 'lucide-react';
+import Check from 'lucide-react/dist/esm/icons/check';
+import Languages from 'lucide-react/dist/esm/icons/languages';
 import { LANGS, useLang, setLang } from './index';
 
 /*

@@ -1,13 +1,52 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    X, User, Shield, Briefcase, Ticket, LogOut, ExternalLink, Settings, 
-    Calendar, Zap, AlertCircle, ArrowRight, Key, RefreshCw, Mail, Check, 
-    Edit2, Loader2, Info, Instagram, ShieldCheck, 
-    LayoutDashboard, CreditCard, History, ChevronRight, ChevronLeft, Image as ImageIcon,
-    Sparkles, Trash2, MapPin, Phone, CheckCircle2, Upload, Camera, Building, Award, Clock,
-    IndianRupee, Layers, Banknote, Handshake, Youtube, Twitter, Linkedin, Globe, Building2, GraduationCap
-} from 'lucide-react';
+import X from 'lucide-react/dist/esm/icons/x';
+import User from 'lucide-react/dist/esm/icons/user';
+import Shield from 'lucide-react/dist/esm/icons/shield';
+import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import LogOut from 'lucide-react/dist/esm/icons/log-out';
+import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Settings from 'lucide-react/dist/esm/icons/settings';
+import Calendar from 'lucide-react/dist/esm/icons/calendar';
+import Zap from 'lucide-react/dist/esm/icons/zap';
+import AlertCircle from 'lucide-react/dist/esm/icons/circle-alert';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import Key from 'lucide-react/dist/esm/icons/key';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import Mail from 'lucide-react/dist/esm/icons/mail';
+import Check from 'lucide-react/dist/esm/icons/check';
+import Edit2 from 'lucide-react/dist/esm/icons/pen';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
+import Info from 'lucide-react/dist/esm/icons/info';
+import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
+import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
+import History from 'lucide-react/dist/esm/icons/history';
+import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
+import ImageIcon from 'lucide-react/dist/esm/icons/image';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import Phone from 'lucide-react/dist/esm/icons/phone';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import Upload from 'lucide-react/dist/esm/icons/upload';
+import Camera from 'lucide-react/dist/esm/icons/camera';
+import Building from 'lucide-react/dist/esm/icons/building';
+import Award from 'lucide-react/dist/esm/icons/award';
+import Clock from 'lucide-react/dist/esm/icons/clock';
+import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
+import Layers from 'lucide-react/dist/esm/icons/layers';
+import Banknote from 'lucide-react/dist/esm/icons/banknote';
+import Handshake from 'lucide-react/dist/esm/icons/handshake';
+import Youtube from 'lucide-react/dist/esm/icons/youtube';
+import Twitter from 'lucide-react/dist/esm/icons/twitter';
+import Linkedin from 'lucide-react/dist/esm/icons/linkedin';
+import Globe from 'lucide-react/dist/esm/icons/globe';
+import Building2 from 'lucide-react/dist/esm/icons/building-2';
+import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import { useStore } from '../lib/store';
 import { cn, normalizePhoneNumber } from '../lib/utils';
 import { extractSocialUsername, hasDisallowedLink, buildSocialUrl } from '../lib/socialUtils';

@@ -83,6 +83,50 @@ async function discoverModels(apiKey) {
 }
 
 // https://vite.dev/config/
+
+/*
+ * Which parts of the site use a module: walks up its importers to the nearest file in
+ * src/landing (landing), src/components/admin or src/pages/Admin (admin), or src/app (app).
+ * Shared components take the areas of whatever imports them. Used to group lucide icons, so
+ * icons must be imported one by one ('lucide-react/dist/esm/icons/x'): the all-in-one
+ * 'lucide-react' entry re-exports every icon, which would make all of them look like landing
+ * icons (tests/iconImports.test.js guards this).
+ */
+const AREA_OF = (p) => (/\/src\/landing\/|\/landing\.html$/.test(p) ? 'landing'
+  : /\/src\/(components\/admin|pages\/Admin)\//.test(p) || /\/src\/components\/AdminGuard/.test(p) ? 'admin'
+  : /\/src\/app\//.test(p) ? 'app' : null);
+const iconAreas = (id, getModuleInfo) => {
+  const out = new Set();
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const cur = queue.shift();
+    const info = getModuleInfo(cur);
+    for (const p of info ? [...info.importers, ...info.dynamicImporters] : []) {
+      if (seen.has(p)) continue;
+      seen.add(p);
+      const area = AREA_OF(p);
+      if (area) out.add(area);
+      else queue.push(p);
+    }
+  }
+  return out;
+};
+
+/* Which entry pages (index.html: the app, landing.html: the landing site) load a module up front, through static imports only. */
+const staticEntries = (id, getModuleInfo) => {
+  const out = new Set();
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const info = getModuleInfo(queue.shift());
+    if (!info) continue;
+    if (info.isEntry) out.add(/landing\.html$/.test(info.id) ? 'landing' : 'app');
+    for (const p of info.importers) if (!seen.has(p)) { seen.add(p); queue.push(p); }
+  }
+  return out;
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const GEMINI_API_KEY = env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
@@ -479,7 +523,7 @@ export default defineConfig(({ mode }) => {
           landing: 'landing.html',
         },
         output: {
-          manualChunks(id) {
+          manualChunks(id, { getModuleInfo }) {
             // Vite's own runtime helpers get a chunk of their own; otherwise Rollup can hoist
             // them into a vendor chunk (it put them in vendor-pdf), and every page that lazy-loads
             // anything would download that vendor chunk.
@@ -500,8 +544,23 @@ export default defineConfig(({ mode }) => {
             if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) {
               return 'vendor-react';
             }
-            // lucide icons are left to Rollup, so each page only loads the icons it uses
-            // (one shared icon chunk made the landing page download every admin icon).
+            // lucide icons: one file per icon meant a page visit fetched ~80 tiny files (a Vercel
+            // edge-request spike on 16 Dec 2026, when a trip link was shared). They're grouped by which
+            // parts of the site reach them: icons-core (what the app loads up front), icons-landing (anything
+            // the landing site can reach), icons-app (the app's pages), icons-admin (the admin's alone). The landing site never
+            // downloads the app's or the admin's icons (one shared chunk once made it download them all).
+            if (id.includes('/node_modules/lucide-react/dist/esm/icons/')) {
+              // Loaded up front by an entry page: the landing site's go with its icons; the app's first-load
+              // icons get their own small file (so a visitor never downloads the admin's or the lazy pages' icons early).
+              const upFront = staticEntries(id, getModuleInfo);
+              if (upFront.has('landing')) return 'icons-landing';
+              if (upFront.has('app')) return 'icons-core';
+              const areas = iconAreas(id, getModuleInfo);
+              if (!areas.size) return undefined;
+              // Anything the landing site can reach: its own file, so the landing site loads one icon file.
+              if (areas.has('landing')) return 'icons-landing';
+              return areas.size === 1 && areas.has('admin') ? 'icons-admin' : 'icons-app';
+            }
           }
         }
       },

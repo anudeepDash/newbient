@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Mail, Phone } from 'lucide-react';
+import Mail from 'lucide-react/dist/esm/icons/mail';
+import Phone from 'lucide-react/dist/esm/icons/phone';
 import Hero from '../home/Hero';
 import Marquee from '../home/Marquee';
 import Story from '../home/Story';

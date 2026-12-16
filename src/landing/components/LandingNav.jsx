@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Sun, Moon, ArrowUpRight, UserRound } from 'lucide-react';
+import Menu from 'lucide-react/dist/esm/icons/menu';
+import X from 'lucide-react/dist/esm/icons/x';
+import Sun from 'lucide-react/dist/esm/icons/sun';
+import Moon from 'lucide-react/dist/esm/icons/moon';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import UserRound from 'lucide-react/dist/esm/icons/user-round';
 import Logo from './Logo';
 import { useTheme } from '../../hooks/useTheme';
 import { APP_LINKS } from '../links';

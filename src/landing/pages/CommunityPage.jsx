@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ListChecks, HandHeart, Gift, QrCode, Plus } from 'lucide-react';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
+import HandHeart from 'lucide-react/dist/esm/icons/hand-heart';
+import Gift from 'lucide-react/dist/esm/icons/gift';
+import QrCode from 'lucide-react/dist/esm/icons/qr-code';
+import Plus from 'lucide-react/dist/esm/icons/plus';
 import SectionHeading from '../components/SectionHeading';
 import Timeline from '../components/Timeline';
 import ClosingCta from '../components/ClosingCta';
