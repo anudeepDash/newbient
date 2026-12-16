@@ -11,7 +11,9 @@ import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
+import Lock from 'lucide-react/dist/esm/icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
+import { isTrip } from '../../lib/ticketing';
 import { Button, TextInput } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
@@ -44,24 +46,32 @@ const offerLabel = (t, o) => (o.discountType === 'flat'
 /*
  * Newbi's own banner at checkout: why booking here is good, and the live
  * coupons the team chose to show (CouponsPanel → Show at checkout), each one
- * tap to apply. Always dark, so it uses the white-lettered logo.
+ * tap to apply. Always dark, so it uses the white-lettered logo. Its colours
+ * are written as #39FF14, not neon-green, so a Ghumi Ghumi trip's theme
+ * (index.css .theme-ghumi recolours neon-green) leaves it Newbi's.
  */
-const NewbiBanner = ({ co, showOffers }) => {
+const NewbiBanner = ({ co, showOffers, trip }) => {
     const t = useT();
-    const perks = [
-        { icon: BadgePercent, label: t('No booking fee') },
-        { icon: MessageCircle, label: t('Ticket on WhatsApp & email') },
-        { icon: QrCode, label: t('Quick QR entry') },
-    ];
+    const perks = trip
+        ? [
+            { icon: BadgePercent, label: t('No booking fee') },
+            { icon: Lock, label: t('Secure payment on Razorpay') },
+            { icon: MessageCircle, label: t('Track your booking in the app') },
+        ]
+        : [
+            { icon: BadgePercent, label: t('No booking fee') },
+            { icon: MessageCircle, label: t('Ticket on WhatsApp & email') },
+            { icon: QrCode, label: t('Quick QR entry') },
+        ];
     return (
-        <section className="relative overflow-hidden rounded-3xl border border-neon-green/25 bg-[#0b0f0b] p-4 text-white shadow-[0_10px_40px_-18px_rgba(57,255,20,0.45)]">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-neon-green/20 blur-3xl" />
+        <section className="relative overflow-hidden rounded-3xl border border-[#39FF14]/25 bg-[#0b0f0b] p-4 text-white shadow-[0_10px_40px_-18px_rgba(57,255,20,0.45)]">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#39FF14]/20 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-10 h-40 w-40 rounded-full bg-neon-purple/20 blur-3xl" />
             <div className="relative">
                 <div className="flex items-center justify-between gap-3">
                     <img src={newbiLogo} alt="newbi.live" width={1433} height={697} className="h-7 w-auto" />
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neon-green/15 px-2.5 py-1 text-[11px] font-bold text-neon-green">
-                        <Sparkles size={12} /> {t('Official tickets')}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#39FF14]/15 px-2.5 py-1 text-[11px] font-bold text-[#39FF14]">
+                        <Sparkles size={12} /> {trip ? t('Official booking') : t('Official tickets')}
                     </span>
                 </div>
                 <p className="mt-3 text-[17px] font-black leading-tight">
@@ -74,14 +84,14 @@ const NewbiBanner = ({ co, showOffers }) => {
                 {showOffers && (
                     <div className="mt-3 space-y-2">
                         {co.offers.map(o => (
-                            <div key={o.code} className="flex items-center gap-3 rounded-2xl border border-dashed border-neon-green/40 bg-white/[0.04] px-3.5 py-2.5">
-                                <TicketPercent size={18} className="shrink-0 text-neon-green" />
+                            <div key={o.code} className="flex items-center gap-3 rounded-2xl border border-dashed border-[#39FF14]/40 bg-white/[0.04] px-3.5 py-2.5">
+                                <TicketPercent size={18} className="shrink-0 text-[#39FF14]" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-mono text-[15px] font-bold">{o.code}</p>
-                                    <p className="text-[12px] font-semibold text-neon-green">{offerLabel(t, o)}</p>
+                                    <p className="text-[12px] font-semibold text-[#39FF14]">{offerLabel(t, o)}</p>
                                 </div>
                                 <button type="button" disabled={co.couponBusy} onClick={() => co.applyCode(o.code)}
-                                    className="h-10 shrink-0 rounded-full bg-neon-green px-4 text-[13px] font-extrabold text-black transition-opacity hover:opacity-90 disabled:opacity-50">
+                                    className="h-10 shrink-0 rounded-full bg-[#39FF14] px-4 text-[13px] font-extrabold text-black transition-opacity hover:opacity-90 disabled:opacity-50">
                                     {t('Apply')}
                                 </button>
                             </div>
@@ -90,7 +100,7 @@ const NewbiBanner = ({ co, showOffers }) => {
                 )}
 
                 {co.coupon && (
-                    <p className="mt-3 flex items-center gap-2 rounded-2xl bg-neon-green/10 px-3.5 py-2.5 text-[13px] font-bold text-neon-green">
+                    <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#39FF14]/10 px-3.5 py-2.5 text-[13px] font-bold text-[#39FF14]">
                         <CircleCheck size={16} className="shrink-0" />
                         <span className="min-w-0 truncate">{t('{code} applied · you save {amount}', { code: co.coupon.code, amount: rupees(co.discount) })}</span>
                     </p>
@@ -98,7 +108,7 @@ const NewbiBanner = ({ co, showOffers }) => {
 
                 <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[12px] font-semibold text-zinc-300">
                     {perks.map(({ icon: Icon, label }) => (
-                        <li key={label} className="flex items-center gap-1.5"><Icon size={13} className="shrink-0 text-neon-green" /> {label}</li>
+                        <li key={label} className="flex items-center gap-1.5"><Icon size={13} className="shrink-0 text-[#39FF14]" /> {label}</li>
                     ))}
                 </ul>
             </div>
@@ -106,14 +116,12 @@ const NewbiBanner = ({ co, showOffers }) => {
     );
 };
 
-const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, theme }) => {
+const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile }) => {
     const t = useT();
     const terms = termsOf(event);
     const when = [dayLabel(event), timeRange(event)].filter(isPresent).join(' · ');
     const where = [venueName(event), event.city].filter(isPresent).join(', ');
     const image = event.hubImage || event.image || event.poster;
-    // Ghumi Ghumi trips keep their own brand, so they get the plain offers list instead of the banner.
-    const branded = theme !== 'ghumi';
     const showOffers = co.subtotal > 0 && !co.coupon && co.offers?.length > 0;
 
     return (
@@ -129,7 +137,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                 </div>
             </Box>
 
-            {branded && <NewbiBanner co={co} showOffers={showOffers} />}
+            <NewbiBanner co={co} showOffers={showOffers} trip={isTrip(event)} />
 
             <Box title={t('Your tickets')} action={<button type="button" onClick={() => co.setStep('tickets')} className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Pencil size={13} /> {t('Change')}</button>}>
                 <div className="space-y-2">
@@ -170,21 +178,6 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                             </form>
                         )}
                         <ErrorText className="mt-2">{co.couponError}</ErrorText>
-                        {!branded && showOffers && (
-                            <div className="mt-3 space-y-2">
-                                <p className="text-[12px] font-bold uppercase tracking-wide text-gray-500 dark:text-zinc-500">{t('Offers for this event')}</p>
-                                {co.offers.map(o => (
-                                    <div key={o.code} className="flex items-center gap-3 rounded-2xl border border-dashed border-emerald-500/40 px-3.5 py-2.5 dark:border-neon-green/30">
-                                        <TicketPercent size={17} className="shrink-0 text-emerald-600 dark:text-neon-green" />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="truncate font-mono text-[14px] font-bold">{o.code}</p>
-                                            <p className="text-[12px] text-gray-600 dark:text-zinc-400">{offerLabel(t, o)}</p>
-                                        </div>
-                                        <Button type="button" variant="secondary" disabled={co.couponBusy} onClick={() => co.applyCode(o.code)}>{t('Apply')}</Button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
                     </div>
                 )}
 
