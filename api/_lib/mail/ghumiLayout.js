@@ -107,7 +107,7 @@ a{color:${C.cobalt}}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td class="g-hero" bgcolor="${C.cobalt}" style="padding:26px 30px 30px;background:${C.cobalt};border-radius:28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td align="left" valign="middle"><a href="https://ghumighumiindia.com" target="_blank" style="display:inline-block;text-decoration:none"><img src="${esc(`${origin}/brand/ghumi-logo-email.png`)}" alt="Ghumi Ghumi India" width="176" height="46" style="display:block;width:176px;height:46px;border:0" /></a></td>
+<td align="left" valign="middle"><a href="https://ghumighumiindia.com" target="_blank" style="display:inline-block;text-decoration:none"><img src="${esc(`${origin}/brand/ghumi-logo-email.png`)}" alt="Ghumi Ghumi India" width="184" height="42" style="display:block;width:184px;height:42px;border:0" /></a></td>
 ${isPresent(model.badge || model.eyebrowTag) ? `<td align="right" valign="middle"><span style="display:inline-block;padding:7px 13px;border-radius:999px;background:${C.cream};font-family:${FONT};font-size:12px;font-weight:800;text-transform:lowercase;color:${C.cobalt}">${esc(model.badge || model.eyebrowTag)}</span></td>` : ''}
 </tr></table>
 ${hero ? `<img src="${esc(hero)}" alt="${esc(model.hero?.alt || '')}" width="540" style="display:block;width:100%;max-width:100%;height:auto;margin:22px 0 0;border-radius:18px;border:5px solid ${C.cream}" />` : ''}

@@ -43,7 +43,7 @@ export const brandFor = (model = {}, origin = DEFAULT_ORIGIN) => {
         // Ghumi Ghumi India's trip emails: its lockup on its cobalt, lime buttons. The header stays cobalt in light mode.
         return {
             accent: '#D4FF3F', onAccent: '#0E0E12', ink: '#3D3BF3', headerBg: '#3D3BF3', headerClass: 'hdr-ghumi', headerLink: 'https://ghumighumiindia.com',
-            logo: `${origin}/brand/ghumi-logo-email.png`, logoLight: `${origin}/brand/ghumi-logo-email.png`, logoAlt: 'Ghumi Ghumi India', logoWidth: 172, logoHeight: 45, align: 'left',
+            logo: `${origin}/brand/ghumi-logo-email.png`, logoLight: `${origin}/brand/ghumi-logo-email.png`, logoAlt: 'Ghumi Ghumi India', logoWidth: 184, logoHeight: 42, align: 'left',
             note: 'Ghumi Ghumi India trips are booked and paid for through Newbi (newbi.live).',
         };
     }

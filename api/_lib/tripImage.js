@@ -134,7 +134,7 @@ export const tripCardTree = (f, { picture, kind = 'listing' } = {}) => {
         // The words.
         h('div', { flexDirection: 'column', justifyContent: 'space-between', position: 'absolute', left: 52, top: 36, width: 640, height: H - 74 },
             h('div', { alignItems: 'center', gap: 18 },
-                img(lockupUri(), { width: 236, height: 62 }),
+                img(lockupUri(), { width: 262, height: 56 }),
                 head ? sticker(head.tag, { bg: PINK, size: 22, pad: '8px 18px' }) : null),
             h('div', { flexDirection: 'column' },
                 head ? h('div', { fontFamily: 'Outfit', fontWeight: 800, fontSize: 34, color: CREAM, marginBottom: 6 }, head.big) : null,
@@ -178,7 +178,7 @@ export const tripPassTree = (t, { qr, picture }) => {
         h('div', { marginTop: 4, fontFamily: 'Outfit', fontWeight: 800, fontSize: 32, lineHeight: 1.1, color: INK }, value));
     return h('div', { width: W, height: H, background: COBALT, flexDirection: 'column', padding: '40px 44px 44px', fontFamily: 'Inter' },
         h('div', { alignItems: 'center', justifyContent: 'space-between', width: IN },
-            img(lockupUri(), { width: 290, height: 76 }),
+            img(lockupUri(), { width: 318, height: 68 }),
             sticker('trip booking', { bg: PINK, size: 24 })),
         h('div', { position: 'relative', marginTop: 26, width: IN, flexGrow: 1 },
             h('div', { position: 'absolute', left: 12, top: 14, width: IN, height: 1150, borderRadius: 44, background: INK }),

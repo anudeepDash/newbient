@@ -59,7 +59,7 @@ export const TripHero = ({ event, cover, included, prices, hold, statusChip }) =
         <div className="relative overflow-hidden px-5 pb-7 pt-5 sm:px-7" style={{ background: COBALT, color: CREAM }}>
             <span aria-hidden="true" className="absolute -right-16 -top-20 h-56 w-56 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }} />
             <div className="relative flex items-center justify-between gap-3 pr-12">
-                <img src="/brand/ghumi-logo-email.png" alt="Ghumi Ghumi India" width="176" height="46" className="h-[38px] w-auto" />
+                <img src="/brand/ghumi-logo.png" alt="Ghumi Ghumi India" width="187" height="40" className="h-[40px] w-auto" />
                 {statusChip && <span className="rounded-full px-3 py-1 font-heading text-[12px] font-extrabold lowercase" style={{ background: PINK, color: INK, border: `2px solid ${INK}` }}>{statusChip}</span>}
             </div>
 

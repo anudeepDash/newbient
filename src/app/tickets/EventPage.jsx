@@ -265,7 +265,7 @@ const EventPage = ({ overlay = false }) => {
                                     className="h-auto max-h-14 w-auto max-w-[240px] shrink-0" loading="lazy" />
                             ) : isGhumiName(p.name) ? (
                                 // Ghumi Ghumi India without an uploaded logo: its own lockup, on its cobalt.
-                                <span key={`${p.name}-${i}`} className="inline-flex rounded-2xl px-3 py-2" style={{ background: '#3D3BF3' }}><GhumiLockup onDark size="sm" /></span>
+                                <GhumiLockup key={`${p.name}-${i}`} onDark={false} size="sm" />
                             ) : (
                                 <span key={`${p.name}-${i}`} className="text-[14px] font-bold">{p.name}</span>
                             )))}
