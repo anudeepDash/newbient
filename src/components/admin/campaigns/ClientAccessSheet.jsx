@@ -69,7 +69,8 @@ const ClientAccessSheet = ({ open, onClose, campaign }) => {
         setState(s => ({ ...s, people: res.data.people || [], active: res.data.active !== false }));
         if (action === 'poc-access-add') {
             setEmail('');
-            addToast(`${value} can now review this campaign. Copy the link and send it to them.`, 'success', { title: 'Access given' });
+            if (res.data.emailed) addToast(`We emailed ${value} the link. They sign in with that email.`, 'success', { title: 'Access given' });
+            else addToast(`The email to ${value} didn’t go out. Copy the link below and send it to them.`, 'warning', { title: 'Access given' });
         } else {
             addToast(`${value} can’t open this campaign any more.`, 'success', { title: 'Access removed' });
         }
@@ -109,7 +110,7 @@ const ClientAccessSheet = ({ open, onClose, campaign }) => {
                 )}
 
                 <form onSubmit={add} className="space-y-2">
-                    <Field label="Add by email" hint="The email they sign in with. Google sign-in works.">
+                    <Field label="Add by email" hint="The email they sign in with. We email them the link. Google sign-in works.">
                         <div className="flex gap-2">
                             <input
                                 type="email"

@@ -12,9 +12,11 @@ const STRANGER = { uid: 'u-x', email: 'someone@else.com', email_verified: true }
 let db;
 let welcomes;
 let told;
+let mails;
 const deps = {
     sendWelcome: async (campaignId, ids) => { welcomes.push({ campaignId, ids }); return { results: ids.map(id => ({ id, delivery: { email: 'sent' } })) }; },
     tellReviewed: async (campaignId, reviews) => { told.push({ campaignId, reviews }); },
+    emailPoc: async (to, data, opts) => { mails.push({ to, data, opts }); return { ok: true, status: 'sent' }; },
 };
 const call = async (action, body, token) => {
     const res = fakeRes();
@@ -27,6 +29,7 @@ const campaign = async (id = 'c1') => (await db.collection('campaigns').doc(id).
 beforeEach(() => {
     welcomes = [];
     told = [];
+    mails = [];
     db = new FakeFirestore({
         'admins/boss@newbi.live': { email: 'boss@newbi.live', role: 'founder' },
         'admins/editor@newbi.live': { email: 'editor@newbi.live', role: 'editor' },
@@ -61,6 +64,34 @@ describe('giving access', () => {
         expect((await call('poc-access', { campaignId: 'c2' }, FOUNDER)).body.people).toEqual([]);
         const removed = await call('poc-access-remove', { campaignId: 'c1', email: 'priya@brand.com' }, FOUNDER);
         expect(removed.body.people).toEqual([]);
+    });
+
+    it('emails a new POC the review link, once', async () => {
+        const res = await grant();
+        expect(res.body.emailed).toBe(true);
+        expect(mails).toHaveLength(1);
+        expect(mails[0].to).toBe('priya@brand.com');
+        expect(mails[0].data).toMatchObject({ campaignTitle: 'Launch', brand: 'Brand', reviewUrl: 'https://admin.newbi.live/admin/review/c1' });
+        // Adding them again (already there) sends nothing; removing sends nothing.
+        await grant();
+        await call('poc-access-remove', { campaignId: 'c1', email: POC.email }, FOUNDER);
+        expect(mails).toHaveLength(1);
+    });
+
+    it('still gives access when the email fails', async () => {
+        const res = await handlePocAction('poc-access-add', fakeReq({ body: { campaignId: 'c1', email: 'a@b.com' } }), fakeRes(), {
+            decodedToken: FOUNDER, db, deps: { ...deps, emailPoc: async () => { throw new Error('smtp down'); } },
+        }).then(() => call('poc-access', { campaignId: 'c1' }, FOUNDER));
+        expect(res.body.people.map(p => p.email)).toEqual(['a@b.com']);
+    });
+
+    it('renders the access email with the campaign and link', async () => {
+        const { render } = await import('../api/_lib/mail/templates/index.js');
+        const out = render('campaign-review-access', { campaignTitle: 'Launch', brand: 'Brand', reviewUrl: 'https://admin.newbi.live/admin/review/c1' }, { origin: 'https://www.newbi.live' });
+        expect(out.subject).toMatch(/Launch/);
+        expect(out.html).toContain('https://admin.newbi.live/admin/review/c1');
+        expect(out.text).toMatch(/Shortlist the creators/);
+        expect(out.kind).toBe('transactional');
     });
 
     it('lets a super admin give access too', async () => {

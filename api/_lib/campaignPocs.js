@@ -7,7 +7,7 @@
  *
  * Founders, super admins and developers (POC_MANAGER_ROLES) give and take access, campaign by campaign:
  *   POST ?action=poc-access         { campaignId }          who has access
- *   POST ?action=poc-access-add     { campaignId, email }
+ *   POST ?action=poc-access-add     { campaignId, email }   also emails them the review link
  *   POST ?action=poc-access-remove  { campaignId, email }
  * A POC, signed in with that email (verified, or a Google sign-in):
  *   POST ?action=poc-campaigns      {}                      the campaigns they can open
@@ -19,6 +19,7 @@
  * Closed, or the email is taken off, the next call is refused.
  */
 import { getDb, nowIso, FieldValue } from './db.js';
+import { sendTransactional } from './mail/send.js';
 import { staffRoleOf } from './mailing.js';
 import { sendShortlistWelcome, sendSubmissionReviewed } from './mail/events.js';
 import { canManagePocs } from '../../src/constants/roles.js';
@@ -33,6 +34,8 @@ export const POC_ACTIONS = new Set([
 ]);
 
 const COLLECTION = 'campaign_pocs';
+// Where POCs open their campaigns (PUBLIC_ADMIN_URL overrides it on previews).
+const ADMIN_ORIGIN = (process.env.PUBLIC_ADMIN_URL || 'https://admin.newbi.live').replace(/\/+$/, '');
 const send = (res, status, body) => res.status(status).json(body);
 const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 const idOk = (v) => /^[\w-]{1,128}$/.test(String(v || ''));
@@ -84,7 +87,7 @@ const handleAccess = async (req, res, { db, token }) => {
     return send(res, 200, { success: true, ...(await describe(db, campaignId)) });
 };
 
-const handleAccessChange = (adding) => async (req, res, { db, token }) => {
+const handleAccessChange = (adding, deps) => async (req, res, { db, token }) => {
     const denied = await managerCheck(db, token);
     if (denied) return send(res, denied.status, { success: false, error: denied.error });
     const campaignId = str(req.body?.campaignId, 128);
@@ -100,7 +103,9 @@ const handleAccessChange = (adding) => async (req, res, { db, token }) => {
     const campRef = db.collection('campaigns').doc(campaignId);
     const at = nowIso();
     const by = pocEmail(token.email) || token.uid;
+    let added = null; // the campaign, when this call gave someone new access
     const result = await db.runTransaction(async (tx) => {
+        added = null;
         const [snap, camp] = await Promise.all([tx.get(ref), tx.get(campRef)]);
         if (!camp.exists) return { status: 404, error: 'Campaign not found.' };
         const data = snap.exists ? snap.data() : {};
@@ -109,6 +114,7 @@ const handleAccessChange = (adding) => async (req, res, { db, token }) => {
         if (adding) {
             if (emails.includes(email)) return { status: 200 };
             if (emails.length >= POC_MAX) return { status: 400, error: `A campaign can have up to ${POC_MAX} people with access.` };
+            added = camp.data();
             tx.set(ref, {
                 campaignId,
                 emails: [...emails, email],
@@ -130,7 +136,20 @@ const handleAccessChange = (adding) => async (req, res, { db, token }) => {
     });
     if (result.status !== 200) return send(res, result.status, { success: false, error: result.error, field: result.field || null });
     console.log(`[campaign-pocs] ${by} ${adding ? 'gave' : 'removed'} ${email} ${adding ? 'access to' : 'from'} ${campaignId}`);
-    return send(res, 200, { success: true, ...(await describe(db, campaignId)) });
+
+    // Someone new: email them the link. Access stands even if the email doesn't go out.
+    let emailed = null;
+    if (added) {
+        const sent = await deps.emailPoc(email, {
+            campaignTitle: str(added.title, 200),
+            brand: str(added.brand || added.brandName, 120),
+            reviewUrl: `${ADMIN_ORIGIN}/admin/review/${encodeURIComponent(campaignId)}`,
+            addedBy: by,
+        }, { idempotencyKey: `poc_access_${campaignId}_${email}_${at}`, ref: { collection: COLLECTION, id: campaignId } })
+            .catch(e => { console.warn('[campaign-pocs] access email:', e.message); return null; });
+        emailed = Boolean(sent?.ok);
+    }
+    return send(res, 200, { success: true, ...(emailed === null ? {} : { emailed }), ...(await describe(db, campaignId)) });
 };
 
 /* ── The POC ──────────────────────────────────────────────────────────── */
@@ -349,14 +368,15 @@ const handleReview = (deps) => async (req, res, { db, token }) => {
 const DEFAULT_DEPS = {
     sendWelcome: (campaignId, ids) => sendShortlistWelcome(campaignId, ids),
     tellReviewed: (campaignId, reviews) => sendSubmissionReviewed(campaignId, reviews),
+    emailPoc: (email, data, opts) => sendTransactional('campaign-review-access', email, data, opts),
 };
 
 export const handlePocAction = async (action, req, res, { decodedToken, db = getDb(), deps = DEFAULT_DEPS }) => {
     const ctx = { db, token: decodedToken || null };
     try {
         if (action === 'poc-access') return await handleAccess(req, res, ctx);
-        if (action === 'poc-access-add') return await handleAccessChange(true)(req, res, ctx);
-        if (action === 'poc-access-remove') return await handleAccessChange(false)(req, res, ctx);
+        if (action === 'poc-access-add') return await handleAccessChange(true, deps)(req, res, ctx);
+        if (action === 'poc-access-remove') return await handleAccessChange(false, deps)(req, res, ctx);
         if (action === 'poc-campaigns') return await handleMyCampaigns(req, res, ctx);
         if (!decodedToken) return send(res, 401, { success: false, code: 'signed_out', error: 'Please sign in to continue.' });
         if (action === 'poc-campaign') return await handleCampaign(req, res, ctx);
