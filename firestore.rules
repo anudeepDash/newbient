@@ -205,6 +205,10 @@ service cloud.firestore {
     }
     match /{path=**}/submissions/{uid} { allow read: if isStaff(); }
 
+    // Campaign POCs (the brand's people who review one campaign): who has access is read and
+    // changed only by the server (api/_lib/campaignPocs.js), which checks the role and the campaign.
+    match /campaign_pocs/{campaignId} { allow read, write: if false; }
+
     // Anything not listed is denied, as before.
   }
 }

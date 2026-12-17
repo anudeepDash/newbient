@@ -42,3 +42,21 @@ The welcome goes out on WhatsApp once Meta approves the template and `WHATSAPP_T
 - Example values: `Priya`, `Lollapalooza Hype`, `https://chat.whatsapp.com/…`, `abc123`
 
 When a campaign has no group link, {{3}} is the campaign link.
+
+## Client access (the brand's POCs)
+
+A founder or developer can let the brand's people review **one campaign**: Admin → Campaigns → open the campaign → ⋯ → **Client access**. Add each person by the email they sign in with (Google sign-in works), then copy the link (`admin.newbi.live/admin/review/<id>`) and send it to them.
+
+What a POC can do, on that campaign only:
+- **Shortlist** applicants (the welcome goes out as when the team shortlists), and take someone off the shortlist before they've sent any work.
+- **Approve** deliverables, or **ask for changes** with a note. The creator is told as usual.
+
+They can't send tickets, record payments, message creators, edit the campaign or see other campaigns, and they never see phone numbers, emails, payments or the team's "Considering" list. Every action goes through the server (`api/_lib/campaignPocs.js`), which checks the list and the campaign on each call.
+
+**Access ends when the campaign is Closed** (Open, Draft and Live keep it; reopening gives it back). Removing someone in Client access ends theirs at once.
+
+| Where | What |
+| --- | --- |
+| `campaign_pocs/{campaignId}` | `{ emails[], people[{ email, addedAt, addedBy }] }`. Server only (rules deny browsers) |
+| `creators.campaignShortlistedBy[id]` | `{ by, at, poc: true }` when a POC shortlisted them |
+| submission `reviewedBy` / `reviewedByPoc` | the POC's email, and `true`, on reviews they made |
