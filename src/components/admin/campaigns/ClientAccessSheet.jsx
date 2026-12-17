@@ -17,7 +17,7 @@ import { formatDay } from './campaignModel';
 /*
  * Client access: the brand's people (POCs) who can open this one campaign on
  * the website admin to shortlist its applicants and approve or ask for changes
- * on its deliverables. Nothing else. Founders and developers only; it ends by
+ * on its deliverables. Nothing else. Founders, super admins and developers only; it ends by
  * itself when the campaign is closed. See src/lib/campaignPoc.js.
  */
 const ClientAccessSheet = ({ open, onClose, campaign }) => {

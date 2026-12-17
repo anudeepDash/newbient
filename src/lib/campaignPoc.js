@@ -7,7 +7,7 @@
  *   campaign_pocs/{campaignId}
  *       { campaignId, emails: [lowercased], people: [{ email, addedAt, addedBy }], updatedAt, updatedBy }
  *       Browsers never read or write it (firestore.rules denies them); only
- *       api/_lib/campaignPocs.js does, and only founders and developers change it.
+ *       api/_lib/campaignPocs.js does, and only founders, super admins and developers change it.
  *
  * Access lasts while the campaign isn't Closed. Closing the campaign ends it for
  * every POC at once (reopening it brings it back), checked by the server on

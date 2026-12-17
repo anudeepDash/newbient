@@ -5,7 +5,7 @@
  * the data shape are in src/lib/campaignPoc.js. Served by api/creator-join.js
  * (the project is at Vercel's function limit).
  *
- * Founders and developers (POC_MANAGER_ROLES) give and take access, campaign by campaign:
+ * Founders, super admins and developers (POC_MANAGER_ROLES) give and take access, campaign by campaign:
  *   POST ?action=poc-access         { campaignId }          who has access
  *   POST ?action=poc-access-add     { campaignId, email }
  *   POST ?action=poc-access-remove  { campaignId, email }
@@ -62,7 +62,7 @@ const pocList = async (db, campaignId) => {
 const managerCheck = async (db, token) => {
     if (!token) return { status: 401, error: 'Please sign in to continue.' };
     const role = await staffRoleOf(token, db);
-    if (!canManagePocs(role)) return { status: 403, error: 'Only founders and developers can give campaign access.' };
+    if (!canManagePocs(role)) return { status: 403, error: 'Only founders, super admins and developers can give campaign access.' };
     return null;
 };
 

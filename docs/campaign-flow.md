@@ -45,7 +45,7 @@ When a campaign has no group link, {{3}} is the campaign link.
 
 ## Client access (the brand's POCs)
 
-A founder or developer can let the brand's people review **one campaign**: Admin → Campaigns → open the campaign → ⋯ → **Client access**. Add each person by the email they sign in with (Google sign-in works), then copy the link (`admin.newbi.live/admin/review/<id>`) and send it to them.
+A founder, super admin or developer can let the brand's people review **one campaign**: Admin → Campaigns → open the campaign → ⋯ → **Client access**. Add each person by the email they sign in with (Google sign-in works), then copy the link (`admin.newbi.live/admin/review/<id>`) and send it to them.
 
 What a POC can do, on that campaign only:
 - **Shortlist** applicants (the welcome goes out as when the team shortlists), and take someone off the shortlist before they've sent any work.

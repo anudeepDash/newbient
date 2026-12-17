@@ -47,7 +47,7 @@ export const FINANCE_ROLES = ['developer', 'founder'];
  * shortlist and approve deliverables on that one campaign, nothing else.
  * See src/lib/campaignPoc.js. Checked by the server (api/_lib/campaignPocs.js).
  */
-export const POC_MANAGER_ROLES = ['founder', 'developer'];
+export const POC_MANAGER_ROLES = ['founder', 'super_admin', 'developer'];
 export const canManagePocs = (role) => POC_MANAGER_ROLES.includes(String(role || '').toLowerCase());
 
 // Roles that can bypass maintenance mode

@@ -5,6 +5,7 @@ import { buildPocView, pocAccessOpen } from '../src/lib/campaignPoc.js';
 
 const FOUNDER = { uid: 'u-founder', email: 'boss@newbi.live', email_verified: true };
 const EDITOR = { uid: 'u-editor', email: 'editor@newbi.live', email_verified: true };
+const SUPER = { uid: 'u-super', email: 'super@newbi.live', email_verified: true };
 const POC = { uid: 'u-poc', email: 'Priya@Brand.com', email_verified: true };
 const STRANGER = { uid: 'u-x', email: 'someone@else.com', email_verified: true };
 
@@ -29,6 +30,7 @@ beforeEach(() => {
     db = new FakeFirestore({
         'admins/boss@newbi.live': { email: 'boss@newbi.live', role: 'founder' },
         'admins/editor@newbi.live': { email: 'editor@newbi.live', role: 'editor' },
+        'admins/super@newbi.live': { email: 'super@newbi.live', role: 'super_admin' },
         'campaigns/c1': {
             title: 'Launch', brand: 'Brand', status: 'Open', minInstagramFollowers: 1000, targetCity: 'Any',
             tasks: [
@@ -61,7 +63,13 @@ describe('giving access', () => {
         expect(removed.body.people).toEqual([]);
     });
 
-    it('refuses anyone but founders and developers', async () => {
+    it('lets a super admin give access too', async () => {
+        const res = await call('poc-access-add', { campaignId: 'c1', email: 'kiran@brand.com' }, SUPER);
+        expect(res.statusCode).toBe(200);
+        expect(res.body.people.map(p => p.email)).toEqual(['kiran@brand.com']);
+    });
+
+    it('refuses anyone but founders, super admins and developers', async () => {
         expect((await call('poc-access-add', { campaignId: 'c1', email: 'a@b.com' }, EDITOR)).statusCode).toBe(403);
         expect((await call('poc-access', { campaignId: 'c1' }, POC)).statusCode).toBe(403);
         expect((await call('poc-access', { campaignId: 'c1' }, null)).statusCode).toBe(401);
