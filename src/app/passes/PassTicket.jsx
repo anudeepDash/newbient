@@ -34,6 +34,7 @@ const ticketMask = (() => {
 
 const kindOf = (pass) => {
     if (pass.source === 'campaign') return { type: 'campaign', label: pass.qr === false && !pass.externalTicket ? 'Confirmation' : 'Creator ticket' };
+    if (pass.source === 'sheet') return { type: 'event', label: 'Ticket' };
     if (pass.source === 'order') return { type: 'event', label: pass.event?.trip ? 'Trip booking' : pass.mode === 'guestlist' ? 'Guestlist' : pass.mode === 'confirmation' ? 'Confirmation' : 'Ticket' };
     return { type: 'guestlist', label: pass.mode === 'rsvp' ? 'Guestlist' : 'Guestlist pass' };
 };

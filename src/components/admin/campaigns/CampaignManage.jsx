@@ -63,7 +63,9 @@ import { canManagePocs } from '../../../constants/roles';
 import { clientSheetSpec, deliverablesSheetSpec, newbiIdOf } from './shortlistModel';
 import CampaignTickets from './CampaignTickets';
 import { BriefFilesList, ScriptPicksCard } from './BriefSummary';
-import { canGetTicket, passFor, passesByCreator, useCampaignPasses } from './ticketModel';
+import { canGetTicket, passFor, passesByCreator, useCampaignPasses, passCategoryOptions } from './ticketModel';
+import TicketSheetsSheet from '../ticketing/TicketSheetsSheet';
+import Table2 from 'lucide-react/dist/esm/icons/table-2';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import { BrandMark, CampaignStatusPill, CampaignThumb, CheckBox, ConfirmSheet, ReferralTierBadge, Spinner, StageBadge } from './parts';
 import { referralTierMap } from '../creators/creatorData';
@@ -135,6 +137,7 @@ const CampaignManage = ({
     const [approving, setApproving] = useState({}); // `${creator}|${task}` → true while that approval saves
     const [showBrief, setShowBrief] = useState(false);
     const [ticketsFor, setTicketsFor] = useState(null); // entries for the Send tickets sheet
+    const [ticketSheets, setTicketSheets] = useState(false); // bulk QR links for POCs
     const [uploadOpen, setUploadOpen] = useState(false); // the client's shortlist CSV
     const [doneOpen, setDoneOpen] = useState(false); // work already done: a sheet or one person
     const [guestsOpen, setGuestsOpen] = useState(false); // sheet guests: people not on Newbi, to invite
@@ -1017,6 +1020,7 @@ const CampaignManage = ({
                     )}>
                         <MenuItem as={Link} to={`/campaign/${encodeURIComponent(campaign.id)}`} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>Open public page</MenuItem>
                         <MenuItem icon={Ticket} onClick={() => setTicketsFor([])} hint="Newbi passes or official tickets (CSV)">Send tickets</MenuItem>
+                        <MenuItem icon={Table2} onClick={() => setTicketSheets(true)} hint="QR links in bulk for POCs, as a spreadsheet">Ticket sheet</MenuItem>
                         {canGiveAccess && <MenuItem icon={ShieldCheck} onClick={() => setAccessOpen(true)} hint="The brand's POCs: shortlist and review only">Client access</MenuItem>}
                         <MenuItem icon={Copy} onClick={() => onDuplicate(campaign)} hint="Opens a copy as a draft">Duplicate</MenuItem>
                         <MenuItem icon={Pin} disabled={busyId === campaign.id} onClick={() => onTogglePin(campaign)}>{campaign.isPinned ? 'Unpin' : 'Pin to top'}</MenuItem>
@@ -1103,6 +1107,15 @@ const CampaignManage = ({
                 onOpenProfile={(c) => setProfile(c)}
                 ticket={openEntry ? passFor(passMap, openEntry.creator) : null}
                 onSendTicket={(e) => setTicketsFor([e])}
+            />
+
+            <TicketSheetsSheet
+                open={ticketSheets}
+                onClose={() => setTicketSheets(false)}
+                campaignId={campaign.id}
+                label={campaign.eventName || campaign.title || 'Campaign'}
+                categories={passCategoryOptions(campaign)}
+                freeCategory
             />
 
             <TicketsSheet
