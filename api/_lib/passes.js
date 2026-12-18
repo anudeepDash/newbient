@@ -808,7 +808,8 @@ const publicPass = (pass, { full = false } = {}) => {
         mode: pass.mode || 'qr',
         qr: pass.qr !== false,
         inPerson: full && Number(pass.inPerson) > 0 ? Number(pass.inPerson) : undefined,
-        holderName: full ? pass.holderName || undefined : firstName(pass.holderName) || undefined,
+        // A ticket-sheet pass carries the name the team gave it (a company, a POC), so it shows whole.
+        holderName: full || pass.source === 'sheet' ? pass.holderName || undefined : firstName(pass.holderName) || undefined,
         event: pass.event || {},
         days: pass.multiDay && Array.isArray(pass.days) && pass.days.length > 1 ? pass.days : undefined,
         campaignTitle: pass.campaignTitle || undefined,
@@ -1449,7 +1450,7 @@ const checkinAction = async (db, body, caller) => {
             kind: 'pass',
             name: pass.holderName || 'Guest',
             phone: pass.holderPhone || '',
-            type: pass.source === 'campaign' ? 'Creator ticket' : pass.source === 'order' ? 'Ticket' : pass.mode === 'rsvp' ? 'RSVP' : 'Guestlist',
+            type: pass.source === 'campaign' ? 'Creator ticket' : pass.source === 'order' || pass.source === 'sheet' ? 'Ticket' : pass.mode === 'rsvp' ? 'RSVP' : 'Guestlist',
             people: Math.max(1, Number(pass.qty) || 1),
             guestsCount: Math.max(1, Number(pass.qty) || 1),
             ...(Array.isArray(pass.plusOneNames) && pass.plusOneNames.length ? { plusOneNames: pass.plusOneNames } : {}),
@@ -1833,7 +1834,12 @@ const ACTIONS = {
     'order-passes-resend': orderPassesResendAction,
     'order-upload-pdf': orderUploadPdfAction,
 };
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf']);
+// Ticket sheets (api/_lib/ticketSheets.js): tickets made up front for POCs to hand out.
+// Loaded when used, since that module builds on this one.
+['sheet-list', 'sheet-create', 'sheet-cancel'].forEach((name) => {
+    ACTIONS[name] = async (...args) => (await import('./ticketSheets.js')).SHEET_ACTIONS[name](...args);
+});
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'sheet-list', 'sheet-create', 'sheet-cancel']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);
@@ -1895,5 +1901,8 @@ export const ticketLinkFor = (ref) => {
     const token = makeSignedToken({ r: ref }, TICKET_LINK_TTL);
     return token ? ticketLinkUrl(token) : passUrl(ref);
 };
+
+/* What ticketSheets.js needs from here: a campaign's event and categories, and a campaign pass's days. */
+export const _sheetHelpers = { loadCampaignContext, campaignPassWhen };
 
 export const _internal = { actions: ACTIONS, upsertCampaignPass, deliverCampaignPass, publicPass, cleanExternalRow, passFromGuestlistEntry };

@@ -18,7 +18,7 @@ import { sizedImage } from '../../lib/image';
  * Used by /p/:ref (a page, or a sheet over a list) and the /t/:token link.
  */
 
-const SOURCE_LABEL = { guestlist: 'Guestlist pass', campaign: 'Creator ticket', order: 'Ticket' };
+const SOURCE_LABEL = { guestlist: 'Guestlist pass', campaign: 'Creator ticket', order: 'Ticket', sheet: 'Ticket' };
 
 // The notches: each half-mask cuts one, at the bottom corners of the ticket and the top corners of the stub.
 const NOTCH = 14;
@@ -63,7 +63,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     // A Ghumi Ghumi India trip booked through ticket sales.
     const trip = pass.source === 'order' && pass.event?.trip === true;
     const kindLabel = trip ? t('Trip booking') : onList ? t('Guestlist') : confirmation ? t('Confirmation') : t(SOURCE_LABEL[pass.source] || 'Pass');
-    const KindIcon = CARD_TYPES[pass.source === 'campaign' ? 'campaign' : pass.source === 'order' ? 'event' : 'guestlist'].icon;
+    const KindIcon = CARD_TYPES[pass.source === 'campaign' ? 'campaign' : pass.source === 'order' || pass.source === 'sheet' ? 'event' : 'guestlist'].icon;
     const firstName = isPresent(pass.holderName) ? String(pass.holderName).split(/\s+/)[0] : '';
 
     return (

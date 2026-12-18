@@ -23,6 +23,8 @@ import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import Plane from 'lucide-react/dist/esm/icons/plane';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
 import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
+import TicketSheetsSheet from '../../components/admin/ticketing/TicketSheetsSheet';
+import Table2 from 'lucide-react/dist/esm/icons/table-2';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
 import ShareDraftsSheet from '../../components/admin/share/ShareDraftsSheet';
@@ -47,7 +49,7 @@ import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { FINANCE_ROLES } from '../../constants/roles';
-import { computeAvailability, SOLD_STATUSES, isTrip } from '../../lib/ticketing';
+import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers } from '../../lib/ticketing';
 import { canRunGhumi } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
 
@@ -325,6 +327,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [saleEditor, setSaleEditor] = useState(null); // { event } | { event: null } for a new ticket sale
     const [promoting, setPromoting] = useState(false);
     const [sendingPasses, setSendingPasses] = useState(false);
+    const [ticketSheets, setTicketSheets] = useState(false);
 
     const events = useOperationalEvents();
     // A standalone list posted to the home page merges into that event; old links still land.
@@ -482,6 +485,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSendingPasses(true)}><QrCode size={14} /> Send passes</Button>
                         )}
+                        {/* Tickets made in bulk for POCs to hand out: a spreadsheet of QR links, nothing sent. */}
+                        {!isScanner && event.isTicketed && event.source === 'event' && !isTrip(event) && (
+                            <Button variant="secondary" className="h-11" onClick={() => setTicketSheets(true)}><Table2 size={14} /> Ticket sheet</Button>
+                        )}
                         {/* A WhatsApp message about this show to people in its city (and numbers the team adds). */}
                         {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
                             <Button variant="secondary" className="h-11" onClick={() => setPromoting(true)}><Megaphone size={14} /> Promote</Button>
@@ -533,6 +540,13 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             />
             <PromoteSheet open={promoting} onClose={() => setPromoting(false)} event={event} />
             <SendPassesSheet open={sendingPasses} onClose={() => setSendingPasses(false)} event={event} orders={orders} />
+            <TicketSheetsSheet
+                open={ticketSheets}
+                onClose={() => setTicketSheets(false)}
+                eventId={event.id}
+                label={event.title || 'Event'}
+                categories={eventTiers(event)}
+            />
             {editorSheet}
             {saleSheet}
         </AdminCommunityHubLayout>
