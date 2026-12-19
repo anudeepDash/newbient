@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
@@ -51,6 +51,7 @@ import { cn } from '../../lib/utils';
 import { FINANCE_ROLES } from '../../constants/roles';
 import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers } from '../../lib/ticketing';
 import { canRunGhumi } from '../../lib/trips';
+import { passesPost } from '../../lib/passesApi';
 import { sizedImage } from '../../lib/image';
 
 /*
@@ -345,6 +346,17 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const { entries: guestEntries, loading: guestLoading, error: guestError } = useGuestEntries(event?.guestlistIds, Boolean(event && hasGuestlist(event)));
     // Campaign passes and ticket-sheet QRs for this event, so the export holds every ticket in one sheet.
     const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event) && !isScanner);
+    // Names of this event's ticket sheets, so each gets its own tab in the export (older passes don't carry it).
+    const [sheetTitles, setSheetTitles] = useState({});
+    const hasSheetPasses = eventPasses.some(p => p.source === 'sheet' && !p.sheetTitle);
+    useEffect(() => {
+        if (!event?.id || isScanner || !hasSheetPasses) return undefined;
+        let alive = true;
+        passesPost('sheet-list', { eventId: event.id }, { timeoutMs: 30000 }).then(res => {
+            if (alive && res.ok) setSheetTitles(Object.fromEntries((res.data.sheets || []).map(s => [s.id, s.title]).filter(([, t]) => t)));
+        });
+        return () => { alive = false; };
+    }, [event?.id, isScanner, hasSheetPasses]);
 
     const tabs = useMemo(() => {
         if (!event) return [];
@@ -503,7 +515,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                                 label="All tickets"
                                 size="md"
                                 hint="Every ticket in one sheet: sold, issued, guestlist, campaign passes and ticket sheets"
-                                getSpec={() => attendeeSpec(event, orders, guestEntries, eventPasses)}
+                                getSpec={() => attendeeSpec(event, orders, guestEntries, eventPasses, { sheetTitles })}
                             />
                         )}
                         <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(event.id)}`} variant="accent" className="h-11"><ScanLine size={15} /> Scan</Button>
