@@ -140,6 +140,43 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
         }),
     });
 
+    // Every ticket still valid: who has it, what it is, how many, how it was delivered.
+    const exportIssued = () => {
+        const deliveryOf = (d, key) => d?.[key]?.status || '';
+        const ok = downloadCsv({
+            filename: `tickets_${(campaign.title || 'campaign').replace(/[^\w]+/g, '-').toLowerCase()}_${fileDate()}`,
+            columns: [
+                { header: 'Name', key: 'name' }, { header: 'Instagram', key: 'instagram' }, { header: 'Phone', key: 'phone' },
+                { header: 'Email', key: 'email' }, { header: 'Type', key: 'type' }, { header: 'Category', key: 'tier' },
+                { header: 'Tickets', key: 'qty' }, { header: 'Tickets due', key: 'qtyDue' }, { header: 'Given in person', key: 'inPerson' },
+                { header: 'Reference', key: 'ref' }, { header: 'Issued', key: 'issued' }, { header: 'Email delivery', key: 'emailStatus' },
+                { header: 'WhatsApp delivery', key: 'waStatus' }, { header: 'Opened in app', key: 'seen' }, { header: 'Checked in', key: 'checkedIn' },
+            ],
+            rows: live.map(p => {
+                const entry = byKey.get(p.creatorId) || byKey.get(p.holderUid);
+                const handle = entry ? creatorHandle(entry.creator) : '';
+                return {
+                    name: p.holderName || entry?.creator?.name || '',
+                    instagram: handle ? `@${handle}` : '',
+                    phone: p.holderPhone || entry?.creator?.phone || '',
+                    email: p.holderEmail || entry?.creator?.email || '',
+                    type: kindOf(p).label,
+                    tier: p.tier || '',
+                    qty: isInPersonOnly(p) ? 0 : Math.max(1, Number(p.qty) || 1),
+                    qtyDue: remainingDue(p) > 0 ? p.qtyDue : '',
+                    inPerson: Number(p.inPerson) > 0 ? Number(p.inPerson) : '',
+                    ref: p.ref,
+                    issued: p.issuedAt ? formatDay(p.issuedAt) : '',
+                    emailStatus: deliveryOf(p.delivery, 'email'),
+                    waStatus: deliveryOf(p.delivery, 'whatsapp'),
+                    seen: p.delivery?.inApp?.seenAt ? 'Yes' : '',
+                    checkedIn: p.status === 'checked_in' ? 'Yes' : '',
+                };
+            }),
+        });
+        if (!ok) addToast('No tickets to download yet.', 'info');
+    };
+
     const resend = async (body, key) => {
         setBusy(key);
         const res = await passesPost('resend', { campaignId: campaign.id, ...body }, { timeoutMs: 60000 });
@@ -220,6 +257,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {live.length > 0 && <Button onClick={exportIssued} className="h-11"><Download size={14} /> Tickets CSV</Button>}
                     {onList.length > 0 && <Button onClick={exportGuestlist} className="h-11"><Download size={14} /> Guestlist</Button>}
                     {owed.length > 0 && <Button onClick={() => sendRemaining(owed)} disabled={Boolean(busy)} className="h-11"><Send size={14} /> {busy === 'remaining' ? 'Sending…' : `Send the remaining to ${owed.length}`}</Button>}
                     {failures > 0 && <Button onClick={() => resend({ failedOnly: true }, 'failed')} disabled={Boolean(busy)} className="h-11"><RotateCw size={14} /> Resend {failures} failed</Button>}
