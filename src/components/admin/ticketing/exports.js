@@ -5,11 +5,56 @@ import { safeFileName, toDate } from './format';
 const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const guestNames = (e) => (Array.isArray(e.plusOneNames) ? e.plusOneNames.filter(Boolean).join(', ') : '');
 
-// One row per order and per guestlist entry; both exports share it.
-const attendeeRows = (event, orders, guestEntries) => [
+/*
+ * Passes that have no order or guestlist entry behind them: creator tickets
+ * sent from a campaign linked to the event, and QR links from ticket sheets.
+ * Order and guestlist passes are left out, since their order or entry is
+ * already a row. Revoked passes are left out too.
+ */
+export const extraPasses = (passes = []) => (passes || [])
+    .filter(p => p && p.status !== 'revoked' && (p.source === 'campaign' || p.source === 'sheet'));
+
+const passPeople = (p) => {
+    const inPerson = Number(p.inPerson) > 0 ? Math.floor(Number(p.inPerson)) : 0;
+    // Given in person only (no QR, no partner ticket): the count handed over is the whole ticket.
+    if (p.mode === 'inperson' && p.qr === false && !p.externalTicket) return inPerson || 1;
+    return Math.max(1, Number(p.qty) || 1) + inPerson;
+};
+
+const passKind = (p) => (p.source === 'sheet' ? 'Ticket sheet'
+    : p.externalTicket ? 'Campaign ticket'
+    : p.mode === 'inperson' && p.qr === false ? 'Campaign, given in person'
+    : p.mode === 'guestlist' && p.qr === false ? 'Campaign guestlist'
+    : p.qr === false ? 'Campaign confirmation'
+    : 'Campaign pass');
+
+const passRow = (p) => ({
+    ref: p.ref,
+    type: passKind(p),
+    name: p.holderName || '',
+    email: p.holderEmail || '',
+    phone: p.holderPhone || '',
+    status: p.status === 'checked_in' ? 'Checked In' : 'Issued',
+    checkedIn: p.status === 'checked_in' || Object.keys(p.checkIns || {}).length > 0 ? 'Yes' : 'No',
+    tickets: passPeople(p),
+    guests: Array.isArray(p.plusOneNames) ? p.plusOneNames.filter(Boolean).join(', ') : '',
+    detail: [
+        p.tier,
+        p.campaignTitle && `Campaign: ${p.campaignTitle}`,
+        p.source === 'sheet' && p.sheetSeq && `QR ${p.sheetSeq}`,
+    ].filter(Boolean).join(' · '),
+    amount: null,
+    coupon: '',
+    paymentRef: '',
+    task: '',
+    date: toDate(p.issuedAt || p.createdAt),
+});
+
+// One row per order, guestlist entry and campaign or ticket-sheet pass; both exports share it.
+const attendeeRows = (event, orders, guestEntries, passes = []) => [
     ...orders.map(o => ({
         ref: o.bookingRef || o.id,
-        type: 'Ticket',
+        type: o.source === 'manual' ? 'Issued ticket' : 'Ticket',
         name: o.customerName || o.name || '',
         email: o.customerEmail || o.email || '',
         phone: o.customerPhone || o.phone || '',
@@ -42,6 +87,7 @@ const attendeeRows = (event, orders, guestEntries) => [
         task: e.taskSubmission ? [e.taskSubmission.fileUrl, e.taskSubmission.link, e.taskSubmission.text].filter(Boolean).join(' | ') : '',
         date: toDate(e.createdAt),
     })),
+    ...extraPasses(passes).map(passRow),
 ];
 
 const COLUMNS = [
@@ -62,22 +108,22 @@ const COLUMNS = [
     { header: 'Booked', key: 'date', type: 'datetime' },
 ];
 
-const spec = (event, orders, guestEntries) => {
-    const rows = attendeeRows(event, orders, guestEntries);
+const spec = (event, orders, guestEntries, passes = []) => {
+    const rows = attendeeRows(event, orders, guestEntries, passes);
     const sold = rows.filter(r => r.checkedIn === 'Yes').length;
     return {
-        filename: `${safeFileName(event?.title)}_attendees`,
-        sheetName: 'Attendees',
+        filename: `${safeFileName(event?.title)}_all_tickets`,
+        sheetName: 'All tickets',
         title: event?.title || 'Event attendees',
         // Where and when, with the map link, so the sheet works as the door list on its own.
-        subtitle: exportSubtitle(rows.length, 'booking', [`${sold} checked in`, event?.time, event?.location || event?.venue, event?.locationUrl].filter(Boolean).join(' · ')),
+        subtitle: exportSubtitle(rows.length, 'row', [`${sold} checked in`, event?.time, event?.location || event?.venue, event?.locationUrl].filter(Boolean).join(' · ')),
         columns: COLUMNS,
         rows,
         totals: { tickets: true, amount: true },
     };
 };
 
-/** For ExportMenu: every order and guest of one event. */
+/** For ExportMenu: every order, guest, campaign pass and ticket-sheet QR of one event. */
 export const attendeeSpec = spec;
 
 /** For ExportMenu on the events list: every order of the listed events. */
@@ -98,7 +144,7 @@ export const ordersSpec = (events, orders, label = 'Ticket orders') => {
     };
 };
 
-export const exportCsv = (event, orders, guestEntries) => downloadCsv(spec(event, orders, guestEntries));
+export const exportCsv = (event, orders, guestEntries, passes) => downloadCsv(spec(event, orders, guestEntries, passes));
 
 // Styled Excel workbook: title band, frozen header, filters, ₹ totals.
-export const exportExcelReport = (event, orders, guestEntries) => downloadXlsx(spec(event, orders, guestEntries));
+export const exportExcelReport = (event, orders, guestEntries, passes) => downloadXlsx(spec(event, orders, guestEntries, passes));
