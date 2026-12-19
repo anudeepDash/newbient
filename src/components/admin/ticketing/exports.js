@@ -29,6 +29,7 @@ const passKind = (p) => (p.source === 'sheet' ? 'Ticket sheet'
     : 'Campaign pass');
 
 const passRow = (p) => ({
+    tab: p.source === 'sheet' ? 'Ticket sheets' : (p.campaignTitle ? `Campaign - ${p.campaignTitle}` : 'Campaign passes'),
     ref: p.ref,
     type: passKind(p),
     name: p.holderName || '',
@@ -53,6 +54,7 @@ const passRow = (p) => ({
 // One row per order, guestlist entry and campaign or ticket-sheet pass; both exports share it.
 const attendeeRows = (event, orders, guestEntries, passes = []) => [
     ...orders.map(o => ({
+        tab: o.source === 'manual' ? 'Issued by team' : 'Sold',
         ref: o.bookingRef || o.id,
         type: o.source === 'manual' ? 'Issued ticket' : 'Ticket',
         name: o.customerName || o.name || '',
@@ -70,6 +72,7 @@ const attendeeRows = (event, orders, guestEntries, passes = []) => [
         date: toDate(o.createdAt),
     })),
     ...guestEntries.map(e => ({
+        tab: event?.guestlistMode === 'rsvp' ? 'RSVPs' : 'Guestlist',
         ref: e.bookingRef || e.id,
         type: event?.guestlistMode === 'rsvp' ? 'RSVP' : 'Guestlist',
         name: e.customerName || e.name || '',
@@ -108,6 +111,37 @@ const COLUMNS = [
     { header: 'Booked', key: 'date', type: 'datetime' },
 ];
 
+// The columns each kind of tab needs: no payment columns where nothing was paid.
+const TAB_DROPS = {
+    Sold: ['guests', 'task'],
+    'Issued by team': ['guests', 'task', 'coupon'],
+    Guestlist: ['amount', 'coupon', 'paymentRef'],
+    RSVPs: ['amount', 'coupon', 'paymentRef'],
+};
+const PASS_DROPS = ['amount', 'coupon', 'paymentRef', 'task'];
+const TAB_ORDER = ['Sold', 'Issued by team', 'Guestlist', 'RSVPs'];
+
+/** One tab per kind of ticket (and per campaign), after the tab that has them all. Only when there's more than one kind. */
+export const ticketTabs = (rows) => {
+    const groups = new Map();
+    rows.forEach(r => { if (!groups.has(r.tab)) groups.set(r.tab, []); groups.get(r.tab).push(r); });
+    if (groups.size < 2) return [];
+    const rank = (name) => (TAB_ORDER.includes(name) ? TAB_ORDER.indexOf(name) : name === 'Ticket sheets' ? 99 : 50);
+    return [...groups.entries()]
+        .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
+        .map(([name, list]) => {
+            const drop = TAB_DROPS[name] || PASS_DROPS;
+            const checked = list.filter(r => r.checkedIn === 'Yes').length;
+            return {
+                sheetName: name,
+                title: name,
+                subtitle: exportSubtitle(list.length, 'row', `${checked} checked in`),
+                columns: COLUMNS.filter(c => !drop.includes(c.key)),
+                rows: list,
+            };
+        });
+};
+
 const spec = (event, orders, guestEntries, passes = []) => {
     const rows = attendeeRows(event, orders, guestEntries, passes);
     const sold = rows.filter(r => r.checkedIn === 'Yes').length;
@@ -120,6 +154,8 @@ const spec = (event, orders, guestEntries, passes = []) => {
         columns: COLUMNS,
         rows,
         totals: { tickets: true, amount: true },
+        // Excel and Google Sheets: a tab per kind of ticket too. CSV stays the one list.
+        sheets: ticketTabs(rows),
     };
 };
 

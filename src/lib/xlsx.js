@@ -138,8 +138,8 @@ const displayLength = (value, type) => {
     return Math.max(...String(value).split('\n').map(l => l.length));
 };
 
-/** Build the .xlsx bytes. */
-export const buildXlsx = ({ sheetName = 'Sheet1', title, subtitle, columns, rows, totals }) => {
+/** One worksheet's XML, with what the workbook needs to know about its filter range. */
+const buildWorksheet = ({ title, subtitle, columns, rows, totals }) => {
     const values = rows.map(row => columns.map(col => (typeof col.value === 'function' ? col.value(row) : row[col.key])));
     const titleRows = (title ? 1 : 0) + (subtitle ? 1 : 0);
     const headerRow = titleRows + (titleRows ? 2 : 1); // a blank spacer row after the title band
@@ -195,15 +195,43 @@ ${title ? `<mergeCells count="${subtitle ? 2 : 1}"><mergeCell ref="A1:${lastCol}
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
 <pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
+    return { sheet, headerRow, lastCol, lastDataRow, hasRows: values.length > 0 };
+};
 
-    const safeSheet = esc(sheetName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Sheet1');
+// Tab names: Excel's banned characters out, 31 characters at most, and no two alike.
+const tabNames = (names) => {
+    const used = new Set();
+    return names.map((name, i) => {
+        const base = String(name || `Sheet${i + 1}`).replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || `Sheet${i + 1}`;
+        let n = base;
+        for (let k = 2; used.has(n.toLowerCase()); k++) n = `${base.slice(0, 31 - String(k).length - 1)} ${k}`;
+        used.add(n.toLowerCase());
+        return n;
+    });
+};
+
+/**
+ * Build the .xlsx bytes. `sheets` adds more tabs after the first, each
+ * { sheetName, title?, subtitle?, columns?, rows, totals? }; a tab without its
+ * own columns or totals uses the first sheet's.
+ */
+export const buildXlsx = ({ sheetName = 'Sheet1', title, subtitle, columns, rows, totals, sheets = [] }) => {
+    const specs = [
+        { sheetName, title, subtitle, columns, rows, totals },
+        ...(sheets || []).filter(Boolean).map(t => ({ ...t, columns: t.columns || columns, totals: t.totals === undefined ? totals : t.totals, rows: t.rows || [] })),
+    ];
+    const names = tabNames(specs.map(t => t.sheetName));
+    const built = specs.map(buildWorksheet);
+    const filters = built.map((b, i) => (b.hasRows
+        ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(names[i].replace(/'/g, "''"))}'!$A$${b.headerRow}:$${b.lastCol}$${b.lastDataRow}</definedName>`
+        : '')).join('');
     const files = {
         '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
 <Default Extension="xml" ContentType="application/xml"/>
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+${built.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n')}
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
 </Types>`,
@@ -219,16 +247,16 @@ ${title ? `<mergeCells count="${subtitle ? 2 : 1}"><mergeCell ref="A1:${lastCol}
 </cp:coreProperties>`,
         'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="${safeSheet}" sheetId="1" r:id="rId1"/></sheets>
-${values.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${safeSheet}'!$A$${headerRow}:$${lastCol}$${lastDataRow}</definedName></definedNames>` : ''}
+<sheets>${names.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
+${filters ? `<definedNames>${filters}</definedNames>` : ''}
 </workbook>`,
         'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+${built.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n')}
+<Relationship Id="rId${built.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`,
         'xl/styles.xml': STYLES,
-        'xl/worksheets/sheet1.xml': sheet,
+        ...Object.fromEntries(built.map((b, i) => [`xl/worksheets/sheet${i + 1}.xml`, b.sheet])),
     };
     return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 };

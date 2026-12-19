@@ -20,7 +20,8 @@ import { db } from '../../../lib/firebase';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { passesPost, pollPasses, staffPassList } from '../../../lib/passesApi';
-import { downloadCsv, fileDate } from '../../../lib/xlsx';
+import { downloadCsv, exportSubtitle, fileDate } from '../../../lib/xlsx';
+import ExportMenu from '../ExportMenu';
 import { Avatar, Badge, Button, Card, EmptyState, Menu, MenuItem } from '../ui';
 import { ConfirmSheet } from './parts';
 import { creatorHandle, creatorPhotoOf, formatDay } from './campaignModel';
@@ -141,14 +142,19 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     });
 
     // Every ticket still valid: who has it, what it is, how many, how it was delivered.
-    const exportIssued = () => {
+    // Excel and Google Sheets get a tab per kind of ticket and per category as well.
+    const issuedSpec = () => {
         const deliveryOf = (d, key) => d?.[key]?.status || '';
-        const ok = downloadCsv({
+        const spec = {
+            sheetName: 'All tickets',
+            title: `${campaign.title || 'Campaign'}: tickets`,
+            subtitle: exportSubtitle(live.length, 'ticket'),
+            totals: { qty: true, inPerson: true },
             filename: `tickets_${(campaign.title || 'campaign').replace(/[^\w]+/g, '-').toLowerCase()}_${fileDate()}`,
             columns: [
                 { header: 'Name', key: 'name' }, { header: 'Instagram', key: 'instagram' }, { header: 'Phone', key: 'phone' },
                 { header: 'Email', key: 'email' }, { header: 'Type', key: 'type' }, { header: 'Category', key: 'tier' },
-                { header: 'Tickets', key: 'qty' }, { header: 'Tickets due', key: 'qtyDue' }, { header: 'Given in person', key: 'inPerson' },
+                { header: 'Tickets', key: 'qty', type: 'number' }, { header: 'Tickets due', key: 'qtyDue', type: 'number' }, { header: 'Given in person', key: 'inPerson', type: 'number' },
                 { header: 'Reference', key: 'ref' }, { header: 'Issued', key: 'issued' }, { header: 'Email delivery', key: 'emailStatus' },
                 { header: 'WhatsApp delivery', key: 'waStatus' }, { header: 'Opened in app', key: 'seen' }, { header: 'Checked in', key: 'checkedIn' },
             ],
@@ -173,8 +179,16 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     checkedIn: p.status === 'checked_in' ? 'Yes' : '',
                 };
             }),
-        });
-        if (!ok) addToast('No tickets to download yet.', 'info');
+        };
+        const tabsBy = (keyOf, label) => {
+            const groups = new Map();
+            spec.rows.forEach(r => { const k = keyOf(r); if (k) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); } });
+            return groups.size < 2 ? [] : [...groups.entries()].map(([k, rows]) => ({
+                sheetName: label(k), title: label(k), subtitle: exportSubtitle(rows.length, 'ticket'), rows,
+            }));
+        };
+        spec.sheets = [...tabsBy(r => r.type, k => k), ...tabsBy(r => r.tier, k => `Category - ${k}`)];
+        return spec;
     };
 
     const resend = async (body, key) => {
@@ -257,7 +271,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {live.length > 0 && <Button onClick={exportIssued} className="h-11"><Download size={14} /> Tickets CSV</Button>}
+                    {live.length > 0 && <ExportMenu label="Tickets" getSpec={issuedSpec} hint="Every ticket, with a tab for each kind and category" />}
                     {onList.length > 0 && <Button onClick={exportGuestlist} className="h-11"><Download size={14} /> Guestlist</Button>}
                     {owed.length > 0 && <Button onClick={() => sendRemaining(owed)} disabled={Boolean(busy)} className="h-11"><Send size={14} /> {busy === 'remaining' ? 'Sending…' : `Send the remaining to ${owed.length}`}</Button>}
                     {failures > 0 && <Button onClick={() => resend({ failedOnly: true }, 'failed')} disabled={Boolean(busy)} className="h-11"><RotateCw size={14} /> Resend {failures} failed</Button>}
