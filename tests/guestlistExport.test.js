@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { attendeeSpec, ordersSpec } from '../src/components/admin/ticketing/exports.js';
+import { unzipSync, strFromU8 } from 'fflate';
+import { buildXlsx } from '../src/lib/xlsx.js';
 
 describe('attendee export', () => {
     const event = { title: 'Skyline', time: '8 PM onwards', location: 'Rooftop lounge, Bandra', locationUrl: 'https://maps.app.goo.gl/abc' };
@@ -39,5 +41,53 @@ describe('attendee export', () => {
         expect(rows[2]).toMatchObject({ type: 'Campaign pass', phone: '+919800000000', tickets: 2, detail: 'VIP · Campaign: Skyline creators' });
         expect(rows[3]).toMatchObject({ type: 'Ticket sheet', checkedIn: 'Yes', tickets: 4, detail: 'GA · QR 2' });
         expect(rows[4]).toMatchObject({ type: 'Campaign, given in person', tickets: 3 });
+    });
+});
+
+describe('all-tickets workbook tabs', () => {
+    const event = { title: 'Skyline' };
+    const orders = [
+        { id: 'o1', bookingRef: 'S1', status: 'confirmed', totalAmount: 500 },
+        { id: 'o2', bookingRef: 'M1', status: 'confirmed', source: 'manual' },
+    ];
+    const passes = [
+        { ref: 'C1', source: 'campaign', status: 'issued', campaignTitle: 'Creators', qty: 1 },
+        { ref: 'C2', source: 'campaign', status: 'checked_in', campaignTitle: 'Creators', qty: 1 },
+        { ref: 'T1', source: 'sheet', status: 'issued', qty: 2, sheetSeq: 1 },
+    ];
+
+    it('adds a tab per kind of ticket and per campaign after the full list', () => {
+        const spec = attendeeSpec(event, orders, [], passes);
+        expect(spec.sheetName).toBe('All tickets');
+        expect(spec.sheets.map(t => t.sheetName)).toEqual(['Sold', 'Issued by team', 'Campaign - Creators', 'Ticket sheets']);
+        expect(spec.sheets[2].rows.map(r => r.ref)).toEqual(['C1', 'C2']);
+        expect(spec.sheets[2].columns.map(c => c.key)).not.toContain('amount');
+        expect(spec.sheets[0].columns.map(c => c.key)).toContain('amount');
+    });
+
+    it('makes no extra tabs when there is only one kind', () => {
+        expect(attendeeSpec(event, [orders[0]], [], []).sheets).toEqual([]);
+    });
+
+    it('writes every tab into the Excel file', () => {
+        const zip = unzipSync(buildXlsx(attendeeSpec(event, orders, [], passes)));
+        const workbook = strFromU8(zip['xl/workbook.xml']);
+        expect(workbook.match(/<sheet name=/g)).toHaveLength(5);
+        expect(workbook).toContain('name="Campaign - Creators"');
+        expect(Object.keys(zip).filter(k => k.startsWith('xl/worksheets/'))).toHaveLength(5);
+        expect(strFromU8(zip['xl/worksheets/sheet4.xml'])).toContain('C2');
+        expect(strFromU8(zip['[Content_Types].xml'])).toContain('/xl/worksheets/sheet5.xml');
+    });
+
+    it('keeps tab names unique and within Excel limits', () => {
+        const zip = unzipSync(buildXlsx({
+            sheetName: 'Tickets', columns: [{ header: 'A', key: 'a' }], rows: [{ a: 1 }],
+            sheets: [{ sheetName: 'Tickets', rows: [{ a: 2 }] }, { sheetName: 'A/very:long*name?that[goes]past thirty-one', rows: [] }],
+        }));
+        const names = [...strFromU8(zip['xl/workbook.xml']).matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1]);
+        expect(names[0]).toBe('Tickets');
+        expect(names[1]).toBe('Tickets 2');
+        expect(names[2].length).toBeLessThanOrEqual(31);
+        expect(names[2]).not.toMatch(/[\\/?*[\]:]/);
     });
 });
