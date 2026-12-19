@@ -20,6 +20,8 @@ import Users from 'lucide-react/dist/esm/icons/users';
 import Settings2 from 'lucide-react/dist/esm/icons/settings-2';
 import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
 import CameraOff from 'lucide-react/dist/esm/icons/camera-off';
+import Keyboard from 'lucide-react/dist/esm/icons/keyboard';
+import X from 'lucide-react/dist/esm/icons/x';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
@@ -30,6 +32,7 @@ import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } f
 import { passesPost } from '../../lib/passesApi';
 import { formatEventDate } from '../../components/admin/ticketing/format';
 import { scanFeedback, unlockScanAudio } from '../../components/admin/events/scanFeedback';
+import { refFromCode, isNewPassRef, passApiFailure, admittedByRetry, repeatWindowMs, sinceLabel } from '../../components/admin/events/scanLogic';
 import { sizedImage } from '../../lib/image';
 
 /*
@@ -66,17 +69,6 @@ const isNetworkError = (err) => Boolean(
     || /offline|network|failed to fetch/i.test(String(err?.message || err))
 );
 
-// Same reading as store.scanTicket (plus pass links, /p/REF), for offline look-ups.
-const refFromCode = (raw) => {
-    let text = String(raw || '').trim();
-    for (let i = 0; i < 2; i++) { try { text = decodeURIComponent(text); } catch { break; } }
-    try { const o = JSON.parse(text); if (o?.ref) return String(o.ref).toUpperCase(); } catch { /* not JSON */ }
-    const link = text.match(/\/(?:p|ticket)\/([A-Za-z0-9-]{5,16})(?:[/?#]|$)/);
-    if (link) return link[1].toUpperCase();
-    const m = text.toUpperCase().match(/\b(?:NB|GL)-[A-Z0-9]{3,12}\b/);
-    return m ? m[0] : text.toUpperCase().replace(/\s+/g, '');
-};
-
 // Where to turn the camera back on, for the browser this is.
 const cameraUnblockHint = () => {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -85,6 +77,9 @@ const cameraUnblockHint = () => {
     if (/Android/i.test(ua)) return 'Tap the lock icon by the address, allow Camera, then tap Retry.';
     return 'Click the camera or lock icon in the address bar, allow the camera, then tap Retry.';
 };
+
+// "2026-12-19" in India time, as the server keys a multi-day pass's check-ins.
+const istToday = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 
 const timeOf = (iso) => {
     const d = iso ? new Date(iso) : null;
@@ -101,6 +96,8 @@ const LOOK = {
     wrong_event: { bg: 'bg-red-600', icon: XCircle, title: 'Wrong event', feedback: 'bad' },
     not_found: { bg: 'bg-red-600', icon: XCircle, title: 'Code not found', feedback: 'bad' },
     offline: { bg: 'bg-sky-600', icon: WifiOff, title: 'No connection', feedback: 'info' },
+    server: { bg: 'bg-sky-600', icon: WifiOff, title: "Couldn't reach Newbi", feedback: 'info' },
+    signed_out: { bg: 'bg-zinc-700', icon: AlertTriangle, title: 'Signed out', feedback: 'bad' },
     error: { bg: 'bg-zinc-700', icon: AlertTriangle, title: "Couldn't check", feedback: 'bad' },
 };
 
@@ -109,10 +106,15 @@ const HINTS = {
     pending: 'Their guestlist request is still waiting for approval.',
     not_found: 'Check the code, or find them by name on the check-in desk.',
     offline: "Saved on this phone and sent when you're back online.",
+    server: 'Saved on this phone and sent again in a moment. Scan the next person.',
+    signed_out: 'Go back, sign in again and reopen the scanner. This scan is saved and sent after.',
     error: 'Something went wrong. Try again in a moment.',
 };
 
-const recentTone = (reason) => (reason === 'admitted' ? 'bg-emerald-500' : reason === 'already' ? 'bg-amber-400' : reason === 'offline' ? 'bg-sky-500' : 'bg-red-500');
+// Results checked against the list saved on this phone, not by the server.
+const LOCAL_ONLY = ['offline', 'server', 'signed_out'];
+
+const recentTone = (reason) => (reason === 'admitted' ? 'bg-emerald-500' : reason === 'already' ? 'bg-amber-400' : LOCAL_ONLY.includes(reason) ? 'bg-sky-500' : 'bg-red-500');
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -202,8 +204,10 @@ const ResultScreen = ({ result, autoNext, onNext, onRetry }) => {
 
     let detail = null;
     if (result.reason === 'admitted') detail = items.length ? items.map(i => `${i.count}× ${i.name}`).join(' · ') : d.type;
-    else if (result.reason === 'already') detail = d.previousAt ? `First scanned at ${timeOf(d.previousAt)}` : 'This pass was used before.';
-    else if (result.reason === 'offline') {
+    else if (result.reason === 'already') {
+        const since = sinceLabel(d.previousAt, result.at);
+        detail = d.previousAt ? `First scanned ${since || `at ${timeOf(d.previousAt)}`}` : 'This pass was used before.';
+    } else if (LOCAL_ONLY.includes(result.reason)) {
         detail = d.local === 'valid' ? `Looks valid for ${d.name}${people > 1 ? ` (${people} people)` : ''}. Only let them in if you're sure.`
             : d.local === 'used' ? `${d.name} was already checked in.`
                 : d.local === 'invalid' ? `${d.name}'s pass isn't valid yet.`
@@ -212,12 +216,12 @@ const ResultScreen = ({ result, autoNext, onNext, onRetry }) => {
 
     return (
         <div className={cn('absolute inset-0 z-30 flex flex-col', look.bg, look.fg || 'text-white')} role="alert" aria-live="assertive">
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 pt-[env(safe-area-inset-top)] text-center">
-                <Icon size={96} strokeWidth={2.2} />
-                <h2 className="text-[34px] font-extrabold leading-tight">{look.title}</h2>
-                {d.name && <p className="max-w-full break-words text-[26px] font-bold leading-snug">{d.name}</p>}
-                {(result.reason === 'admitted' || result.reason === 'already' || (result.reason === 'offline' && d.local === 'valid')) && (
-                    <p className="flex items-center gap-2 rounded-full bg-black/20 px-5 py-2 text-[22px] font-extrabold">
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-5 py-4 text-center [@media(max-height:700px)]:gap-2.5">
+                <Icon size={96} strokeWidth={2.2} className="shrink-0 [@media(max-height:700px)]:h-16 [@media(max-height:700px)]:w-16" />
+                <h2 className="text-[34px] font-extrabold leading-tight [@media(max-height:700px)]:text-[28px]">{look.title}</h2>
+                {d.name && <p className="line-clamp-3 max-w-full break-words text-[26px] font-bold leading-snug [@media(max-height:700px)]:text-[22px]">{d.name}</p>}
+                {(result.reason === 'admitted' || result.reason === 'already' || (LOCAL_ONLY.includes(result.reason) && d.local === 'valid')) && (
+                    <p className="flex shrink-0 items-center gap-2 rounded-full bg-black/20 px-5 py-2 text-[22px] font-extrabold">
                         <Users size={22} /> {people === 1 ? '1 person' : `${people} people`}
                     </p>
                 )}
@@ -228,7 +232,7 @@ const ResultScreen = ({ result, autoNext, onNext, onRetry }) => {
                 {HINTS[result.reason] && <p className="max-w-md text-[15px] opacity-80">{HINTS[result.reason]}</p>}
                 {d.code && <p className="font-mono text-[15px] opacity-75">{d.code}</p>}
             </div>
-            <div className="shrink-0 space-y-2 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+            <div className="shrink-0 space-y-2 px-3 pb-3 pt-2">
                 {timed && (
                     <div className="h-1.5 overflow-hidden rounded-full bg-black/20">
                         <div key={result.at} className="h-full origin-left animate-[nbscan-countdown_2.5s_linear_forwards] rounded-full bg-white" />
@@ -269,12 +273,17 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
     const [result, setResult] = useState(null);
     const [checking, setChecking] = useState(false);
     const [manual, setManual] = useState('');
+    const [typing, setTyping] = useState(false);
+    const typingRef = useRef(false);
+    typingRef.current = typing;
+    const manualRef = useRef(null);
     const [recent, setRecent] = useState(() => readJson(`nb_scans_${eventId}`, []));
     const [queue, setQueue] = useState(() => readJson(`nb_scan_queue_${eventId}`, []));
     const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
     const [panel, setPanel] = useState(null); // 'recent' | 'settings'
 
     const scannerRef = useRef(null);
+    const stoppingRef = useRef(Promise.resolve());
     const busyRef = useRef(false);
     const lastRef = useRef({ code: '', at: 0 });
     const resultRef = useRef(null);
@@ -298,12 +307,12 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             expected += n;
             if (e.attended) inside += n;
         });
-        // Creator tickets have no order or guestlist entry behind them.
+        // Creator tickets and ticket-sheet QRs have no order or guestlist entry behind them.
         passes.forEach(p => {
-            if (p.source !== 'campaign' || p.qr === false || p.status === 'revoked') return;
+            if (!['campaign', 'sheet'].includes(p.source) || p.qr === false || p.status === 'revoked') return;
             const n = Number(p.qty) || 1;
             expected += n;
-            if (p.status === 'checked_in') inside += n;
+            if (p.multiDay ? p.checkIns?.[istToday()] : p.status === 'checked_in') inside += n;
         });
         return { expected, inside };
     }, [ticketOrders, entries, passes, event?.id]);
@@ -344,9 +353,11 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             setTorch({ supported: false, on: false });
             if (typeof window !== 'undefined' && !window.isSecureContext) {
                 setCamState('error');
-                setCamError('The camera only works on the secure (https) site. Type codes below instead.');
+                setCamError('The camera only works on the secure (https) site. Tap Type code below instead.');
                 return;
             }
+            // The last camera must be fully stopped first: both use the same element.
+            await stoppingRef.current.catch(() => {});
             await new Promise(r => setTimeout(r, 60));
             if (cancelled || !document.getElementById('nb-reader')) return;
             let instance;
@@ -377,10 +388,10 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
                 const text = `${err?.name || ''} ${err?.message || err}`;
                 setCamState('error');
                 setCamError(/NotAllowed|Permission/i.test(text)
-                    ? `Camera access is blocked. ${cameraUnblockHint()} You can type codes below.`
+                    ? `Camera access is blocked. ${cameraUnblockHint()} You can tap Type code below.`
                     : /NotFound|no camera|Requested device not found/i.test(text)
-                        ? 'No camera found on this device. Type codes below instead.'
-                        : "The camera couldn't start. Close other apps using it and tap Retry, or type codes below.");
+                        ? 'No camera found on this device. Tap Type code below instead.'
+                        : "The camera couldn't start. Close other apps using it and tap Retry, or tap Type code below.");
             }
         };
         start();
@@ -388,9 +399,37 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             cancelled = true;
             const s = scannerRef.current;
             scannerRef.current = null;
-            stopInstance(s);
+            stoppingRef.current = stopInstance(s);
         };
     }, [camOn, facing, restartKey]);
+
+    // ── camera recovery ──
+    // Phones stop the camera when the screen locks or another app opens (often
+    // leaving a frozen picture), and a stream can die on its own. Restart it
+    // when the page comes back, and whenever the running camera has stopped.
+    const camStateRef = useRef(camState);
+    camStateRef.current = camState;
+    useEffect(() => {
+        if (!camOn) return undefined;
+        let hiddenAt = 0;
+        let lastRestart = Date.now();
+        const restart = () => { lastRestart = Date.now(); setRestartKey(k => k + 1); };
+        const onVis = () => {
+            if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+            if (hiddenAt && Date.now() - hiddenAt > 800) restart();
+            hiddenAt = 0;
+        };
+        const watchdog = setInterval(() => {
+            if (document.visibilityState !== 'visible' || camStateRef.current !== 'on' || Date.now() - lastRestart < 6000) return;
+            const video = document.querySelector('#nb-reader video');
+            const track = video?.srcObject?.getVideoTracks?.()[0];
+            if (!video || !track || track.readyState === 'ended') { restart(); return; }
+            // Paused by the browser (iOS after a call or a notification): play again.
+            if (video.paused) video.play?.().catch(() => restart());
+        }, 3000);
+        document.addEventListener('visibilitychange', onVis);
+        return () => { clearInterval(watchdog); document.removeEventListener('visibilitychange', onVis); };
+    }, [camOn]);
 
     const toggleTorch = async () => {
         try {
@@ -433,12 +472,28 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
 
     const check = useCallback(async (code) => {
         const opts = { guestlistIds: event?.guestlistIds || [] };
-        // Passes first (guestlist passes, creator tickets, confirmed orders): checked in on the server.
-        const viaPass = await withTimeout(passesPost('checkin', { code, eventId: event?.id || eventId, guestlistIds: opts.guestlistIds }), 12000);
-        if (!viaPass.ok && viaPass.code === 'OFFLINE') throw Object.assign(new Error('offline'), { network: true });
+        const ref = refFromCode(code);
+        // Passes first (guestlist passes, creator tickets, ticket sheets, confirmed orders): checked in on the server.
+        const passCheckin = () => withTimeout(passesPost('checkin', { code, eventId: event?.id || eventId, guestlistIds: opts.guestlistIds }, { timeoutMs: 12000 }), 12500)
+            .catch(() => ({ ok: false, code: 'OFFLINE' }));
+        let viaPass = await passCheckin();
+        let retried = false;
+        // A server error (a cold start, a busy moment): one more try before giving up on the server.
+        if (passApiFailure(viaPass) === 'server') {
+            await new Promise(r => setTimeout(r, 600));
+            viaPass = await passCheckin();
+            retried = true;
+        }
+        const failure = passApiFailure(viaPass);
+        if (failure === 'network') throw Object.assign(new Error('offline'), { network: true });
+        if (failure === 'signed_out') throw Object.assign(new Error('signed out'), { signedOut: true });
+        // Only the server knows today's pass codes: never call one "not found" because the server failed.
+        if (failure === 'server' && isNewPassRef(ref)) throw Object.assign(new Error('server'), { server: true });
         if (viaPass.ok && viaPass.data.found) {
             const { success, found, ...result } = viaPass.data;
             void success; void found;
+            // The first try saved the check-in before it failed: that was this scan, not someone before.
+            if (retried && admittedByRetry(result)) return { ...result, valid: true, scanned: false, reason: 'admitted', message: 'Entry granted.' };
             return result;
         }
         const attempt = (c) => withTimeout(scanTicket(event?.id || eventId, c, opts), 12000);
@@ -469,12 +524,13 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
 
     const handleCode = useCallback(async (raw, via) => {
         const code = String(raw || '').trim();
-        if (!code || busyRef.current || resultRef.current) return;
+        if (!code || busyRef.current || resultRef.current) return false;
         const now = Date.now();
         // The camera reports the same QR many times a second; and right after a
         // result, the same pass is usually still in view.
-        if (via === 'camera' && lastRef.current.code === code && now - lastRef.current.at < 5000) return;
-        lastRef.current = { code, at: now };
+        const last = lastRef.current;
+        if (via === 'camera' && last.code === code && now - last.at < repeatWindowMs(last.reason)) return false;
+        lastRef.current = { code, at: now, reason: '' };
         busyRef.current = true;
         setChecking(true);
         let res;
@@ -482,10 +538,11 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             if (typeof navigator !== 'undefined' && navigator.onLine === false) throw Object.assign(new Error('offline'), { network: true });
             res = await check(code);
         } catch (err) {
-            if (isNetworkError(err)) {
+            if (err?.signedOut || err?.server || isNetworkError(err)) {
+                // Checked against the list saved on this phone; the scan is sent again later.
                 const local = localLookup(code);
                 saveQueue([...readJson(`nb_scan_queue_${eventId}`, []).filter(q => q.code !== local.code), { code: local.code, at: new Date().toISOString() }]);
-                res = { valid: false, reason: 'offline', data: local };
+                res = { valid: false, reason: err?.signedOut ? 'signed_out' : err?.server ? 'server' : 'offline', data: local };
             } else {
                 console.error('Scan failed:', err);
                 res = { valid: false, reason: 'error', message: "Couldn't check this code.", data: { code: refFromCode(code) }, retry: code };
@@ -494,14 +551,19 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             busyRef.current = false;
             setChecking(false);
         }
+        if (lastRef.current.code === code) lastRef.current.reason = res.reason;
         show(res);
         addRecent({ code: res.data?.code || refFromCode(code), reason: res.reason, name: res.data?.name || '', people: res.data?.people || res.data?.guestsCount || null, at: new Date().toISOString(), via });
+        return true;
     }, [check, localLookup, show, addRecent, eventId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    decodeRef.current = (text) => handleCode(text, 'camera');
+    // While a code is being typed, the camera doesn't jump in with a pass it happens to see.
+    decodeRef.current = (text) => { if (!typingRef.current) handleCode(text, 'camera'); };
 
     // ── send scans saved while offline ──
     const syncing = useRef(false);
+    const retrySyncRef = useRef(null);
+    const [syncTick, setSyncTick] = useState(0);
     useEffect(() => {
         if (!online || !queue.length || syncing.current) return;
         syncing.current = true;
@@ -515,7 +577,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
                     addRecent({ code: res.data?.code || item.code, reason: res.reason, name: res.data?.name || '', people: res.data?.people || null, at: new Date().toISOString(), via: 'synced' });
                 } catch (err) {
                     left.push(item);
-                    if (isNetworkError(err)) break;
+                    if (err?.signedOut || err?.server || isNetworkError(err)) break;
                 }
             }
             const rest = [...left, ...queue.slice(done + left.length)];
@@ -524,9 +586,12 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             const added = latest.filter(x => !queue.some(q => q.code === x.code));
             saveQueue([...rest, ...added]);
             syncing.current = false;
-            if (done) addToast('Check Recent for the results.', 'success', { title: `${done} offline ${done === 1 ? 'scan' : 'scans'} sent` });
+            if (done) addToast('Check Recent for the results.', 'success', { title: `${done} saved ${done === 1 ? 'scan' : 'scans'} sent` });
+            // Still online with scans left (the server was busy): try again shortly.
+            if (rest.length + added.length > 0) { clearTimeout(retrySyncRef.current); retrySyncRef.current = setTimeout(() => setSyncTick(t => t + 1), 20000); }
         })();
-    }, [online, queue.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [online, queue.length, syncTick]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => () => clearTimeout(retrySyncRef.current), []);
 
     useEffect(() => () => clearTimeout(timerRef.current), []);
 
@@ -540,118 +605,156 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
         clearTimeout(timerRef.current);
         resultRef.current = null;
         setResult(null);
-        handleCode(code, 'typed').then(() => setManual(''));
+        // Keyboard down and the panel away, so the result fills the screen.
+        manualRef.current?.blur();
+        setTyping(false);
+        handleCode(code, 'typed').then((ran) => { if (ran) setManual(''); else setTyping(true); });
     };
+
+    const openTyping = () => {
+        unlockScanAudio();
+        clearTimeout(timerRef.current);
+        setResult(null);
+        setTyping(true);
+    };
+    // Focus straight away (iOS only opens the keyboard from a focus during the tap, so this is the best second try).
+    useEffect(() => { if (typing) manualRef.current?.focus(); }, [typing]);
 
     const lastScans = recent.slice(0, 3);
 
+    const flipCamera = () => setFacing(f => (f === 'environment' ? 'user' : 'environment'));
+    const dockBtn = 'flex h-14 min-w-0 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold active:scale-[0.98] transition-transform';
+
     return (
-        <div className="fixed inset-0 z-[500] flex h-dvh flex-col bg-[#07080b] font-heading text-white" onPointerDown={unlockScanAudio}>
-            {/* Top bar */}
-            <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-                <button type="button" onClick={onBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.08]" aria-label="Back"><ArrowLeft size={20} /></button>
-                <button type="button" onClick={onChangeEvent} className="min-w-0 flex-1 rounded-xl px-1 text-left">
-                    <span className="block truncate text-[16px] font-extrabold">{event?.title || 'Loading event…'}</span>
-                    <span className="block truncate text-[12px] text-zinc-400">Tap to change event</span>
+        <div className="fixed inset-0 z-[500] flex h-dvh select-none flex-col overscroll-none bg-[#07080b] font-heading text-white [-webkit-tap-highlight-color:transparent] [touch-action:manipulation]" onPointerDown={unlockScanAudio}>
+            {/* Top bar: where you are and how many are in. Everything you tap often is at the bottom. */}
+            <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+                <button type="button" onClick={onBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/[0.08]" aria-label="Back"><ArrowLeft size={21} /></button>
+                <button type="button" onClick={onChangeEvent} className="flex min-w-0 flex-1 items-center gap-1 rounded-xl py-1 text-left active:bg-white/[0.06]">
+                    <span className="min-w-0">
+                        <span className="block truncate text-[16px] font-extrabold leading-tight">{event?.title || 'Loading event…'}</span>
+                        <span className="block truncate text-[12px] text-zinc-400">Change event</span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-zinc-500" />
                 </button>
-                <div className="shrink-0 rounded-xl bg-teal-400/15 px-3 py-1.5 text-right">
-                    <span className="block text-[18px] font-extrabold leading-none tabular-nums text-teal-300">{counts.inside}<span className="text-[13px] text-teal-300/70"> / {counts.expected}</span></span>
-                    <span className="block text-[11px] font-semibold text-teal-300/80">in</span>
+                <div className="shrink-0 rounded-2xl bg-teal-400/15 px-3 py-1.5 text-center" aria-label={`${counts.inside} of ${counts.expected} people in`}>
+                    <span className="block text-[20px] font-extrabold leading-none tabular-nums text-teal-300">{counts.inside}<span className="text-[13px] font-bold text-teal-300/70">/{counts.expected}</span></span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-teal-300/80">inside</span>
                 </div>
-                <button type="button" onClick={() => setPanel('settings')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.08]" aria-label="Scanner settings"><Settings2 size={19} /></button>
+                <button type="button" onClick={() => setPanel('settings')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/[0.08]" aria-label="Scanner settings"><Settings2 size={20} /></button>
             </header>
 
             {(!online || queue.length > 0) && (
                 <div className={cn('flex shrink-0 items-center gap-2 px-4 py-2 text-[13px] font-semibold', online ? 'bg-sky-500/20 text-sky-200' : 'bg-amber-500/20 text-amber-200')}>
-                    <WifiOff size={15} />
-                    {online ? `Sending ${queue.length} saved ${queue.length === 1 ? 'scan' : 'scans'}…` : `Offline. Scans are saved on this phone${queue.length ? ` (${queue.length})` : ''}.`}
+                    <WifiOff size={15} className="shrink-0" />
+                    <span className="min-w-0 truncate">{online ? `Sending ${queue.length} saved ${queue.length === 1 ? 'scan' : 'scans'}…` : `Offline. Scans are saved on this phone${queue.length ? ` (${queue.length})` : ''}.`}</span>
                 </div>
             )}
 
             {/* Camera */}
-            <div className="relative mx-auto w-full max-w-xl flex-1 overflow-hidden">
+            <div className="relative w-full flex-1 overflow-hidden">
                 <div className="absolute inset-0 bg-black">
                     {camOn && <div id="nb-reader" className="h-full w-full" />}
                 </div>
 
                 {camOn && camState !== 'error' && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <div className="relative aspect-square w-[72%] max-w-[22rem]">
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 pb-16">
+                        <div className="relative aspect-square w-[70%] max-w-[20rem]">
                             {['left-0 top-0 border-l-4 border-t-4 rounded-tl-3xl', 'right-0 top-0 border-r-4 border-t-4 rounded-tr-3xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-3xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-3xl'].map(c => (
                                 <span key={c} className={cn('absolute h-12 w-12 border-teal-300', c)} />
                             ))}
                         </div>
+                        <p className="rounded-full bg-black/55 px-4 py-1.5 text-[14px] font-semibold text-zinc-100">
+                            {camState === 'starting' ? 'Starting camera…' : 'Hold the QR code inside the frame'}
+                        </p>
                     </div>
                 )}
 
-                {camOn && camState === 'starting' && (
-                    <p className="absolute inset-x-0 bottom-20 text-center text-[14px] font-semibold text-zinc-300">Starting camera…</p>
-                )}
-
                 {(!camOn || camState === 'error') && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-8 text-center">
-                        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/[0.08] text-zinc-300"><CameraOff size={28} /></span>
-                        <p className="max-w-xs text-[15px] leading-relaxed text-zinc-300">{camOn ? camError : 'Camera is off. Type codes below, or turn it back on.'}</p>
-                        <button type="button" onClick={() => { setCamOn(true); setRestartKey(k => k + 1); }} className="flex h-12 items-center gap-2 rounded-2xl bg-teal-400 px-6 text-[15px] font-bold text-black">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto p-6 text-center">
+                        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/[0.08] text-zinc-300"><CameraOff size={28} /></span>
+                        <p className="max-w-xs text-[15px] leading-relaxed text-zinc-300">{camOn ? camError : 'The camera is off. Tap Type code below, or turn it back on.'}</p>
+                        <button type="button" onClick={() => { setCamOn(true); setRestartKey(k => k + 1); }} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-teal-400 px-6 text-[15px] font-bold text-black active:scale-[0.98]">
                             <RefreshCw size={16} /> {camOn ? 'Retry camera' : 'Turn camera on'}
                         </button>
                     </div>
                 )}
 
                 {checking && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50">
-                        <span className="h-14 w-14 animate-spin rounded-full border-4 border-teal-300 border-t-transparent" aria-label="Checking" />
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/60">
+                        <span className="h-14 w-14 animate-spin rounded-full border-4 border-teal-300 border-t-transparent" aria-hidden="true" />
+                        <p className="text-[15px] font-bold text-zinc-100" role="status">Checking…</p>
                     </div>
                 )}
 
+                {/* Torch and camera flip, in reach of a thumb */}
                 {camOn && camState === 'on' && (
-                    <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
-                        {torch.supported && (
-                            <button type="button" onClick={toggleTorch} aria-pressed={torch.on} aria-label="Torch" className={cn('flex h-12 w-12 items-center justify-center rounded-full', torch.on ? 'bg-amber-300 text-black' : 'bg-black/60 text-white')}>
-                                <Flashlight size={20} />
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between p-4">
+                        {torch.supported ? (
+                            <button type="button" onClick={toggleTorch} aria-pressed={torch.on} aria-label={torch.on ? 'Torch off' : 'Torch on'} className={cn('flex h-14 w-14 items-center justify-center rounded-full backdrop-blur active:scale-95', torch.on ? 'bg-amber-300 text-black' : 'bg-black/60 text-white')}>
+                                <Flashlight size={22} />
                             </button>
-                        )}
-                        <button type="button" onClick={() => setFacing(f => (f === 'environment' ? 'user' : 'environment'))} aria-label="Switch camera" className="flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white">
-                            <SwitchCamera size={20} />
+                        ) : <span />}
+                        <button type="button" onClick={flipCamera} aria-label="Switch camera" className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur active:scale-95">
+                            <SwitchCamera size={22} />
                         </button>
+                    </div>
+                )}
+
+                {/* Typing a code: pinned to the top, so the phone's keyboard never covers it */}
+                {typing && (
+                    <div className="absolute inset-0 z-40 flex flex-col bg-black/70 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) setTyping(false); }}>
+                        <form onSubmit={submitManual} className="m-3 space-y-3 rounded-3xl border border-white/10 bg-[#14161b] p-4 shadow-2xl">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-[16px] font-extrabold">Type the code</p>
+                                <button type="button" onClick={() => setTyping(false)} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/[0.08]" aria-label="Close"><X size={20} /></button>
+                            </div>
+                            <input
+                                ref={manualRef}
+                                value={manual}
+                                onChange={(e) => setManual(e.target.value.toUpperCase())}
+                                placeholder="e.g. K7QM2XPA9Z"
+                                autoCapitalize="characters"
+                                autoComplete="off"
+                                autoCorrect="off"
+                                spellCheck={false}
+                                enterKeyHint="go"
+                                aria-label="Pass code"
+                                className="h-16 w-full select-text rounded-2xl border border-white/10 bg-white/[0.06] px-4 text-center font-mono text-[22px] font-bold tracking-[0.12em] text-white outline-none placeholder:text-[17px] placeholder:font-medium placeholder:tracking-normal placeholder:text-zinc-500 focus:border-teal-300/70"
+                            />
+                            <p className="text-center text-[12px] text-zinc-400">It's printed under the QR on their pass.</p>
+                            <button type="submit" disabled={!manual.trim() || checking} className="flex h-14 w-full items-center justify-center rounded-2xl bg-teal-400 text-[17px] font-extrabold text-black active:scale-[0.98] disabled:opacity-40">Check code</button>
+                        </form>
                     </div>
                 )}
 
                 {result && <ResultScreen result={result} autoNext={prefs.autoNext} onNext={clearResult} onRetry={result.retry ? () => { const c = result.retry; clearResult(); lastRef.current = { code: '', at: 0 }; setTimeout(() => handleCode(c, 'typed'), 0); } : undefined} />}
             </div>
 
-            {/* Manual entry + recent */}
-            <div className="mx-auto w-full max-w-xl shrink-0 space-y-3 border-t border-white/[0.08] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-                <form onSubmit={submitManual} className="flex gap-2">
-                    <input
-                        value={manual}
-                        onChange={(e) => setManual(e.target.value.toUpperCase())}
-                        placeholder="Type a code, e.g. NB-7KQ2XM"
-                        autoCapitalize="characters"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        enterKeyHint="go"
-                        className="h-14 min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[0.06] px-4 font-mono text-[17px] font-bold text-white outline-none placeholder:font-sans placeholder:text-[14px] placeholder:font-medium placeholder:text-zinc-500 focus:border-teal-300/60"
-                    />
-                    <button type="submit" disabled={!manual.trim() || checking} className="h-14 shrink-0 rounded-2xl bg-teal-400 px-5 text-[16px] font-extrabold text-black disabled:opacity-40">Check</button>
-                </form>
-                <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => setPanel('recent')} className="flex h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-xl bg-white/[0.05] px-3 text-left">
-                        <History size={16} className="shrink-0 text-zinc-400" />
-                        {lastScans.length ? (
-                            <span className="flex min-w-0 items-center gap-2 overflow-hidden">
-                                {lastScans.map((s, i) => (
-                                    <span key={`${s.at}-${i}`} className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold">
-                                        <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', recentTone(s.reason))} />
-                                        <span className="max-w-[7rem] truncate">{s.name || s.code}</span>
-                                    </span>
-                                ))}
-                            </span>
-                        ) : <span className="text-[13px] text-zinc-400">Recent scans show here</span>}
+            {/* The thumb zone: recent results, typing a code, finding someone by name */}
+            <div className="shrink-0 space-y-2 border-t border-white/[0.08] bg-[#07080b] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5">
+                <button type="button" onClick={() => setPanel('recent')} className="flex h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-white/[0.05] px-3 text-left active:bg-white/[0.09]">
+                    <History size={16} className="shrink-0 text-zinc-400" />
+                    {lastScans.length ? (
+                        <span className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
+                            {lastScans.map((s, i) => (
+                                <span key={`${s.at}-${i}`} className={cn('flex min-w-0 items-center gap-1.5 text-[13px] font-semibold', i === 0 ? 'shrink' : 'hidden shrink min-[380px]:flex')}>
+                                    <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', recentTone(s.reason))} />
+                                    <span className="truncate">{s.name || s.code}</span>
+                                </span>
+                            ))}
+                        </span>
+                    ) : <span className="flex-1 text-[13px] text-zinc-400">Recent scans show here</span>}
+                    {recent.length > 0 && <span className="shrink-0 text-[12px] font-semibold tabular-nums text-zinc-500">{recent.length}</span>}
+                    <ChevronRight size={15} className="shrink-0 text-zinc-500" />
+                </button>
+                <div className={cn('grid gap-2', canOpenDesk ? 'grid-cols-2' : 'grid-cols-1')}>
+                    <button type="button" onClick={openTyping} className={cn(dockBtn, 'bg-teal-400 text-black')}>
+                        <Keyboard size={19} /> Type code
                     </button>
                     {canOpenDesk && (
-                        <button type="button" onClick={onOpenDesk} className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.05] px-3 text-[13px] font-semibold text-zinc-200">
-                            <Search size={15} /> Find by name
+                        <button type="button" onClick={onOpenDesk} className={cn(dockBtn, 'bg-white/[0.08] text-white')}>
+                            <Search size={18} /> Find by name
                         </button>
                     )}
                 </div>

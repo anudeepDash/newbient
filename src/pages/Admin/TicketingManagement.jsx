@@ -522,7 +522,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             )}
             {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={orders} initialFilter={listFilter} />}
             {activeTab === 'guestlist' && <GuestlistPanel key={`gl-${listFilter}`} event={event} entries={guestEntries} loading={guestLoading} error={guestError} initialFilter={listFilter} />}
-            {activeTab === 'checkin' && <CheckInDesk eventId={event.id} orders={orders} guestEntries={guestEntries} />}
+            {activeTab === 'checkin' && <CheckInDesk eventId={event.id} guestlistIds={event.guestlistIds || []} orders={orders} guestEntries={guestEntries} />}
             {activeTab === 'coupons' && <CouponsPanel eventId={event.id} coupons={coupons || []} orders={orders} canSeeMoney={canSeeMoney} />}
             {activeTab === 'settings' && <SettingsPanel event={event} orders={orders} onEditGuestlist={(gl) => setEditor({ guestlist: gl })} onDeleted={closeEvent} onEditSale={(section) => setSaleEditor({ event, section })} />}
             <ShareDraftsSheet
