@@ -13,13 +13,22 @@ import { Button, Badge, SearchInput, SegmentedTabs, EmptyState } from '../ui';
 import { accent } from '../theme';
 import { Panel, Meter, useConfirm, useBusy } from './kit';
 import { formatDateTime } from './format';
+import { useEventPasses } from './events';
+import { passesPost } from '../../../lib/passesApi';
+
+// "2026-12-19" in India time, as the server keys a multi-day pass's check-ins.
+const istToday = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+// QR passes with nothing behind them in orders or guestlists: ticket sheets and creator tickets.
+const DESK_PASS_SOURCES = ['sheet', 'campaign'];
 
 /*
- * Door check-in for one event: ticket buyers and guestlist entries in one
- * list, for when a QR won't scan or someone gives their name. Writes the same
- * fields as the camera scanner, so both always agree.
+ * Door check-in for one event: ticket buyers, guestlist entries, ticket-sheet
+ * QRs and creator tickets in one list, for when a QR won't scan or someone
+ * gives their name. Writes the same fields as the camera scanner (passes go
+ * through the same server check-in), so both always agree.
  */
-const CheckInDesk = ({ eventId, orders, guestEntries }) => {
+const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
+    const passes = useEventPasses(eventId, guestlistIds);
     const addToast = useStore(s => s.addToast);
     const setTicketCheckIn = useStore(s => s.setTicketCheckIn);
     const setGuestCheckIn = useStore(s => s.setGuestCheckIn);
@@ -61,13 +70,30 @@ const CheckInDesk = ({ eventId, orders, guestEntries }) => {
                 at: e.attendedAt,
             });
         });
-        return rows.sort((a, b) => a.name.localeCompare(b.name));
-    }, [orders, guestEntries]);
+        const today = istToday();
+        passes.forEach(p => {
+            if (!DESK_PASS_SOURCES.includes(p.source) || p.qr === false || p.status === 'revoked') return;
+            const n = Math.max(1, Number(p.qty) || 1);
+            const checkedIn = p.multiDay ? Boolean(p.checkIns?.[today]) : p.status === 'checked_in';
+            rows.push({
+                key: `p-${p.ref}`, id: p.ref, kind: 'pass', admissible: true,
+                name: p.holderName || 'Guest',
+                phone: p.holderPhone || '',
+                email: p.holderEmail || '',
+                ref: p.ref,
+                count: n,
+                detail: `${p.source === 'sheet' ? 'Ticket sheet' : 'Creator ticket'}${p.tier ? ` · ${p.tier}` : ''} · ${n} ${n > 1 ? 'people' : 'person'}`,
+                checkedIn,
+                at: p.multiDay ? p.checkIns?.[today] : p.checkedInAt,
+            });
+        });
+        return rows.sort((a, b) => a.name.localeCompare(b.name) || String(a.ref).localeCompare(String(b.ref)));
+    }, [orders, guestEntries, passes]);
 
     const admitted = people.filter(p => p.admissible);
     const expected = admitted.reduce((a, p) => a + p.count, 0);
     const arrived = admitted.filter(p => p.checkedIn).reduce((a, p) => a + p.count, 0);
-    const ticketsIn = admitted.filter(p => p.checkedIn && p.kind === 'ticket').reduce((a, p) => a + p.count, 0);
+    const ticketsIn = admitted.filter(p => p.checkedIn && p.kind !== 'guest').reduce((a, p) => a + p.count, 0);
     const guestsIn = arrived - ticketsIn;
 
     const q = search.trim().toLowerCase();
@@ -84,10 +110,28 @@ const CheckInDesk = ({ eventId, orders, guestEntries }) => {
         return true;
     });
 
+    // A pass goes through the scanner's own server check-in (it can't be undone here).
+    const checkInPass = async (p) => {
+        const res = await passesPost('checkin', { code: p.ref, eventId, guestlistIds }, { timeoutMs: 15000 });
+        if (!res.ok) throw new Error(res.error || 'Check-in failed');
+        const r = res.data;
+        if (r.reason === 'admitted' || r.reason === 'already') return r.reason;
+        throw new Error(r.message || "This pass can't be checked in.");
+    };
+
     const write = (p, on) => (p.kind === 'ticket' ? setTicketCheckIn(p.id, on) : setGuestCheckIn(p.glId, p.id, on));
 
     const toggle = (p) => {
         if (!p.admissible) return;
+        if (p.kind === 'pass') {
+            if (p.checkedIn) { addToast('QR pass check-ins can’t be undone from here.', 'info'); return; }
+            run(p.key, 'in', async () => {
+                const outcome = await checkInPass(p);
+                if (outcome === 'already') addToast('Someone already checked this pass in.', 'info', { title: `${p.name}: already in` });
+                else addToast(p.count > 1 ? `All ${p.count} people on this pass are in.` : `${p.name} checked in.`, 'success', p.count > 1 ? { title: `${p.name} checked in` } : undefined);
+            }, { errorTitle: "Couldn't check them in", errorMessage: 'Check your connection and try again.' });
+            return;
+        }
         if (p.checkedIn) {
             ask({
                 title: `Undo check-in for ${p.name}?`,
@@ -155,14 +199,16 @@ const CheckInDesk = ({ eventId, orders, guestEntries }) => {
                 <Panel className="overflow-hidden">
                     <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                         {visible.slice(0, 300).map(p => (
-                            <li key={p.key} className={cn('flex items-center gap-3 px-3 py-3 sm:px-4', p.checkedIn && accent('green').soft)}>
-                                <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-                                    p.checkedIn ? accent('green').chip : p.kind === 'ticket' ? accent('orange').chip : accent('fuchsia').chip)}>
-                                    {p.checkedIn ? <UserCheck size={18} /> : p.kind === 'ticket' ? <Ticket size={18} /> : <Users size={18} />}
+                            <li key={p.key} className={cn('flex items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-4', p.checkedIn && accent('green').soft)}>
+                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11',
+                                    p.checkedIn ? accent('green').chip : p.kind !== 'guest' ? accent('orange').chip : accent('fuchsia').chip)}>
+                                    {p.checkedIn ? <UserCheck size={18} /> : p.kind === 'guest' ? <Users size={18} /> : <Ticket size={18} />}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[15px] font-bold">{p.name}</p>
-                                    <p className="truncate text-[12px] text-gray-500">{p.detail}{p.ref ? ` · ${p.ref}` : ''}</p>
+                                    <p className="truncate text-[12px] text-gray-500">{p.detail}</p>
+                                    {/* The code on its own line, so it can be matched against a pass even on a narrow phone. */}
+                                    {p.ref && <p className="truncate font-mono text-[12px] font-semibold tracking-wide text-gray-500">{p.ref}</p>}
                                     {p.checkedIn && p.at && <p className={cn('text-[12px] font-semibold', accent('green').text)}>In at {formatDateTime(p.at)}</p>}
                                     {!p.admissible && <Badge tone="amber" className="mt-1">{p.kind === 'ticket' ? "Payment not verified" : 'Not approved yet'}</Badge>}
                                 </div>
@@ -171,9 +217,9 @@ const CheckInDesk = ({ eventId, orders, guestEntries }) => {
                                         variant={p.checkedIn ? 'ghost' : 'success'}
                                         onClick={() => toggle(p)}
                                         disabled={Boolean(busy[p.key])}
-                                        className="h-12 min-w-[112px]"
+                                        className={cn('h-12 shrink-0', p.checkedIn ? 'min-w-[76px] px-3' : 'min-w-[100px] sm:min-w-[112px]')}
                                     >
-                                        {p.checkedIn ? <><Undo2 size={15} /> Undo</> : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
+                                        {p.checkedIn ? (p.kind === 'pass' ? <><UserCheck size={15} /> In</> : <><Undo2 size={15} /> Undo</>) : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
                                     </Button>
                                 )}
                             </li>

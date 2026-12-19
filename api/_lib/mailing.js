@@ -52,6 +52,7 @@ export const staffRoleOf = async (decodedToken, db) => {
     const hit = staffCache.get(key);
     if (hit && hit.expires > Date.now()) return hit.role;
     let role = '';
+    let looked = false;
     try {
         const database = getAdminDb(db);
         const email = normalizeEmail(decodedToken.email);
@@ -61,10 +62,13 @@ export const staffRoleOf = async (decodedToken, db) => {
             const data = own.exists ? own.data() : (await database.collection('admins').where('email', '==', email).limit(1).get()).docs[0]?.data();
             const r = String(data?.role || '').toLowerCase();
             role = r && !['pending', 'unauthorized', 'blocked'].includes(r) ? r : '';
+            looked = true;
         }
     } catch (e) {
         console.warn('[MAILING] Staff check failed:', e.message);
     }
+    // A failed look-up isn't cached: one Firestore blip mustn't lock a gate phone out for 10 minutes.
+    if (!looked) return role;
     if (staffCache.size > 2000) staffCache.clear();
     staffCache.set(key, { role, expires: Date.now() + 10 * 60 * 1000 });
     return role;
