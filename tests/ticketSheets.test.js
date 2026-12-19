@@ -80,6 +80,8 @@ describe('ticket sheets', () => {
 
         const sheet = db.data.get(`ticket_sheets/${out.sheetId}`);
         expect(sheet.status).toBe('ready');
+        // Every pass carries its sheet's name, so exports can give each sheet its own tab.
+        expect(passes.every(p => p.sheetId === out.sheetId && p.sheetTitle === sheet.title && sheet.title)).toBe(true);
         expect(sheet.rows[0].sizes).toEqual([2, 2, 1]);
 
         // The list gives one link per QR, straight to the pass page.

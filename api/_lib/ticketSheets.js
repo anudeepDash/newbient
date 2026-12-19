@@ -172,6 +172,7 @@ export const createSheet = async (db, body, { staffEmail = null } = {}) => {
     }
 
     const sheetRef = db.collection(SHEETS).doc();
+    const sheetTitle = str(body.title, 120) || target.title;
     const now = nowIso();
     const issuedBy = staffEmail || 'staff';
     const passDocs = [];
@@ -190,6 +191,8 @@ export const createSheet = async (db, body, { staffEmail = null } = {}) => {
                 source: 'sheet',
                 sourceId: target.sourceId,
                 sheetId: sheetRef.id,
+                // The sheet's name, so exports can give every sheet its own tab.
+                sheetTitle,
                 sheetRow: rowIndex,
                 sheetSeq: n,
                 status: 'issued',
@@ -215,7 +218,7 @@ export const createSheet = async (db, body, { staffEmail = null } = {}) => {
         kind: target.kind,
         eventId: target.eventId,
         campaignId: target.kind === 'campaign' ? target.sourceId : null,
-        title: str(body.title, 120) || target.title,
+        title: sheetTitle,
         total: total || null,
         rows: savedRows,
         ticketCount: tickets,

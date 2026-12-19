@@ -28,8 +28,13 @@ const passKind = (p) => (p.source === 'sheet' ? 'Ticket sheet'
     : p.qr === false ? 'Campaign confirmation'
     : 'Campaign pass');
 
-const passRow = (p) => ({
-    tab: p.source === 'sheet' ? 'Ticket sheets' : (p.campaignTitle ? `Campaign - ${p.campaignTitle}` : 'Campaign passes'),
+// A ticket sheet's name: saved on its passes, else from the sheets list, else its campaign.
+const sheetName = (p, sheetTitles = {}) => p.sheetTitle || sheetTitles[p.sheetId] || (p.campaignTitle ? `${p.campaignTitle} sheet` : 'Ticket sheet');
+
+const passRow = (p, sheetTitles) => ({
+    // Each ticket sheet gets its own tab; tabKey keeps two sheets with one name apart.
+    tab: p.source === 'sheet' ? `Sheet - ${sheetName(p, sheetTitles)}` : (p.campaignTitle ? `Campaign - ${p.campaignTitle}` : 'Campaign passes'),
+    tabKey: p.source === 'sheet' ? `sheet:${p.sheetId || sheetName(p, sheetTitles)}` : undefined,
     ref: p.ref,
     type: passKind(p),
     name: p.holderName || '',
@@ -41,6 +46,7 @@ const passRow = (p) => ({
     guests: Array.isArray(p.plusOneNames) ? p.plusOneNames.filter(Boolean).join(', ') : '',
     detail: [
         p.tier,
+        p.source === 'sheet' && `Sheet: ${sheetName(p, sheetTitles)}`,
         p.campaignTitle && `Campaign: ${p.campaignTitle}`,
         p.source === 'sheet' && p.sheetSeq && `QR ${p.sheetSeq}`,
     ].filter(Boolean).join(' · '),
@@ -52,7 +58,7 @@ const passRow = (p) => ({
 });
 
 // One row per order, guestlist entry and campaign or ticket-sheet pass; both exports share it.
-const attendeeRows = (event, orders, guestEntries, passes = []) => [
+const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}) => [
     ...orders.map(o => ({
         tab: o.source === 'manual' ? 'Issued by team' : 'Sold',
         ref: o.bookingRef || o.id,
@@ -90,7 +96,7 @@ const attendeeRows = (event, orders, guestEntries, passes = []) => [
         task: e.taskSubmission ? [e.taskSubmission.fileUrl, e.taskSubmission.link, e.taskSubmission.text].filter(Boolean).join(' | ') : '',
         date: toDate(e.createdAt),
     })),
-    ...extraPasses(passes).map(passRow),
+    ...extraPasses(passes).map(p => passRow(p, sheetTitles)),
 ];
 
 const COLUMNS = [
@@ -124,12 +130,16 @@ const TAB_ORDER = ['Sold', 'Issued by team', 'Guestlist', 'RSVPs'];
 /** One tab per kind of ticket (and per campaign), after the tab that has them all. Only when there's more than one kind. */
 export const ticketTabs = (rows) => {
     const groups = new Map();
-    rows.forEach(r => { if (!groups.has(r.tab)) groups.set(r.tab, []); groups.get(r.tab).push(r); });
+    rows.forEach(r => {
+        const key = r.tabKey || r.tab;
+        if (!groups.has(key)) groups.set(key, { name: r.tab, list: [] });
+        groups.get(key).list.push(r);
+    });
     if (groups.size < 2) return [];
-    const rank = (name) => (TAB_ORDER.includes(name) ? TAB_ORDER.indexOf(name) : name === 'Ticket sheets' ? 99 : 50);
+    const rank = (key, name) => (TAB_ORDER.includes(name) ? TAB_ORDER.indexOf(name) : String(key).startsWith('sheet:') ? 99 : 50);
     return [...groups.entries()]
-        .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
-        .map(([name, list]) => {
+        .sort(([ka, a], [kb, b]) => rank(ka, a.name) - rank(kb, b.name) || a.name.localeCompare(b.name))
+        .map(([, { name, list }]) => {
             const drop = TAB_DROPS[name] || PASS_DROPS;
             const checked = list.filter(r => r.checkedIn === 'Yes').length;
             return {
@@ -142,8 +152,8 @@ export const ticketTabs = (rows) => {
         });
 };
 
-const spec = (event, orders, guestEntries, passes = []) => {
-    const rows = attendeeRows(event, orders, guestEntries, passes);
+const spec = (event, orders, guestEntries, passes = [], { sheetTitles = {} } = {}) => {
+    const rows = attendeeRows(event, orders, guestEntries, passes, sheetTitles);
     const sold = rows.filter(r => r.checkedIn === 'Yes').length;
     return {
         filename: `${safeFileName(event?.title)}_all_tickets`,
