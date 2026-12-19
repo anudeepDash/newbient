@@ -43,7 +43,7 @@ import SettingsPanel from '../../components/admin/ticketing/SettingsPanel';
 import { Panel, Meter } from '../../components/admin/ticketing/kit';
 import { attendeeSpec, ordersSpec } from '../../components/admin/ticketing/exports';
 import { formatEventDate, inr } from '../../components/admin/ticketing/format';
-import { useOperationalEvents, useGuestEntries, hasGuestlist } from '../../components/admin/ticketing/events';
+import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } from '../../components/admin/ticketing/events';
 import GuestlistEditor from '../../components/admin/events/GuestlistEditor';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -343,6 +343,8 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const orders = useMemo(() => (event ? ordersByEvent[event.id] || [] : []), [ordersByEvent, event]);
 
     const { entries: guestEntries, loading: guestLoading, error: guestError } = useGuestEntries(event?.guestlistIds, Boolean(event && hasGuestlist(event)));
+    // Campaign passes and ticket-sheet QRs for this event, so the export holds every ticket in one sheet.
+    const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event) && !isScanner);
 
     const tabs = useMemo(() => {
         if (!event) return [];
@@ -498,10 +500,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         )}
                         {!isScanner && (
                             <ExportMenu
-                                label="Export"
+                                label="All tickets"
                                 size="md"
-                                hint="Every order and guest, with payment refs and check-in"
-                                getSpec={() => attendeeSpec(event, orders, guestEntries)}
+                                hint="Every ticket in one sheet: sold, issued, guestlist, campaign passes and ticket sheets"
+                                getSpec={() => attendeeSpec(event, orders, guestEntries, eventPasses)}
                             />
                         )}
                         <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(event.id)}`} variant="accent" className="h-11"><ScanLine size={15} /> Scan</Button>
