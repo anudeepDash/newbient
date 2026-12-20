@@ -6,7 +6,8 @@ import { firstName, formatDate } from '../layout.js';
  * data: { name, eventName, date, time, venue, mapUrl, qty, guestNames, tier, ref, passUrl,
  *         mode: 'qr'|'rsvp'|'confirmation'|'guestlist' (the last two: ticket orders without a QR code),
  *         source: 'guestlist'|'order', items, totalAmount, paymentRef,
- *         trip (a Ghumi Ghumi India trip: booking wording), brand, pickup, reportBy }
+ *         trip (a Ghumi Ghumi India trip: booking wording), brand, pickup, reportBy,
+ *         reentryLabel / newCode (sent again for another day of the show: the same QR, or a new one) }
  */
 /* A booked Ghumi Ghumi India trip: the same facts in a traveller's words (trip, dates, pickup, package). */
 const tripEmail = (data, { noQr, paid }) => {
@@ -51,6 +52,32 @@ export default (data = {}) => {
     const paid = Number(data.totalAmount) > 0;
     const event = data.eventName || 'your event';
     if (data.trip) return tripEmail(data, { noQr, paid });
+    // Sent again for another day of the show (Ticketing → Another day): the same QR again, or a new one.
+    if (!noQr && (data.reentryLabel || data.newCode)) {
+        const day = data.reentryLabel || '';
+        return {
+            sender: 'tickets',
+            kind: 'transactional',
+            subject: `Your ${day ? `${day} ` : ''}pass for ${event}`,
+            preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the gate again.',
+            eyebrow: day || 'Another day',
+            title: `Your ${day ? `${day} ` : ''}pass is ready`,
+            hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
+            blocks: [
+                {
+                    p: data.newCode
+                        ? `Hi ${firstName(data.name)}, here's a new pass${day ? ` for ${day}` : ''} of ${event}. Show its QR code at the gate to get in. Your earlier QR code no longer works, so use this one.`
+                        : `Hi ${firstName(data.name)}, your pass works again${day ? ` for ${day}` : ''} of ${event}. Show the same QR code at the gate to get in.`,
+                },
+                { details: [['Event', data.eventName], ['Day', day], ['Time', data.time], ['Venue', data.venue], ['Tier', data.tier], ['Guests', Number(data.qty) > 1 ? data.qty : '']] },
+                data.mapUrl ? { button: { label: 'Get directions', url: data.mapUrl } } : null,
+                { qr: { value: data.ref, caption: 'Show this at the gate.' } },
+                { code: data.ref, label: 'Pass code' },
+            ],
+            cta: data.passUrl ? { label: 'Open my pass', url: data.passUrl } : null,
+            reason: "You're getting this because you booked or registered with Newbi.",
+        };
+    }
     return {
         sender: 'tickets',
         kind: 'transactional',

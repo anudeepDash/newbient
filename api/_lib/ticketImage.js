@@ -180,7 +180,8 @@ export const ticketFromPass = (pass, event = null) => {
     return {
         ref: pass.ref,
         title: ev.title || pass.campaignTitle || 'Your event',
-        day: dayLabelOf(pass),
+        // Sent again for another day of the show: that day's label ("Day 2").
+        day: pass.reentry?.label || dayLabelOf(pass),
         date: pass.multiDay ? (pass.days || []).map(dateLabel).filter(Boolean).join(' – ') : dateLabel(ev.date),
         time: ev.time || '',
         venue: ev.venue || '',

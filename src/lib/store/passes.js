@@ -31,7 +31,8 @@ export const createPassesSlice = (set, get) => ({
         let alive = true;
         const listener = onSnapshot(
             query(collection(db, 'passes'), where('holderUid', '==', uid)),
-            (snap) => set({ passes: snap.docs.map(d => ({ ...d.data(), ref: d.id })).sort(sortByIssued), passesLoaded: true }),
+            // ref: the code on its QR now (a new one, qrCode, if the team sent new QR passes); docRef: the document.
+            (snap) => set({ passes: snap.docs.map(d => ({ ...d.data(), docRef: d.id, ref: d.data().qrCode || d.id })).sort(sortByIssued), passesLoaded: true }),
             (error) => {
                 if (error?.code !== 'permission-denied') {
                     console.warn('[app/passes] passes listener:', error?.code || error);

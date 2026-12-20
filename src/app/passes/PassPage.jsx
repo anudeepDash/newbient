@@ -117,7 +117,7 @@ const PassPage = ({ overlay = false }) => {
                 setPass(res.data.pass);
                 setFromCache(false);
                 setError('');
-                if (res.data.pass.isHolder) cachePass(res.data.pass);
+                if (res.data.pass.isHolder) cachePass(res.data.pass, ref);
             } else if (res.code !== 'OFFLINE') {
                 setError(res.error);
                 if (res.status === 404) setPass(null);

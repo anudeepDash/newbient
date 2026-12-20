@@ -2,6 +2,8 @@ import React from 'react';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Ban from 'lucide-react/dist/esm/icons/ban';
 import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
 import Navigation from 'lucide-react/dist/esm/icons/navigation';
 import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
@@ -51,11 +53,13 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     const revoked = pass.status === 'revoked';
     const checkedIn = pass.status === 'checked_in';
     const pending = pass.status === 'pending';
-    const showQr = pass.qr !== false && pass.mode !== 'rsvp' && !revoked && !pending;
+    // An old code of a pass that was given a new QR (another day of the show), opened by someone else.
+    const replaced = pass.replaced === true;
+    const showQr = pass.qr !== false && pass.mode !== 'rsvp' && !revoked && !pending && !replaced;
     // An RSVP or a confirmation: their place is confirmed, with no QR code to scan.
     const confirmation = ['confirmation', 'guestlist'].includes(pass.mode) && pass.qr === false && !pass.externalTicket;
     const onList = pass.mode === 'rsvp' || (confirmation && pass.mode === 'guestlist');
-    const confirmed = !showQr && !revoked && !pending && (confirmation || pass.mode === 'rsvp');
+    const confirmed = !showQr && !revoked && !pending && !replaced && (confirmation || pass.mode === 'rsvp');
     const qty = Math.max(1, Number(pass.qty) || 1);
     const tier = pass.tier || pass.externalTicket?.tier;
     const guests = Array.isArray(pass.plusOneNames) ? pass.plusOneNames.filter(Boolean).join(', ') : '';
@@ -82,6 +86,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                 ) : <div className="h-14" aria-hidden="true" />}
                 <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2">
                     <GlassChip icon={KindIcon} label={kindLabel} />
+                    {isPresent(pass.entryLabel) && !replaced && <GlassChip icon={CalendarDays} label={pass.entryLabel} />}
                     {checkedIn && <GlassChip icon={CircleCheck} label={t('Checked in')} tone="accent" />}
                 </div>
 
@@ -131,6 +136,14 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                     <p className="flex items-center justify-center gap-2 py-3 text-[15px] font-bold text-red-700 dark:text-red-300">
                         <Ban size={17} /> {t('This pass was cancelled.')}
                     </p>
+                ) : replaced ? (
+                    <div className="flex items-start gap-3 py-1">
+                        <RefreshCw size={22} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
+                        <div className="min-w-0">
+                            <p className="font-heading text-[17px] font-black leading-tight">{t('This QR code was replaced by a new one.')}</p>
+                            <p className="mt-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('A new pass was sent to its holder. Open the newest one from WhatsApp, email or the Newbi app.')}</p>
+                        </div>
+                    </div>
                 ) : pending ? (
                     <p className="flex items-center justify-center gap-2 py-3 text-center text-[15px] font-semibold text-amber-800 dark:text-amber-300">
                         <Hourglass size={17} className="shrink-0" /> {t('Waiting for approval. We’ll send your pass as soon as you’re in.')}
@@ -163,7 +176,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
 
                 <ExternalTicketButton pass={pass} token={token} className="mt-4" />
 
-                {!revoked && (
+                {!revoked && !replaced && (
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">{t('Admit')}</p>

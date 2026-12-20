@@ -454,6 +454,14 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
     // ── checking a code ──
     const localLookup = useCallback((code) => {
         const ref = refFromCode(code);
+        // Passes sent again with a new QR code (another day of the show): the new code is theirs,
+        // and an old one (an order's booking reference too) no longer gets in.
+        const renewed = passes.find(p => p.qrCode === ref);
+        if (renewed) {
+            return { code: ref, name: renewed.holderName || 'Guest', people: Number(renewed.qty) || 1, local: renewed.status === 'revoked' ? 'invalid' : renewed.status === 'checked_in' ? 'used' : 'valid' };
+        }
+        const replaced = passes.find(p => p.qrCode && (p.ref === ref || (p.previousCodes || []).includes(ref)));
+        if (replaced) return { code: ref, name: replaced.holderName || 'Guest', people: Number(replaced.qty) || 1, local: 'invalid' };
         const order = (ticketOrders || []).find(o => o.eventId === event?.id && String(o.bookingRef || '').toUpperCase() === ref);
         if (order) {
             const sold = SOLD_STATUSES.includes(order.status);

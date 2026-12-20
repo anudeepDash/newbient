@@ -73,7 +73,7 @@ export const tellPassHolders = async (db, { eventId, guestlistIds = [], kind, ch
                 return p;
             }).catch((err) => { console.warn('[PASS HOLDERS] claim failed:', doc.id, err.message); return null; });
             if (!claimed) continue;
-            const ref = claimed.ref || doc.id;
+            const ref = claimed.qrCode || claimed.ref || doc.id;
             const ev = claimed.event || {};
             await send(kind === 'changed' ? 'event-changed' : 'event-cancelled', claimed.holderUid || null, {
                 name: claimed.holderName,

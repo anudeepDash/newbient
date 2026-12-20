@@ -101,6 +101,13 @@ const listLink = (d) => (d.guestlistId ? `${PASS_ORIGIN}/community/g/${encodeURI
 const listButton = (d) => (d.guestlistId ? [{ index: 0, param: d.guestlistId }] : []);
 const passButton = (d) => (d.ref ? [{ index: 0, param: d.ref }] : []);
 
+// A pass sent again for another day of the show (passes.js reentryAction): the same QR, or a new one (newCode).
+const reentry = (d) => Boolean(d.reentryLabel || d.newCode);
+const reentryTitle = (d, n) => `Your ${d.reentryLabel ? `${short(d.reentryLabel, 12)} ` : ''}pass: ${short(eventOf(d), n)}`;
+const reentryBody = (d) => (d.newCode ? 'A new QR code. Your earlier one no longer works. Show this one at the entrance.' : 'Show the same QR code at the entrance again.');
+const reentryPush = (d) => ({ title: reentryTitle(d, 26), body: reentryBody(d), link: passLink(d), tag: `pass-${d.ref || d.eventName || ''}` });
+const reentryInApp = (d) => ({ title: reentryTitle(d, 60), message: reentryBody(d), type: 'ticket', link: passLink(d) });
+
 export const EVENTS = {
     'pass-confirmed': {
         email: 'always',
@@ -126,13 +133,13 @@ export const EVENTS = {
                 return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See pass', d.ref || '-'], buttons: passButton(d) };
             },
         },
-        push: (d) => ({
+        push: (d) => (reentry(d) ? reentryPush(d) : {
             title: d.trip ? `Trip booked: ${short(eventOf(d), 30)}` : d.mode === 'guestlist' || d.mode === 'rsvp' ? `On the list: ${short(eventOf(d), 32)}` : d.mode === 'confirmation' ? `Booked: ${short(eventOf(d), 36)}` : `Your pass for ${short(eventOf(d), 30)}`,
             body: `${join(when(d), d.venue) || 'Saved in the app'}. ${atTheDoor(d)}`,
             link: passLink(d),
             tag: `pass-${d.ref || d.eventName || ''}`,
         }),
-        inApp: (d) => ({
+        inApp: (d) => (reentry(d) ? reentryInApp(d) : {
             title: `${d.trip ? 'Trip booked' : d.mode === 'guestlist' || d.mode === 'rsvp' ? 'On the guestlist' : d.mode === 'confirmation' ? 'Booking confirmed' : 'Pass ready'}: ${eventOf(d)}`,
             message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}${atTheDoor(d)}`,
             type: 'ticket',
@@ -177,6 +184,7 @@ export const EVENTS = {
         push: (d) => {
             const link = d.campaignUrl || d.ticketUrl;
             const tag = `ticket-${d.campaignId || d.ref || eventOf(d)}`;
+            if (reentry(d)) return { ...reentryPush(d), link, tag };
             if (d.upgradedTo) return { title: `Upgraded to ${short(d.upgradedTo, 30)}`, body: `${eventOf(d)}: same pass, new category. Nothing else to do.`, link, tag };
             if (d.confirmation) return { title: `Confirmed for ${short(eventOf(d), 30)}`, body: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}Your confirmation is in the campaign.`, link, tag };
             if (d.guestlist) return { title: `On the guestlist: ${short(eventOf(d), 28)}`, body: `Thanks for completing ${short(d.campaignTitle || 'the campaign', 40)}. ${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}Give your name at the guestlist counter.`, link, tag };
@@ -185,6 +193,7 @@ export const EVENTS = {
         },
         inApp: (d) => {
             const link = d.campaignUrl || d.ticketUrl || '';
+            if (reentry(d)) return { ...reentryInApp(d), link };
             if (d.upgradedTo) return { title: `Upgraded to ${d.upgradedTo}: ${eventOf(d)}`, message: 'Same pass, new category. Nothing else to do.', type: 'ticket', link };
             if (d.confirmation) return { title: `Confirmed: ${eventOf(d)}`, message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}Your confirmation is in the campaign.`, type: 'ticket', link };
             if (d.guestlist) return { title: `On the guestlist: ${eventOf(d)}`, message: `Thanks for completing ${d.campaignTitle || 'the campaign'}. ${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}Your name is on the list as ${doorName(d)}. Give it at the guestlist counter.`, type: 'ticket', link };

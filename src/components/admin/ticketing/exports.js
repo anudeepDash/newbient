@@ -35,7 +35,8 @@ const passRow = (p, sheetTitles) => ({
     // Each ticket sheet gets its own tab; tabKey keeps two sheets with one name apart.
     tab: p.source === 'sheet' ? `Sheet - ${sheetName(p, sheetTitles)}` : (p.campaignTitle ? `Campaign - ${p.campaignTitle}` : 'Campaign passes'),
     tabKey: p.source === 'sheet' ? `sheet:${p.sheetId || sheetName(p, sheetTitles)}` : undefined,
-    ref: p.ref,
+    // The code on its QR now (a new one after "new QR passes" for another day).
+    ref: p.qrCode || p.ref,
     type: passKind(p),
     name: p.holderName || '',
     email: p.holderEmail || '',

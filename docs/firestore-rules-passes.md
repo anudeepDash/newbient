@@ -24,6 +24,8 @@ match /passes/{ref} {
 // Send log and de-duplication keys: server only.
 match /ticket_uploads/{id} { allow read, write: if false; }
 match /pass_keys/{id} { allow read, write: if false; }
+// New QR codes for another day of the show (pass_codes/{code} → { ref }): server only.
+match /pass_codes/{id} { allow read, write: if false; }
 ```
 
 **Playground checks:**

@@ -186,6 +186,8 @@ service cloud.firestore {
     }
     match /ticket_uploads/{id} { allow read: if isStaff(); allow write: if false; }
     match /pass_keys/{id} { allow read, write: if false; }
+    // New QR codes given to passes for another day of the show (code → pass): server only.
+    match /pass_codes/{id} { allow read, write: if false; }
 
     // NB points: the balance and streak, and the ledger behind it. Written only by the
     // server (api/_lib/nbPoints.js); people read their own balance, staff read both.

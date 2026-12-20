@@ -143,7 +143,8 @@ const listAction = async (db, body, caller) => {
     const state = new Map();
     passes.docs.forEach(d => {
         const p = d.data();
-        if (p.source === 'sheet') state.set(d.id, { status: p.status, checkedInAt: p.checkedInAt || null });
+        // After new QR passes for another day of the show, a ticket's link carries its new code.
+        if (p.source === 'sheet') state.set(d.id, { status: p.status, checkedInAt: p.checkedInAt || null, code: p.qrCode || null });
     });
     return {
         success: true,
@@ -154,7 +155,10 @@ const listAction = async (db, body, caller) => {
                 rows: (s.rows || []).map(r => ({
                     ...r,
                     // One entry per QR: its link, how many tickets it carries, and whether it was scanned.
-                    tickets: (r.refs || []).map((ref, i) => ({ ref, url: passUrl(ref), count: (r.sizes || [])[i] || 1, ...(state.get(ref) || { status: 'issued' }) })),
+                    tickets: (r.refs || []).map((ref, i) => {
+                        const { code, ...live } = state.get(ref) || { status: 'issued' };
+                        return { ref, url: passUrl(code || ref), count: (r.sizes || [])[i] || 1, ...(code ? { code } : {}), ...live };
+                    }),
                 })),
             })),
     };
