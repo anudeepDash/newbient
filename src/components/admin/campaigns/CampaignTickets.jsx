@@ -30,6 +30,7 @@ import Sheet from '../Sheet';
 import ReentrySheet from '../ticketing/ReentrySheet';
 import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
 import { Field, fieldCls } from '../uploads/UploadKit';
+import { passCheckInDays, dayLabel } from '../ticketing/checkins';
 
 /*
  * The campaign's Tickets tab: every ticket sent, who it went to, and how each
@@ -115,6 +116,21 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
         return m;
     }, [applicants]);
     const live = passes.filter(p => p.status !== 'revoked').sort((a, b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || '')));
+    // Check-ins on every day, including those kept from before "Another day" let a pass in again.
+    const inDays = new Map(live.map(p => [p.ref, passCheckInDays(p)]));
+    const isIn = (p) => p.status === 'checked_in' || (inDays.get(p.ref) || []).length > 0;
+    const inLabel = (p) => (isIn(p) ? ((inDays.get(p.ref) || []).map(dayLabel).join(', ') || 'Yes') : '');
+    const people = (p) => Math.max(1, Number(p.qty) || 1);
+    const checkIns = (() => {
+        const perDay = {};
+        let total = 0;
+        live.forEach(p => {
+            if (!isIn(p)) return;
+            total += people(p);
+            (inDays.get(p.ref) || []).forEach(d => { perDay[d] = (perDay[d] || 0) + people(p); });
+        });
+        return { total, perDay: Object.entries(perDay).sort(([a], [b]) => a.localeCompare(b)) };
+    })();
     const failures = live.filter(hasFailure).length;
     const onList = live.filter(p => p.mode === 'guestlist' && p.qr === false && !p.externalTicket);
     const inHand = live.filter(isInPersonOnly);
@@ -138,8 +154,8 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 qty,
                 tier: p.tier || '',
                 instagram: handle ? `@${handle}` : '',
-                ref: p.ref,
-                checkedIn: p.status === 'checked_in' ? 'Yes' : '',
+                ref: p.qrCode || p.ref,
+                checkedIn: inLabel(p),
             };
         }),
     });
@@ -179,7 +195,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     emailStatus: deliveryOf(p.delivery, 'email'),
                     waStatus: deliveryOf(p.delivery, 'whatsapp'),
                     seen: p.delivery?.inApp?.seenAt ? 'Yes' : '',
-                    checkedIn: p.status === 'checked_in' ? 'Yes' : '',
+                    checkedIn: inLabel(p),
                 };
             }),
         };
@@ -272,6 +288,12 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                             givenInPerson > 0 && `${givenInPerson} given in person${inHand.length > 0 ? ` (${inHand.length} still to get a QR pass for the rest)` : ''}`,
                         ].filter(Boolean).join(' · ')}.
                     </p>
+                    {checkIns.total > 0 && (
+                        <p className="mt-1 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            {checkIns.total} {checkIns.total === 1 ? 'person' : 'people'} checked in
+                            {checkIns.perDay.length > 1 || (checkIns.perDay.length === 1 && checkIns.perDay[0][1] !== checkIns.total) ? `: ${checkIns.perDay.map(([d, n]) => `${dayLabel(d)} ${n}`).join(' · ')}` : checkIns.perDay.length === 1 ? ` on ${dayLabel(checkIns.perDay[0][0])}` : ''}
+                        </p>
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {live.length > 0 && <ExportMenu label="Tickets" getSpec={issuedSpec} hint="Every ticket, with a tab for each kind and category" />}
@@ -309,7 +331,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                                         {Number(p.inPerson) > 0 && !isInPersonOnly(p) && <> · + {p.inPerson} in person</>}
                                         {p.tier && <> · {p.tier}</>}
                                         {remainingDue(p) > 0 && <Badge tone="amber" className="ml-1">{p.qty || 1} of {p.qtyDue} sent</Badge>}
-                                        {p.status === 'checked_in' && <Badge tone="green" className="ml-1">Checked in</Badge>}
+                                        {isIn(p) && <Badge tone="green" className="ml-1">{(inDays.get(p.ref) || []).length ? `In · ${(inDays.get(p.ref) || []).map(dayLabel).join(', ')}` : 'Checked in'}</Badge>}
                                     </p>
                                 </div>
                                 <DeliveryDots delivery={p.delivery} showSeen />

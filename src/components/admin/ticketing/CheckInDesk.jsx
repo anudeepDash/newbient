@@ -124,6 +124,11 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                         <p className="text-[12px] font-bold text-gray-500">{multi ? (day === 'all' ? 'People in, any day' : `People in on ${dayLabel(day)}`) : 'People in'}</p>
                         <p className="text-[32px] font-extrabold leading-none tracking-tight tabular-nums">{arrived}<span className="text-gray-400"> / {expected}</span></p>
                         <p className="mt-1 text-[12px] text-gray-500">{pct}% arrived · {expected - arrived} {canAct ? 'still to come' : 'didn’t come'}</p>
+                        {multi && day !== 'all' && (
+                            <button type="button" onClick={() => setDay('all')} className="mt-1 text-left text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                {anyDayIn} checked in across all days ({summary.perDay.map((d, i) => `Day ${i + 1}: ${d.in}`).join(' · ')}) ›
+                            </button>
+                        )}
                     </div>
                     <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(eventId)}`} variant="accent" className="h-12 px-5">
                         <ScanLine size={17} /> Scan QR

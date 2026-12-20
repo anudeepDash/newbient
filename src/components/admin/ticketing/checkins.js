@@ -36,6 +36,9 @@ const passScans = (p) => {
     return { days: [...days].filter(Boolean), at: latest(times) };
 };
 
+/** Every day ('YYYY-MM-DD') one pass was checked in on, earlier rounds ("Another day") included. */
+export const passCheckInDays = (p) => [...passScans(p || {}).days].sort();
+
 const PASS_LABEL = { sheet: 'Ticket sheet', campaign: 'Creator ticket' };
 // QR passes with nothing behind them in orders or guestlists.
 const STANDALONE_PASSES = ['sheet', 'campaign'];
@@ -138,11 +141,13 @@ export const eventCheckInDays = (event, rows = [], passes = []) => {
     passes.forEach(p => (Array.isArray(p?.days) ? p.days : []).forEach(d => set.add(String(d).slice(0, 10))));
     // Let in again for another day: that day counts even before anyone is scanned on it
     // (the day it was done, or the day after the last earlier entry, whichever is later).
+    // Never past the event's own last day when it has one (a pass let in again on day 2 after a day-2 scan).
+    const lastKnown = [...set].filter(d => DAY_RE.test(d)).sort().pop();
     passes.forEach(p => {
         if (!p?.reentry?.at) return;
         const last = historyTimes(p).map(istDay).filter(Boolean).sort().pop();
         const next = [istDay(p.reentry.at), last ? dayDate(last, 2) : null].filter(Boolean).sort().pop();
-        if (next) set.add(next);
+        if (next && (!lastKnown || next <= lastKnown)) set.add(next);
     });
     rows.forEach(r => r.days.forEach(d => set.add(d)));
     return [...set].filter(d => DAY_RE.test(d)).sort();

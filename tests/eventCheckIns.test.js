@@ -124,3 +124,14 @@ describe('passes let in again for another day', () => {
         expect(rows.find(r => r.id === 'W8ER6TY4UI').ref).toBe('Z3XC5VB7NM');
     });
 });
+
+describe('a pass let in again on day 2 after a day-2 scan', () => {
+    it('does not invent a day 3, and keeps every day on the pass', async () => {
+        const { passCheckInDays } = await import('../src/components/admin/ticketing/checkins.js');
+        const p = { ref: 'T6YU8IOP2A', source: 'campaign', eventId: 'ev1', qty: 2, multiDay: true, days: [D1, D2], status: 'issued',
+            reentry: { at: at(D2, '13:00') }, entryHistory: [{ checkedInAt: at(D1) }, { checkedInAt: at(D2, '12:00') }] };
+        const rows = buildCheckInRows({ passes: [p] });
+        expect(eventCheckInDays({ date: D1, ticketCategories: [{ name: 'GA' }] }, rows, [p])).toEqual([D1, D2]);
+        expect(passCheckInDays(p)).toEqual([D1, D2]);
+    });
+});
