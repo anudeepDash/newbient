@@ -2207,6 +2207,21 @@ export const useStore = create((set, get) => ({
             ticketCategories: p.ticketCategories || [],
             ...(p.isHidden ? { showOnSite: false } : {}),
         };
+        // Its passes keep a copy of where and when (venue, time, city, map): bring those back too.
+        if (!p.archivedEvent) {
+            try {
+                const ps = await getDocs(query(collection(db, 'passes'), where('eventId', '==', id), limit(25)));
+                const ev = ps.docs.map(d => d.data().event).filter(Boolean).find(e => e.venue && e.time) || ps.docs[0]?.data().event;
+                if (ev) {
+                    if (ev.venue) base.location = ev.venue;
+                    if (ev.city) base.city = ev.city;
+                    if (ev.time) base.time = ev.time;
+                    if (ev.mapUrl) base.locationUrl = ev.mapUrl;
+                    if (ev.ambientColor) base.ambientColor = ev.ambientColor;
+                    if (!base.image && ev.image) base.image = ev.image;
+                }
+            } catch (err) { console.warn('[unarchive] could not read its passes:', err?.code || err); }
+        }
         const restored = stripUndefinedDeep({ ...base, keepAfterDate: true, unarchivedAt: new Date().toISOString() });
         delete restored.id;
         const batch = writeBatch(db);

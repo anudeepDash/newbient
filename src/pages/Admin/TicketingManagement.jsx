@@ -528,7 +528,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                                 confirmLabel: 'Unarchive',
                                 action: async () => {
                                     const { full } = await unarchiveEvent(event.id);
-                                    addToast(full ? 'Back in Upcoming events.' : 'Back in Upcoming events. It was archived before full details were kept, so check the venue, time and description in Edit sale.', full ? 'success' : 'info', { title: 'Event unarchived' });
+                                    addToast(full ? 'Back in Upcoming events.' : 'Back in Upcoming events. Venue, time and map came from its passes; add the description and payment settings again in Edit sale.', full ? 'success' : 'info', { title: 'Event unarchived' });
                                 },
                             })}><ArchiveRestore size={14} /> Unarchive</Button>
                         )}
