@@ -26,6 +26,8 @@ import Archive from 'lucide-react/dist/esm/icons/archive';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
 import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
 import TicketSheetsSheet from '../../components/admin/ticketing/TicketSheetsSheet';
+import ReentrySheet from '../../components/admin/ticketing/ReentrySheet';
+import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
 import Table2 from 'lucide-react/dist/esm/icons/table-2';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
@@ -335,6 +337,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [promoting, setPromoting] = useState(false);
     const [sendingPasses, setSendingPasses] = useState(false);
     const [ticketSheets, setTicketSheets] = useState(false);
+    const [reentry, setReentry] = useState(false);
 
     const events = useOperationalEvents();
     // A standalone list posted to the home page merges into that event; old links still land.
@@ -505,6 +508,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSendingPasses(true)}><QrCode size={14} /> Send passes</Button>
                         )}
+                        {/* A show over more than one day: let the passes already sent (ticket sales, sheets, campaigns) in again, same QR or new. */}
+                        {!isScanner && event.source === 'event' && !isTrip(event) && (
+                            <Button variant="secondary" className="h-11" onClick={() => setReentry(true)}><CalendarPlus size={14} /> Another day</Button>
+                        )}
                         {/* Tickets made in bulk for POCs to hand out: a spreadsheet of QR links, nothing sent. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && !isTrip(event) && (
                             <Button variant="secondary" className="h-11" onClick={() => setTicketSheets(true)}><Table2 size={14} /> Ticket sheet</Button>
@@ -582,6 +589,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             />
             <PromoteSheet open={promoting} onClose={() => setPromoting(false)} event={event} />
             <SendPassesSheet open={sendingPasses} onClose={() => setSendingPasses(false)} event={event} orders={orders} />
+            <ReentrySheet open={reentry} onClose={() => setReentry(false)} eventId={event.id} title={event.title} />
             <TicketSheetsSheet
                 open={ticketSheets}
                 onClose={() => setTicketSheets(false)}

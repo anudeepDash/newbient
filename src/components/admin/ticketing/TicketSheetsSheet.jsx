@@ -50,7 +50,7 @@ const downloadSheet = (sheet) => downloadCsv({
         { header: 'Tickets on this QR', key: 'tickets' }, { header: 'Link', key: 'url' }, { header: 'Code', key: 'ref' }, { header: 'Status', key: 'status' },
     ],
     rows: sheet.rows.flatMap(r => r.tickets.map((t, i) => ({
-        name: r.name, category: r.category, n: `${i + 1} of ${r.tickets.length}`, tickets: t.count || 1, url: t.url, ref: t.ref,
+        name: r.name, category: r.category, n: `${i + 1} of ${r.tickets.length}`, tickets: t.count || 1, url: t.url, ref: t.code || t.ref,
         status: t.status === 'checked_in' ? 'Scanned' : t.status === 'revoked' ? 'Cancelled' : 'Not used yet',
     }))),
 });

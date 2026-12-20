@@ -11,7 +11,9 @@
  *                   mode: 'qr' | 'rsvp' | 'confirmation' | 'guestlist' | 'inperson' (the last three: campaign passes without a QR),
  *                   qtyDue? (campaign passes: their full count, while a first send was for fewer),
  *                   inPerson? (campaign passes: how many were handed over in person, so a QR pass sent later is only for the rest),
- *                   delivery { email, whatsapp, push, inApp }, issuedAt, issuedBy }
+ *                   delivery { email, whatsapp, push, inApp }, issuedAt, issuedBy,
+ *                   qrCode? (a new code on its QR, sent for another day of the show; the ref stays), previousCodes?,
+ *                   entryRound?, reentry? { label, at, by, fresh }, entryHistory? [{ round, label, code, checkedInAt, checkedInBy }] }
  *
  * Only this module writes passes (Admin SDK, in transactions). Holders read
  * their own (holderUid == uid); staff read all. One pass per person per
@@ -44,6 +46,8 @@
  *   POST resend                   {ref} | {campaignId, failedOnly}                       staff
  *   POST revoke                   {ref, reason?}                                         staff
  *   POST checkin                  {code, eventId, guestlistIds}                          staff (gate scanner)
+ *   POST reentry-state / reentry  {eventId} | {campaignId}, …   passes for another day of the show  staff
+ *                                 (restart the same QR, or send new QR codes: pass.qrCode, pass_codes/{code})
  */
 import crypto from 'node:crypto';
 import { getStorage } from 'firebase-admin/storage';
@@ -796,7 +800,8 @@ export const ensureOrderPass = async (db, orderId, order, ev = {}) => {
 const publicPass = (pass, { full = false } = {}) => {
     const ext = pass.externalTicket || null;
     return compact({
-        ref: pass.ref,
+        // The code on its QR: a new one after "new QR passes", else its ref.
+        ref: codeOf(pass),
         source: pass.source,
         sourceId: pass.source === 'campaign' ? pass.sourceId : undefined,
         // A pass for every day of the show is "checked in" only on the day it was scanned.
@@ -823,6 +828,8 @@ const publicPass = (pass, { full = false } = {}) => {
             url: full && ext.kind === 'link' ? ext.url : undefined,
         }) : undefined,
         checkedInAt: pass.checkedInAt || undefined,
+        // Passes for another day of the show (reentryAction): "Day 2" on the pass.
+        entryLabel: pass.reentry?.label || undefined,
         isHolder: full || undefined,
     });
 };
@@ -872,11 +879,36 @@ const loadPass = async (db, ref) => {
     return snap.exists ? { ...snap.data(), ref: snap.id } : null;
 };
 
+/*
+ * New QR codes for passes already sent (a show over two days, everyone back for new bands: Ticketing →
+ * an event → Passes for another day). The pass keeps its ref (its document, its booking reference);
+ * its QR carries pass.qrCode instead, found through pass_codes/{code} → { ref }. A code the pass had
+ * before (its ref, or an earlier qrCode) is stale: it no longer gets anyone in.
+ */
+export const codeOf = (pass) => (pass && isPassRef(pass.qrCode) ? pass.qrCode : pass?.ref);
+
+/** The pass behind a scanned or typed code → { pass, stale }. pass.ref is always its document id. */
+export const findPass = async (db, code) => {
+    if (!isPassRef(code)) return { pass: null, stale: false };
+    const direct = await loadPass(db, code);
+    if (direct) return { pass: direct, stale: Boolean(isPassRef(direct.qrCode) && direct.qrCode !== code) };
+    const alias = await db.collection('pass_codes').doc(code).get();
+    const ref = alias.exists ? alias.data()?.ref : null;
+    const pass = isPassRef(ref) ? await loadPass(db, ref) : null;
+    return pass ? { pass, stale: pass.qrCode !== code } : { pass: null, stale: false };
+};
+
 const getAction = async (db, body, caller) => {
     const ref = refFromCode(body.ref);
     if (!isPassRef(ref)) throw new PassError('NOT_FOUND', "We couldn't find this pass.", 404);
-    const pass = (await loadPass(db, ref)) || (await legacyPass(db, ref));
+    const found = await findPass(db, ref);
+    const pass = found.pass || (await legacyPass(db, ref));
     if (!pass) throw new PassError('NOT_FOUND', "We couldn't find this pass. Check the code, or ask the Newbi team.", 404);
+    // An old code of a pass that was given a new QR: its holder (and staff) see the new pass;
+    // anyone else with the old code sees that it was replaced, not the new code.
+    if (found.stale && !(caller.staff || (caller.uid && pass.holderUid === caller.uid))) {
+        return { success: true, pass: compact({ ...publicPass({ ...pass, qrCode: null, ref }), qr: false, replaced: true, checkedInAt: undefined }) };
+    }
     // A guestlist's time, venue or map link may have been added or changed since the
     // pass was issued: show the list's current details, and keep the pass's copy in step.
     if (pass.source === 'guestlist' && pass.issuedAt && idOk(pass.sourceId)) {
@@ -884,12 +916,12 @@ const getAction = async (db, body, caller) => {
         const fresh = g ? { ...(pass.event || {}), ...eventSnapshot(g) } : null;
         if (fresh && JSON.stringify(fresh) !== JSON.stringify(pass.event || {})) {
             pass.event = fresh;
-            db.collection('passes').doc(ref).set({ event: fresh, updatedAt: nowIso() }, { merge: true }).catch(() => {});
+            db.collection('passes').doc(pass.ref).set({ event: fresh, updatedAt: nowIso() }, { merge: true }).catch(() => {});
         }
     }
     const full = Boolean(caller.staff || (caller.uid && pass.holderUid === caller.uid));
     if (full && pass.source !== 'order' && !pass.delivery?.inApp?.seenAt && pass.holderUid === caller.uid) {
-        db.collection('passes').doc(ref).set({ delivery: { inApp: { seenAt: nowIso() } } }, { merge: true }).catch(() => {});
+        db.collection('passes').doc(pass.ref).set({ delivery: { inApp: { seenAt: nowIso() } } }, { merge: true }).catch(() => {});
     }
     return { success: true, pass: publicPass(pass, { full }) };
 };
@@ -904,7 +936,7 @@ const fileAction = async (db, body, caller) => {
         ref = payload.r;
         viaToken = true;
     }
-    const pass = await loadPass(db, ref);
+    const pass = viaToken ? await loadPass(db, ref) : (await findPass(db, ref)).pass;
     if (!pass || pass.status === 'revoked') throw new PassError('NOT_FOUND', "This ticket isn't available.", 404);
     if (!viaToken && !caller.staff && !(caller.uid && pass.holderUid === caller.uid)) throw new PassError('FORBIDDEN', 'Sign in with the account this ticket was sent to.', 403);
     const ext = pass.externalTicket;
@@ -1113,12 +1145,13 @@ const deliverCampaignPass = async (db, ref, { skip = [], extra = {} } = {}) => {
         tier: pass.tier,
         qty: pass.qty,
         note: pass.note,
-        ref: pass.qr !== false ? ref : '',
+        // The code on its QR (a new one after "new QR passes").
+        ref: pass.qr !== false ? codeOf(pass) : '',
         // Our own QR pass (no partner ticket): WhatsApp sends it as the QR ticket with the ticket picture.
         ownQr: pass.qr !== false && !ext,
         confirmation: pass.mode === 'confirmation' && pass.qr === false && !ext,
         guestlist: pass.mode === 'guestlist' && pass.qr === false && !ext,
-        ticketUrl: ticketToken ? ticketLinkUrl(ticketToken) : passUrl(ref),
+        ticketUrl: ticketToken ? ticketLinkUrl(ticketToken) : passUrl(codeOf(pass)),
         campaignUrl: campaignUrl(pass.sourceId),
         ticketToken,
         hasPdf: false,
@@ -1435,8 +1468,12 @@ const revokeAction = async (db, body, caller) => {
 /** The gate scanner: checks a pass in for this event. Same result shape as store.scanTicket. */
 const checkinAction = async (db, body, caller) => {
     requireStaff(caller);
-    const ref = refFromCode(body.code);
-    if (!isPassRef(ref)) return { success: true, found: false };
+    const code = refFromCode(body.code);
+    if (!isPassRef(code)) return { success: true, found: false };
+    // The code may be a pass's new QR code (pass_codes), or an old one it no longer gets in with.
+    const found = await findPass(db, code);
+    if (!found.pass) return { success: true, found: false };
+    const ref = found.pass.ref;
     const passRef = db.collection('passes').doc(ref);
     const eventId = str(body.eventId, 128);
     const lists = new Set([eventId, ...(Array.isArray(body.guestlistIds) ? body.guestlistIds : [])].map(v => str(v, 128)).filter(Boolean));
@@ -1445,7 +1482,7 @@ const checkinAction = async (db, body, caller) => {
         if (!snap.exists) return { success: true, found: false };
         const pass = snap.data();
         const data = {
-            code: ref,
+            code,
             id: ref,
             kind: 'pass',
             name: pass.holderName || 'Guest',
@@ -1459,6 +1496,10 @@ const checkinAction = async (db, body, caller) => {
         const forThisEvent = lists.has(pass.eventId) || lists.has(pass.sourceId);
         if (!forThisEvent) return { success: true, found: true, valid: false, reason: 'wrong_event', message: `This pass is for ${pass.event?.title || 'another event'}.`, data };
         if (pass.status === 'revoked') return { success: true, found: true, valid: false, reason: 'rejected', message: 'This pass was cancelled.', data };
+        // A QR from before the team sent new QR passes (another day of the show): only the newest gets in.
+        if (isPassRef(pass.qrCode) && pass.qrCode !== code) {
+            return { success: true, found: true, valid: false, reason: 'rejected', message: `This is an old QR code. A new pass${pass.reentry?.label ? ` for ${pass.reentry.label}` : ''} was sent to ${firstName(pass.holderName) || 'them'}: ask them to open the newest one.`, data };
+        }
         if (pass.qr === false) {
             const message = pass.externalTicket ? 'This is a partner ticket. Check it with the ticketing partner.'
                 : pass.mode === IN_PERSON ? 'This creator collected their pass in person. There is no QR code for it.'
@@ -1523,7 +1564,7 @@ const byIssued = (a, b) => String(b.issuedAt || '').localeCompare(String(a.issue
 const mineAction = async (db, body, caller) => {
     requireUser(caller);
     const snap = await db.collection('passes').where('holderUid', '==', caller.uid).get();
-    return { success: true, passes: snap.docs.map(d => ({ ...d.data(), ref: d.id })).sort(byIssued) };
+    return { success: true, passes: snap.docs.map(d => ({ ...d.data(), docRef: d.id, ref: codeOf({ ...d.data(), ref: d.id }) })).sort(byIssued) };
 };
 
 /** Staff: one campaign's passes and send log, or the passes for a set of events/guestlists (gate scanner). */
@@ -1644,7 +1685,7 @@ const upsertSegmentPass = async (db, { event, tiers, seg, mode, ticket = null, s
 };
 
 /* Sends one buyer's pass for a ticket type: the QR pass (pass-confirmed), or the partner's ticket with its PDF (order-ticket). */
-const deliverSegmentPass = async (db, ref) => {
+const deliverSegmentPass = async (db, ref, { extra = {} } = {}) => {
     const pass = await loadPass(db, ref);
     if (!pass) return null;
     const version = Number(pass.deliveryVersion || 0) + 1;
@@ -1663,9 +1704,11 @@ const deliverSegmentPass = async (db, ref) => {
         qty: pass.qty,
         image: pass.event?.image || '',
         source: 'order',
+        ...extra,
     };
     if (!pass.externalTicket) {
-        return notify('pass-confirmed', pass.holderUid || null, { ...common, ref, mode: 'qr', passUrl: passUrl(ref) }, {
+        const code = codeOf(pass);
+        return notify('pass-confirmed', pass.holderUid || null, { ...common, ref: code, mode: 'qr', passUrl: passUrl(code) }, {
             to, ref: { collection: 'passes', id: ref }, idempotencyKey: `orderpass_${ref}_v${version}`,
         });
     }
@@ -1809,6 +1852,214 @@ const orderUploadPdfAction = async (db, body, caller) => {
     return { success: true, storagePath, filename, size: buf.length };
 };
 
+/* ---------- passes for another day of the show ----------
+ *
+ * A show over two days where everyone collects a new band on day 2: the passes already sent for its
+ * ticket sales (orders, ticket sheets) and creator campaigns let them in once, on day 1. From Ticketing →
+ * an event → Another day (or a campaign's tickets), the team either
+ *   restarts them   the same QR gets in again (day 1's check-in is kept in entryHistory), or
+ *   sends new QRs   each pass gets a new code (pass.qrCode, pass_codes/{code}); the old QR is refused
+ *                   at the gate, and its old link no longer shows the pass to anyone but its holder.
+ * and (by default) sends each holder their pass again, by email, WhatsApp and in the app, with the day's
+ * label ("Day 2"). A ticket sheet's passes have no one to send to: download the sheet again.
+ *
+ *   POST reentry-state  { eventId } | { campaignId }                         → { passes }
+ *   POST reentry        { eventId } | { campaignId }, refs, fresh?, send?, label? → { results }
+ */
+
+const REENTRY_SOURCES = ['order', 'sheet', 'campaign'];
+
+const reentryScope = (body) => {
+    const campaignId = idOk(body.campaignId) ? body.campaignId : null;
+    const eventId = !campaignId && idOk(body.eventId) ? body.eventId : null;
+    if (!campaignId && !eventId) throw new PassError('VALIDATION', 'Missing event or campaign.');
+    return { campaignId, eventId };
+};
+
+const inReentryScope = (pass, { campaignId, eventId }) => (campaignId
+    ? pass.sourceId === campaignId && ['campaign', 'sheet'].includes(pass.source)
+    : pass.eventId === eventId && REENTRY_SOURCES.includes(pass.source));
+
+/* Why a pass can't be let in again by us, or null. */
+const reentryBlocked = (pass) => {
+    if (pass.status === 'revoked') return 'Cancelled';
+    if (pass.event?.trip) return 'A trip booking';
+    if (pass.externalTicket) return 'Partner ticket: its QR code is the partner’s';
+    if (pass.qr === false) return pass.mode === IN_PERSON ? 'Collected in person, no QR code' : 'No QR code (a confirmation or the guestlist)';
+    return null;
+};
+
+const orderCheckedIn = (o) => Boolean(o && (o.attended || o.isScanned || o.status === 'attended'));
+
+/* Checked in on the current round: today for a pass good every day, else at all. */
+const passCheckedIn = (pass, order) => (pass.multiDay
+    ? Boolean(pass.checkIns?.[istDate()])
+    : pass.status === 'checked_in' || (pass.source === 'order' && !pass.segment && orderCheckedIn(order)));
+
+const reentryRow = (pass, order = null) => compact({
+    ref: pass.ref,
+    code: codeOf(pass),
+    source: pass.source,
+    sourceId: pass.sourceId,
+    name: pass.holderName || pass.sheetTitle || '',
+    phone: pass.holderPhone || undefined,
+    email: pass.holderEmail || undefined,
+    reachable: Boolean(pass.holderPhone || pass.holderEmail || pass.holderUid) || undefined,
+    tier: pass.tier || undefined,
+    day: pass.segment?.day || undefined,
+    qty: Math.max(1, Number(pass.qty) || 1),
+    campaignTitle: pass.campaignTitle || undefined,
+    status: pass.status,
+    checkedIn: passCheckedIn(pass, order) || undefined,
+    checkedInAt: pass.checkedInAt || order?.scannedAt || order?.attendedAt || undefined,
+    multiDay: pass.multiDay || undefined,
+    round: Math.max(1, Number(pass.entryRound) || 1),
+    label: pass.reentry?.label || undefined,
+    renewedAt: pass.reentry?.at || undefined,
+    sentAt: pass.lastDeliveryAt || undefined,
+    blocked: reentryBlocked(pass) || undefined,
+});
+
+const soldOrdersOf = async (db, eventId) => (await db.collection('ticket_orders').where('eventId', '==', eventId).get()).docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(o => SOLD_STATUSES.includes(String(o.status)));
+
+const reentryStateAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const scope = reentryScope(body);
+    const snap = await db.collection('passes').where(scope.campaignId ? 'sourceId' : 'eventId', '==', scope.campaignId || scope.eventId).get();
+    const passes = snap.docs.map(d => ({ ...d.data(), ref: d.id })).filter(p => inReentryScope(p, scope));
+    let orders = new Map();
+    const rows = [];
+    if (scope.eventId) {
+        const sold = await soldOrdersOf(db, scope.eventId);
+        orders = new Map(sold.map(o => [o.id, o]));
+        // Paid orders from before passes were kept for every order: listed by their booking reference,
+        // and given their pass when they're let in again.
+        const covered = new Set([...passes.map(p => p.ref), ...passes.filter(p => p.source === 'order').map(p => p.sourceId)]);
+        sold.forEach((o) => {
+            const ref = str(o.bookingRef, 16).toUpperCase();
+            if (!isPassRef(ref) || covered.has(ref) || covered.has(o.id)) return;
+            rows.push(compact({
+                ref, code: ref, source: 'order', sourceId: o.id, legacy: true,
+                name: o.customerName || o.customerEmail || '', phone: o.customerPhone || undefined, email: o.customerEmail || undefined,
+                reachable: Boolean(o.customerPhone || o.customerEmail || o.userId) || undefined,
+                tier: (o.items || []).map(i => i.name).filter(Boolean).join(', ') || undefined,
+                qty: (o.items || []).reduce((n, i) => n + (Number(i.count) || 0) * Math.max(1, Number(i.admits) || 1), 0) || Number(o.quantity) || 1,
+                status: 'issued', checkedIn: orderCheckedIn(o) || undefined, checkedInAt: o.scannedAt || o.attendedAt || undefined, round: 1,
+            }));
+        });
+    }
+    passes.forEach(p => rows.push(reentryRow(p, p.source === 'order' ? orders.get(p.sourceId) : null)));
+    rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    return { success: true, passes: rows };
+};
+
+/* Lets one pass in again: the same code (restart) or a new one (fresh). One transaction. */
+const restartPass = (db, ref, { scope, fresh, label, staffEmail }) => db.runTransaction(async (tx) => {
+    const passRef = db.collection('passes').doc(ref);
+    const snap = await tx.get(passRef);
+    if (!snap.exists) return { ref, outcome: 'failed', error: 'Pass not found' };
+    const pass = { ...snap.data(), ref };
+    if (!inReentryScope(pass, scope)) return { ref, outcome: 'failed', error: scope.campaignId ? 'Not a pass of this campaign' : 'Not a pass for this event' };
+    const why = reentryBlocked(pass);
+    if (why) return { ref, outcome: 'skipped', error: why };
+    const orderRef = pass.source === 'order' && idOk(pass.sourceId) ? db.collection('ticket_orders').doc(pass.sourceId) : null;
+    const orderSnap = orderRef ? await tx.get(orderRef) : null;
+    const order = orderSnap?.exists ? orderSnap.data() : null;
+    // Transactions read everything before the first write: the new code is checked free here.
+    let code = null;
+    if (fresh) {
+        for (let i = 0; i < 5 && !code; i += 1) {
+            const c = makePassRef();
+            const [asPass, asCode] = await Promise.all([tx.get(db.collection('passes').doc(c)), tx.get(db.collection('pass_codes').doc(c))]);
+            if (!asPass.exists && !asCode.exists) code = c;
+        }
+        if (!code) return { ref, outcome: 'failed', error: 'Couldn’t make a new code. Try again.' };
+    }
+    const now = nowIso();
+    const today = istDate();
+    const round = Math.max(1, Number(pass.entryRound) || 1);
+    const wasIn = passCheckedIn(pass, order);
+    const patch = {
+        status: 'issued',
+        checkedInAt: null,
+        checkedInBy: null,
+        entryRound: round + 1,
+        reentry: compact({ label, at: now, by: staffEmail || 'staff', fresh: fresh || undefined }),
+        updatedAt: now,
+    };
+    if (wasIn || pass.checkedInAt) {
+        patch.entryHistory = FieldValue.arrayUnion(compact({
+            round, label: pass.reentry?.label, code: codeOf(pass),
+            checkedInAt: pass.checkedInAt || order?.scannedAt || order?.attendedAt, checkedInBy: pass.checkedInBy,
+        }));
+    }
+    if (pass.multiDay && pass.checkIns?.[today]) patch[`checkIns.${today}`] = FieldValue.delete();
+    if (code) {
+        patch.qrCode = code;
+        patch.previousCodes = FieldValue.arrayUnion(codeOf(pass));
+        tx.set(db.collection('pass_codes').doc(code), { ref, createdAt: now, createdBy: staffEmail || 'staff' });
+    }
+    tx.update(passRef, patch);
+    // The order behind it counts as checked in for the desk and the scanner's counts: not any more.
+    if (orderRef && orderCheckedIn(order)) {
+        tx.update(orderRef, {
+            isScanned: false, scannedAt: null, attended: false, attendedAt: null,
+            ...(order.status === 'attended' ? { status: 'confirmed' } : {}),
+            entryHistory: FieldValue.arrayUnion(compact({ round, label: pass.reentry?.label, checkedInAt: order.scannedAt || order.attendedAt })),
+            updatedAt: now,
+        });
+    }
+    return { ref, outcome: fresh ? 'renewed' : 'restarted', code: code || codeOf(pass), wasIn, source: pass.source, reachable: Boolean(pass.holderPhone || pass.holderEmail || pass.holderUid) };
+});
+
+const reentryAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const scope = reentryScope(body);
+    const fresh = body.fresh === true;
+    const send = body.send !== false;
+    const label = str(body.label, 40);
+    const refs = [...new Set((Array.isArray(body.refs) ? body.refs : []).map(r => refFromCode(r)).filter(isPassRef))].slice(0, MAX_BATCH);
+    if (!refs.length) throw new PassError('VALIDATION', 'Choose whose passes to send.');
+    // Orders from before every order had a pass: their pass is made first (as the order is now).
+    let sale = null;
+    const legacyOrder = async (ref) => {
+        if (!scope.eventId) return null;
+        if (!sale) {
+            const ev = await db.collection('upcoming_events').doc(scope.eventId).get();
+            sale = { event: ev.exists ? ev.data() : {}, orders: await soldOrdersOf(db, scope.eventId) };
+        }
+        return sale.orders.find(o => str(o.bookingRef, 16).toUpperCase() === ref) || null;
+    };
+    const results = await runLimited(refs, 3, async (asked) => {
+        let ref = asked;
+        try {
+            // A pass's ref, or a code it was given since.
+            const found = await findPass(db, asked);
+            if (found.pass) ref = found.pass.ref;
+            else {
+                const order = await legacyOrder(asked);
+                if (!order) return { ref, outcome: 'failed', error: 'Pass not found' };
+                await ensureOrderPass(db, order.id, order, sale.event);
+            }
+            const r = await restartPass(db, ref, { scope, fresh, label, staffEmail: caller.email });
+            if (!['restarted', 'renewed'].includes(r.outcome)) return r;
+            const { reachable, source, ...out } = r;
+            if (!send || source === 'sheet' || !reachable) return { ...out, channels: null };
+            const extra = { reentryLabel: label || undefined, newCode: fresh || undefined };
+            const delivery = source === 'order'
+                ? await deliverSegmentPass(db, ref, { extra })
+                : await deliverCampaignPass(db, ref, { extra });
+            return { ...out, channels: channelSummary(delivery || {}) };
+        } catch (err) {
+            console.warn('[PASSES] reentry:', ref, err.message);
+            return { ref, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not update this pass' };
+        }
+    });
+    return { success: true, results };
+};
+
 const ACTIONS = {
     guestlist: guestlistAction,
     'register-guestlist': registerGuestlist,
@@ -1833,13 +2084,15 @@ const ACTIONS = {
     'order-passes-sheet': orderPassesSheetAction,
     'order-passes-resend': orderPassesResendAction,
     'order-upload-pdf': orderUploadPdfAction,
+    'reentry-state': reentryStateAction,
+    reentry: reentryAction,
 };
 // Ticket sheets (api/_lib/ticketSheets.js): tickets made up front for POCs to hand out.
 // Loaded when used, since that module builds on this one.
 ['sheet-list', 'sheet-create', 'sheet-cancel'].forEach((name) => {
     ACTIONS[name] = async (...args) => (await import('./ticketSheets.js')).SHEET_ACTIONS[name](...args);
 });
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'sheet-list', 'sheet-create', 'sheet-cancel']);
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'reentry-state', 'reentry', 'sheet-list', 'sheet-create', 'sheet-cancel']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);

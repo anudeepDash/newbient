@@ -75,6 +75,8 @@ const CityGroupPage = lazy(() => import('./pages/Admin/CityGroupPage'));
 const SiteContentManager = lazy(() => import('./pages/Admin/SiteContentManager'));
 const NewsletterStudio = lazy(() => import('./pages/Admin/NewsletterStudio'));
 const AdminShell = lazy(() => import('./components/admin/shell/AdminShell'));
+// The brand's POCs: shortlist and review the campaigns shared with them (src/lib/campaignPoc.js). Not staff, so no AdminGuard.
+const CampaignReview = lazy(() => import('./pages/CampaignReview/CampaignReview'));
 
 
 // Guards & Components. The public layout, guards and the old sign-in overlay load on
@@ -258,6 +260,8 @@ function AppContent() {
   // newbi.live and app.newbi.live there (localhost and previews keep it in place).
   const adminRoutes = (
     <Route element={<ToAdmin />}>
+    <Route path="admin/review" element={<CampaignReview />} />
+    <Route path="admin/review/:campaignId" element={<CampaignReview />} />
     <Route element={<AdminShell />}>
       <Route path="admin" element={<AdminGuard><Dashboard /></AdminGuard>} />
       <Route path="admin/manage-admins" element={<AdminGuard><MaintenanceGuard featureId="admins"><AdminManager /></MaintenanceGuard></AdminGuard>} />

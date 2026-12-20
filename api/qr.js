@@ -41,8 +41,16 @@ const sendTicket = async (req, res) => {
     if (!/^[A-Z0-9-]{5,16}$/.test(ref)) return res.status(400).json({ error: 'Bad pass code' });
     let png = null;
     try {
-        const snap = await getDb().collection('passes').doc(ref).get();
-        const pass = snap.exists ? { ...snap.data(), ref } : null;
+        let snap = await getDb().collection('passes').doc(ref).get();
+        // A new QR code given for another day of the show (pass_codes/{code} → the pass).
+        if (!snap.exists) {
+            const alias = await getDb().collection('pass_codes').doc(ref).get();
+            const target = alias.exists ? String(alias.data()?.ref || '') : '';
+            if (/^[A-Z0-9-]{5,16}$/.test(target)) snap = await getDb().collection('passes').doc(target).get();
+        }
+        const data = snap.exists ? snap.data() : null;
+        // Drawn with the code it was asked for: an old code (the pass has a newer one) gets only its plain QR.
+        const pass = data && (!data.qrCode || data.qrCode === ref) ? { ...data, ref } : null;
         // No pass record (older guestlists) or no QR on it: the plain code, as these messages always had.
         if (!pass || pass.status === 'revoked' || pass.qr === false) throw new Error('no QR pass');
         // The event, for its presenters (and their logos) as they are now.

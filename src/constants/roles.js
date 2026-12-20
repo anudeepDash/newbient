@@ -42,6 +42,14 @@ export const FULL_ACCESS_ROLES = ['developer', 'super_admin', 'founder'];
 // Roles that can access financial features
 export const FINANCE_ROLES = ['developer', 'founder'];
 
+/*
+ * Who can give a campaign's POCs (the brand's people) access to review it:
+ * shortlist and approve deliverables on that one campaign, nothing else.
+ * See src/lib/campaignPoc.js. Checked by the server (api/_lib/campaignPocs.js).
+ */
+export const POC_MANAGER_ROLES = ['founder', 'super_admin', 'developer'];
+export const canManagePocs = (role) => POC_MANAGER_ROLES.includes(String(role || '').toLowerCase());
+
 // Roles that can bypass maintenance mode
 export const MAINTENANCE_BYPASS_ROLES = ['developer', 'super_admin', 'founder'];
 

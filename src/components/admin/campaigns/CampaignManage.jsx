@@ -58,6 +58,8 @@ import TicketsSheet from './TicketsSheet';
 import ShortlistUploadSheet from './ShortlistUploadSheet';
 import CompletedWorkSheet from './CompletedWorkSheet';
 import InviteGuestsSheet from './InviteGuestsSheet';
+import ClientAccessSheet from './ClientAccessSheet';
+import { canManagePocs } from '../../../constants/roles';
 import { clientSheetSpec, deliverablesSheetSpec, newbiIdOf } from './shortlistModel';
 import CampaignTickets from './CampaignTickets';
 import { BriefFilesList, ScriptPicksCard } from './BriefSummary';
@@ -101,6 +103,7 @@ const CampaignManage = ({
     const loaded = useStore(s => Boolean(s.subscriptionsLoaded?.campaigns));
     const addToast = useStore(s => s.addToast);
     const showOutreach = useStore(s => canSeeOutreach(s.user?.role));
+    const canGiveAccess = useStore(s => canManagePocs(s.user?.role));
     const campaign = findCampaignById(campaigns, campaignId);
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -138,6 +141,7 @@ const CampaignManage = ({
     const [uploadOpen, setUploadOpen] = useState(false); // the client's shortlist CSV
     const [doneOpen, setDoneOpen] = useState(false); // work already done: a sheet or one person
     const [guestsOpen, setGuestsOpen] = useState(false); // sheet guests: people not on Newbi, to invite
+    const [accessOpen, setAccessOpen] = useState(false); // the brand's POCs who can review this campaign
     const { passes, loaded: passesLoaded, error: passesError } = useCampaignPasses(campaign?.id);
     const passMap = useMemo(() => passesByCreator(passes), [passes]);
 
@@ -1017,6 +1021,7 @@ const CampaignManage = ({
                         <MenuItem as={Link} to={`/campaign/${encodeURIComponent(campaign.id)}`} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>Open public page</MenuItem>
                         <MenuItem icon={Ticket} onClick={() => setTicketsFor([])} hint="Newbi passes or official tickets (CSV)">Send tickets</MenuItem>
                         <MenuItem icon={Table2} onClick={() => setTicketSheets(true)} hint="QR links in bulk for POCs, as a spreadsheet">Ticket sheet</MenuItem>
+                        {canGiveAccess && <MenuItem icon={ShieldCheck} onClick={() => setAccessOpen(true)} hint="The brand's POCs: shortlist and review only">Client access</MenuItem>}
                         <MenuItem icon={Copy} onClick={() => onDuplicate(campaign)} hint="Opens a copy as a draft">Duplicate</MenuItem>
                         <MenuItem icon={Pin} disabled={busyId === campaign.id} onClick={() => onTogglePin(campaign)}>{campaign.isPinned ? 'Unpin' : 'Pin to top'}</MenuItem>
                         {status === 'open' && <MenuItem icon={Megaphone} disabled={busyId === campaign.id} onClick={() => onAnnounce(campaign)} hint="Email + app notification">Tell matching creators again</MenuItem>}
@@ -1146,6 +1151,7 @@ const CampaignManage = ({
                 onLink={linkGuests}
             />
 
+            {canGiveAccess && <ClientAccessSheet open={accessOpen} onClose={() => setAccessOpen(false)} campaign={campaign} />}
             <MessageSheet open={Boolean(messageTo)} onClose={() => setMessageTo(null)} campaign={campaign} entries={messageTo || []} />
             <PayoutSheet
                 open={Boolean(payTo)}

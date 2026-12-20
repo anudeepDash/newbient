@@ -415,6 +415,9 @@ const campaignShortlisted = async ({ campaignId, creatorIds = [], message = '', 
 /** The same welcome, sent by the server itself (a campaign that shortlists eligible applicants automatically). */
 export const sendShortlistWelcome = (campaignId, creatorIds) => campaignShortlisted({ campaignId, creatorIds }, { staff: true });
 
+/** The same review messages, sent by the server itself (a campaign POC's review, api/_lib/campaignPocs.js). */
+export const sendSubmissionReviewed = (campaignId, reviews) => submissionReviewed({ campaignId, reviews }, { staff: true });
+
 const submissionReviewed = async ({ campaignId, reviews = [], campaignPath }, caller) => {
     if (!caller.staff) throw new EventError('Forbidden', 403);
     if (!idOk(campaignId)) throw new EventError('Missing campaign.');

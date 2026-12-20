@@ -27,6 +27,8 @@ import { ConfirmSheet } from './parts';
 import { creatorHandle, creatorPhotoOf, formatDay } from './campaignModel';
 import { channelState, hasFailure, passCategoryOptions, isInPersonOnly, remainingDue } from './ticketModel';
 import Sheet from '../Sheet';
+import ReentrySheet from '../ticketing/ReentrySheet';
+import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
 import { Field, fieldCls } from '../uploads/UploadKit';
 
 /*
@@ -104,6 +106,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     const [busy, setBusy] = useState('');
     const [revoke, setRevoke] = useState(null);
     const [retier, setRetier] = useState(null); // { pass, tier, qty } while changing a pass's category
+    const [reentry, setReentry] = useState(false);
     const passTiers = useMemo(() => passCategoryOptions(campaign), [campaign]);
 
     const byKey = useMemo(() => {
@@ -275,6 +278,8 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     {onList.length > 0 && <Button onClick={exportGuestlist} className="h-11"><Download size={14} /> Guestlist</Button>}
                     {owed.length > 0 && <Button onClick={() => sendRemaining(owed)} disabled={Boolean(busy)} className="h-11"><Send size={14} /> {busy === 'remaining' ? 'Sending…' : `Send the remaining to ${owed.length}`}</Button>}
                     {failures > 0 && <Button onClick={() => resend({ failedOnly: true }, 'failed')} disabled={Boolean(busy)} className="h-11"><RotateCw size={14} /> Resend {failures} failed</Button>}
+                    {/* A show over more than one day: the QR passes sent get in again (same QR, or new codes). */}
+                    {live.some(p => p.qr !== false && !p.externalTicket) && <Button onClick={() => setReentry(true)} className="h-11"><CalendarPlus size={14} /> Another day</Button>}
                     <Button variant="accent" onClick={() => onSend()} className="h-11 flex-1 sm:flex-none"><Send size={14} /> Send tickets or guestlist</Button>
                 </div>
             </Card>
@@ -390,6 +395,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 tone="danger"
                 onConfirm={doRevoke}
             />
+            <ReentrySheet open={reentry} onClose={() => setReentry(false)} campaignId={campaign.id} title={campaign.title} />
         </div>
     );
 };

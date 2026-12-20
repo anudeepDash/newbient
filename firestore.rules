@@ -186,6 +186,8 @@ service cloud.firestore {
     }
     match /ticket_uploads/{id} { allow read: if isStaff(); allow write: if false; }
     match /pass_keys/{id} { allow read, write: if false; }
+    // New QR codes given to passes for another day of the show (code → pass): server only.
+    match /pass_codes/{id} { allow read, write: if false; }
 
     // NB points: the balance and streak, and the ledger behind it. Written only by the
     // server (api/_lib/nbPoints.js); people read their own balance, staff read both.
@@ -204,6 +206,10 @@ service cloud.firestore {
       allow write: if isStaff();
     }
     match /{path=**}/submissions/{uid} { allow read: if isStaff(); }
+
+    // Campaign POCs (the brand's people who review one campaign): who has access is read and
+    // changed only by the server (api/_lib/campaignPocs.js), which checks the role and the campaign.
+    match /campaign_pocs/{campaignId} { allow read, write: if false; }
 
     // Anything not listed is denied, as before.
   }

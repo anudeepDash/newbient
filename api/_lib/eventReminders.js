@@ -59,7 +59,8 @@ const forPassesOn = async (db, day, field, deadline, fn) => {
 };
 
 const basics = (pass, doc) => {
-    const ref = pass.ref || doc.id;
+    // The code on their QR now: a new one if the team sent new QR passes (pass.qrCode).
+    const ref = pass.qrCode || pass.ref || doc.id;
     const ev = pass.event || {};
     return {
         data: { name: pass.holderName, eventName: ev.title || pass.campaignTitle, venue: [ev.venue, ev.city].filter(Boolean).join(', '), ref, passUrl: passUrl(ref), image: ev.image },

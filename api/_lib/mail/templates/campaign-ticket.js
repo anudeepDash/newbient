@@ -7,8 +7,9 @@ import { firstName, formatDate } from '../layout.js';
  * event's guestlist (data.guestlist, no QR code either). data.upgradedTo: their
  * pass moved to another category (an upgrade); same details, new heading.
  * data.inPerson: how many passes they already collected in person; this one is for the rest.
+ * data.reentryLabel / data.newCode: sent again for another day of the show ("Day 2"), the same QR or a new one.
  * data: { name, campaignTitle, eventName, date, time, venue, boxOffice, entry, tier, qty, note,
- *         ticketUrl, hasPdf, ref, confirmation, guestlist, upgradedTo, previousTier }
+ *         ticketUrl, hasPdf, ref, confirmation, guestlist, upgradedTo, previousTier, reentryLabel, newCode }
  */
 
 // Where to go at the venue (editor → Event passes → Entry).
@@ -55,6 +56,25 @@ export default (data = {}) => {
         cta: data.ticketUrl ? { label: data.guestlist ? 'View details' : data.confirmation ? 'View confirmation' : 'View ticket', url: data.ticketUrl } : null,
         reason: "You're getting this because you're part of a Newbi creator campaign.",
     };
+    // Sent again for another day of the show (Ticketing → Another day): the same QR again, or a new one.
+    if (data.reentryLabel || data.newCode) {
+        const day = data.reentryLabel || '';
+        return {
+            ...base,
+            subject: `Your ${day ? `${day} ` : ''}pass${data.eventName ? ` for ${data.eventName}` : ''}`,
+            preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the entrance again.',
+            eyebrow: day || 'Another day',
+            title: `Your ${day ? `${day} ` : ''}pass is ready`,
+            blocks: [
+                {
+                    p: data.newCode
+                        ? `Hi ${firstName(data.name)}, here's a new pass${day ? ` for ${day}` : ''}${data.eventName ? ` of ${data.eventName}` : ''}. Show its QR code at the entrance to get in. Your earlier QR code no longer works, so use this one.`
+                        : `Hi ${firstName(data.name)}, your pass works again${day ? ` for ${day}` : ''}${data.eventName ? ` of ${data.eventName}` : ''}. Show the same QR code at the entrance to get in.`,
+                },
+                ...shared,
+            ],
+        };
+    }
     if (data.upgradedTo) {
         return {
             ...base,

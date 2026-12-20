@@ -15,6 +15,7 @@ import { OTP_ACTIONS, handleOtpAction } from './_lib/phoneOtp.js';
 import { WA_VERIFY_ACTIONS, handleWaVerifyAction } from './_lib/waVerify.js';
 import { SIGN_IN_ACTIONS, handleSignInSeen } from './_lib/securityAlerts.js';
 import { FEEDBACK_ACTIONS, handleFeedbackAction } from './_lib/campaignFeedback.js';
+import { POC_ACTIONS, handlePocAction } from './_lib/campaignPocs.js';
 import { NB_ACTIONS, handleNbAction } from './_lib/nbPoints.js';
 import { queueCityWelcome } from './_lib/creatorWelcome.js';
 
@@ -498,6 +499,11 @@ export default async function handler(req, res) {
     // Feedback and testimonials after a campaign: the creator's form and the admin's Feedback tab (api/_lib/campaignFeedback.js).
     if (FEEDBACK_ACTIONS.has(action)) {
         return handleFeedbackAction(action, req, res, { decodedToken, db: adminDb });
+    }
+
+    // Campaign POCs: the brand's people shortlist and review one campaign (api/_lib/campaignPocs.js).
+    if (POC_ACTIONS.has(action)) {
+        return handlePocAction(action, req, res, { decodedToken, db: adminDb });
     }
 
     // Staff sign-in carried over to admin.newbi.live (api/_lib/adminHandoff.js).

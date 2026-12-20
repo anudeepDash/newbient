@@ -43,7 +43,7 @@ const call = async (type, action, { method = 'POST', body, query, timeoutMs = 20
 
 /* Fired after anything that changes passes, so lists read through the API refresh at once. */
 export const PASSES_CHANGED = 'nb:passes-changed';
-const CHANGES_PASSES = new Set(['register-guestlist', 'issue-campaign', 'issue-campaign-external', 'resend', 'retier', 'revoke', 'checkin', 'upload-finish']);
+const CHANGES_PASSES = new Set(['register-guestlist', 'issue-campaign', 'issue-campaign-external', 'resend', 'retier', 'revoke', 'checkin', 'upload-finish', 'reentry']);
 
 export const passesGet = (action, query, opts) => call('passes', action, { method: 'GET', query, ...opts });
 export const passesPost = async (action, body, opts) => {
@@ -101,9 +101,11 @@ export const fileToBase64 = (file) => new Promise((resolve, reject) => {
 
 const CACHE_PREFIX = 'nb_pass_';
 
-export const cachePass = (pass) => {
+/* asRef: the code it was opened with, when the pass now has a new one (another day of the show), so the old link shows the new QR offline too. */
+export const cachePass = (pass, asRef) => {
     if (!pass?.ref) return;
-    try { window.localStorage.setItem(`${CACHE_PREFIX}${pass.ref}`, JSON.stringify({ pass, savedAt: Date.now() })); } catch { /* storage full or blocked */ }
+    const keys = [...new Set([pass.ref, String(asRef || '').toUpperCase()].filter(Boolean))];
+    try { keys.forEach(k => window.localStorage.setItem(`${CACHE_PREFIX}${k}`, JSON.stringify({ pass, savedAt: Date.now() }))); } catch { /* storage full or blocked */ }
 };
 
 export const cachedPass = (ref) => {
