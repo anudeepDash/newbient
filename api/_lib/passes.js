@@ -830,6 +830,8 @@ const publicPass = (pass, { full = false } = {}) => {
         checkedInAt: pass.checkedInAt || undefined,
         // Passes for another day of the show (reentryAction): "Day 2" on the pass.
         entryLabel: pass.reentry?.label || undefined,
+        // That day's pass was sent by mistake and cancelled: the pass says it isn't valid.
+        voided: pass.reentryVoid ? (pass.reentryVoid.label || pass.reentry?.label || 'this day') : undefined,
         isHolder: full || undefined,
     });
 };
@@ -1496,6 +1498,11 @@ const checkinAction = async (db, body, caller) => {
         const forThisEvent = lists.has(pass.eventId) || lists.has(pass.sourceId);
         if (!forThisEvent) return { success: true, found: true, valid: false, reason: 'wrong_event', message: `This pass is for ${pass.event?.title || 'another event'}.`, data };
         if (pass.status === 'revoked') return { success: true, found: true, valid: false, reason: 'rejected', message: 'This pass was cancelled.', data };
+        // Its pass for another day was sent by mistake and cancelled (reentry-void): not valid at the gate.
+        if (pass.reentryVoid) {
+            const day = pass.reentryVoid.label || pass.reentry?.label || 'today';
+            return { success: true, found: true, valid: false, reason: 'rejected', message: `Not valid for ${day}. This ticket was for an earlier day only: the ${day} pass was sent by mistake and was cancelled.`, data };
+        }
         // A QR from before the team sent new QR passes (another day of the show): only the newest gets in.
         if (isPassRef(pass.qrCode) && pass.qrCode !== code) {
             return { success: true, found: true, valid: false, reason: 'rejected', message: `This is an old QR code. A new pass${pass.reentry?.label ? ` for ${pass.reentry.label}` : ''} was sent to ${firstName(pass.holderName) || 'them'}: ask them to open the newest one.`, data };
@@ -1916,6 +1923,9 @@ const reentryRow = (pass, order = null) => compact({
     round: Math.max(1, Number(pass.entryRound) || 1),
     label: pass.reentry?.label || undefined,
     renewedAt: pass.reentry?.at || undefined,
+    // Its pass for another day was cancelled (sent by mistake): reentry-void.
+    voided: pass.reentryVoid?.label || (pass.reentryVoid ? 'Cancelled' : undefined),
+    voidSentAt: pass.reentryVoid?.sentAt || undefined,
     sentAt: pass.lastDeliveryAt || undefined,
     blocked: reentryBlocked(pass) || undefined,
 });
@@ -1987,6 +1997,7 @@ const restartPass = (db, ref, { scope, fresh, label, staffEmail }) => db.runTran
         checkedInBy: null,
         entryRound: round + 1,
         reentry: compact({ label, at: now, by: staffEmail || 'staff', fresh: fresh || undefined }),
+        reentryVoid: null,
         updatedAt: now,
     };
     if (wasIn || pass.checkedInAt) {
@@ -2060,6 +2071,88 @@ const reentryAction = async (db, body, caller) => {
     return { success: true, results };
 };
 
+/*
+ * Cancelling passes for another day that were sent by mistake (e.g. only Season Pass holders get in on
+ * Day 2, but everyone was sent a Day 2 pass). Each pass is marked reentryVoid: the gate refuses it with
+ * a clear message, whatever code it shows; its earlier day's check-in comes back; and its holder is told
+ * (email, push, in-app, and WhatsApp through the event_changed template when it's live).
+ *
+ *   POST reentry-void  { eventId } | { campaignId }, refs, label?, message?, send?, undo? → { results }
+ *     undo: the pass is valid for that day again (nothing is sent).
+ */
+const voidPass = (db, ref, { scope, label, staffEmail, undo }) => db.runTransaction(async (tx) => {
+    const passRef = db.collection('passes').doc(ref);
+    const snap = await tx.get(passRef);
+    if (!snap.exists) return { ref, outcome: 'failed', error: 'Pass not found' };
+    const pass = { ...snap.data(), ref };
+    if (!inReentryScope(pass, scope)) return { ref, outcome: 'failed', error: scope.campaignId ? 'Not a pass of this campaign' : 'Not a pass for this event' };
+    const now = nowIso();
+    if (undo) {
+        if (!pass.reentryVoid) return { ref, outcome: 'skipped', error: 'Not cancelled' };
+        tx.update(passRef, { reentryVoid: null, status: pass.status === 'revoked' ? 'revoked' : 'issued', checkedInAt: null, checkedInBy: null, updatedAt: now });
+        return { ref, outcome: 'restored', pass };
+    }
+    if (pass.reentryVoid) return { ref, outcome: 'skipped', error: 'Already cancelled' };
+    if (!pass.reentry) return { ref, outcome: 'skipped', error: 'Wasn’t sent for another day' };
+    if (pass.status === 'revoked') return { ref, outcome: 'skipped', error: 'Cancelled' };
+    const orderRef = pass.source === 'order' && idOk(pass.sourceId) ? db.collection('ticket_orders').doc(pass.sourceId) : null;
+    const orderSnap = orderRef ? await tx.get(orderRef) : null;
+    const order = orderSnap?.exists ? orderSnap.data() : null;
+    // Their earlier day's check-in, kept when the pass was let in again.
+    const history = Array.isArray(pass.entryHistory) ? pass.entryHistory : [];
+    const last = history[history.length - 1] || null;
+    const scannedToday = pass.status === 'checked_in';
+    const day = label || pass.reentry.label || '';
+    const patch = { reentryVoid: compact({ label: day, at: now, by: staffEmail || 'staff' }), updatedAt: now };
+    if (!scannedToday && last?.checkedInAt) Object.assign(patch, { status: 'checked_in', checkedInAt: last.checkedInAt, checkedInBy: last.checkedInBy || null });
+    tx.update(passRef, patch);
+    if (orderRef && order && !orderCheckedIn(order) && last?.checkedInAt) {
+        tx.update(orderRef, { isScanned: true, scannedAt: last.checkedInAt, attended: true, attendedAt: last.checkedInAt, updatedAt: now });
+    }
+    return { ref, outcome: 'cancelled', day, scannedToday, pass };
+});
+
+const voidMessage = (day, eventName) => `The ${day || 'extra-day'} pass we sent you for ${eventName || 'the event'} was sent by mistake and is not valid. Your ticket was for an earlier day only, so it won't work at the gate${day ? ` on ${day}` : ''}. Sorry for the confusion.`;
+
+const reentryVoidAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const scope = reentryScope(body);
+    const undo = body.undo === true;
+    const send = body.send !== false && !undo;
+    const label = str(body.label, 40);
+    const custom = str(body.message, 300);
+    const refs = [...new Set((Array.isArray(body.refs) ? body.refs : []).map(r => refFromCode(r)).filter(isPassRef))].slice(0, MAX_BATCH);
+    if (!refs.length) throw new PassError('VALIDATION', 'Choose whose passes to cancel.');
+    const results = await runLimited(refs, 3, async (asked) => {
+        let ref = asked;
+        try {
+            const found = await findPass(db, asked);
+            if (!found.pass) return { ref, outcome: 'failed', error: 'Pass not found' };
+            ref = found.pass.ref;
+            const r = await voidPass(db, ref, { scope, label, staffEmail: caller.email, undo });
+            const { pass, ...out } = r;
+            if (r.outcome !== 'cancelled' || !send) return out;
+            if (!(pass.holderPhone || pass.holderEmail || pass.holderUid)) return { ...out, channels: null };
+            const eventName = pass.event?.title || pass.campaignTitle || '';
+            const code = codeOf(pass);
+            const delivery = await notify('pass-day-void', pass.holderUid || null, {
+                name: pass.holderName, eventName, day: r.day, ref: code, passUrl: passUrl(code), image: pass.event?.image || '',
+                change: custom || voidMessage(r.day, eventName),
+            }, {
+                to: { email: pass.holderEmail, phone: pass.holderPhone, name: pass.holderName },
+                ref: { collection: 'passes', id: ref }, idempotencyKey: `reentryvoid_${ref}_${r.day || 'day'}`,
+            });
+            const channels = channelSummary(delivery || {});
+            await db.collection('passes').doc(ref).set({ reentryVoid: { sentAt: nowIso(), channels } }, { merge: true });
+            return { ...out, channels };
+        } catch (err) {
+            console.warn('[PASSES] reentry-void:', ref, err.message);
+            return { ref, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not update this pass' };
+        }
+    });
+    return { success: true, results };
+};
+
 const ACTIONS = {
     guestlist: guestlistAction,
     'register-guestlist': registerGuestlist,
@@ -2086,13 +2179,14 @@ const ACTIONS = {
     'order-upload-pdf': orderUploadPdfAction,
     'reentry-state': reentryStateAction,
     reentry: reentryAction,
+    'reentry-void': reentryVoidAction,
 };
 // Ticket sheets (api/_lib/ticketSheets.js): tickets made up front for POCs to hand out.
 // Loaded when used, since that module builds on this one.
 ['sheet-list', 'sheet-create', 'sheet-cancel'].forEach((name) => {
     ACTIONS[name] = async (...args) => (await import('./ticketSheets.js')).SHEET_ACTIONS[name](...args);
 });
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'reentry-state', 'reentry', 'sheet-list', 'sheet-create', 'sheet-cancel']);
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'reentry-state', 'reentry', 'reentry-void', 'sheet-list', 'sheet-create', 'sheet-cancel']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);
