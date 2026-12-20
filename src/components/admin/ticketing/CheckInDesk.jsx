@@ -23,16 +23,20 @@ const SOURCE_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guest
  * gives their name. Writes the same fields as the camera scanner (passes go
  * through the same server check-in), so both always agree.
  */
-const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, passes = [] }) => {
+const PAGE = 300;
+
+const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, passes = [], sheetTitles = {} }) => {
     const addToast = useStore(s => s.addToast);
     const setTicketCheckIn = useStore(s => s.setTicketCheckIn);
     const setGuestCheckIn = useStore(s => s.setGuestCheckIn);
     const [search, setSearch] = useState('');
-    const [view, setView] = useState('waiting');
+    const [pickedView, setView] = useState(null);
+    const [kind, setKind] = useState(null); // only bought tickets, ticket sheets, creator tickets or guestlist
+    const [limit, setLimit] = useState(PAGE);
     const [busy, run] = useBusy();
     const [ask, confirmSheet] = useConfirm();
 
-    const rows = useMemo(() => buildCheckInRows({ orders, guestEntries, passes }), [orders, guestEntries, passes]);
+    const rows = useMemo(() => buildCheckInRows({ orders, guestEntries, passes, sheetTitles }), [orders, guestEntries, passes, sheetTitles]);
     const days = useMemo(() => eventCheckInDays(event, rows, passes), [event, rows, passes]);
     const [pickedDay, setDay] = useState(null);
     // A show over several days opens on today while it runs; a finished one on every day.
@@ -47,6 +51,10 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
     const { expected, arrived } = summary;
     const anyDayIn = useMemo(() => rows.reduce((a, r) => a + (isInOn(r, 'all') ? r.count : 0), 0), [rows]);
 
+    const scannedCount = admitted.filter(p => p.checkedIn).length;
+    // While the show is on, the desk opens on who hasn't arrived; after it, on everyone scanned.
+    const view = pickedView || (scannedCount > 0 && !days.includes(today) ? 'scanned' : 'waiting');
+
     const q = search.trim().toLowerCase();
     const digits = q.replace(/\D/g, '');
     const visible = people.filter(p => {
@@ -56,10 +64,15 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                 || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits));
         }
         if (!p.admissible) return false;
+        if (kind && p.source !== kind) return false;
+        if (view === 'scanned') return p.checkedIn;
         if (view === 'waiting') return !p.in;
         if (view === 'in') return p.in;
         return true;
-    });
+    })
+        // Scanned on any day: the newest scan first, and shown as in whatever day is picked.
+        .map(p => (view === 'scanned' && !q ? { ...p, in: p.checkedIn } : p));
+    if (view === 'scanned' && !q) visible.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 
     // A pass goes through the scanner's own server check-in (it can't be undone here).
     const checkInPass = async (p) => {
@@ -79,6 +92,7 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
 
     const toggle = (p) => {
         if (!p.admissible) return;
+        if (view === 'scanned' && p.in) { addToast(`Scanned ${p.days.map(dayLabel).join(', ') || ''}`.trim(), 'info', { title: p.name }); return; }
         if (!canAct) { addToast(day === 'all' ? 'Pick today to check people in.' : `This is ${dayLabel(day)}. Check-ins are for today.`, 'info'); return; }
         // A QR scan is kept on the pass itself, so it can't be undone from the desk.
         if (p.in && (p.kind === 'pass' || p.scanned)) { addToast('QR check-ins can’t be undone from here.', 'info'); return; }
@@ -136,11 +150,13 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                 </div>
                 <Meter className="mt-4 h-3" max={expected || 1} label="Arrivals" segments={['order', 'sheet', 'campaign', 'guestlist'].map(k => ({ value: summary.bySource[k].in, tone: SOURCE_TONES[k] }))} />
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {/* Tap one to list only that kind of ticket. */}
                     {['order', 'sheet', 'campaign', 'guestlist'].filter(k => summary.bySource[k].passes > 0).map(k => (
-                        <div key={k} className="rounded-xl bg-black/[0.03] px-3 py-2 dark:bg-white/[0.04]">
+                        <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(kind === k ? null : k); setLimit(PAGE); }}
+                            className={cn('rounded-xl px-3 py-2 text-left transition-colors', kind === k ? cn(accent(SOURCE_TONES[k]).soft, 'ring-2 ring-current', accent(SOURCE_TONES[k]).text) : 'bg-black/[0.03] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]')}>
                             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', accent(SOURCE_TONES[k]).dot)} />{SOURCE_LABELS[k]}</p>
-                            <p className="text-[18px] font-extrabold tabular-nums">{summary.bySource[k].in}<span className="text-[13px] text-gray-400"> / {summary.bySource[k].expected}</span></p>
-                        </div>
+                            <p className="text-[18px] font-extrabold tabular-nums text-gray-900 dark:text-white">{summary.bySource[k].in}<span className="text-[13px] text-gray-400"> / {summary.bySource[k].expected}</span></p>
+                        </button>
                     ))}
                 </div>
             </Panel>
@@ -149,11 +165,15 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                 <SearchInput value={search} onChange={setSearch} placeholder="Name, phone, email or booking ref" />
                 {!q && (
                     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                        <SegmentedTabs value={view} onChange={setView} items={[
-                            { value: 'waiting', label: 'Not arrived', count: admitted.filter(p => !p.in).length },
-                            { value: 'in', label: 'Checked in', count: admitted.filter(p => p.in).length },
-                            { value: 'all', label: 'Everyone', count: admitted.length },
+                        <SegmentedTabs value={view} onChange={(v) => { setView(v); setLimit(PAGE); }} items={[
+                            { value: 'waiting', label: 'Not arrived', count: admitted.filter(p => !p.in && (!kind || p.source === kind)).length },
+                            { value: 'in', label: multi && day !== 'all' ? `Checked in ${dayLabel(day)}` : 'Checked in', count: admitted.filter(p => p.in && (!kind || p.source === kind)).length },
+                            ...(multi || scannedCount ? [{ value: 'scanned', label: multi ? 'Scanned, all days' : 'Scanned', count: admitted.filter(p => p.checkedIn && (!kind || p.source === kind)).length }] : []),
+                            { value: 'all', label: 'Everyone', count: admitted.filter(p => !kind || p.source === kind).length },
                         ]} />
+                        {kind && (
+                            <p className="mt-2 text-[12px] text-gray-500">Only {SOURCE_LABELS[kind].toLowerCase()} · <button type="button" className="font-semibold underline" onClick={() => setKind(null)}>show all kinds</button></p>
+                        )}
                     </div>
                 )}
             </div>
@@ -170,7 +190,7 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
             ) : (
                 <Panel className="overflow-hidden">
                     <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                        {visible.slice(0, 300).map(p => (
+                        {visible.slice(0, limit).map(p => (
                             <li key={p.key} className={cn('flex items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-4', p.in && accent('green').soft)}>
                                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11',
                                     p.in ? accent('green').chip : p.kind !== 'guest' ? accent('orange').chip : accent('fuchsia').chip)}>
@@ -192,13 +212,18 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                                         disabled={Boolean(busy[p.key])}
                                         className={cn('h-12 shrink-0', p.in ? 'min-w-[76px] px-3' : 'min-w-[100px] sm:min-w-[112px]')}
                                     >
-                                        {p.in ? (p.kind === 'pass' || p.scanned || !canAct ? <><UserCheck size={15} /> In</> : <><Undo2 size={15} /> Undo</>) : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
+                                        {p.in ? (p.kind === 'pass' || p.scanned || !canAct || view === 'scanned' ? <><UserCheck size={15} /> In</> : <><Undo2 size={15} /> Undo</>) : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
                                     </Button>
                                 )}
                             </li>
                         ))}
                     </ul>
-                    {visible.length > 300 && <p className="px-5 py-3 text-[12px] text-gray-500">Showing 300 of {visible.length}. Search to find someone.</p>}
+                    {visible.length > limit && (
+                        <div className="flex items-center justify-between gap-3 px-4 py-3">
+                            <p className="text-[12px] text-gray-500">Showing {limit} of {visible.length}.</p>
+                            <Button variant="secondary" className="h-10" onClick={() => setLimit(l => l + PAGE)}>Show {Math.min(PAGE, visible.length - limit)} more</Button>
+                        </div>
+                    )}
                 </Panel>
             )}
             {confirmSheet}

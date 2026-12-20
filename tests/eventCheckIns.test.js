@@ -135,3 +135,14 @@ describe('a pass let in again on day 2 after a day-2 scan', () => {
         expect(passCheckInDays(p)).toEqual([D1, D2]);
     });
 });
+
+describe('the scanned list', () => {
+    it('knows when an order let in again was last scanned, and which ticket sheet a QR came from', () => {
+        const o = { id: 'o5', eventId: 'ev1', status: 'confirmed', bookingRef: 'NB-HIS555', items: [{ name: 'GA', count: 1 }], entryHistory: [{ checkedInAt: at(D1, '21:15') }] };
+        const p = { ref: 'B2NM4KL6JH', source: 'sheet', sheetId: 's1', eventId: 'ev1', qty: 1, status: 'checked_in', checkedInAt: at(D1, '20:05') };
+        const rows = buildCheckInRows({ orders: [o], passes: [p], sheetTitles: { s1: 'Pinnaca x Plan A' } });
+        expect(rows.find(r => r.id === 'o5')).toMatchObject({ checkedIn: true, at: at(D1, '21:15') });
+        expect(rows.find(r => r.id === 'B2NM4KL6JH')).toMatchObject({ sheet: 'Pinnaca x Plan A' });
+        expect(rows.find(r => r.id === 'B2NM4KL6JH').detail).toContain('Pinnaca x Plan A');
+    });
+});

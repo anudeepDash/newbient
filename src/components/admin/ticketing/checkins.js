@@ -48,7 +48,7 @@ const STANDALONE_PASSES = ['sheet', 'campaign'];
  * 'guestlist' | 'sheet' | 'campaign', admissible, name, phone, email, ref, count, detail,
  * days (sorted check-in days), checkedIn (on any day), scanned (a QR scan is behind it), at }.
  */
-export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }) => {
+export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [], sheetTitles = {} }) => {
     const live = passes.filter(p => p && p.status !== 'revoked');
     const byOrder = new Map();
     const byEntry = new Map();
@@ -60,7 +60,7 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }
         const scans = list.map(passScans);
         return { days: scans.flatMap(s => s.days), at: latest(scans.map(s => s.at)) };
     };
-    const finish = (row, ownDays, flagged, flagAt, linked) => {
+    const finish = (row, ownDays, flagged, flagAt, linked, ownTimes = []) => {
         const days = new Set([...ownDays, ...linked.days]);
         if (flagged && flagAt) days.add(istDay(flagAt));
         const sorted = [...days].filter(Boolean).sort();
@@ -69,7 +69,7 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }
             days: sorted,
             checkedIn: row.admissible && (flagged || sorted.length > 0),
             scanned: linked.days.length > 0,
-            at: latest([flagged ? flagAt : null, linked.at]),
+            at: latest([flagged ? flagAt : null, linked.at, ...ownTimes]),
         };
     };
 
@@ -85,7 +85,7 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }
             ref: o.bookingRef || '',
             count: orderTicketCount(o),
             detail: orderItems(o).map(it => `${it.count}× ${it.name}`).join(', ') || 'Ticket',
-        }, [...keysOn(o.checkIns), ...historyTimes(o).map(istDay)], admissible && isOrderCheckedIn(o), o.scannedAt || o.attendedAt, linkedScans(byOrder.get(o.id))));
+        }, [...keysOn(o.checkIns), ...historyTimes(o).map(istDay)], admissible && isOrderCheckedIn(o), o.scannedAt || o.attendedAt, linkedScans(byOrder.get(o.id)), [...Object.values(o.checkIns || {}), ...historyTimes(o)]));
     });
     guestEntries.forEach(e => {
         const admissible = isGuestAdmissible(e);
@@ -100,7 +100,7 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }
             ref: e.bookingRef || '',
             count: n,
             detail: `Guestlist · ${n} ${n > 1 ? 'people' : 'person'}${withNames.length ? ` · with ${withNames.join(', ')}` : ''}`,
-        }, [...keysOn(e.checkIns), ...historyTimes(e).map(istDay)], admissible && Boolean(e.attended), e.attendedAt, linkedScans(byEntry.get(e.id))));
+        }, [...keysOn(e.checkIns), ...historyTimes(e).map(istDay)], admissible && Boolean(e.attended), e.attendedAt, linkedScans(byEntry.get(e.id)), [...Object.values(e.checkIns || {}), ...historyTimes(e)]));
     });
     live.forEach(p => {
         if (!STANDALONE_PASSES.includes(p.source) || p.qr === false) return;
@@ -114,7 +114,8 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [] }
             // The code on its QR now: a new one after "Another day" sent new QR passes.
             ref: p.qrCode || p.ref,
             count: n,
-            detail: `${PASS_LABEL[p.source]}${p.sheetTitle ? ` · ${p.sheetTitle}` : ''}${p.tier ? ` · ${p.tier}` : ''} · ${n} ${n > 1 ? 'people' : 'person'}`,
+            sheet: p.source === 'sheet' ? (p.sheetTitle || sheetTitles[p.sheetId] || '') : '',
+            detail: [PASS_LABEL[p.source], p.source === 'sheet' ? (p.sheetTitle || sheetTitles[p.sheetId]) : p.campaignTitle, p.tier, `${n} ${n > 1 ? 'people' : 'person'}`].filter(Boolean).join(' · '),
             days: [...scans.days].sort(),
             checkedIn: scans.days.length > 0 || p.status === 'checked_in',
             scanned: true,
