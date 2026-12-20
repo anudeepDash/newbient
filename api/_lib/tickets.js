@@ -31,7 +31,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit } from '../../src/lib/trips.js';
+import { tripDeposit, cleanTravellerNames, travellerNamesProblem } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 
 class TicketError extends Error {
@@ -287,6 +287,16 @@ const placeOrder = async (db, body, decodedToken, method) => {
         const part = trip && body.payPlan === 'part' && method === 'gateway' ? tripDeposit(freshEvent, lines, total, now) : null;
         if (body.payPlan === 'part' && method === 'gateway' && !part?.available) throw new TicketError('PLAN', 'Paying part now isn’t available for this booking any more. Pay in full to book.', 409);
         const payNow = part?.available ? part.payNow : total;
+        // Every traveller's name, one per spot. A page opened before names were asked sends none: then it's the booker's.
+        let travellerNames = null;
+        if (trip) {
+            const people = linesAdmit(lines);
+            travellerNames = cleanTravellerNames(Array.isArray(body.travellerNames) ? body.travellerNames : [customer.name], people);
+            if (Array.isArray(body.travellerNames)) {
+                const missing = travellerNamesProblem(travellerNames);
+                if (missing) throw new TicketError('VALIDATION', missing);
+            }
+        }
         const order = {
             ...(trip ? {
                 saleKind: 'trip',
@@ -297,6 +307,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 balanceDue: 0,
                 // Traveller details are due by this day too, even on a booking paid in full.
                 balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,
+                travellerNames,
             } : {}),
             eventId: event.id,
             eventTitle: freshEvent.title || '',

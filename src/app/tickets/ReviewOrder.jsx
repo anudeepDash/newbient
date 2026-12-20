@@ -116,8 +116,9 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
     );
 };
 
-const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile }) => {
+const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, namesError, onName }) => {
     const t = useT();
+    const trip = isTrip(event);
     const terms = termsOf(event);
     const when = [dayLabel(event), timeRange(event)].filter(isPresent).join(' · ');
     const where = [venueName(event), event.city].filter(isPresent).join(', ');
@@ -137,9 +138,9 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                 </div>
             </Box>
 
-            <NewbiBanner co={co} showOffers={showOffers} trip={isTrip(event)} />
+            <NewbiBanner co={co} showOffers={showOffers} trip={trip} />
 
-            <Box title={t('Your tickets')} action={<button type="button" onClick={() => co.setStep('tickets')} className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Pencil size={13} /> {t('Change')}</button>}>
+            <Box title={trip ? t('Your booking') : t('Your tickets')} action={<button type="button" onClick={() => co.setStep('tickets')} className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Pencil size={13} /> {t('Change')}</button>}>
                 <div className="space-y-2">
                     {co.lines.map(l => (
                         <PriceLine key={l.id} label={`${l.name} × ${l.count}${l.admits > 1 ? ` (${t('admits {n}', { n: l.count * l.admits })})` : ''}`} value={l.price > 0 ? rupees(l.count * l.price) : t('Free')} />
@@ -192,7 +193,35 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                 </div>
             </Box>
 
-            <Box title={t('Tickets for')} action={onEditProfile && <button type="button" onClick={onEditProfile} className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Pencil size={13} /> {t('Edit')}</button>}>
+            {trip && (
+                <Box title={t('Who’s travelling')}>
+                    <p className="-mt-1 mb-3 text-[12.5px] text-gray-500 dark:text-zinc-400">
+                        {co.travellerNames.length > 1
+                            ? t('The full name of each of the {n} travellers, as on their ID. You’ll add their IDs before the trip.', { n: co.travellerNames.length })
+                            : t('The full name, as on the ID. You’ll add the ID before the trip.')}
+                    </p>
+                    <div className="space-y-2.5">
+                        {co.travellerNames.map((name, i) => {
+                            const bad = Boolean(namesError) && name.trim().length < 3 && co.travellerNames.findIndex(n => n.trim().length < 3) === i;
+                            return (
+                                <TextInput
+                                    key={i}
+                                    label={co.travellerNames.length === 1 ? t('Traveller') : i === 0 ? t('Traveller 1 (usually you)') : t('Traveller {n}', { n: i + 1 })}
+                                    value={name}
+                                    onChange={(e) => onName?.(i, e.target.value)}
+                                    placeholder={t('Full name')}
+                                    autoComplete={i === 0 ? 'name' : 'off'}
+                                    autoCapitalize="words"
+                                    maxLength={80}
+                                    error={bad ? namesError : undefined}
+                                />
+                            );
+                        })}
+                    </div>
+                </Box>
+            )}
+
+            <Box title={trip ? t('Booked by') : t('Tickets for')} action={onEditProfile && <button type="button" onClick={onEditProfile} className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Pencil size={13} /> {t('Edit')}</button>}>
                 <div className="flex items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400"><UserRound size={18} /></span>
                     <div className="min-w-0 text-[14px]">
@@ -215,7 +244,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         hint={t('Your account has no email, so we’ll send the ticket here.')}
                     />
                 )}
-                <p className="mt-3 text-[12px] text-gray-500 dark:text-zinc-500">{t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
+                <p className="mt-3 text-[12px] text-gray-500 dark:text-zinc-500">{trip ? t('Your booking is in the app, by email and on WhatsApp. Only the trip team sees these details.') : t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
             </Box>
 
             {terms.length > 0 && (

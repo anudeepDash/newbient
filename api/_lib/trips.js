@@ -80,6 +80,8 @@ export const bookingSummary = (order, id) => {
         title: order.eventTitle || '',
         name: order.customerName || '',
         people: Number(order.people) || Number(order.quantity) || 1,
+        // Who's travelling, as named at checkout (older bookings: none).
+        names: (Array.isArray(order.travellerNames) ? order.travellerNames : []).map(n => String(n || '')),
         items: (order.items || []).map(i => ({ name: i.name, count: Number(i.count) || 1, price: Number(i.price) || 0 })),
         total: money(order.totalAmount),
         paid: money(order.amountPaid ?? (SOLD_STATUSES.includes(order.status) ? order.totalAmount : 0)),

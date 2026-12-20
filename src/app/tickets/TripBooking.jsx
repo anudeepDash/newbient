@@ -9,7 +9,7 @@ import { Button, Sheet, TextInput, INPUT } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { callTicketApi } from '../../lib/ticketApi';
 import { loadRazorpay, razorpayBrand } from '../../lib/razorpayCheckout';
-import { ID_TYPES, ID_RETENTION_DAYS, cleanTripDetails, tripDetailsProblems } from '../../lib/trips';
+import { ID_TYPES, ID_RETENTION_DAYS, cleanTripDetails, detailsSeed, tripDetailsProblems } from '../../lib/trips';
 import { useT } from '../../i18n';
 import { rupees, ErrorText } from './ticketParts';
 
@@ -62,7 +62,7 @@ const Step = ({ done, n, title, children }) => (
 const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
     const t = useT();
     const people = data.booking.people;
-    const [form, setForm] = useState(() => cleanTripDetails(data.details || { travellers: [{ name: data.customer?.name }] }, people));
+    const [form, setForm] = useState(() => cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name), people));
     const [hasPhoto, setHasPhoto] = useState(data.hasPhoto || []);
     const [uploading, setUploading] = useState(-1);
     const [consent, setConsent] = useState(Boolean(data.details));
@@ -72,7 +72,7 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
 
     useEffect(() => {
         if (!open) return;
-        setForm(cleanTripDetails(data.details || { travellers: [{ name: data.customer?.name }] }, people));
+        setForm(cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name), people));
         setHasPhoto(data.hasPhoto || []);
         setConsent(Boolean(data.details));
         setError(''); setProblems([]);
@@ -130,7 +130,10 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
             <div className="space-y-5">
                 {form.travellers.map((tr, i) => (
                     <section key={i} className="space-y-3 rounded-3xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
-                        <h3 className="text-[15px] font-extrabold">{people > 1 ? t('Traveller {n}', { n: i + 1 }) : t('Traveller')}{i === 0 && people > 1 ? ` · ${t('you')}` : ''}</h3>
+                        <h3 className="text-[15px] font-extrabold">
+                            {people > 1 ? t('Traveller {n}', { n: i + 1 }) : t('Traveller')}
+                            {(data.booking.names?.[i] || tr.name) && <span className="font-semibold text-gray-500 dark:text-zinc-400"> · {data.booking.names?.[i] || tr.name}</span>}
+                        </h3>
                         <TextInput label={t('Full name, as on the ID')} value={tr.name} onChange={(e) => setTraveller(i, { name: e.target.value })} error={bad(`t${i}.name`)} autoComplete="off" />
                         <div className="grid grid-cols-2 gap-3">
                             <TextInput label={t('Age')} type="number" inputMode="numeric" min="1" max="110" value={tr.age} onChange={(e) => setTraveller(i, { age: e.target.value })} error={bad(`t${i}.age`)} />
@@ -295,6 +298,9 @@ const TripBooking = ({ bookingRef }) => {
             <ol className="space-y-3">
                 <Step n={1} done={!b.needsDetails} title={b.needsDetails ? t('Add traveller details') : t('Traveller details added')}>
                     <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{b.people > 1 ? t('An ID and its photo for each of the {n} travellers, and an emergency contact.', { n: b.people }) : t('Your ID with its photo, and an emergency contact.')}</p>
+                    {b.names?.some(Boolean) && b.people > 1 && (
+                        <p className="mt-1 text-[12.5px] font-semibold text-gray-700 dark:text-zinc-300">{t('Travelling: {names}', { names: b.names.filter(Boolean).join(', ') })}</p>
+                    )}
                     <Button variant={b.needsDetails ? 'primary' : 'secondary'} size="sm" className="mt-2" onClick={() => setEditing(true)}>{b.needsDetails ? t('Add details') : t('Change details')}</Button>
                 </Step>
                 {(b.plan === 'part' || b.balance > 0) && (

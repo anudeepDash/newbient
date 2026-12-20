@@ -11,6 +11,7 @@ import { missingFields, requirementsFor } from '../profile/requirements';
 import { useT } from '../../i18n';
 import { useTicketCheckout } from './useTicketCheckout';
 import { isTrip } from '../../lib/ticketing';
+import { travellerNamesProblem } from '../../lib/trips';
 import PickTickets from './PickTickets';
 import ReviewOrder from './ReviewOrder';
 import PayOnline from './PayOnline';
@@ -48,10 +49,11 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     const [emailError, setEmailError] = useState('');
     const [profileOpen, setProfileOpen] = useState(false);
     const [editAll, setEditAll] = useState(false);
+    const [namesError, setNamesError] = useState('');
     const topRef = useRef(null);
     const seeded = useRef(null);
 
-    useEffect(() => { if (open) { setEmail(''); setEmailError(''); } }, [open, event?.id]);
+    useEffect(() => { if (open) { setEmail(''); setEmailError(''); setNamesError(''); } }, [open, event?.id]);
     useEffect(() => { topRef.current?.scrollIntoView({ block: 'start' }); }, [co.step]);
 
     // Opened from a ticket type on the event page: start with one of it.
@@ -69,11 +71,27 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     };
 
     const toPayment = () => co.goToPayment(customer());
+    // A Ghumi Ghumi trip: packages and travellers, in place of tickets.
+    const trip = isTrip(event);
+
+    // The first traveller starts as the person booking; they can change it.
+    useEffect(() => {
+        if (trip && co.step === 'review' && !co.travellerNames[0]) {
+            const me = (useAppStore.getState().profile?.name || '').trim();
+            if (me) co.setTravellerName(0, me);
+        }
+    }, [trip, co.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const confirmReview = () => {
         co.setError('');
         if (needsEmail && !EMAIL_RE.test(email.trim())) { setEmailError(t('Enter the email to send your ticket to.')); return; }
         setEmailError('');
+        // A trip: every traveller's full name, one per spot.
+        if (trip) {
+            const missing = travellerNamesProblem(co.travellerNames.map(n => n.trim()));
+            setNamesError(missing ? t(missing) : '');
+            if (missing) { co.setError(t(missing)); return; }
+        }
         if (!co.agreed) { co.setError(t('Tick the box to agree to the terms.')); return; }
         if (missingFields(useAppStore.getState().profile, requirementsFor('tickets')).length) { setEditAll(false); setProfileOpen(true); }
         else toPayment();
@@ -81,8 +99,6 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
 
     // Free when what's picked costs nothing (or, before picking, when every ticket type is free).
     const free = co.count ? co.total <= 0 : !co.tiers.some(x => x.price > 0);
-    // A Ghumi Ghumi trip: packages and travellers, in place of tickets.
-    const trip = isTrip(event);
     const pickLabel = trip ? t('Package') : t('Tickets');
     const steps = free
         ? [['tickets', pickLabel], ['review', t('Review')]]
@@ -219,6 +235,8 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         onEmail={(v) => { setEmail(v); setEmailError(''); }}
                         emailError={emailError}
                         onEditProfile={() => { setEditAll(true); setProfileOpen(true); }}
+                        namesError={namesError}
+                        onName={(i, v) => { co.setTravellerName(i, v); setNamesError(''); co.setError(''); }}
                     />
                 )}
                 {event && co.step === 'pay' && <PayOnline event={event} co={co} onPay={(method) => co.payOnline(customer(), { method })} />}

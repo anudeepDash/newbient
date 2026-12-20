@@ -3,8 +3,9 @@ import { callTicketApi } from '../../lib/ticketApi';
 import { loadRazorpay, preloadRazorpay, razorpayBrand, razorpayMethodOptions } from '../../lib/razorpayCheckout';
 import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
-    normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
+    isTrip, normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
 } from '../../lib/ticketing';
+import { cleanTravellerNames } from '../../lib/trips';
 
 /*
  * The ticket checkout for one event, without any UI.
@@ -127,6 +128,17 @@ export function useTicketCheckout(event, { open }) {
     const count = lines.reduce((a, l) => a + l.count, 0);
     const people = linesAdmit(lines);
     const orderMax = event ? eventMaxPerOrder(event) : 10;
+
+    // A trip asks every traveller's name: one box per spot, kept as the count changes.
+    const trip = isTrip(event);
+    const [travellerNames, setTravellerNames] = useState([]);
+    const names = trip ? Array.from({ length: Math.max(1, people) }, (_, i) => travellerNames[i] ?? '') : [];
+    const setTravellerName = (i, value) => setTravellerNames(prev => {
+        const next = Array.from({ length: Math.max(prev.length, people) }, (_, j) => prev[j] ?? '');
+        next[i] = value;
+        return next;
+    });
+    const namesForApi = () => (trip ? { travellerNames: cleanTravellerNames(names, people) } : {});
 
     /* How this sale takes money: the server's word once availability loads. Razorpay is the only way to pay. */
     const payments = {
@@ -301,6 +313,7 @@ export function useTicketCheckout(event, { open }) {
                 couponCode: coupon?.code || null,
                 bookingRef: ref || bookingRef || null,
                 customer,
+                ...namesForApi(),
             }, { timeoutMs: 25000 });
             if (!res.ok) {
                 if (res.unavailable) setError(UNREACHABLE);
@@ -338,7 +351,7 @@ export function useTicketCheckout(event, { open }) {
         try {
             const [Razorpay, res] = await Promise.all([
                 loadRazorpay().catch(() => null),
-                callTicketApi('ticket-gateway-start', { eventId, items: itemsForApi(), couponCode: coupon?.code || null, bookingRef: bookingRef || null, customer, payPlan: part && payPlan === 'part' ? 'part' : 'full' }),
+                callTicketApi('ticket-gateway-start', { eventId, items: itemsForApi(), couponCode: coupon?.code || null, bookingRef: bookingRef || null, customer, payPlan: part && payPlan === 'part' ? 'part' : 'full', ...namesForApi() }),
             ]);
             if (!res.ok) {
                 if (res.unavailable) setError(UNREACHABLE);
@@ -398,6 +411,7 @@ export function useTicketCheckout(event, { open }) {
         cart, changeTier, canAdd, tierLeft, tierState, tierCap,
         availability, soldOut, sale, now,
         lines, subtotal, discount, total, count, people, orderMax,
+        travellerNames: names, setTravellerName,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
         part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),

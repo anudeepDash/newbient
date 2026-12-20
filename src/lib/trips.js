@@ -148,3 +148,26 @@ export const tripDetailsProblems = (details, hasPhoto = [], bookerPhone = '') =>
     if (!e.relation) out.push({ field: 'emergency.relation', message: 'Say how the emergency contact is related.' });
     return out;
 };
+
+/*
+ * Who's travelling, asked at checkout: one full name per spot, so a booking of
+ * four has four names. Stored on the booking as travellerNames (names only);
+ * the ID step later starts from them and asks each one's ID.
+ */
+export const cleanTravellerNames = (raw, people = 1) => Array.from(
+    { length: Math.max(1, Math.min(20, Math.floor(Number(people) || 1))) },
+    (_, i) => clean((Array.isArray(raw) ? raw : [])[i], 80),
+);
+
+/** The first name that's missing, as a sentence, or '' when every traveller has one. */
+export const travellerNamesProblem = (names = []) => {
+    const i = names.findIndex(n => String(n || '').trim().length < 3);
+    if (i < 0) return '';
+    return names.length > 1
+        ? `Add the full name of traveller ${i + 1}, as on their ID.`
+        : 'Add the traveller’s full name, as on their ID.';
+};
+
+/** The details form's starting point: what they saved, else the names from checkout. */
+export const detailsSeed = (details, names = [], bookerName = '') => details
+    || { travellers: (names.some(Boolean) ? names : [bookerName]).map(name => ({ name })) };

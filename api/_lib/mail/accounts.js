@@ -83,7 +83,8 @@ export const SENDERS = {
     // Ghumi Ghumi India's trip bookings: from its own domain once SMTP_USER_GHUMI / SMTP_PASS_GHUMI are set
     // (SMTP_FROM_GHUMI changes the address). Until then: through the ticket sender, named Ghumi Ghumi India,
     // with replies going to its address.
-    ghumi: { key: 'GHUMI', name: 'Ghumi Ghumi India', email: 'hello@ghumighumiindia.com', ownLogin: true, fallback: 'tickets' },
+    // Sent from booking@, an alias of the hello@ mailbox that SMTP_USER_GHUMI signs in as.
+    ghumi: { key: 'GHUMI', name: 'Ghumi Ghumi India', email: 'booking@ghumighumiindia.com', ownLogin: true, fallback: 'tickets' },
 };
 
 /** A resolved account: credentials, the From header, and a quota id per Gmail login. */

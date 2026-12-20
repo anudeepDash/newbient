@@ -155,7 +155,19 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                         {data.purgedAt ? (
                             <p className="mt-2 text-[13px] text-gray-500">The traveller details and ID photos were deleted {ID_RETENTION_DAYS} days after the trip, on {day(data.purgedAt, true)}.</p>
                         ) : data.travellers.length === 0 ? (
-                            <p className="mt-2 text-[13px] text-gray-500">Not added yet. {b.state !== 'cancelled' && 'Send a reminder to ask for them.'}</p>
+                            <>
+                                {b.names?.some(Boolean) && (
+                                    <ul className="mt-2 divide-y divide-black/[0.06] dark:divide-white/[0.07]">
+                                        {b.names.map((n, i) => (
+                                            <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                                                <p className="min-w-0 truncate text-[14px] font-bold">{n || `Traveller ${i + 1}`}</p>
+                                                <Badge tone="amber">No ID yet</Badge>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <p className="mt-2 text-[13px] text-gray-500">IDs and the emergency contact aren’t added yet. {b.state !== 'cancelled' && 'Send a reminder to ask for them.'}</p>
+                            </>
                         ) : (
                             <ul className="mt-2 divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                                 {data.travellers.map((t, i) => (
@@ -257,7 +269,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
         const q = search.trim().toLowerCase();
         return (data?.bookings || []).filter(r => r.state !== 'pending')
             .filter(r => filter === 'all' || r.state === filter)
-            .filter(r => !q || [r.name, r.ref, r.phone, r.email].some(v => String(v || '').toLowerCase().includes(q)));
+            .filter(r => !q || [r.name, r.ref, r.phone, r.email, ...(r.names || [])].some(v => String(v || '').toLowerCase().includes(q)));
     }, [data, filter, search]);
     const count = (state) => (data?.bookings || []).filter(r => r.state !== 'pending' && (state === 'all' || r.state === state)).length;
 
@@ -279,7 +291,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
         live.forEach(b => {
             const list = b.travellers?.length ? b.travellers : Array.from({ length: b.people }, () => ({}));
             list.forEach((t, i) => out.push([
-                b.ref, t.name || (i === 0 ? b.name : ''), t.age || '', t.gender || '', idTypeLabel(t.idType), t.idNumber || '',
+                b.ref, t.name || b.names?.[i] || (i === 0 ? b.name : ''), t.age || '', t.gender || '', idTypeLabel(t.idType), t.idNumber || '',
                 b.items.map(x => `${x.count}x ${x.name}`).join(', '), b.name, b.phone, b.email,
                 b.emergency?.name || '', b.emergency?.phone || '', b.emergency?.relation || '', b.notes || '',
                 b.total, b.paid, b.balance, BOOKING_STATE_LABEL[b.state],

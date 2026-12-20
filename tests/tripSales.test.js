@@ -189,7 +189,7 @@ describe('Ghumi Ghumi emails come from its own domain', () => {
         SMTP_USER: 'partnership@newbi.live', SMTP_PASS: 'x', SMTP_USER_GHUMI: 'hello@ghumighumiindia.com', SMTP_PASS_GHUMI: 'y', SMTP_HOST_GHUMI: 'smtp.example.test', SMTP_PORT_GHUMI: '465', SMTP_SECURE_GHUMI: 'true',
     }, () => {
         const a = resolveSender('ghumi');
-        expect(a.from).toBe('"Ghumi Ghumi India" <hello@ghumighumiindia.com>');
+        expect(a.from).toBe('"Ghumi Ghumi India" <booking@ghumighumiindia.com>');
         expect(a).toMatchObject({ smtpUser: 'hello@ghumighumiindia.com', smtpPass: 'y', smtpHost: 'smtp.example.test', smtpPort: 465, smtpSecure: true });
         expect(a.viaFallback).toBeUndefined();
         // Newbi's own senders are untouched.
@@ -198,7 +198,7 @@ describe('Ghumi Ghumi emails come from its own domain', () => {
     it('never sends as its domain through a Newbi login: until then, the ticket address under its name, replies to it', () => withEnv({ SMTP_USER: 'partnership@newbi.live', SMTP_PASS: 'x' }, () => {
         const a = resolveSender('ghumi');
         expect(a.from).toBe('"Ghumi Ghumi India" <booking@newbi.live>');
-        expect(a.replyTo).toBe('hello@ghumighumiindia.com');
+        expect(a.replyTo).toBe('booking@ghumighumiindia.com');
         expect(a.smtpUser).toBe('partnership@newbi.live');
         expect(a.viaFallback).toBe(true);
     }));
@@ -387,5 +387,28 @@ describe('Ghumi Ghumi trip pictures', () => {
         const built = EVENTS['pass-confirmed'].whatsapp.build({ trip: true, eventId: 'ev1', name: 'Riya', eventName: 'Manali × Kasol', ref: 'NB-7K2QXM', mode: 'confirmation' });
         expect(built.header.link).toMatch(/\/api\/qr\?trip=ev1&kind=booked/);
         setApprovedTemplatesForTests([]);
+    });
+});
+
+import { cleanTravellerNames, travellerNamesProblem, detailsSeed } from '../src/lib/trips.js';
+
+describe('every traveller is named at checkout', () => {
+    it('keeps one name per spot', () => {
+        expect(cleanTravellerNames(['  Asha  Rao ', 'Vik'], 4)).toEqual(['Asha Rao', 'Vik', '', '']);
+        expect(cleanTravellerNames(['A', 'B', 'C'], 2)).toHaveLength(2);
+        expect(cleanTravellerNames(undefined, 0)).toEqual(['']);
+    });
+    it('names the first traveller left blank', () => {
+        expect(travellerNamesProblem(['Asha Rao', 'Vikram Shah'])).toBe('');
+        expect(travellerNamesProblem(['Asha Rao', '', ''])).toMatch(/traveller 2/);
+        expect(travellerNamesProblem(['Al'])).toMatch(/traveller’s full name/);
+    });
+    it('starts the ID step from those names', () => {
+        const d = cleanTripDetails(detailsSeed(null, ['Asha Rao', 'Vikram Shah'], 'Asha'), 2);
+        expect(d.travellers.map(t => t.name)).toEqual(['Asha Rao', 'Vikram Shah']);
+        expect(tripDetailsProblems(d, [true, false]).some(p => p.field === 't1.photo')).toBe(true);
+        // Saved details win over the checkout names; old bookings fall back to the booker.
+        expect(detailsSeed({ travellers: [{ name: 'X Y Z' }] }, ['Asha Rao'])).toEqual({ travellers: [{ name: 'X Y Z' }] });
+        expect(detailsSeed(null, [], 'Booker Name').travellers[0].name).toBe('Booker Name');
     });
 });
