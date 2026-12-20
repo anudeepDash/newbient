@@ -12,7 +12,10 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import { Button, StatTile } from '../ui';
 import { accent } from '../theme';
 import { cn } from '../../../lib/utils';
-import { computeAvailability, SOLD_STATUSES, orderTicketCount, isOrderCheckedIn } from '../../../lib/ticketing';
+import { computeAvailability, SOLD_STATUSES, orderTicketCount } from '../../../lib/ticketing';
+import { buildCheckInRows, checkInSummary, eventCheckInDays, dayLabel, SOURCE_LABELS } from './checkins';
+
+const ARRIVAL_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
 import { Panel, PanelTitle, Meter } from './kit';
 import { inr, toDate, dayKey, guestStatus, guestCount } from './format';
 
@@ -101,16 +104,22 @@ const AttentionRow = ({ tone, icon: Icon, title, detail, onClick }) => (
     </button>
 );
 
-const EventOverview = ({ event, orders, guestEntries, coupons, canSeeMoney, onJump }) => {
+const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canSeeMoney, onJump }) => {
     const hasTickets = Boolean(event?.isTicketed);
     const hasGuestlist = Boolean(event?.isGuestlistEnabled || event?.guestlistEnabled);
     const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
     const tiers = Object.values(availability.tiers);
 
+    // Everyone who came in on any day: bought tickets, guestlist, ticket sheets and creator tickets.
+    const checkIns = useMemo(() => {
+        const rows = buildCheckInRows({ orders, guestEntries, passes });
+        const days = eventCheckInDays(event, rows, passes);
+        return { ...checkInSummary(rows, 'all', days), days };
+    }, [event, orders, guestEntries, passes]);
+
     const stats = useMemo(() => {
         const sold = orders.filter(o => SOLD_STATUSES.includes(o.status));
         const pending = orders.filter(o => o.status === 'pending');
-        const ticketsIn = sold.filter(isOrderCheckedIn).reduce((a, o) => a + orderTicketCount(o), 0);
         const guests = { approved: 0, pending: 0, rejected: 0, waitlist: 0, expired: 0, in: 0, pendingEntries: 0 };
         guestEntries.forEach(e => {
             const s = guestStatus(e);
@@ -124,13 +133,12 @@ const EventOverview = ({ event, orders, guestEntries, coupons, canSeeMoney, onJu
             heldTickets: availability.total.held - availability.total.sold,
             revenue: sold.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
             expected: pending.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
-            ticketsIn,
             guests,
-            peopleExpected: availability.total.sold + guests.approved,
-            peopleIn: ticketsIn + guests.in,
+            peopleExpected: checkIns.expected,
+            peopleIn: checkIns.arrived,
             flagged: orders.filter(o => o.status !== 'rejected' && (o.overCapacity || o.couponRejected)),
         };
-    }, [orders, guestEntries, availability]);
+    }, [orders, guestEntries, availability, checkIns]);
 
     const couponUse = useMemo(() => {
         const used = {};
@@ -191,7 +199,9 @@ const EventOverview = ({ event, orders, guestEntries, coupons, canSeeMoney, onJu
                         onClick={() => onJump('guestlist')} />
                 )}
                 <StatTile icon={UserCheck} tone="green" label="Checked in" value={`${stats.peopleIn} / ${stats.peopleExpected}`}
-                    hint={stats.peopleExpected ? `${arrivalPct}% arrived` : 'Nobody admitted yet'} onClick={() => onJump('checkin')} />
+                    hint={stats.peopleExpected
+                        ? (checkIns.days.length > 1 ? checkIns.perDay.map((d, i) => `Day ${i + 1} (${dayLabel(d.day)}): ${d.in}`).join(' · ') : `${arrivalPct}% arrived`)
+                        : 'Nobody admitted yet'} onClick={() => onJump('checkin')} />
             </div>
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
@@ -256,13 +266,11 @@ const EventOverview = ({ event, orders, guestEntries, coupons, canSeeMoney, onJu
                 <Panel className="p-4 sm:p-5">
                     <PanelTitle icon={UserCheck} tone="green" title="Arrivals" hint={`${stats.peopleIn} of ${stats.peopleExpected} people are in`}
                         action={<Button size="sm" variant="ghost" onClick={() => onJump('checkin')}>Check-in</Button>} />
-                    <Meter max={stats.peopleExpected || 1} label="Arrivals" segments={[
-                        { value: stats.ticketsIn, tone: 'orange' },
-                        { value: stats.guests.in, tone: 'fuchsia' },
-                    ]} className="h-3" />
+                    <Meter max={stats.peopleExpected || 1} label="Arrivals" segments={Object.keys(ARRIVAL_TONES).map(k => ({ value: checkIns.bySource[k].in, tone: ARRIVAL_TONES[k] }))} className="h-3" />
                     <Legend items={[
-                        ...(hasTickets ? [{ label: 'Tickets in', value: `${stats.ticketsIn} / ${availability.total.sold}`, tone: 'orange' }] : []),
-                        ...(hasGuestlist ? [{ label: 'Guests in', value: `${stats.guests.in} / ${stats.guests.approved}`, tone: 'fuchsia' }] : []),
+                        ...Object.keys(ARRIVAL_TONES).filter(k => checkIns.bySource[k].passes > 0)
+                            .map(k => ({ label: `${SOURCE_LABELS[k]} in`, value: `${checkIns.bySource[k].in} / ${checkIns.bySource[k].expected}`, tone: ARRIVAL_TONES[k] })),
+                        ...(checkIns.days.length > 1 ? checkIns.perDay.map((d, i) => ({ label: `Day ${i + 1} · ${dayLabel(d.day)}`, value: d.in, tone: 'green' })) : []),
                     ]} />
                 </Panel>
 

@@ -44,6 +44,16 @@ export const eventDates = (event, tiers = []) => {
     return Array.from({ length: last }, (_, i) => dayDate(event?.date, i + 1)).filter(Boolean);
 };
 
+/**
+ * The last day an event runs ('YYYY-MM-DD'): a trip's return date, or the last numbered day of a
+ * show over several days ("GA – Day 2"), else its date. Auto-archive waits until this day is over.
+ */
+export const eventLastDay = (event, tiers = []) => {
+    const days = [String(event?.date || '').slice(0, 10), String(event?.endDate || '').slice(0, 10)];
+    if (isMultiDay(tiers)) days.push(...eventDates(event, tiers));
+    return days.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop() || '';
+};
+
 /** True when a category's name says it's for the whole event ("Season Pass", "Both days", "2-day pass"). */
 export const isAllDaysName = (name) => ALL_DAYS.test(String(name || '')) && !DAY_N.test(String(name || ''));
 

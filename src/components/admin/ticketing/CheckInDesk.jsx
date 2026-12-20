@@ -8,18 +8,14 @@ import Users from 'lucide-react/dist/esm/icons/users';
 import Search from 'lucide-react/dist/esm/icons/search';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
-import { SOLD_STATUSES, orderItems, orderTicketCount, isOrderCheckedIn, isGuestAdmissible } from '../../../lib/ticketing';
 import { Button, Badge, SearchInput, SegmentedTabs, EmptyState } from '../ui';
 import { accent } from '../theme';
 import { Panel, Meter, useConfirm, useBusy } from './kit';
 import { formatDateTime } from './format';
-import { useEventPasses } from './events';
 import { passesPost } from '../../../lib/passesApi';
+import { buildCheckInRows, eventCheckInDays, defaultCheckInDay, checkInSummary, isInOn, istToday, dayLabel, SOURCE_LABELS } from './checkins';
 
-// "2026-12-19" in India time, as the server keys a multi-day pass's check-ins.
-const istToday = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
-// QR passes with nothing behind them in orders or guestlists: ticket sheets and creator tickets.
-const DESK_PASS_SOURCES = ['sheet', 'campaign'];
+const SOURCE_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
 
 /*
  * Door check-in for one event: ticket buyers, guestlist entries, ticket-sheet
@@ -27,8 +23,7 @@ const DESK_PASS_SOURCES = ['sheet', 'campaign'];
  * gives their name. Writes the same fields as the camera scanner (passes go
  * through the same server check-in), so both always agree.
  */
-const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
-    const passes = useEventPasses(eventId, guestlistIds);
+const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, passes = [] }) => {
     const addToast = useStore(s => s.addToast);
     const setTicketCheckIn = useStore(s => s.setTicketCheckIn);
     const setGuestCheckIn = useStore(s => s.setGuestCheckIn);
@@ -37,64 +32,20 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
     const [busy, run] = useBusy();
     const [ask, confirmSheet] = useConfirm();
 
-    const people = useMemo(() => {
-        const rows = [];
-        orders.forEach(o => {
-            const admissible = SOLD_STATUSES.includes(o.status);
-            if (!admissible && o.status !== 'pending') return;
-            rows.push({
-                key: `t-${o.id}`, id: o.id, kind: 'ticket', admissible,
-                name: o.customerName || o.name || 'Ticket holder',
-                phone: o.customerPhone || o.phone || '',
-                email: o.customerEmail || o.email || '',
-                ref: o.bookingRef || '',
-                count: orderTicketCount(o),
-                detail: orderItems(o).map(it => `${it.count}× ${it.name}`).join(', ') || 'Ticket',
-                checkedIn: admissible && isOrderCheckedIn(o),
-                at: o.scannedAt || o.attendedAt,
-            });
-        });
-        guestEntries.forEach(e => {
-            const admissible = isGuestAdmissible(e);
-            if (!admissible && e.status === 'rejected') return;
-            const n = Number(e.guestsCount) || 1;
-            rows.push({
-                key: `g-${e._glId}-${e.id}`, id: e.id, glId: e._glId, kind: 'guest', admissible,
-                name: e.customerName || e.name || 'Guest',
-                phone: e.customerPhone || e.phone || '',
-                email: e.customerEmail || e.email || '',
-                ref: e.bookingRef || '',
-                count: n,
-                detail: `Guestlist · ${n} ${n > 1 ? 'people' : 'person'}${Array.isArray(e.plusOneNames) && e.plusOneNames.filter(Boolean).length ? ` · with ${e.plusOneNames.filter(Boolean).join(', ')}` : ''}`,
-                checkedIn: admissible && Boolean(e.attended),
-                at: e.attendedAt,
-            });
-        });
-        const today = istToday();
-        passes.forEach(p => {
-            if (!DESK_PASS_SOURCES.includes(p.source) || p.qr === false || p.status === 'revoked') return;
-            const n = Math.max(1, Number(p.qty) || 1);
-            const checkedIn = p.multiDay ? Boolean(p.checkIns?.[today]) : p.status === 'checked_in';
-            rows.push({
-                key: `p-${p.ref}`, id: p.ref, kind: 'pass', admissible: true,
-                name: p.holderName || 'Guest',
-                phone: p.holderPhone || '',
-                email: p.holderEmail || '',
-                ref: p.ref,
-                count: n,
-                detail: `${p.source === 'sheet' ? 'Ticket sheet' : 'Creator ticket'}${p.tier ? ` · ${p.tier}` : ''} · ${n} ${n > 1 ? 'people' : 'person'}`,
-                checkedIn,
-                at: p.multiDay ? p.checkIns?.[today] : p.checkedInAt,
-            });
-        });
-        return rows.sort((a, b) => a.name.localeCompare(b.name) || String(a.ref).localeCompare(String(b.ref)));
-    }, [orders, guestEntries, passes]);
+    const rows = useMemo(() => buildCheckInRows({ orders, guestEntries, passes }), [orders, guestEntries, passes]);
+    const days = useMemo(() => eventCheckInDays(event, rows, passes), [event, rows, passes]);
+    const [pickedDay, setDay] = useState(null);
+    // A show over several days opens on today while it runs; a finished one on every day.
+    const day = pickedDay && (pickedDay === 'all' || days.includes(pickedDay)) ? pickedDay : defaultCheckInDay(days);
+    const today = istToday();
+    // Check-ins are written for today; on another day's view the list is read-only.
+    const canAct = day === 'all' ? !(days.length > 1 && days.includes(today)) : day === today;
+    const people = useMemo(() => rows.map(r => ({ ...r, in: isInOn(r, day) })), [rows, day]);
+    const summary = useMemo(() => checkInSummary(rows, day, days), [rows, day, days]);
 
     const admitted = people.filter(p => p.admissible);
-    const expected = admitted.reduce((a, p) => a + p.count, 0);
-    const arrived = admitted.filter(p => p.checkedIn).reduce((a, p) => a + p.count, 0);
-    const ticketsIn = admitted.filter(p => p.checkedIn && p.kind !== 'guest').reduce((a, p) => a + p.count, 0);
-    const guestsIn = arrived - ticketsIn;
+    const { expected, arrived } = summary;
+    const anyDayIn = useMemo(() => rows.reduce((a, r) => a + (isInOn(r, 'all') ? r.count : 0), 0), [rows]);
 
     const q = search.trim().toLowerCase();
     const digits = q.replace(/\D/g, '');
@@ -105,13 +56,14 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
                 || (digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits));
         }
         if (!p.admissible) return false;
-        if (view === 'waiting') return !p.checkedIn;
-        if (view === 'in') return p.checkedIn;
+        if (view === 'waiting') return !p.in;
+        if (view === 'in') return p.in;
         return true;
     });
 
     // A pass goes through the scanner's own server check-in (it can't be undone here).
     const checkInPass = async (p) => {
+        // p.ref is the code on its QR now (a pass sent again with a new QR refuses its old one).
         const res = await passesPost('checkin', { code: p.ref, eventId, guestlistIds }, { timeoutMs: 15000 });
         if (!res.ok) throw new Error(res.error || 'Check-in failed');
         const r = res.data;
@@ -119,12 +71,18 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
         throw new Error(r.message || "This pass can't be checked in.");
     };
 
-    const write = (p, on) => (p.kind === 'ticket' ? setTicketCheckIn(p.id, on) : setGuestCheckIn(p.glId, p.id, on));
+    const multi = days.length > 1;
+    const write = (p, on) => {
+        const forDay = multi ? today : null;
+        return p.kind === 'ticket' ? setTicketCheckIn(p.id, on, forDay) : setGuestCheckIn(p.glId, p.id, on, forDay);
+    };
 
     const toggle = (p) => {
         if (!p.admissible) return;
+        if (!canAct) { addToast(day === 'all' ? 'Pick today to check people in.' : `This is ${dayLabel(day)}. Check-ins are for today.`, 'info'); return; }
+        // A QR scan is kept on the pass itself, so it can't be undone from the desk.
+        if (p.in && (p.kind === 'pass' || p.scanned)) { addToast('QR check-ins can’t be undone from here.', 'info'); return; }
         if (p.kind === 'pass') {
-            if (p.checkedIn) { addToast('QR pass check-ins can’t be undone from here.', 'info'); return; }
             run(p.key, 'in', async () => {
                 const outcome = await checkInPass(p);
                 if (outcome === 'already') addToast('Someone already checked this pass in.', 'info', { title: `${p.name}: already in` });
@@ -132,7 +90,7 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
             }, { errorTitle: "Couldn't check them in", errorMessage: 'Check your connection and try again.' });
             return;
         }
-        if (p.checkedIn) {
+        if (p.in) {
             ask({
                 title: `Undo check-in for ${p.name}?`,
                 body: 'Use this if they were checked in by mistake. Their pass will scan as valid again.',
@@ -152,24 +110,33 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
 
     return (
         <div className="space-y-4">
+            {multi && (
+                <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                    <SegmentedTabs value={day} onChange={setDay} items={[
+                        ...days.map((d, i) => ({ value: d, label: `Day ${i + 1} · ${dayLabel(d)}${d === today ? ' (today)' : ''}`, count: summary.perDay[i]?.in })),
+                        { value: 'all', label: 'All days', count: anyDayIn },
+                    ]} />
+                </div>
+            )}
             <Panel className="p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-4">
                     <div>
-                        <p className="text-[12px] font-bold text-gray-500">People in</p>
+                        <p className="text-[12px] font-bold text-gray-500">{multi ? (day === 'all' ? 'People in, any day' : `People in on ${dayLabel(day)}`) : 'People in'}</p>
                         <p className="text-[32px] font-extrabold leading-none tracking-tight tabular-nums">{arrived}<span className="text-gray-400"> / {expected}</span></p>
-                        <p className="mt-1 text-[12px] text-gray-500">{pct}% arrived · {expected - arrived} still to come</p>
+                        <p className="mt-1 text-[12px] text-gray-500">{pct}% arrived · {expected - arrived} {canAct ? 'still to come' : 'didn’t come'}</p>
                     </div>
                     <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(eventId)}`} variant="accent" className="h-12 px-5">
                         <ScanLine size={17} /> Scan QR
                     </Button>
                 </div>
-                <Meter className="mt-4 h-3" max={expected || 1} label="Arrivals" segments={[
-                    { value: ticketsIn, tone: 'orange' },
-                    { value: guestsIn, tone: 'fuchsia' },
-                ]} />
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-gray-500">
-                    <span className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', accent('orange').dot)} />Tickets {ticketsIn}</span>
-                    <span className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', accent('fuchsia').dot)} />Guests {guestsIn}</span>
+                <Meter className="mt-4 h-3" max={expected || 1} label="Arrivals" segments={['order', 'sheet', 'campaign', 'guestlist'].map(k => ({ value: summary.bySource[k].in, tone: SOURCE_TONES[k] }))} />
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {['order', 'sheet', 'campaign', 'guestlist'].filter(k => summary.bySource[k].passes > 0).map(k => (
+                        <div key={k} className="rounded-xl bg-black/[0.03] px-3 py-2 dark:bg-white/[0.04]">
+                            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', accent(SOURCE_TONES[k]).dot)} />{SOURCE_LABELS[k]}</p>
+                            <p className="text-[18px] font-extrabold tabular-nums">{summary.bySource[k].in}<span className="text-[13px] text-gray-400"> / {summary.bySource[k].expected}</span></p>
+                        </div>
+                    ))}
                 </div>
             </Panel>
 
@@ -178,8 +145,8 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
                 {!q && (
                     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                         <SegmentedTabs value={view} onChange={setView} items={[
-                            { value: 'waiting', label: 'Not arrived', count: admitted.filter(p => !p.checkedIn).length },
-                            { value: 'in', label: 'Checked in', count: admitted.filter(p => p.checkedIn).length },
+                            { value: 'waiting', label: 'Not arrived', count: admitted.filter(p => !p.in).length },
+                            { value: 'in', label: 'Checked in', count: admitted.filter(p => p.in).length },
                             { value: 'all', label: 'Everyone', count: admitted.length },
                         ]} />
                     </div>
@@ -199,27 +166,28 @@ const CheckInDesk = ({ eventId, guestlistIds = [], orders, guestEntries }) => {
                 <Panel className="overflow-hidden">
                     <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                         {visible.slice(0, 300).map(p => (
-                            <li key={p.key} className={cn('flex items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-4', p.checkedIn && accent('green').soft)}>
+                            <li key={p.key} className={cn('flex items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-4', p.in && accent('green').soft)}>
                                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11',
-                                    p.checkedIn ? accent('green').chip : p.kind !== 'guest' ? accent('orange').chip : accent('fuchsia').chip)}>
-                                    {p.checkedIn ? <UserCheck size={18} /> : p.kind === 'guest' ? <Users size={18} /> : <Ticket size={18} />}
+                                    p.in ? accent('green').chip : p.kind !== 'guest' ? accent('orange').chip : accent('fuchsia').chip)}>
+                                    {p.in ? <UserCheck size={18} /> : p.kind === 'guest' ? <Users size={18} /> : <Ticket size={18} />}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[15px] font-bold">{p.name}</p>
                                     <p className="truncate text-[12px] text-gray-500">{p.detail}</p>
                                     {/* The code on its own line, so it can be matched against a pass even on a narrow phone. */}
                                     {p.ref && <p className="truncate font-mono text-[12px] font-semibold tracking-wide text-gray-500">{p.ref}</p>}
-                                    {p.checkedIn && p.at && <p className={cn('text-[12px] font-semibold', accent('green').text)}>In at {formatDateTime(p.at)}</p>}
+                                    {p.in && p.at && <p className={cn('text-[12px] font-semibold', accent('green').text)}>In at {formatDateTime(p.at)}{multi && p.days.length > 0 ? ` · ${p.days.map(d => `Day ${days.indexOf(d) + 1}`).join(', ')}` : ''}</p>}
+                                    {!p.in && multi && p.days.length > 0 && <p className="text-[12px] font-semibold text-gray-500">Came on {p.days.map(d => `Day ${days.indexOf(d) + 1}`).join(', ')}</p>}
                                     {!p.admissible && <Badge tone="amber" className="mt-1">{p.kind === 'ticket' ? "Payment not verified" : 'Not approved yet'}</Badge>}
                                 </div>
-                                {p.admissible && (
+                                {p.admissible && (canAct || p.in) && (
                                     <Button
-                                        variant={p.checkedIn ? 'ghost' : 'success'}
+                                        variant={p.in ? 'ghost' : 'success'}
                                         onClick={() => toggle(p)}
                                         disabled={Boolean(busy[p.key])}
-                                        className={cn('h-12 shrink-0', p.checkedIn ? 'min-w-[76px] px-3' : 'min-w-[100px] sm:min-w-[112px]')}
+                                        className={cn('h-12 shrink-0', p.in ? 'min-w-[76px] px-3' : 'min-w-[100px] sm:min-w-[112px]')}
                                     >
-                                        {p.checkedIn ? (p.kind === 'pass' ? <><UserCheck size={15} /> In</> : <><Undo2 size={15} /> Undo</>) : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
+                                        {p.in ? (p.kind === 'pass' || p.scanned || !canAct ? <><UserCheck size={15} /> In</> : <><Undo2 size={15} /> Undo</>) : <><UserCheck size={16} /> {busy[p.key] ? 'Saving…' : p.count > 1 ? `Admit ${p.count}` : 'Check in'}</>}
                                     </Button>
                                 )}
                             </li>

@@ -38,7 +38,9 @@ export const useOperationalEvents = () => {
             merged.set(ev.id, next);
         };
         (upcomingEvents || []).filter(e => e.isTicketed || hasGuestlist(e)).forEach(e => add(e, 'event'));
-        (portfolio || []).filter(p => p.wasEvent && (p.isTicketed || hasGuestlist(p))).forEach(p => add(p, 'archive'));
+        // An archived event keeps its whole event (archivedEvent) since Dec 2026; older ones keep a few fields.
+        (portfolio || []).filter(p => p.wasEvent && (p.isTicketed || hasGuestlist(p)))
+            .forEach(({ archivedEvent, ...p }) => add({ ...(archivedEvent || {}), ...p }, 'archive'));
         (volunteerGigs || []).filter(hasGuestlist).forEach(g => add(g, 'gig'));
 
         (guestlists || []).forEach(gl => {

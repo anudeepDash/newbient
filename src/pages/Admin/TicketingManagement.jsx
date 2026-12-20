@@ -21,6 +21,8 @@ import Share2 from 'lucide-react/dist/esm/icons/share-2';
 import Link2 from 'lucide-react/dist/esm/icons/link-2';
 import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import Plane from 'lucide-react/dist/esm/icons/plane';
+import ArchiveRestore from 'lucide-react/dist/esm/icons/archive-restore';
+import Archive from 'lucide-react/dist/esm/icons/archive';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
 import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
 import TicketSheetsSheet from '../../components/admin/ticketing/TicketSheetsSheet';
@@ -40,7 +42,7 @@ import GuestlistPanel from '../../components/admin/ticketing/GuestlistPanel';
 import CheckInDesk from '../../components/admin/ticketing/CheckInDesk';
 import CouponsPanel from '../../components/admin/ticketing/CouponsPanel';
 import SettingsPanel from '../../components/admin/ticketing/SettingsPanel';
-import { Panel, Meter } from '../../components/admin/ticketing/kit';
+import { Panel, Meter, useConfirm } from '../../components/admin/ticketing/kit';
 import { attendeeSpec, ordersSpec } from '../../components/admin/ticketing/exports';
 import { formatEventDate, inr } from '../../components/admin/ticketing/format';
 import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } from '../../components/admin/ticketing/events';
@@ -319,6 +321,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     // Only the scanner role is limited here (gate managers could always review orders).
     const isScanner = user?.role === 'scanner';
     const canSeeMoney = FINANCE_ROLES.includes(user?.role);
+    const unarchiveEvent = useStore(s => s.unarchiveEvent);
+    const archiveEventNow = useStore(s => s.archiveEventNow);
+    const addToast = useStore(s => s.addToast);
+    const [askArchive, archiveSheet] = useConfirm();
 
     const [params, setParams] = useSearchParams();
     const selectedEventId = params.get('eventId');
@@ -345,7 +351,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
 
     const { entries: guestEntries, loading: guestLoading, error: guestError } = useGuestEntries(event?.guestlistIds, Boolean(event && hasGuestlist(event)));
     // Campaign passes and ticket-sheet QRs for this event, so the export holds every ticket in one sheet.
-    const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event) && !isScanner);
+    const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event));
     // Names of this event's ticket sheets, so each gets its own tab in the export (older passes don't carry it).
     const [sheetTitles, setSheetTitles] = useState({});
     const hasSheetPasses = eventPasses.some(p => p.source === 'sheet' && !p.sheetTitle);
@@ -507,6 +513,26 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
                             <Button variant="secondary" className="h-11" onClick={() => setPromoting(true)}><Megaphone size={14} /> Promote</Button>
                         )}
+                        {/* Archived events come back to Upcoming with everything attached: orders, passes, sheets, guestlist. */}
+                        {!isScanner && event.source === 'archive' && (
+                            <Button variant="secondary" className="h-11" onClick={() => askArchive({
+                                title: `Unarchive ${event.title || 'this event'}?`,
+                                body: 'It moves back to Upcoming events with its orders, ticket sheets, creator tickets, guestlist and check-ins. It stays there until you archive it again. The public site still hides it because its date has passed.',
+                                confirmLabel: 'Unarchive',
+                                action: async () => {
+                                    const { full } = await unarchiveEvent(event.id);
+                                    addToast(full ? 'Back in Upcoming events.' : 'Back in Upcoming events. It was archived before full details were kept, so check the venue, time and description in Edit sale.', full ? 'success' : 'info', { title: 'Event unarchived' });
+                                },
+                            })}><ArchiveRestore size={14} /> Unarchive</Button>
+                        )}
+                        {!isScanner && event.source === 'event' && event.keepAfterDate && (
+                            <Button variant="secondary" className="h-11" onClick={() => askArchive({
+                                title: `Archive ${event.title || 'this event'}?`,
+                                body: 'It moves to past events. Its orders, passes and check-ins stay, and you can unarchive it again.',
+                                confirmLabel: 'Archive',
+                                action: async () => { await archiveEventNow(event.id); addToast('Moved to past events.', 'success'); },
+                            })}><Archive size={14} /> Archive</Button>
+                        )}
                         {!isScanner && (
                             <Button variant="secondary" className="h-11" onClick={() => setSharing(true)}><Share2 size={14} /> Share</Button>
                         )}
@@ -529,6 +555,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     event={event}
                     orders={orders}
                     guestEntries={guestEntries}
+                    passes={eventPasses}
                     coupons={(coupons || []).filter(c => c.eventId === event.id)}
                     canSeeMoney={canSeeMoney && !isScanner}
                     onJump={isScanner ? () => setTab('checkin') : setTab}
@@ -536,9 +563,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             )}
             {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={orders} initialFilter={listFilter} />}
             {activeTab === 'guestlist' && <GuestlistPanel key={`gl-${listFilter}`} event={event} entries={guestEntries} loading={guestLoading} error={guestError} initialFilter={listFilter} />}
-            {activeTab === 'checkin' && <CheckInDesk eventId={event.id} guestlistIds={event.guestlistIds || []} orders={orders} guestEntries={guestEntries} />}
+            {activeTab === 'checkin' && <CheckInDesk event={event} eventId={event.id} guestlistIds={event.guestlistIds || []} orders={orders} guestEntries={guestEntries} passes={eventPasses} />}
             {activeTab === 'coupons' && <CouponsPanel eventId={event.id} coupons={coupons || []} orders={orders} canSeeMoney={canSeeMoney} />}
             {activeTab === 'settings' && <SettingsPanel event={event} orders={orders} onEditGuestlist={(gl) => setEditor({ guestlist: gl })} onDeleted={closeEvent} onEditSale={(section) => setSaleEditor({ event, section })} />}
+            {archiveSheet}
             <ShareDraftsSheet
                 open={sharing}
                 onClose={() => setSharing(false)}

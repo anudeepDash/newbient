@@ -29,6 +29,7 @@ import { SOLD_STATUSES, orderTicketCount, isOrderCheckedIn, isGuestAdmissible } 
 import Sheet from '../../components/admin/Sheet';
 import { Toggle } from '../../components/admin/uploads/UploadKit';
 import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } from '../../components/admin/ticketing/events';
+import { buildCheckInRows, eventCheckInDays, defaultCheckInDay, checkInSummary } from '../../components/admin/ticketing/checkins';
 import { passesPost } from '../../lib/passesApi';
 import { formatEventDate } from '../../components/admin/ticketing/format';
 import { scanFeedback, unlockScanAudio } from '../../components/admin/events/scanFeedback';
@@ -291,31 +292,15 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
     const decodeRef = useRef(() => {});
     resultRef.current = result;
 
-    // ── counts for the header ──
+    // ── counts for the header ── (the same counter as the desk: on a show over several days, today's)
     const counts = useMemo(() => {
-        let expected = 0;
-        let inside = 0;
-        (ticketOrders || []).forEach(o => {
-            if (o.eventId !== event?.id || !SOLD_STATUSES.includes(o.status)) return;
-            const n = orderTicketCount(o);
-            expected += n;
-            if (isOrderCheckedIn(o)) inside += n;
-        });
-        entries.forEach(e => {
-            if (!isGuestAdmissible(e)) return;
-            const n = Number(e.guestsCount) || 1;
-            expected += n;
-            if (e.attended) inside += n;
-        });
-        // Creator tickets and ticket-sheet QRs have no order or guestlist entry behind them.
-        passes.forEach(p => {
-            if (!['campaign', 'sheet'].includes(p.source) || p.qr === false || p.status === 'revoked') return;
-            const n = Number(p.qty) || 1;
-            expected += n;
-            if (p.multiDay ? p.checkIns?.[istToday()] : p.status === 'checked_in') inside += n;
-        });
-        return { expected, inside };
-    }, [ticketOrders, entries, passes, event?.id]);
+        const orders = (ticketOrders || []).filter(o => o.eventId === event?.id);
+        const rows = buildCheckInRows({ orders, guestEntries: entries, passes });
+        const days = eventCheckInDays(event, rows, passes);
+        const day = defaultCheckInDay(days);
+        const s = checkInSummary(rows, day, days);
+        return { expected: s.expected, inside: s.arrived, today: day !== 'all' };
+    }, [ticketOrders, entries, passes, event]);
 
     // ── keep the screen awake while scanning ──
     useEffect(() => {
@@ -465,7 +450,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
         }
         const pass = passes.find(p => p.ref === ref);
         if (pass) {
-            return { code: ref, name: pass.holderName || 'Guest', people: Number(pass.qty) || 1, local: pass.status === 'revoked' || pass.qr === false ? 'invalid' : pass.status === 'checked_in' ? 'used' : 'valid' };
+            return { code: ref, name: pass.holderName || 'Guest', people: Number(pass.qty) || 1, local: pass.status === 'revoked' || pass.qr === false ? 'invalid' : (pass.multiDay ? pass.checkIns?.[istToday()] : pass.status === 'checked_in') ? 'used' : 'valid' };
         }
         return { code: ref, local: 'unknown' };
     }, [ticketOrders, entries, passes, event?.id]);
@@ -639,7 +624,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
                 </button>
                 <div className="shrink-0 rounded-2xl bg-teal-400/15 px-3 py-1.5 text-center" aria-label={`${counts.inside} of ${counts.expected} people in`}>
                     <span className="block text-[20px] font-extrabold leading-none tabular-nums text-teal-300">{counts.inside}<span className="text-[13px] font-bold text-teal-300/70">/{counts.expected}</span></span>
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-teal-300/80">inside</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-teal-300/80">{counts.today ? 'in today' : 'inside'}</span>
                 </div>
                 <button type="button" onClick={() => setPanel('settings')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/[0.08]" aria-label="Scanner settings"><Settings2 size={20} /></button>
             </header>

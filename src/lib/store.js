@@ -5,7 +5,8 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { uploadFile } from './media';
 import { notifyEvent, subscribeToNewsletter } from './mailApi';
 import { normalizePhoneNumber } from './utils';
-import { isGuestAdmissible, orderItems, orderTicketCount } from './ticketing';
+import { isGuestAdmissible, orderItems, orderTicketCount, eventTiers } from './ticketing';
+import { eventLastDay } from './ticketSegments';
 import { scoreFor } from './giveawayRules';
 import { invoiceBalance, INVOICE_STATUS, nextInvoiceNumber, todayKey } from './invoicing';
 import { CONTRACT_STATUS, CONTRACT_NON_COPYABLE_FIELDS } from './contracts';
@@ -1622,9 +1623,9 @@ export const useStore = create((set, get) => ({
 
         const eventsToArchive = upcomingEvents.filter(event => {
             if (!event.date) return false; // Keep events without dates
-            // A trip (endDate) stays until the day it gets back.
-            const eventDate = new Date(event.endDate || event.date);
-            return eventDate < today;
+            // Brought back from the archive by hand: stays until someone archives it again.
+            if (event.keepAfterDate) return false;
+            return new Date(`${eventLastDay(event, eventTiers(event))}T00:00:00`) < today;
         });
 
         if (eventsToArchive.length === 0) return;
@@ -1637,6 +1638,8 @@ export const useStore = create((set, get) => ({
         for (const event of eventsToArchive) {
             // 1. Add to Portfolio (using setDoc to preserve ID for ticketing link)
             await setDoc(doc(db, 'portfolio', event.id), {
+                // The whole event as it was, so it can be brought back exactly (Ticketing → Unarchive).
+                archivedEvent: stripUndefinedDeep(Object.fromEntries(Object.entries(event).filter(([k]) => k !== 'id'))),
                 title: event.title,
                 image: event.image,
                 category: event.category || defaultCategory,
@@ -2184,6 +2187,57 @@ export const useStore = create((set, get) => ({
     },
     deletePortfolioItem: async (id) => {
         await deleteDoc(doc(db, 'portfolio', id));
+    },
+    // Brings an archived event back to Upcoming events with its id, so its orders, passes, ticket
+    // sheets and guestlist stay attached. It stays until archived again by hand (keepAfterDate).
+    unarchiveEvent: async (id) => {
+        const ref = doc(db, 'portfolio', id);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) throw new Error('This event is no longer in the archive.');
+        const p = snap.data();
+        if (!p.wasEvent) throw new Error('This past-events item was not an event.');
+        // Archived before the whole event was kept: bring back what the archive has.
+        const base = p.archivedEvent || {
+            title: p.title,
+            image: p.image,
+            category: p.category,
+            date: p.date,
+            isTicketed: p.isTicketed || false,
+            isGuestlistEnabled: p.isGuestlistEnabled || false,
+            ticketCategories: p.ticketCategories || [],
+            ...(p.isHidden ? { showOnSite: false } : {}),
+        };
+        const restored = stripUndefinedDeep({ ...base, keepAfterDate: true, unarchivedAt: new Date().toISOString() });
+        delete restored.id;
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'upcoming_events', id), restored, { merge: true });
+        batch.delete(ref);
+        await batch.commit();
+        return { full: Boolean(p.archivedEvent) };
+    },
+    // Moves one event to the archive now (the same as auto-archive does after its last day).
+    archiveEventNow: async (id) => {
+        const event = get().upcomingEvents.find(e => e.id === id);
+        if (!event) throw new Error('Event not found.');
+        const { portfolioCategories } = get();
+        const data = stripUndefinedDeep(Object.fromEntries(Object.entries(event).filter(([k]) => k !== 'id' && k !== 'keepAfterDate' && k !== 'unarchivedAt')));
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'portfolio', id), {
+            archivedEvent: data,
+            title: event.title || '',
+            image: event.image || '',
+            category: event.category || (portfolioCategories[0]?.id || 'music'),
+            highlightUrl: '',
+            date: event.date || '',
+            wasEvent: true,
+            isTicketed: event.isTicketed || false,
+            isGuestlistEnabled: event.isGuestlistEnabled || false,
+            ticketCategories: event.ticketCategories || [],
+            ...(event.showOnSite === false ? { isHidden: true } : {}),
+            archivedAt: new Date().toISOString(),
+        });
+        batch.delete(doc(db, 'upcoming_events', id));
+        await batch.commit();
     },
     updatePortfolioOrder: async (items) => {
         // One batch, so the saved order is all-or-nothing.
@@ -4891,16 +4945,21 @@ export const useStore = create((set, get) => ({
 
     // One check-in helper for the desk and the order list. Writes every field the
     // scanner, the desk and older screens read, and never changes the payment status.
-    setTicketCheckIn: async (orderId, checkedIn) => {
+    // `day` ('YYYY-MM-DD', India) also records which day of a show over several days it was.
+    setTicketCheckIn: async (orderId, checkedIn, day = null) => {
         const now = new Date().toISOString();
+        const perDay = /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) ? { [`checkIns.${day}`]: checkedIn ? now : deleteField() } : {};
         await updateDoc(doc(db, 'ticket_orders', orderId), checkedIn
-            ? { attended: true, attendedAt: now, isScanned: true, scannedAt: now }
-            : { attended: false, attendedAt: null, isScanned: false, scannedAt: null });
+            ? { attended: true, attendedAt: now, isScanned: true, scannedAt: now, ...perDay }
+            : { attended: false, attendedAt: null, isScanned: false, scannedAt: null, ...perDay });
     },
-    setGuestCheckIn: async (guestlistId, entryId, checkedIn) => {
+    setGuestCheckIn: async (guestlistId, entryId, checkedIn, day = null) => {
+        const now = new Date().toISOString();
+        const perDay = /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) ? { [`checkIns.${day}`]: checkedIn ? now : deleteField() } : {};
         await updateDoc(doc(db, 'guestlists', guestlistId, 'entries', entryId), {
             attended: checkedIn,
-            attendedAt: checkedIn ? new Date().toISOString() : null
+            attendedAt: checkedIn ? now : null,
+            ...perDay,
         });
     },
 

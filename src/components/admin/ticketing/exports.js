@@ -1,6 +1,7 @@
 import { orderItems, orderTicketCount, isOrderCheckedIn, SOLD_STATUSES, isGuestAdmissible } from '../../../lib/ticketing';
 import { downloadXlsx, downloadCsv, exportSubtitle } from '../../../lib/xlsx';
 import { safeFileName, toDate } from './format';
+import { buildCheckInRows, dayLabel } from './checkins';
 
 const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const guestNames = (e) => (Array.isArray(e.plusOneNames) ? e.plusOneNames.filter(Boolean).join(', ') : '');
@@ -31,7 +32,14 @@ const passKind = (p) => (p.source === 'sheet' ? 'Ticket sheet'
 // A ticket sheet's name: saved on its passes, else from the sheets list, else its campaign.
 const sheetName = (p, sheetTitles = {}) => p.sheetTitle || sheetTitles[p.sheetId] || (p.campaignTitle ? `${p.campaignTitle} sheet` : 'Ticket sheet');
 
-const passRow = (p, sheetTitles) => ({
+// Check-in columns from the same counter the desk and scanner use (every day of a show over several days).
+const scanCols = (scan) => ({
+    checkedIn: scan?.checkedIn ? 'Yes' : 'No',
+    inDays: scan?.checkedIn ? scan.days.map(dayLabel).join('; ') : '',
+    inAt: scan?.checkedIn ? toDate(scan.at) : null,
+});
+
+const passRow = (p, sheetTitles, scan) => ({
     // Each ticket sheet gets its own tab; tabKey keeps two sheets with one name apart.
     tab: p.source === 'sheet' ? `Sheet - ${sheetName(p, sheetTitles)}` : (p.campaignTitle ? `Campaign - ${p.campaignTitle}` : 'Campaign passes'),
     tabKey: p.source === 'sheet' ? `sheet:${p.sheetId || sheetName(p, sheetTitles)}` : undefined,
@@ -42,6 +50,7 @@ const passRow = (p, sheetTitles) => ({
     phone: p.holderPhone || '',
     status: p.status === 'checked_in' ? 'Checked In' : 'Issued',
     checkedIn: p.status === 'checked_in' || Object.keys(p.checkIns || {}).length > 0 ? 'Yes' : 'No',
+    ...(scan ? scanCols(scan) : {}),
     tickets: passPeople(p),
     guests: Array.isArray(p.plusOneNames) ? p.plusOneNames.filter(Boolean).join(', ') : '',
     detail: [
@@ -58,7 +67,9 @@ const passRow = (p, sheetTitles) => ({
 });
 
 // One row per order, guestlist entry and campaign or ticket-sheet pass; both exports share it.
-const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}) => [
+const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}) => {
+    const scans = new Map(buildCheckInRows({ orders, guestEntries, passes }).map(r => [r.key, r]));
+    return [
     ...orders.map(o => ({
         tab: o.source === 'manual' ? 'Issued by team' : 'Sold',
         ref: o.bookingRef || o.id,
@@ -68,6 +79,7 @@ const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}
         phone: o.customerPhone || o.phone || '',
         status: titleCase(o.status || 'pending'),
         checkedIn: SOLD_STATUSES.includes(o.status) && isOrderCheckedIn(o) ? 'Yes' : 'No',
+        ...(scans.has(`t-${o.id}`) ? scanCols(scans.get(`t-${o.id}`)) : {}),
         tickets: orderTicketCount(o),
         guests: '',
         detail: orderItems(o).map(i => `${i.count}× ${i.name}`).join(', '),
@@ -86,6 +98,7 @@ const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}
         phone: e.customerPhone || e.phone || '',
         status: titleCase(e.status || (isGuestAdmissible(e) ? 'approved' : 'pending')),
         checkedIn: e.attended ? 'Yes' : 'No',
+        ...(scans.has(`g-${e._glId}-${e.id}`) ? scanCols(scans.get(`g-${e._glId}-${e.id}`)) : {}),
         list: e._glId || '',
         tickets: Number(e.guestsCount) || 1,
         guests: guestNames(e),
@@ -96,8 +109,9 @@ const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}
         task: e.taskSubmission ? [e.taskSubmission.fileUrl, e.taskSubmission.link, e.taskSubmission.text].filter(Boolean).join(' | ') : '',
         date: toDate(e.createdAt),
     })),
-    ...extraPasses(passes).map(p => passRow(p, sheetTitles)),
-];
+    ...extraPasses(passes).map(p => passRow(p, sheetTitles, scans.get(`p-${p.ref}`))),
+    ];
+};
 
 const COLUMNS = [
     { header: 'Booking Ref', key: 'ref' },
@@ -107,6 +121,8 @@ const COLUMNS = [
     { header: 'Phone', key: 'phone' },
     { header: 'Status', key: 'status' },
     { header: 'Checked In', key: 'checkedIn' },
+    { header: 'Checked In On', key: 'inDays', width: 26 },
+    { header: 'Last Scan', key: 'inAt', type: 'datetime' },
     { header: 'People', key: 'tickets', type: 'number' },
     { header: 'Coming With Them', key: 'guests', width: 34 },
     { header: 'Tickets', key: 'detail', width: 34 },
