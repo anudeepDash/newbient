@@ -458,10 +458,12 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
         // and an old one (an order's booking reference too) no longer gets in.
         const renewed = passes.find(p => p.qrCode === ref);
         if (renewed) {
-            return { code: ref, name: renewed.holderName || 'Guest', people: Number(renewed.qty) || 1, local: renewed.status === 'revoked' ? 'invalid' : renewed.status === 'checked_in' ? 'used' : 'valid' };
+            return { code: ref, name: renewed.holderName || 'Guest', people: Number(renewed.qty) || 1, local: renewed.status === 'revoked' || renewed.reentryVoid ? 'invalid' : renewed.status === 'checked_in' ? 'used' : 'valid' };
         }
         const replaced = passes.find(p => p.qrCode && (p.ref === ref || (p.previousCodes || []).includes(ref)));
         if (replaced) return { code: ref, name: replaced.holderName || 'Guest', people: Number(replaced.qty) || 1, local: 'invalid' };
+        const cancelled = passes.find(p => p.reentryVoid && p.ref === ref);
+        if (cancelled) return { code: ref, name: cancelled.holderName || 'Guest', people: Number(cancelled.qty) || 1, local: 'invalid' };
         const order = (ticketOrders || []).find(o => o.eventId === event?.id && String(o.bookingRef || '').toUpperCase() === ref);
         if (order) {
             const sold = SOLD_STATUSES.includes(order.status);
@@ -473,7 +475,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
         }
         const pass = passes.find(p => p.ref === ref);
         if (pass) {
-            return { code: ref, name: pass.holderName || 'Guest', people: Number(pass.qty) || 1, local: pass.status === 'revoked' || pass.qr === false ? 'invalid' : pass.status === 'checked_in' ? 'used' : 'valid' };
+            return { code: ref, name: pass.holderName || 'Guest', people: Number(pass.qty) || 1, local: pass.status === 'revoked' || pass.qr === false || pass.reentryVoid ? 'invalid' : pass.status === 'checked_in' ? 'used' : 'valid' };
         }
         return { code: ref, local: 'unknown' };
     }, [ticketOrders, entries, passes, event?.id]);

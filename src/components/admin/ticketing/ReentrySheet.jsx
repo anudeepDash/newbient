@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
 import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Ban from 'lucide-react/dist/esm/icons/ban';
+import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
+import Download from 'lucide-react/dist/esm/icons/download';
+import { downloadCsv } from '../../../lib/xlsx';
 import Sheet from '../Sheet';
 import { Badge, Button, SearchInput, SegmentedTabs } from '../ui';
 import { Field, fieldCls } from '../uploads/UploadKit';
@@ -36,6 +40,186 @@ const FILTERS = [
 ];
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+// A ticket good on every day of the show: these keep their pass for another day.
+export const isSeasonPass = (r) => Boolean(r.multiDay) || /season|all days|every day|full pass|both days/i.test(`${r.tier || ''} ${r.day || ''}`);
+const defaultVoidMessage = (day, eventName) => `The ${day || 'extra-day'} pass we sent you for ${eventName || 'the event'} was sent by mistake and is not valid. Your ticket was for an earlier day only, so it won't work at the gate${day ? ` on ${day}` : ''}. Sorry for the confusion.`;
+
+/*
+ * Cancel a day: passes for another day that were sent by mistake (only Season Pass holders get in on
+ * Day 2, but everyone was sent one). Everyone without a season pass starts ticked; the gate then refuses
+ * their pass, and they're told by email, push, in-app and WhatsApp (event_changed, when it's live).
+ */
+const CancelDayPanel = ({ rows, scope, title, onDone, ask, busy, setProgress }) => {
+    const addToast = useStore(s => s.addToast);
+    const sent = useMemo(() => rows.filter(r => r.label && !r.voided && r.status !== 'revoked'), [rows]);
+    const voided = useMemo(() => rows.filter(r => r.voided), [rows]);
+    const day = useMemo(() => {
+        const n = {};
+        sent.forEach(r => { n[r.label] = (n[r.label] || 0) + 1; });
+        return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Day 2';
+    }, [sent]);
+    const [picked, setPicked] = useState(() => new Set());
+    const [message, setMessage] = useState('');
+    const [tell, setTell] = useState(true);
+    const [results, setResults] = useState(null);
+    useEffect(() => { setPicked(new Set(sent.filter(r => !isSeasonPass(r)).map(r => r.ref))); }, [sent]);
+    useEffect(() => { setMessage(defaultVoidMessage(day, title)); }, [day, title]);
+
+    const groups = useMemo(() => {
+        const m = new Map();
+        sent.forEach((r) => {
+            const key = `${r.tier || SOURCE[r.source] || 'Ticket'}${r.day && r.day !== r.tier ? ` · ${r.day}` : ''}`;
+            if (!m.has(key)) m.set(key, { key, rows: [], season: true });
+            const g = m.get(key);
+            g.rows.push(r);
+            if (!isSeasonPass(r)) g.season = false;
+        });
+        return [...m.values()].sort((a, b) => Number(a.season) - Number(b.season) || a.key.localeCompare(b.key));
+    }, [sent]);
+    const targets = sent.filter(r => picked.has(r.ref));
+    const keep = sent.length - targets.length;
+    const setGroup = (g, on) => setPicked(set => { const n = new Set(set); g.rows.forEach(r => (on ? n.add(r.ref) : n.delete(r.ref))); return n; });
+    const toggle = (ref, on) => setPicked(set => { const n = new Set(set); if (on) n.add(ref); else n.delete(ref); return n; });
+
+    const call = async (refs, { undo = false } = {}) => {
+        const out = { done: 0, failed: [], skipped: [], noWhatsApp: [], rows: [] };
+        const verb = undo ? 'Restoring passes' : 'Cancelling passes';
+        setProgress({ done: 0, total: refs.length, label: verb });
+        for (let i = 0; i < refs.length; i += BATCH) {
+            const part = refs.slice(i, i + BATCH);
+            const r = await passesPost('reentry-void', { ...scope, refs: part, label: day, message: message.trim(), send: tell, undo }, { timeoutMs: 120000 });
+            if (!r.ok) out.failed.push(...part.map(ref => ({ ref, error: r.error })));
+            else {
+                r.data.results.forEach((x) => {
+                    const row = rows.find(y => y.ref === x.ref);
+                    if (x.outcome === 'failed') out.failed.push(x);
+                    else if (x.outcome === 'skipped') out.skipped.push(x);
+                    else {
+                        out.done += 1;
+                        out.rows.push({ ...row, channels: x.channels });
+                        if (!undo && row?.phone && x.channels?.whatsapp !== 'sent') out.noWhatsApp.push(row);
+                    }
+                });
+            }
+            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: verb });
+        }
+        setProgress(null);
+        setResults({ ...out, undo });
+        addToast(undo ? `${plural(out.done, 'pass', 'passes')} valid again.` : `${plural(out.done, 'pass', 'passes')} cancelled for ${day}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
+        onDone();
+    };
+
+    const confirm = () => ask({
+        title: `Cancel ${plural(targets.length, `${day} pass`, `${day} passes`)}?`,
+        body: (
+            <>
+                <p>{`${plural(targets.length, 'pass', 'passes')} stop working at the gate for ${day}: the scanner says it isn't valid, whichever QR they show. ${keep ? `${plural(keep, 'other pass', 'other passes')} (season passes) stay valid.` : ''}`}</p>
+                {tell ? <p>Each holder is told by email, push and in the app, and on WhatsApp if the event_changed template is approved.</p> : <p>No one is told.</p>}
+            </>
+        ),
+        confirmLabel: `Cancel ${targets.length} and tell them`,
+        danger: true,
+        action: () => call(targets.map(r => r.ref)),
+    });
+
+    const exportNoWhatsApp = () => downloadCsv({
+        filename: `not-reached-on-whatsapp-${day.replace(/\W+/g, '-').toLowerCase()}`,
+        columns: [{ header: 'Name', key: 'name' }, { header: 'Phone', key: 'phone' }, { header: 'Email', key: 'email' }, { header: 'Ticket', key: 'tier' }, { header: 'Email sent', key: 'email_status' }],
+        rows: results.noWhatsApp.map(r => ({ ...r, email_status: r.channels?.email || '' })),
+    });
+
+    return (
+        <div className="space-y-5">
+            <p className="rounded-2xl bg-red-500/[0.06] px-4 py-3 text-[13px] text-red-800 dark:text-red-200">
+                Sent passes for another day to people who shouldn’t have them? Cancel those passes here. The gate refuses them straight away, and each holder is told it isn’t valid. Everyone without a season pass is ticked: check the list before you send.
+            </p>
+            {sent.length === 0 && voided.length === 0 && <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-[13px] text-gray-500 dark:bg-white/[0.04]">No passes have been sent for another day yet.</p>}
+
+            {sent.length > 0 && (
+                <>
+                    <section className="space-y-2">
+                        <p className="text-[12px] font-black uppercase tracking-widest text-gray-500">By ticket type</p>
+                        <div className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08]">
+                            {groups.map((g) => {
+                                const on = g.rows.filter(r => picked.has(r.ref)).length;
+                                return (
+                                    <label key={g.key} className="flex min-h-[52px] cursor-pointer items-center gap-3 px-3 py-2">
+                                        <input type="checkbox" className="h-4 w-4 accent-red-500" disabled={busy} checked={on === g.rows.length} ref={(el) => { if (el) el.indeterminate = on > 0 && on < g.rows.length; }} onChange={(e) => setGroup(g, e.target.checked)} />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[14px] font-semibold">{g.key}</span>
+                                            <span className="block text-[12px] text-gray-500">{plural(g.rows.length, 'pass', 'passes')}{on ? ` · ${on} to cancel` : ''}</span>
+                                        </span>
+                                        {g.season ? <Badge tone="green">Season pass: keeps it</Badge> : <Badge tone="red">Not a season pass</Badge>}
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <Field label="Message to them" hint="Email, push and in-app; on WhatsApp too if the event_changed template is approved. Up to 300 characters.">
+                        <textarea className={cn(fieldCls, 'h-28 py-3 leading-snug')} maxLength={300} value={message} disabled={busy} onChange={(e) => setMessage(e.target.value)} />
+                    </Field>
+                    <label className="flex cursor-pointer items-center gap-3 text-[14px] font-semibold">
+                        <input type="checkbox" className="h-4 w-4 accent-red-500" checked={tell} disabled={busy} onChange={(e) => setTell(e.target.checked)} />
+                        Tell each person their pass isn’t valid
+                    </label>
+
+                    <section className="space-y-2">
+                        <p className="text-[12px] font-black uppercase tracking-widest text-gray-500">{plural(targets.length, 'pass', 'passes')} to cancel · {keep} kept</p>
+                        <ul className="max-h-[360px] divide-y divide-black/[0.05] overflow-y-auto rounded-2xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08]">
+                            {sent.map(r => (
+                                <li key={r.ref} className="flex items-center gap-2 py-2 pl-1 pr-3">
+                                    <SelectBox checked={picked.has(r.ref)} onChange={(on) => !busy && toggle(r.ref, on)} label={`Cancel ${r.name || r.code}`} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[14px] font-semibold">{r.name || 'No name'}</span>
+                                        <span className="block truncate text-[12px] text-gray-500">{[SOURCE[r.source], r.tier, r.day, r.phone].filter(Boolean).join(' · ')}</span>
+                                    </span>
+                                    {isSeasonPass(r) ? <Badge tone="green">Season</Badge> : null}
+                                    {r.checkedIn && <Badge tone="amber">In today</Badge>}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                    <Button variant="danger" className="h-12 w-full" disabled={busy || !targets.length} onClick={confirm}>
+                        {busy ? <Spinner /> : <Ban size={15} />} Cancel {targets.length} {day} {targets.length === 1 ? 'pass' : 'passes'}{tell ? ' and tell them' : ''}
+                    </Button>
+                </>
+            )}
+
+            {results && (
+                <div className={cn('space-y-1.5 rounded-2xl px-4 py-3 text-[13px]', results.failed.length ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-emerald-500/10 text-emerald-800 dark:text-neon-green')}>
+                    <p className="font-semibold">{results.undo ? `${plural(results.done, 'pass', 'passes')} valid again.` : `${plural(results.done, 'pass', 'passes')} cancelled. The gate refuses them now.`}</p>
+                    {!results.undo && results.noWhatsApp.length > 0 && (
+                        <p className="flex flex-wrap items-center gap-2">
+                            {plural(results.noWhatsApp.length, 'person', 'people')} with a phone weren’t reached on WhatsApp (the template may not be approved).
+                            <button type="button" className="inline-flex items-center gap-1 font-semibold underline" onClick={exportNoWhatsApp}><Download size={13} /> Download their numbers</button>
+                        </p>
+                    )}
+                    {results.skipped.length > 0 && <p>{plural(results.skipped.length, 'pass', 'passes')} left as they were: {[...new Set(results.skipped.map(x => x.error).filter(Boolean))].join('; ')}.</p>}
+                    {results.failed.slice(0, 6).map(x => <p key={x.ref} className="flex items-center gap-1.5"><AlertTriangle size={13} /> {x.ref}: {x.error || 'Failed'}</p>)}
+                </div>
+            )}
+
+            {voided.length > 0 && (
+                <section className="space-y-2">
+                    <p className="text-[12px] font-black uppercase tracking-widest text-gray-500">Already cancelled · {voided.length}</p>
+                    <ul className="max-h-[260px] divide-y divide-black/[0.05] overflow-y-auto rounded-2xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08]">
+                        {voided.map(r => (
+                            <li key={r.ref} className="flex items-center gap-2 px-3 py-2">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-[14px] font-semibold">{r.name || 'No name'}</span>
+                                    <span className="block truncate text-[12px] text-gray-500">{[r.tier, `not valid for ${r.voided}`, r.voidSentAt ? 'told' : null].filter(Boolean).join(' · ')}</span>
+                                </span>
+                                <Button variant="secondary" className="h-9" disabled={busy} onClick={() => ask({ title: `Make ${r.name || 'this pass'} valid again?`, body: 'Their pass works at the gate again. Nothing is sent to them.', confirmLabel: 'Make valid', action: () => call([r.ref], { undo: true }) })}>Undo</Button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </div>
+    );
+};
+
 const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     const addToast = useStore(s => s.addToast);
     const [ask, confirmSheet] = useConfirm();
@@ -51,17 +235,20 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     const [showAll, setShowAll] = useState(false);
     const [progress, setProgress] = useState(null);
     const [results, setResults] = useState(null);
+    const [tab, setTab] = useState('again');
     const scope = campaignId ? { campaignId } : { eventId };
 
     const load = async () => {
         setLoadError('');
         const r = await passesPost('reentry-state', scope, { timeoutMs: 30000 });
         if (r.ok) setRows(r.data.passes || []); else setLoadError(r.error);
+        return r;
     };
     useEffect(() => {
         if (!open || !(eventId || campaignId)) return;
         setRows(null); setResults(null); setProgress(null); setSearch(''); setFilter('all'); setShowAll(false);
-        load();
+        // Once passes went out for another day, the likely next step is correcting them.
+        load().then(r => setTab(r.ok && (r.data.passes || []).some(p => p.label || p.voided) ? 'cancel' : 'again'));
     }, [open, eventId, campaignId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const usable = useMemo(() => (rows || []).filter(r => !r.blocked), [rows]);
@@ -166,12 +353,20 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
             onClose={busy ? () => {} : onClose}
             title="Passes for another day"
             subtitle={rows ? `${title ? `${title} · ` : ''}${plural(rows.length, 'pass', 'passes')}, ${checkedIn} checked in` : title}
-            footer={footer}
+            footer={tab === 'again' ? footer : (progress ? footer : null)}
             size="lg"
         >
             {!rows && !loadError && <div className="flex justify-center py-16"><Spinner /></div>}
             {loadError && <p className="rounded-2xl bg-red-500/[0.06] p-4 text-[14px] text-red-700 dark:text-red-300">{loadError}</p>}
             {rows && (
+                <div className="mb-5">
+                    <SegmentedTabs value={tab} onChange={(v) => !busy && setTab(v)} items={[{ value: 'again', label: 'Let in again', icon: CalendarPlus }, { value: 'cancel', label: 'Cancel a day', icon: Ban }]} />
+                </div>
+            )}
+            {rows && tab === 'cancel' && (
+                <CancelDayPanel rows={rows} scope={scope} title={title} onDone={load} ask={ask} busy={busy} setProgress={setProgress} />
+            )}
+            {rows && tab === 'again' && (
                 <div className="space-y-5">
                     <p className="text-[13px] text-gray-500">
                         For a show over more than one day, when everyone collects a new band each day: let the passes already sent through {campaignId ? 'this campaign' : 'ticket sales and campaigns'} in again.

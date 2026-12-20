@@ -55,11 +55,13 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     const pending = pass.status === 'pending';
     // An old code of a pass that was given a new QR (another day of the show), opened by someone else.
     const replaced = pass.replaced === true;
-    const showQr = pass.qr !== false && pass.mode !== 'rsvp' && !revoked && !pending && !replaced;
+    // Its pass for another day was sent by mistake and cancelled: no QR, a clear "not valid".
+    const voided = isPresent(pass.voided);
+    const showQr = pass.qr !== false && pass.mode !== 'rsvp' && !revoked && !pending && !replaced && !voided;
     // An RSVP or a confirmation: their place is confirmed, with no QR code to scan.
     const confirmation = ['confirmation', 'guestlist'].includes(pass.mode) && pass.qr === false && !pass.externalTicket;
     const onList = pass.mode === 'rsvp' || (confirmation && pass.mode === 'guestlist');
-    const confirmed = !showQr && !revoked && !pending && !replaced && (confirmation || pass.mode === 'rsvp');
+    const confirmed = !showQr && !revoked && !pending && !replaced && !voided && (confirmation || pass.mode === 'rsvp');
     const qty = Math.max(1, Number(pass.qty) || 1);
     const tier = pass.tier || pass.externalTicket?.tier;
     const guests = Array.isArray(pass.plusOneNames) ? pass.plusOneNames.filter(Boolean).join(', ') : '';
@@ -86,7 +88,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                 ) : <div className="h-14" aria-hidden="true" />}
                 <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2">
                     <GlassChip icon={KindIcon} label={kindLabel} />
-                    {isPresent(pass.entryLabel) && !replaced && <GlassChip icon={CalendarDays} label={pass.entryLabel} />}
+                    {isPresent(pass.entryLabel) && !replaced && !voided && <GlassChip icon={CalendarDays} label={pass.entryLabel} />}
                     {checkedIn && <GlassChip icon={CircleCheck} label={t('Checked in')} tone="accent" />}
                 </div>
 
@@ -136,6 +138,14 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                     <p className="flex items-center justify-center gap-2 py-3 text-[15px] font-bold text-red-700 dark:text-red-300">
                         <Ban size={17} /> {t('This pass was cancelled.')}
                     </p>
+                ) : voided ? (
+                    <div className="flex items-start gap-3 py-1">
+                        <Ban size={22} className="mt-0.5 shrink-0 text-red-600 dark:text-red-300" />
+                        <div className="min-w-0">
+                            <p className="font-heading text-[17px] font-black leading-tight text-red-700 dark:text-red-300">{t('Not valid for {day}', { day: pass.voided })}</p>
+                            <p className="mt-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('This pass was sent by mistake. Your ticket was for an earlier day only, so it won’t work at the gate.')}</p>
+                        </div>
+                    </div>
                 ) : replaced ? (
                     <div className="flex items-start gap-3 py-1">
                         <RefreshCw size={22} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
@@ -176,7 +186,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
 
                 <ExternalTicketButton pass={pass} token={token} className="mt-4" />
 
-                {!revoked && !replaced && (
+                {!revoked && !replaced && !voided && (
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div>
                             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">{t('Admit')}</p>
