@@ -203,6 +203,8 @@ export default {
     'Ticket': 'Ticket',
     'Pass': 'Pass',
     'This pass was cancelled.': 'Ye pass cancel ho gaya hai.',
+    'Not valid for {day}': '{day} ke liye valid nahi',
+    'This pass was sent by mistake. Your ticket was for an earlier day only, so it won’t work at the gate.': 'Ye pass galti se bheja gaya tha. Tumhara ticket sirf pehle wale din ke liye tha, isliye gate par ye kaam nahi karega.',
     'This QR code was replaced by a new one.': 'Is QR code ki jagah naya code bheja gaya hai.',
     'A new pass was sent to its holder. Open the newest one from WhatsApp, email or the Newbi app.': 'Pass holder ko naya pass bheja gaya hai. WhatsApp, email ya Newbi app se sabse naya pass kholo.',
     'Waiting for approval. We’ll send your pass as soon as you’re in.': 'Approval ka wait hai. Jaise hi tum in ho jaoge, hum tumhara pass bhej denge.',

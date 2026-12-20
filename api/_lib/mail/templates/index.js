@@ -10,6 +10,7 @@ import sessionsRevoked from './sessions-revoked.js';
 import passConfirmed from './pass-confirmed.js';
 import campaignTicket from './campaign-ticket.js';
 import orderTicket from './order-ticket.js';
+import passDayVoid from './pass-day-void.js';
 import campaignFeedback from './campaign-feedback.js';
 import campaignPayoutDetails from './campaign-payout-details.js';
 import orderReceived from './order-received.js';
@@ -48,6 +49,7 @@ export const TEMPLATES = {
     'pass-confirmed': passConfirmed,
     'campaign-ticket': campaignTicket,
     'order-ticket': orderTicket,
+    'pass-day-void': passDayVoid,
     'campaign-feedback': campaignFeedback,
     'campaign-payout-details': campaignPayoutDetails,
     'order-received': orderReceived,

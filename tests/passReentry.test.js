@@ -138,4 +138,44 @@ describe('passes for another day of the show', () => {
         expect(results.find(r => r.ref === 'NB-AAA111')).toMatchObject({ outcome: 'failed', error: 'Not a pass of this campaign' });
         expect(results.find(r => r.ref === 'CAMPAIGN22').outcome).toBe('restarted');
     });
+
+    it('cancels day passes sent by mistake: the gate refuses them, the holder is told, and it can be undone', async () => {
+        // Day 2 passes went to everyone, a new QR for one of them.
+        await actions.reentry(db, { eventId: 'e1', refs: ['CAMPAIGN22'], label: 'Day 2' }, staff);
+        const fresh = (await actions.reentry(db, { eventId: 'e1', refs: ['NB-AAA111'], label: 'Day 2', fresh: true }, staff)).results[0];
+        vi.mocked(notify).mockClear();
+
+        const { results } = await actions['reentry-void'](db, { eventId: 'e1', refs: ['NB-AAA111', 'SHEETPASS3'], label: 'Day 2' }, staff);
+        expect(results.find(r => r.ref === 'NB-AAA111')).toMatchObject({ outcome: 'cancelled', day: 'Day 2', channels: { email: 'sent' } });
+        expect(results.find(r => r.ref === 'SHEETPASS3')).toMatchObject({ outcome: 'skipped' }); // never sent for another day
+        expect(notify).toHaveBeenCalledWith('pass-day-void', null, expect.objectContaining({ day: 'Day 2', ref: fresh.code, change: expect.stringMatching(/not valid/) }), expect.anything());
+        expect(db.store.get('passes/NB-AAA111').reentryVoid).toMatchObject({ label: 'Day 2', by: 'gate@newbi.live' });
+
+        // Refused at the gate, by the new code and the old one alike.
+        const byNew = await checkin(fresh.code);
+        expect(byNew).toMatchObject({ valid: false, reason: 'rejected' });
+        expect(byNew.message).toMatch(/Not valid for Day 2/);
+        expect((await checkin('NB-AAA111')).reason).toBe('rejected');
+        // The season-pass holder's (here the campaign pass) still gets in.
+        expect((await checkin('CAMPAIGN22')).reason).toBe('admitted');
+
+        // The pass page says so, to anyone.
+        expect((await actions.get(db, { ref: fresh.code }, {})).pass.voided).toBe('Day 2');
+        // Listed as cancelled, and not twice.
+        const row = (await actions['reentry-state'](db, { eventId: 'e1' }, staff)).passes.find(p => p.ref === 'NB-AAA111');
+        expect(row.voided).toBe('Day 2');
+        expect((await actions['reentry-void'](db, { eventId: 'e1', refs: ['NB-AAA111'] }, staff)).results[0].outcome).toBe('skipped');
+
+        // Undo: valid again, nothing sent.
+        vi.mocked(notify).mockClear();
+        expect((await actions['reentry-void'](db, { eventId: 'e1', refs: ['NB-AAA111'], undo: true }, staff)).results[0].outcome).toBe('restored');
+        expect(notify).not.toHaveBeenCalled();
+        expect((await checkin(fresh.code)).reason).toBe('admitted');
+    });
+
+    it('lets the team write the message', async () => {
+        await actions.reentry(db, { eventId: 'e1', refs: ['CAMPAIGN22'], label: 'Day 2', send: false }, staff);
+        await actions['reentry-void'](db, { eventId: 'e1', refs: ['CAMPAIGN22'], message: 'Day 2 is for Season Pass holders only. Sorry!' }, staff);
+        expect(notify).toHaveBeenCalledWith('pass-day-void', 'u-kabir', expect.objectContaining({ change: 'Day 2 is for Season Pass holders only. Sorry!' }), expect.anything());
+    });
 });

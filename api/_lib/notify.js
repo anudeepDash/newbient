@@ -400,6 +400,18 @@ export const EVENTS = {
         push: (d) => ({ title: `Change: ${short(d.eventName || 'your event', 34)}`, body: short(d.change, 140), link: d.passUrl || '', tag: `pass-${d.ref || ''}` }),
         inApp: (d) => ({ title: `Change to ${d.eventName || 'your event'}`, message: `${short(d.change, 300)}. Your pass still works.`, type: 'ticket', link: d.passUrl || '' }),
     },
+    // A pass for another day of the show was sent by mistake and cancelled (passes.js reentry-void).
+    // WhatsApp goes as event_changed (its free-text line carries the message) once that template is live.
+    'pass-day-void': {
+        email: 'always',
+        whatsapp: {
+            mode: 'optional',
+            template: () => 'event_changed',
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), short(d.change, 300)], buttons: passButton(d) }),
+        },
+        push: (d) => ({ title: `Not valid: your ${d.day ? `${short(d.day, 12)} ` : ''}pass`, body: short(d.change, 140), link: d.passUrl || '', tag: `pass-${d.ref || ''}` }),
+        inApp: (d) => ({ title: `Your ${d.day ? `${d.day} ` : ''}pass for ${d.eventName || 'the event'} is not valid`, message: short(d.change, 300), type: 'ticket', link: d.passUrl || '' }),
+    },
     // An admin cancelled the event: the pass is cancelled with it.
     'event-cancelled': {
         whatsapp: {
