@@ -443,7 +443,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
         // and an old one (an order's booking reference too) no longer gets in.
         const renewed = passes.find(p => p.qrCode === ref);
         if (renewed) {
-            return { code: ref, name: renewed.holderName || 'Guest', people: Number(renewed.qty) || 1, local: renewed.status === 'revoked' ? 'invalid' : renewed.status === 'checked_in' ? 'used' : 'valid' };
+            return { code: ref, name: renewed.holderName || 'Guest', people: Number(renewed.qty) || 1, local: renewed.status === 'revoked' ? 'invalid' : (renewed.multiDay ? renewed.checkIns?.[istToday()] : renewed.status === 'checked_in') ? 'used' : 'valid' };
         }
         const replaced = passes.find(p => p.qrCode && (p.ref === ref || (p.previousCodes || []).includes(ref)));
         if (replaced) return { code: ref, name: replaced.holderName || 'Guest', people: Number(replaced.qty) || 1, local: 'invalid' };
