@@ -31,7 +31,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem } from '../../src/lib/trips.js';
+import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
@@ -249,6 +249,11 @@ const placeOrder = async (db, body, decodedToken, method) => {
     const couponCandidate = body.couponCode ? await findCoupon(db, body.couponCode, event.id) : null;
     if (body.couponCode && !couponCandidate) throw new TicketError('COUPON_INVALID', "That coupon code doesn't exist.");
 
+    // A trip for one gender only checks who's booking too: their account's own gender, read before the transaction.
+    const bookerGender = isTrip(event) && decodedToken?.uid
+        ? await db.collection('users').doc(decodedToken.uid).get().then(s => (s.exists ? s.data().gender || '' : '')).catch(() => '')
+        : '';
+
     const eventRef = db.collection('upcoming_events').doc(event.id);
     // Every purchase for an event writes this lock document, so concurrent
     // purchases conflict and Firestore retries them one at a time.
@@ -303,6 +308,9 @@ const placeOrder = async (db, body, decodedToken, method) => {
             // A trip for one gender only (a girls' trip): nobody else on the booking, and every traveller is put down as it.
             const only = onlyGenderOf(freshEvent);
             if (only) {
+                // The person booking: their profile says they are, or they ticked that they are. A profile that says otherwise can't book.
+                const booker = bookerGenderCheck(only, bookerGender, body.bookerGenderConfirmed === true);
+                if (booker.message) throw new TicketError(booker.blocked ? 'NOT_ALLOWED' : 'VALIDATION', booker.message, booker.blocked ? 403 : 400);
                 const wrong = onlyGenderProblem(only, travellerGenders);
                 if (wrong) throw new TicketError('VALIDATION', wrong);
                 travellerGenders = travellerGenders.map(() => only);
@@ -324,6 +332,8 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 travellerNames,
                 travellerGenders,
                 onlyGender: onlyGenderOf(freshEvent) || null,
+                // How the booker's gender was known on such a trip: from their profile, or ticked at checkout.
+                ...(onlyGenderOf(freshEvent) ? { bookerGenderFrom: bookerGenderCheck(onlyGenderOf(freshEvent), bookerGender, true).needsConfirm ? 'confirmed' : 'profile' } : {}),
             } : {}),
             eventId: event.id,
             eventTitle: freshEvent.title || '',

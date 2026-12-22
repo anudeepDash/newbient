@@ -147,7 +147,13 @@ export function useTicketCheckout(event, { open }) {
         next[i] = value;
         return next;
     });
-    const namesForApi = () => (trip ? { travellerNames: cleanTravellerNames(names, people), travellerGenders: cleanTravellerGenders(genders, people) } : {});
+    // On a trip for one gender, someone whose profile doesn't say ticks that they are.
+    const [bookerGenderConfirmed, setBookerGenderConfirmed] = useState(false);
+    const namesForApi = () => (trip ? {
+        travellerNames: cleanTravellerNames(names, people),
+        travellerGenders: cleanTravellerGenders(genders, people),
+        ...(onlyGender ? { bookerGenderConfirmed } : {}),
+    } : {});
 
     /* How this sale takes money: the server's word once availability loads. Razorpay is the only way to pay. */
     const payments = {
@@ -421,7 +427,7 @@ export function useTicketCheckout(event, { open }) {
         availability, soldOut, sale, now,
         lines, subtotal, discount, total, count, people, orderMax,
         travellerNames: names, setTravellerName,
-        travellerGenders: genders, setTravellerGender, onlyGender,
+        travellerGenders: genders, setTravellerGender, onlyGender, bookerGenderConfirmed, setBookerGenderConfirmed,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
         part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),

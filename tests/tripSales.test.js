@@ -461,3 +461,28 @@ describe('a trip for one gender only (a girls’ trip)', () => {
         expect(parseTripFormat('TRIP\nName: Rishikesh\nWho can book: Everyone').patch.onlyGender).toBe('');
     });
 });
+
+import { bookerGenderCheck, profileGenderOf } from '../src/lib/trips.js';
+
+describe('who can book a trip for one gender', () => {
+    it('reads the account’s own gender', () => {
+        expect(profileGenderOf('Female')).toBe('female');
+        expect(profileGenderOf('Male')).toBe('male');
+        expect(profileGenderOf('Prefer not to say')).toBe('');
+        expect(profileGenderOf(null)).toBe('');
+    });
+    it('lets a woman book a women-only trip, and refuses a profile that says male', () => {
+        expect(bookerGenderCheck('female', 'Female')).toMatchObject({ blocked: false, needsConfirm: false, message: '' });
+        const man = bookerGenderCheck('female', 'Male', true);
+        expect(man.blocked).toBe(true);
+        expect(man.message).toMatch(/women only/);
+    });
+    it('asks someone whose profile says nothing to confirm, and lets them on once they do', () => {
+        expect(bookerGenderCheck('female', '')).toMatchObject({ blocked: false, needsConfirm: true });
+        expect(bookerGenderCheck('female', 'Prefer not to say').message).toMatch(/Tick the box/);
+        expect(bookerGenderCheck('female', 'Non-binary', true)).toMatchObject({ blocked: false, message: '' });
+    });
+    it('changes nothing on a trip for everyone', () => {
+        expect(bookerGenderCheck('', 'Male')).toMatchObject({ blocked: false, needsConfirm: false, message: '' });
+    });
+});

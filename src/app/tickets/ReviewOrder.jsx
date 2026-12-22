@@ -111,7 +111,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
     );
 };
 
-const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, namesError, onName, gendersError, onGender }) => {
+const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, namesError, onName, gendersError, onGender, bookerNeedsConfirm, onBookerConfirm }) => {
     const t = useT();
     const trip = isTrip(event);
     const terms = termsOf(event);
@@ -196,6 +196,15 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                                 ? t('{label}: every traveller on this booking must be a woman.', { label: t(onlyGenderShort('female')) })
                                 : t('{label}: every traveller on this booking must be a man.', { label: t(onlyGenderShort('male')) })}
                         </p>
+                    )}
+                    {co.onlyGender && bookerNeedsConfirm && (
+                        <label className="mb-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-black/[0.08] px-3 py-2.5 dark:border-white/[0.1]">
+                            <input type="checkbox" checked={Boolean(co.bookerGenderConfirmed)} onChange={(e) => onBookerConfirm?.(e.target.checked)}
+                                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-600" />
+                            <span className="text-[13.5px] font-semibold leading-snug">
+                                {co.onlyGender === 'female' ? t('I’m a woman, and so is everyone on this booking.') : t('I’m a man, and so is everyone on this booking.')}
+                            </span>
+                        </label>
                     )}
                     <p className="-mt-1 mb-3 text-[12.5px] text-gray-500 dark:text-zinc-400">
                         {co.travellerNames.length > 1

@@ -11,7 +11,7 @@ import { missingFields, requirementsFor } from '../profile/requirements';
 import { useT } from '../../i18n';
 import { useTicketCheckout } from './useTicketCheckout';
 import { isTrip } from '../../lib/ticketing';
-import { travellerGendersProblem, travellerNamesProblem } from '../../lib/trips';
+import { bookerGenderCheck, travellerGendersProblem, travellerNamesProblem } from '../../lib/trips';
 import PickTickets from './PickTickets';
 import ReviewOrder from './ReviewOrder';
 import PayOnline from './PayOnline';
@@ -72,6 +72,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     };
 
     const toPayment = () => co.goToPayment(customer());
+    // A trip for one gender only: who's booking. Their profile says the other gender → they can't book;
+    // it says nothing → they tick that they are, on the review step.
+    const booker = bookerGenderCheck(co.onlyGender, profile?.gender, co.bookerGenderConfirmed);
     // A Ghumi Ghumi trip: packages and travellers, in place of tickets.
     const trip = isTrip(event);
 
@@ -89,6 +92,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
         setEmailError('');
         // A trip: every traveller's full name, one per spot.
         if (trip) {
+            if (booker.message) { co.setError(t(booker.message)); return; }
             const missing = travellerNamesProblem(co.travellerNames.map(n => n.trim()));
             setNamesError(missing ? t(missing) : '');
             if (missing) { co.setError(t(missing)); return; }
@@ -135,7 +139,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                     <ErrorText>{co.error}</ErrorText>
                     <div className="flex items-center gap-4">
                         <Summary />
-                        <Button size="lg" className="shrink-0 px-7" onClick={co.goToReview} disabled={co.sale.state !== 'open' || !co.count}>{t('Continue')}</Button>
+                        <Button size="lg" className="shrink-0 px-7" onClick={co.goToReview} disabled={co.sale.state !== 'open' || !co.count || booker.blocked}>{t('Continue')}</Button>
                     </div>
                 </div>
             );
@@ -228,6 +232,14 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                 backdrop={theme === 'ghumi' ? <div className="h-full w-full" style={{ background: 'var(--g-bg)' }} /> : undefined}
             >
                 <div ref={topRef} className="scroll-mt-4" />
+                {event && co.step === 'tickets' && booker.blocked && (
+                    <div role="alert" className="mb-4 rounded-3xl border border-red-500/25 bg-red-500/[0.07] p-4">
+                        <p className="text-[15px] font-extrabold text-red-700 dark:text-red-300">{co.onlyGender === 'female' ? t('This is a women-only trip') : t('This is a men-only trip')}</p>
+                        <p className="mt-1 text-[13.5px] leading-snug text-gray-700 dark:text-zinc-300">
+                            {t('Your profile says you’re {gender}, so this trip can’t be booked from your account. If that’s wrong, change it in your profile.', { gender: t(profile?.gender || '') })}
+                        </p>
+                    </div>
+                )}
                 {event && co.step === 'tickets' && <PickTickets event={event} co={co} />}
                 {event && co.step === 'review' && (
                     <ReviewOrder
@@ -243,6 +255,8 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         onName={(i, v) => { co.setTravellerName(i, v); setNamesError(''); co.setError(''); }}
                         gendersError={gendersError}
                         onGender={(i, v) => { co.setTravellerGender(i, v); setGendersError(''); co.setError(''); }}
+                        bookerNeedsConfirm={booker.needsConfirm}
+                        onBookerConfirm={(v) => { co.setBookerGenderConfirmed(v); co.setError(''); }}
                     />
                 )}
                 {event && co.step === 'pay' && <PayOnline event={event} co={co} onPay={(method) => co.payOnline(customer(), { method })} />}

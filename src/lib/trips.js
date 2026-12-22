@@ -48,6 +48,29 @@ export const cleanOnlyGender = (v) => (v === 'female' || v === 'male' ? v : '');
 /** The one gender a trip is for, or '' when anyone can book. */
 export const onlyGenderOf = (event) => (isTrip(event) ? cleanOnlyGender(event?.onlyGender) : '');
 export const onlyGenderShort = (v) => ONLY_GENDERS.find(g => g.value === cleanOnlyGender(v))?.short || '';
+/** An account's own gender (users.gender: 'Female', 'Male', 'Non-binary', 'Prefer not to say') as 'female' | 'male' | ''. */
+export const profileGenderOf = (g) => {
+    const v = String(g || '').trim().toLowerCase();
+    return v === 'female' ? 'female' : v === 'male' ? 'male' : '';
+};
+
+/*
+ * Whether the person booking may book a trip for one gender: their profile
+ * says so, or (when it says nothing either way) they ticked that they are.
+ * A profile that says the other gender can't book it at all.
+ * Returns { blocked, needsConfirm, message }.
+ */
+export const bookerGenderCheck = (only, profileGender, confirmed = false) => {
+    const o = cleanOnlyGender(only);
+    const mine = profileGenderOf(profileGender);
+    const who = o === 'female' ? 'women' : 'men';
+    if (!o || mine === o) return { blocked: false, needsConfirm: false, message: '' };
+    if (mine) return { blocked: true, needsConfirm: false, message: `This trip is for ${who} only, so it can’t be booked from this account.` };
+    return confirmed === true
+        ? { blocked: false, needsConfirm: true, message: '' }
+        : { blocked: false, needsConfirm: true, message: `This trip is for ${who} only. Tick the box to confirm you’re ${o === 'female' ? 'a woman' : 'a man'}.` };
+};
+
 /** Why a booking can't go on such a trip, or '' when it can. */
 export const onlyGenderProblem = (only, genders = []) => {
     const o = cleanOnlyGender(only);
