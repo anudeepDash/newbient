@@ -9,7 +9,6 @@ import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
 import BadgePercent from 'lucide-react/dist/esm/icons/badge-percent';
 import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
@@ -69,12 +68,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
             <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#39FF14]/20 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-10 h-40 w-40 rounded-full bg-neon-purple/20 blur-3xl" />
             <div className="relative">
-                <div className="flex items-center justify-between gap-3">
-                    <img src={newbiLogo} alt="newbi.live" width={1433} height={697} className="h-7 w-auto" />
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#39FF14]/15 px-2.5 py-1 text-[11px] font-bold text-[#39FF14]">
-                        <Sparkles size={12} /> {trip ? t('Official booking') : t('Official tickets')}
-                    </span>
-                </div>
+                <img src={newbiLogo} alt="newbi.live" width={1433} height={697} className="h-7 w-auto" />
                 <p className="mt-3 text-[17px] font-black leading-tight">
                     {showOffers ? t('Offers for you on Newbi') : t('You’re booking on Newbi')}
                 </p>
