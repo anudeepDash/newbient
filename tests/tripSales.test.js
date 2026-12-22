@@ -432,3 +432,32 @@ describe('every traveller’s gender is asked at checkout', () => {
         expect(detailsSeed(saved, [], '', [])).toBe(saved);
     });
 });
+
+import { onlyGenderOf, onlyGenderProblem, cleanOnlyGender } from '../src/lib/trips.js';
+import { parseTripFormat } from '../src/lib/tripFormat.js';
+import { fromEvent, toPayload, EMPTY_SALE } from '../src/components/admin/ticketing/saleModel.js';
+
+describe('a trip for one gender only (a girls’ trip)', () => {
+    it('is only ever female, male or everyone, and only on trips', () => {
+        expect(onlyGenderOf({ saleKind: 'trip', onlyGender: 'female' })).toBe('female');
+        expect(onlyGenderOf({ saleKind: 'trip', onlyGender: 'robots' })).toBe('');
+        expect(onlyGenderOf({ onlyGender: 'female' })).toBe('');
+        expect(cleanOnlyGender(undefined)).toBe('');
+    });
+    it('refuses a booking with anyone else on it', () => {
+        expect(onlyGenderProblem('female', ['female', 'female'])).toBe('');
+        expect(onlyGenderProblem('female', ['female', 'male'])).toMatch(/women only/);
+        expect(onlyGenderProblem('male', ['other'])).toMatch(/men only/);
+        expect(onlyGenderProblem('', ['male', 'female'])).toBe('');
+    });
+    it('is saved from the builder and read back', () => {
+        const form = { ...EMPTY_SALE('trip'), title: 'Girls trip', onlyGender: 'female' };
+        expect(toPayload(form).onlyGender).toBe('female');
+        expect(fromEvent({ saleKind: 'trip', onlyGender: 'female' }).onlyGender).toBe('female');
+        expect(toPayload({ ...EMPTY_SALE('event'), title: 'A show', onlyGender: 'female' }).onlyGender).toBe('');
+    });
+    it('can be set from the trip format', () => {
+        expect(parseTripFormat('TRIP\nName: Rishikesh\nWho can book: Girls only').patch.onlyGender).toBe('female');
+        expect(parseTripFormat('TRIP\nName: Rishikesh\nWho can book: Everyone').patch.onlyGender).toBe('');
+    });
+});

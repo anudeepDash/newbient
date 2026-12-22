@@ -33,6 +33,27 @@ export const GENDERS = [
     { value: 'other', label: 'Other' },
 ];
 export const genderLabel = (v) => GENDERS.find(g => g.value === v)?.label || '';
+
+/*
+ * Who can book a trip (the trip's onlyGender): everyone, or one gender only,
+ * as on a girls' trip. Set in the trip builder; checkout then puts every
+ * traveller down as that gender, and the server refuses anything else.
+ */
+export const ONLY_GENDERS = [
+    { value: '', label: 'Everyone', short: '' },
+    { value: 'female', label: 'Women only', short: 'Women-only trip' },
+    { value: 'male', label: 'Men only', short: 'Men-only trip' },
+];
+export const cleanOnlyGender = (v) => (v === 'female' || v === 'male' ? v : '');
+/** The one gender a trip is for, or '' when anyone can book. */
+export const onlyGenderOf = (event) => (isTrip(event) ? cleanOnlyGender(event?.onlyGender) : '');
+export const onlyGenderShort = (v) => ONLY_GENDERS.find(g => g.value === cleanOnlyGender(v))?.short || '';
+/** Why a booking can't go on such a trip, or '' when it can. */
+export const onlyGenderProblem = (only, genders = []) => {
+    const o = cleanOnlyGender(only);
+    if (!o || genders.every(g => !g || g === o)) return '';
+    return o === 'female' ? 'This trip is for women only. Every traveller on the booking must be a woman.' : 'This trip is for men only. Every traveller on the booking must be a man.';
+};
 export const idTypeLabel = (v) => ID_TYPES.find(t => t.value === v)?.label || '';
 export const ID_RETENTION_DAYS = 30;
 

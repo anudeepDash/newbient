@@ -5,7 +5,7 @@ import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
     isTrip, normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
 } from '../../lib/ticketing';
-import { cleanTravellerGenders, cleanTravellerNames } from '../../lib/trips';
+import { cleanTravellerGenders, cleanTravellerNames, onlyGenderOf } from '../../lib/trips';
 
 /*
  * The ticket checkout for one event, without any UI.
@@ -139,7 +139,9 @@ export function useTicketCheckout(event, { open }) {
         return next;
     });
     const [travellerGenders, setTravellerGenders] = useState([]);
-    const genders = trip ? Array.from({ length: Math.max(1, people) }, (_, i) => travellerGenders[i] ?? '') : [];
+    // A trip for one gender only: every traveller is that gender, nothing to choose.
+    const onlyGender = onlyGenderOf(event);
+    const genders = trip ? Array.from({ length: Math.max(1, people) }, (_, i) => onlyGender || (travellerGenders[i] ?? '')) : [];
     const setTravellerGender = (i, value) => setTravellerGenders(prev => {
         const next = Array.from({ length: Math.max(prev.length, people) }, (_, j) => prev[j] ?? '');
         next[i] = value;
@@ -419,7 +421,7 @@ export function useTicketCheckout(event, { open }) {
         availability, soldOut, sale, now,
         lines, subtotal, discount, total, count, people, orderMax,
         travellerNames: names, setTravellerName,
-        travellerGenders: genders, setTravellerGender,
+        travellerGenders: genders, setTravellerGender, onlyGender,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
         part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),

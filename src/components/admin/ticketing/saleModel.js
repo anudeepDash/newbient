@@ -1,3 +1,4 @@
+import { cleanOnlyGender } from '../../../lib/trips.js';
 import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, includedOf, notIncludedOf, placesOf, TRIP_BRAND } from '../../../lib/ticketing.js';
 import { normalizeVenueMap } from '../../../lib/venueMap.js';
 import { cleanAmbient } from '../../../lib/ambientColor.js';
@@ -105,6 +106,8 @@ export const fromEvent = (e = {}) => {
         notIncluded: notIncludedOf(e).join('\n'),
         endDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.endDate)) ? str(e.endDate).slice(0, 10) : '',
         balanceDueDate: /^\d{4}-\d{2}-\d{2}/.test(str(e.balanceDueDate)) ? str(e.balanceDueDate).slice(0, 10) : '',
+        // A trip for one gender only ('female' | 'male'), or '' for everyone.
+        onlyGender: cleanOnlyGender(e.onlyGender),
         title: str(e.title),
         category: str(e.category),
         genres: (Array.isArray(e.genres) ? e.genres : []).join(', '),
@@ -294,6 +297,7 @@ export const toPayload = (form) => {
         endDate: trip && form.endDate >= form.date ? form.endDate : '',
         // The balance and every traveller's details are due by the end of this day.
         balanceDueDate: trip ? (form.balanceDueDate || '') : '',
+        onlyGender: trip ? cleanOnlyGender(form.onlyGender) : '',
         title: form.title.trim(),
         category: form.category.trim(),
         genres: form.genres.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8),

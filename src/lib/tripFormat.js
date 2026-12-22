@@ -26,6 +26,7 @@ Leaves on:
 Back on:
 More dates:
 Kind:
+Who can book:
 Places:
 
 INCLUDED
@@ -71,6 +72,7 @@ Leaves on: 2 Jan 2027
 Back on: 5 Jan 2027
 More dates: 16 Jan 2027, 30 Jan 2027
 Kind: Group trip
+Who can book: Everyone
 Places: Manali, Kasol
 
 INCLUDED
@@ -126,6 +128,7 @@ Rules:
 - PACKAGES: one line each, as "Name | price per person | pay now | spots | what's different". Leave a part empty if I didn't give it, but keep the | marks.
 - Carry and Terms: several items on one line, separated by ";".
 - Due date: a date, or "5 days before".
+- Who can book: "Everyone", "Women only" (a girls' trip) or "Men only".
 - After the code block, on a new line, list anything a bookable trip still needs that I didn't give you (for example the price or the pickup point), as "Still needed: …".
 
 The format:
@@ -250,6 +253,13 @@ export const parseTripFormat = (text, { today = new Date().toISOString().slice(0
             case 'back on': case 'ends on': case 'end date': { const d = date(); if (d) patch.endDate = d; break; }
             case 'more dates': case 'other dates': list(val.replace(/,(?=\s*\d{1,2}\s+[a-z]|\s*\d{1,2}[/.-]|\s*\d{4}-)/gi, ';')).forEach((v) => { const d = readDate(v, today); if (d) dates.push(d); else unread.push(`More dates: ${v}`); }); break;
             case 'kind': patch.category = val; break;
+            case 'who can book': case 'only for': {
+                if (/\b(women|woman|girls?|female|ladies)\b/i.test(val)) patch.onlyGender = 'female';
+                else if (/\b(men|man|boys?|male|guys)\b/i.test(val)) patch.onlyGender = 'male';
+                else if (/\b(everyone|anyone|all|both|mixed)\b/i.test(val)) patch.onlyGender = '';
+                else unread.push(raw);
+                break;
+            }
             case 'places': patch.places = val.split(/\s*,\s*|\s*;\s*/).filter(Boolean).slice(0, 8).map(name => ({ id: id('place'), name, image: '' })); break;
             case 'pickup point': case 'pickup': patch.venueAddress = val; break;
             case 'report by': case 'reporting time': { const t = time(); if (t) patch.doorsOpen = t; break; }
@@ -282,6 +292,7 @@ export const parseTripFormat = (text, { today = new Date().toISOString().slice(0
     say(patch.date, 'dates');
     say(patch.city || patch.location, 'route');
     say(dates.length, `${dates.length} more ${dates.length === 1 ? 'date' : 'dates'}`);
+    say(patch.onlyGender, patch.onlyGender === 'female' ? 'women only' : 'men only');
     say(patch.places, `${patch.places?.length} ${patch.places?.length === 1 ? 'place' : 'places'}`);
     say(patch.included, `${included.length} included`);
     say(patch.itinerary, `${plan.length}-day plan`);

@@ -14,7 +14,7 @@ import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
 import { isTrip } from '../../lib/ticketing';
-import { GENDERS } from '../../lib/trips';
+import { GENDERS, onlyGenderShort } from '../../lib/trips';
 import { Button, TextInput } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
@@ -196,6 +196,13 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
 
             {trip && (
                 <Box title={t('Who’s travelling')}>
+                    {co.onlyGender && (
+                        <p className="-mt-1 mb-3 rounded-2xl bg-black/[0.04] px-3 py-2.5 text-[13px] font-semibold leading-snug text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">
+                            {co.onlyGender === 'female'
+                                ? t('{label}: every traveller on this booking must be a woman.', { label: t(onlyGenderShort('female')) })
+                                : t('{label}: every traveller on this booking must be a man.', { label: t(onlyGenderShort('male')) })}
+                        </p>
+                    )}
                     <p className="-mt-1 mb-3 text-[12.5px] text-gray-500 dark:text-zinc-400">
                         {co.travellerNames.length > 1
                             ? t('The full name of each of the {n} travellers, as on their ID. You’ll add their IDs before the trip.', { n: co.travellerNames.length })
@@ -219,7 +226,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                                         maxLength={80}
                                         error={bad ? namesError : undefined}
                                     />
-                                    <div role="radiogroup" aria-label={`${label}: ${t('Gender')}`} className="flex gap-2">
+                                    {!co.onlyGender && <div role="radiogroup" aria-label={`${label}: ${t('Gender')}`} className="flex gap-2">
                                         {GENDERS.map(g => (
                                             <button
                                                 key={g.value}
@@ -239,7 +246,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                                                 {t(g.label)}
                                             </button>
                                         ))}
-                                    </div>
+                                    </div>}
                                     {badGender && <p className="text-[12.5px] font-semibold text-red-600 dark:text-red-400">{gendersError}</p>}
                                 </div>
                             );

@@ -20,6 +20,7 @@ import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import { GhumiMark, GHUMI } from '../../app/GhumiBrand';
 import { useStore } from '../../../lib/store';
+import { ONLY_GENDERS } from '../../../lib/trips';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';
 import {
@@ -389,6 +390,10 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                             <div>
                                 <Label>What kind of trip</Label>
                                 <div className="flex flex-wrap gap-2">{KINDS.map(k => <Chip key={k} on={form.category === k} onClick={() => set({ category: k })}>{k}</Chip>)}</div>
+                            </div>
+                            <div>
+                                <Label hint="A girls’ trip? Choose Women only: every traveller on a booking is then a woman, and checkout won’t take anyone else.">Who can book</Label>
+                                <div className="flex flex-wrap gap-2">{ONLY_GENDERS.map(g => <Chip key={g.value || 'all'} on={(form.onlyGender || '') === g.value} onClick={() => set({ onlyGender: g.value })}>{g.label}</Chip>)}</div>
                             </div>
                         </Block>
                     )}

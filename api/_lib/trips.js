@@ -84,6 +84,8 @@ export const bookingSummary = (order, id) => {
         names: (Array.isArray(order.travellerNames) ? order.travellerNames : []).map(n => String(n || '')),
         // Their genders, in the same order ('' where none was chosen: older bookings).
         genders: (Array.isArray(order.travellerGenders) ? order.travellerGenders : []).map(g => String(g || '')),
+        // Booked on a trip for one gender only ('female' | 'male'), or ''.
+        onlyGender: order.onlyGender === 'female' || order.onlyGender === 'male' ? order.onlyGender : '',
         items: (order.items || []).map(i => ({ name: i.name, count: Number(i.count) || 1, price: Number(i.price) || 0 })),
         total: money(order.totalAmount),
         paid: money(order.amountPaid ?? (SOLD_STATUSES.includes(order.status) ? order.totalAmount : 0)),
@@ -181,6 +183,8 @@ const detailsSaveAction = async (db, body, token) => {
     if (body.consent !== true) throw new TripError('CONSENT', 'Tick the box to share these details for the trip.');
     const people = Number(order.people) || 1;
     const details = cleanTripDetails(body.details, people);
+    // Booked on a trip for one gender only: every traveller stays that gender.
+    if (order.onlyGender === 'female' || order.onlyGender === 'male') details.travellers.forEach((t) => { t.gender = order.onlyGender; });
     const priv = await readPrivate(orderRef);
     const problems = tripDetailsProblems(details, photoFlags(priv, people), order.customerPhone);
     if (problems.length) {

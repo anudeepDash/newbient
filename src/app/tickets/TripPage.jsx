@@ -14,6 +14,7 @@ import { useT } from '../../i18n';
 import { appPath } from '../host';
 import { clock, dayLabel, timeRange } from './eventDetails';
 import { rupees } from './ticketParts';
+import { onlyGenderOf, onlyGenderShort } from '../../lib/trips';
 import { GSection, STICKER, TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
 
 /*
@@ -87,6 +88,11 @@ export const TripHero = ({ event, cover, included, prices, hold, statusChip }) =
                 {rest.length > 0 && <><br /><span style={{ color: CREAM }}>{rest.join(' ')}</span></>}
             </h1>
             {isPresent(event.description) && <p className="relative mt-3 text-[15.5px] leading-snug" style={{ color: 'rgba(255,246,232,0.92)' }}>{event.description}</p>}
+            {onlyGenderOf(event) && (
+                <span className="relative mt-4 inline-block -rotate-[2deg] rounded-full px-3.5 py-1.5 font-heading text-[15px] font-extrabold lowercase" style={{ background: PINK, color: INK, border: `3px solid ${INK}` }}>
+                    {t(onlyGenderShort(onlyGenderOf(event)))}
+                </span>
+            )}
             {included.length > 0 && (
                 <div className="relative mt-4 flex flex-wrap gap-2">
                     {included.slice(0, 6).map((i) => <span key={i.title} className="rounded-full px-3 py-1 font-heading text-[13px] font-bold lowercase" style={{ border: `2px solid ${CREAM}` }}>{i.title}</span>)}
@@ -155,6 +161,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
 
             {tiers.length > 0 && (
                 <GSection title={t('packages')}>
+                    {onlyGenderOf(event) && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{onlyGenderOf(event) === 'female' ? t('A women-only trip: only women can book, and every traveller on a booking must be a woman.') : t('A men-only trip: only men can book, and every traveller on a booking must be a man.')}</p>}
                     {hold && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{t('Book with {amount} per person now and pay the rest by {date}.', { amount: rupees(hold), date: dayLabel({ date: event.balanceDueDate }) })}</p>}
                     <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={onBook} partPay={Boolean(hold)} />
                 </GSection>

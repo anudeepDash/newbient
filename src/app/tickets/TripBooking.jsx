@@ -138,8 +138,8 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                         <div className="grid grid-cols-2 gap-3">
                             <TextInput label={t('Age')} type="number" inputMode="numeric" min="1" max="110" value={tr.age} onChange={(e) => setTraveller(i, { age: e.target.value })} error={bad(`t${i}.age`)} />
                             <label className="block">
-                                <span className="mb-1.5 block text-[13px] font-bold">{t('Gender')} <span className="font-normal text-gray-500">({t('optional')})</span></span>
-                                <select className={INPUT} value={tr.gender} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
+                                <span className="mb-1.5 block text-[13px] font-bold">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-500">({t('optional')})</span>}</span>
+                                <select className={INPUT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
                                     <option value="">{t('Prefer not to say')}</option>
                                     <option value="female">{t('Female')}</option>
                                     <option value="male">{t('Male')}</option>

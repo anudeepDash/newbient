@@ -31,7 +31,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem } from '../../src/lib/trips.js';
+import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
@@ -300,7 +300,13 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 if (missing) throw new TicketError('VALIDATION', missing);
             }
             travellerGenders = cleanTravellerGenders(body.travellerGenders, people);
-            if (Array.isArray(body.travellerGenders)) {
+            // A trip for one gender only (a girls' trip): nobody else on the booking, and every traveller is put down as it.
+            const only = onlyGenderOf(freshEvent);
+            if (only) {
+                const wrong = onlyGenderProblem(only, travellerGenders);
+                if (wrong) throw new TicketError('VALIDATION', wrong);
+                travellerGenders = travellerGenders.map(() => only);
+            } else if (Array.isArray(body.travellerGenders)) {
                 const missing = travellerGendersProblem(travellerGenders);
                 if (missing) throw new TicketError('VALIDATION', missing);
             }
@@ -317,6 +323,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,
                 travellerNames,
                 travellerGenders,
+                onlyGender: onlyGenderOf(freshEvent) || null,
             } : {}),
             eventId: event.id,
             eventTitle: freshEvent.title || '',
