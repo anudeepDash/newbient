@@ -33,6 +33,7 @@ import {
 } from '../../src/lib/ticketing.js';
 import { tripDeposit, cleanTravellerNames, travellerNamesProblem } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
+import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
 class TicketError extends Error {
     constructor(code, message, status = 400) {
@@ -623,6 +624,18 @@ const asTicketError = (fn) => async (db, body, decodedToken, ctx = {}) => {
     }
 };
 Object.entries(PAYPAGE_PUBLIC_ACTIONS).forEach(([name, fn]) => { ACTIONS[name] = asTicketError(fn); });
+
+// The Finance board's Razorpay payments: founders and developers only (api/_lib/financeRazorpay.js checks the role).
+Object.entries(FINANCE_ACTIONS).forEach(([name, fn]) => {
+    ACTIONS[name] = async (db, body, decodedToken, ctx = {}) => {
+        try {
+            return await fn(db, body, decodedToken, ctx);
+        } catch (err) {
+            if (!(err instanceof FinanceError)) throw err;
+            throw new TicketError(err.code, err.message, err.status);
+        }
+    };
+});
 
 export const isTicketAction = (action) => Object.prototype.hasOwnProperty.call(ACTIONS, action);
 

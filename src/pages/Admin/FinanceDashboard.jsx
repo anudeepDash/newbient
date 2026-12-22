@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
 import ArrowDownLeft from 'lucide-react/dist/esm/icons/arrow-down-left';
@@ -13,9 +13,13 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import Activity from 'lucide-react/dist/esm/icons/activity';
 import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
+import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
+import { callTicketApi } from '../../lib/ticketApi';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Card, Button, Badge, Select, StatTile, EmptyState } from '../../components/admin/ui';
@@ -23,8 +27,8 @@ import { accent } from '../../components/admin/theme';
 import { inr } from '../../components/admin/ticketing/format';
 import { isInvoiceOverdue, invoiceBalance, invoiceState, todayKey } from '../../lib/invoicing';
 import {
-    FINANCE_TABS, SPEND_TYPES, buildLedger, sumRange, monthRange, shiftMonth, monthLabel, todayIST,
-    change, formatDay, isSpendPending, isIncomePending, amountOf, spendDay, spendType, spendPayee,
+    FINANCE_TABS, SPEND_TYPES, OUT_TYPES, GATEWAY_KINDS, buildLedger, sumRange, monthRange, shiftMonth, monthLabel, todayIST,
+    change, dayOf, formatDay, isSpendPending, isIncomePending, amountOf, spendDay, spendType, spendPayee,
 } from '../../components/admin/finance/money';
 import { CashflowBars, BreakdownBars, SplitBar, Legend, IN_TONE, OUT_TONE } from '../../components/admin/finance/Charts';
 
@@ -67,19 +71,53 @@ const SOURCE_META = {
     invoice: { tone: 'blue', label: 'Invoice' },
     income: { tone: 'cyan', label: 'Other income' },
     spend: { tone: OUT_TONE, label: 'Spend' },
+    razorpay: { tone: 'indigo', label: 'Razorpay' },
+};
+
+const razorpayPaymentUrl = (id) => `https://dashboard.razorpay.com/app/payments/${encodeURIComponent(id)}`;
+
+// Every Razorpay payment, read from Razorpay by the server (founders and developers only).
+// Kept for the visit so switching months doesn't ask Razorpay again.
+let gatewayCache = null;
+const useRazorpayPayments = () => {
+    const [state, setState] = useState(() => gatewayCache || { status: 'loading', payments: [], truncated: false, error: '' });
+    const [reload, setReload] = useState(0);
+    useEffect(() => {
+        if (gatewayCache && reload === 0) return undefined;
+        let live = true;
+        setState(s => ({ ...s, status: 'loading', error: '' }));
+        callTicketApi('finance-razorpay-payments', {}, { timeoutMs: 60000 }).then(res => {
+            if (!live) return;
+            const next = res.ok
+                ? { status: 'ready', payments: res.data.payments || [], truncated: Boolean(res.data.truncated), error: '' }
+                : { status: 'error', payments: gatewayCache?.payments || [], truncated: false, error: res.error || 'Razorpay couldn’t be reached.' };
+            if (res.ok) gatewayCache = next;
+            setState(next);
+        });
+        return () => { live = false; };
+    }, [reload]);
+    return { ...state, refresh: () => setReload(n => n + 1) };
 };
 
 const linkFor = (row) => {
+    if (row.source === 'razorpay') return razorpayPaymentUrl(row.record.id);
     if (row.source === 'invoice') return `/admin/invoices?invoice=${row.record.id}`;
     if (row.source === 'income') return `/admin/other-income?month=all&q=${encodeURIComponent(row.record.sourceName || '')}`;
     return `/admin/spends?month=all&q=${encodeURIComponent(row.record.title || row.who || '')}`;
 };
+
+// Razorpay rows open the payment in Razorpay's dashboard, in a new tab.
+const RowLink = ({ row, ...rest }) => (row.source === 'razorpay'
+    ? <a href={linkFor(row)} target="_blank" rel="noopener noreferrer" {...rest} />
+    : <Link to={linkFor(row)} {...rest} />);
 
 const FinanceDashboard = () => {
     useStoreSubscription(['invoices', 'spends', 'otherIncomes']);
     const invoices = useStore(s => s.invoices) || [];
     const spends = useStore(s => s.spends) || [];
     const otherIncomes = useStore(s => s.otherIncomes) || [];
+    const gateway = useRazorpayPayments();
+    const gatewayPayments = gateway.payments;
 
     const [params, setParams] = useSearchParams();
     const thisMonth = todayIST().slice(0, 7);
@@ -91,7 +129,7 @@ const FinanceDashboard = () => {
         setParams(next, { replace: true });
     };
 
-    const ledger = useMemo(() => buildLedger({ invoices, spends, otherIncomes }), [invoices, spends, otherIncomes]);
+    const ledger = useMemo(() => buildLedger({ invoices, spends, otherIncomes, gatewayPayments }), [invoices, spends, otherIncomes, gatewayPayments]);
 
     // Months that have anything in them, newest first, always including the last 6.
     const monthOptions = useMemo(() => {
@@ -147,7 +185,7 @@ const FinanceDashboard = () => {
         const byType = {};
         periodRows.filter(r => r.direction === 'out').forEach(r => { byType[r.type] = (byType[r.type] || 0) + r.amount; });
         return Object.entries(byType)
-            .map(([type, amount]) => ({ label: SPEND_TYPES[type].label, tone: SPEND_TYPES[type].tone, amount, type }))
+            .map(([type, amount]) => ({ label: OUT_TYPES[type].label, tone: OUT_TYPES[type].tone, amount, type }))
             .sort((a, b) => b.amount - a.amount);
     }, [periodRows]);
 
@@ -156,12 +194,15 @@ const FinanceDashboard = () => {
         periodRows.filter(r => r.direction === 'in').forEach(r => { byCat[r.category] = (byCat[r.category] || 0) + r.amount; });
         return Object.entries(byCat)
             .sort((a, b) => b[1] - a[1])
-            .map(([label, amount], i) => ({ label, amount, tone: label === 'Client invoices' ? 'blue' : INCOME_TONES[i % INCOME_TONES.length] }));
+            .map(([label, amount], i) => ({
+                label, amount,
+                tone: label === 'Client invoices' ? 'blue' : (Object.values(GATEWAY_KINDS).find(k => k.label === label)?.tone || INCOME_TONES[i % INCOME_TONES.length]),
+            }));
     }, [periodRows]);
 
     const topPayees = useMemo(() => {
         const by = {};
-        periodRows.filter(r => r.direction === 'out' && r.who).forEach(r => {
+        periodRows.filter(r => r.direction === 'out' && r.source === 'spend' && r.who).forEach(r => {
             const key = r.who.trim();
             by[key] = by[key] || { name: key, amount: 0, count: 0 };
             by[key].amount += r.amount;
@@ -187,14 +228,37 @@ const FinanceDashboard = () => {
         return out;
     }, [spends, ledger, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Razorpay in the period: what was paid, refunded, Razorpay's cut, and what that leaves.
+    const razorpay = useMemo(() => {
+        const out = { count: 0, gross: 0, refunded: 0, fees: 0, kept: 0, byKind: {} };
+        gatewayPayments.forEach(p => {
+            if (!inPeriod(dayOf(p.createdAt))) return;
+            const amount = amountOf(p.amount);
+            const refunded = amountOf(p.refunded);
+            out.count += 1;
+            out.gross += amount;
+            out.refunded += refunded;
+            out.fees += amountOf(p.fee);
+            const kind = GATEWAY_KINDS[p.kind] ? p.kind : 'other';
+            out.byKind[kind] = (out.byKind[kind] || 0) + amount - refunded;
+        });
+        out.kept = out.gross - out.refunded;
+        out.kinds = Object.entries(out.byKind)
+            .filter(([, amount]) => amount > 0)
+            .map(([kind, amount]) => ({ label: GATEWAY_KINDS[kind].label, tone: GATEWAY_KINDS[kind].tone, amount }))
+            .sort((a, b) => b.amount - a.amount);
+        return out;
+    }, [gatewayPayments, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const recent = useMemo(() => [...ledger]
-        .filter(r => inPeriod(r.day) && (r.settled || r.source === 'spend'))
+        // Razorpay's fee on each payment would crowd the list: it's in the Razorpay panel instead.
+        .filter(r => inPeriod(r.day) && (r.settled || r.source === 'spend') && !(r.source === 'razorpay' && r.direction === 'out'))
         .sort((a, b) => (b.day || '').localeCompare(a.day || '') || (b.direction === 'out') - (a.direction === 'out'))
         .slice(0, 12), [ledger, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const periodName = period === 'all' ? 'All time' : monthLabel(period, { month: 'long', year: 'numeric' });
     const prevName = prevMonth ? monthLabel(prevMonth, { month: 'short' }) : '';
-    const empty = invoices.length + spends.length + otherIncomes.length === 0;
+    const empty = invoices.length + spends.length + otherIncomes.length + gatewayPayments.length === 0 && gateway.status !== 'loading';
     const owedIn = now.invoiceDue + now.incomeDue;
     // Spends and Other income take the month as "Oct 2026" (en-US short month).
     const periodQuery = period === 'all' ? 'month=all' : (period === thisMonth ? '' : `month=${encodeURIComponent(legacyMonth(period))}`);
@@ -236,8 +300,8 @@ const FinanceDashboard = () => {
                 <div className="space-y-5">
                     {/* Period KPIs */}
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatTile icon={ArrowDownLeft} tone={IN_TONE} label="Money in" value={inr(totals.income)} hint={`${inr(totals.invoiceIn)} invoices · ${inr(totals.otherIn)} other`} />
-                        <StatTile icon={ArrowUpRight} tone={OUT_TONE} label="Money out" value={inr(totals.out)} hint={`${periodRows.filter(r => r.direction === 'out').length} payouts made`} to={`/admin/spends${periodQuery ? `?${periodQuery}&status=Paid` : '?status=Paid'}`} />
+                        <StatTile icon={ArrowDownLeft} tone={IN_TONE} label="Money in" value={inr(totals.income)} hint={`${inr(totals.invoiceIn)} invoices · ${inr(totals.gatewayIn)} Razorpay · ${inr(totals.otherIn)} other`} />
+                        <StatTile icon={ArrowUpRight} tone={OUT_TONE} label="Money out" value={inr(totals.out)} hint={`${periodRows.filter(r => r.direction === 'out' && r.source === 'spend').length} payouts${razorpay.fees ? ` · ${inr(razorpay.fees)} Razorpay fees` : ' made'}`} to={`/admin/spends${periodQuery ? `?${periodQuery}&status=Paid` : '?status=Paid'}`} />
                         <StatTile icon={Scale} tone={totals.net >= 0 ? 'green' : 'red'} label="Net" value={`${totals.net < 0 ? '−' : ''}${inr(Math.abs(totals.net))}`} hint={totals.net >= 0 ? 'More came in than went out' : 'More went out than came in'} />
                         <StatTile icon={Hourglass} tone="amber" label="Still to collect" value={inr(owedIn)} hint={`${now.invoiceCount} invoices · ${now.incomeCount} other`} to="/admin/invoices?filter=unpaid" />
                     </div>
@@ -278,6 +342,57 @@ const FinanceDashboard = () => {
                     >
                         <CashflowBars months={chart} selected={period} onSelect={setPeriod} />
                         <Legend items={[{ label: 'Money in', tone: IN_TONE }, { label: 'Money out', tone: OUT_TONE }]} className="mt-3 sm:hidden" />
+                    </Panel>
+
+                    <Panel
+                        title="Razorpay payments"
+                        subtitle={`${periodName} · tickets, trips, payment pages and resale links. Invoice payments are counted under invoices.`}
+                        action={(
+                            <div className="flex shrink-0 gap-1.5">
+                                <Button size="sm" variant="ghost" onClick={gateway.refresh} disabled={gateway.status === 'loading'} aria-label="Refresh Razorpay payments">
+                                    <RefreshCw size={13} className={gateway.status === 'loading' ? 'animate-spin' : ''} />
+                                </Button>
+                                <Button as="a" href="https://dashboard.razorpay.com/app/payments" target="_blank" rel="noopener noreferrer" size="sm" variant="ghost">
+                                    Razorpay <ExternalLink size={13} />
+                                </Button>
+                            </div>
+                        )}
+                    >
+                        {gateway.status === 'error' && (
+                            <p className={cn('mb-3 rounded-xl px-3 py-2 text-[12.5px] font-semibold', accent('red').soft, accent('red').text)}>
+                                {gateway.error} {gatewayPayments.length ? 'Showing what was loaded before.' : 'Razorpay payments aren’t in the totals right now.'}
+                            </p>
+                        )}
+                        {gateway.status === 'loading' && gatewayPayments.length === 0 ? (
+                            <p className="py-6 text-center text-[13px] text-gray-500">Getting payments from Razorpay…</p>
+                        ) : razorpay.count === 0 ? (
+                            gateway.status !== 'error' && <p className="py-6 text-center text-[13px] text-gray-500">No Razorpay payments in this period.</p>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                                    {[
+                                        { label: 'Paid by buyers', value: razorpay.gross, hint: `${razorpay.count} ${razorpay.count === 1 ? 'payment' : 'payments'}`, tone: 'indigo' },
+                                        { label: 'Refunded', value: razorpay.refunded, hint: razorpay.refunded ? 'Taken off money in' : 'No refunds', tone: razorpay.refunded ? 'red' : 'gray' },
+                                        { label: 'Razorpay fees', value: razorpay.fees, hint: 'With GST, counted as money out', tone: 'gray' },
+                                        { label: 'Comes to Newbi', value: razorpay.kept - razorpay.fees, hint: 'After refunds and fees', tone: 'green' },
+                                    ].map(k => (
+                                        <div key={k.label} className={cn('rounded-xl p-3.5', accent(k.tone).soft)}>
+                                            <p className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{k.label}</p>
+                                            <p className={cn('mt-0.5 text-[18px] font-extrabold tabular-nums', accent(k.tone).text)}>{inr(k.value)}</p>
+                                            <p className="mt-0.5 text-[12px] text-gray-500 dark:text-zinc-400">{k.hint}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                                {razorpay.kinds.length > 0 && (
+                                    <div className="mt-4">
+                                        <BreakdownBars items={razorpay.kinds} total={razorpay.kept} />
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        {gateway.truncated && (
+                            <p className="mt-3 text-[12px] text-amber-600">Only the most recent payments were loaded. Older months may be missing some.</p>
+                        )}
                     </Panel>
 
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -363,7 +478,10 @@ const FinanceDashboard = () => {
                                         const isOut = r.direction === 'out';
                                         return (
                                             <li key={r.id}>
-                                                <Link to={linkFor(r)} className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+                                                <RowLink
+                                                    row={r}
+                                                    className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                                                >
                                                     <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent(isOut ? OUT_TONE : IN_TONE).chip)}>
                                                         {isOut ? <ArrowUpRight size={15} /> : <ArrowDownLeft size={15} />}
                                                     </span>
@@ -372,15 +490,16 @@ const FinanceDashboard = () => {
                                                             <span className="truncate text-[13.5px] font-semibold">{r.source === 'invoice' ? r.who : (isOut ? (r.who || r.title) : r.title)}</span>
                                                             {!r.settled && <Badge tone="amber">To pay</Badge>}
                                                             {r.account === 'personal' && <Badge tone="violet">Personal</Badge>}
+                                                            {r.source === 'razorpay' && r.refunded > 0 && <Badge tone="red">{inr(r.refunded)} refunded</Badge>}
                                                         </span>
                                                         <span className="block truncate text-[12px] text-gray-500">
-                                                            {meta.label}{r.source === 'spend' ? ` · ${r.category}` : r.source === 'invoice' ? ` · ${r.title}` : r.category !== r.title ? ` · ${r.category}` : ''}{r.day ? ` · ${formatDay(r.day)}` : ''}
+                                                            {meta.label}{r.source === 'spend' || r.source === 'razorpay' ? ` · ${r.category}` : r.source === 'invoice' ? ` · ${r.title}` : r.category !== r.title ? ` · ${r.category}` : ''}{r.day ? ` · ${formatDay(r.day)}` : ''}
                                                         </span>
                                                     </span>
                                                     <span className={cn('shrink-0 text-[13.5px] font-bold tabular-nums', isOut ? accent(OUT_TONE).text : accent(IN_TONE).text)}>
                                                         {isOut ? '−' : '+'}{inr(r.amount)}
                                                     </span>
-                                                </Link>
+                                                </RowLink>
                                             </li>
                                         );
                                     })}
@@ -424,7 +543,7 @@ const FinanceDashboard = () => {
                     </div>
 
                     <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-400">
-                        Invoices count when money is received (advance on the issue date, each payment on its date). Spends and income count on the date entered, in India time. Pending entries are not in the totals.
+                        Invoices count when money is received (advance on the issue date, each payment on its date). Spends and income count on the date entered, in India time. Razorpay payments count on the day they were paid, less any refund, with Razorpay's fee as money out. Pending entries are not in the totals.
                     </p>
                 </div>
             )}

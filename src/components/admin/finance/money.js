@@ -133,16 +133,63 @@ export const invoiceReceipts = (inv) => {
     return out.filter(r => r.amount > 0);
 };
 
+// ---------- Razorpay ----------
+
+/** What a Razorpay payment was for (api/_lib/financeRazorpay.js sets kind). */
+export const GATEWAY_KINDS = {
+    ticket: { label: 'Ticket sales', tone: 'orange' },
+    trip: { label: 'Trip bookings', tone: 'green' },
+    paypage: { label: 'Payment pages', tone: 'amber' },
+    resale: { label: 'Ticket resale', tone: 'fuchsia' },
+    other: { label: 'Other Razorpay payments', tone: 'indigo' },
+};
+export const gatewayKind = (p) => (GATEWAY_KINDS[p?.kind] ? p.kind : 'other');
+
+/** Razorpay's own cut. Not a spend anyone logs, so it has its own type on the board. */
+export const GATEWAY_FEE_TYPE = 'Gateway Fee';
+export const OUT_TYPES = { ...SPEND_TYPES, [GATEWAY_FEE_TYPE]: { label: 'Razorpay fees', tone: 'gray' } };
+
+/**
+ * One Razorpay payment as ledger rows: the money kept (amount less refunds) on
+ * the day it was paid, and Razorpay's fee (with its GST) as money out that day.
+ */
+export const gatewayRows = (p) => {
+    if (!p?.id) return [];
+    const day = dayOf(p.createdAt);
+    const kind = gatewayKind(p);
+    const label = GATEWAY_KINDS[kind].label;
+    const kept = round2(amountOf(p.amount) - amountOf(p.refunded));
+    const rows = [];
+    if (kept > 0) {
+        rows.push({
+            id: `rzp-${p.id}`, source: 'razorpay', direction: 'in', settled: true,
+            amount: kept, day, category: label, title: p.label || label, who: p.label || label,
+            account: 'newbi', kind, refunded: amountOf(p.refunded), record: p,
+        });
+    }
+    const fee = amountOf(p.fee);
+    if (fee > 0) {
+        rows.push({
+            id: `rzp-${p.id}-fee`, source: 'razorpay', direction: 'out', settled: true,
+            amount: fee, day, category: OUT_TYPES[GATEWAY_FEE_TYPE].label, type: GATEWAY_FEE_TYPE,
+            title: `Fee on ${p.label || label}`, who: 'Razorpay', account: 'newbi', record: p,
+        });
+    }
+    return rows;
+};
+
 // ---------- One ledger for the board ----------
 
 /**
  * Every money movement as one list:
- *   { id, source: 'invoice'|'income'|'spend', direction: 'in'|'out',
+ *   { id, source: 'invoice'|'income'|'spend'|'razorpay', direction: 'in'|'out',
  *     settled, amount, day, category, title, who, account, record }
  * Invoices contribute one row per receipt (settled) plus their open balance
- * (not settled, dated by due date or issue date).
+ * (not settled, dated by due date or issue date). Razorpay payments (from
+ * api/_lib/financeRazorpay.js, invoice payments already left out) add money in
+ * and Razorpay's fee as money out.
  */
-export const buildLedger = ({ invoices = [], spends = [], otherIncomes = [] }) => {
+export const buildLedger = ({ invoices = [], spends = [], otherIncomes = [], gatewayPayments = [] }) => {
     const rows = [];
     invoices.forEach(inv => {
         if (!inv || inv.isDeleted) return;
@@ -185,21 +232,24 @@ export const buildLedger = ({ invoices = [], spends = [], otherIncomes = [] }) =
             account: sp.accountType === 'personal' ? 'personal' : 'newbi', holder: sp.paidBy || '', record: sp,
         });
     });
+    gatewayPayments.forEach(p => rows.push(...gatewayRows(p)));
     return rows;
 };
 
 /** Settled in / out / net for rows whose day falls inside [from, to] (inclusive "YYYY-MM-DD"). */
 export const sumRange = (rows, from, to) => {
-    let income = 0, invoiceIn = 0, otherIn = 0, out = 0;
+    let income = 0, invoiceIn = 0, gatewayIn = 0, otherIn = 0, out = 0;
     rows.forEach(r => {
         if (!r.settled || !r.day) return;
         if ((from && r.day < from) || (to && r.day > to)) return;
         if (r.direction === 'in') {
             income += r.amount;
-            if (r.source === 'invoice') invoiceIn += r.amount; else otherIn += r.amount;
+            if (r.source === 'invoice') invoiceIn += r.amount;
+            else if (r.source === 'razorpay') gatewayIn += r.amount;
+            else otherIn += r.amount;
         } else out += r.amount;
     });
-    return { income: round2(income), invoiceIn: round2(invoiceIn), otherIn: round2(otherIn), out: round2(out), net: round2(income - out) };
+    return { income: round2(income), invoiceIn: round2(invoiceIn), gatewayIn: round2(gatewayIn), otherIn: round2(otherIn), out: round2(out), net: round2(income - out) };
 };
 
 export const monthRange = (monthKey) => {
