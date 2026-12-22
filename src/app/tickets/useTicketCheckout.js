@@ -5,7 +5,7 @@ import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
     isTrip, normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
 } from '../../lib/ticketing';
-import { cleanTravellerNames } from '../../lib/trips';
+import { cleanTravellerGenders, cleanTravellerNames } from '../../lib/trips';
 
 /*
  * The ticket checkout for one event, without any UI.
@@ -138,7 +138,14 @@ export function useTicketCheckout(event, { open }) {
         next[i] = value;
         return next;
     });
-    const namesForApi = () => (trip ? { travellerNames: cleanTravellerNames(names, people) } : {});
+    const [travellerGenders, setTravellerGenders] = useState([]);
+    const genders = trip ? Array.from({ length: Math.max(1, people) }, (_, i) => travellerGenders[i] ?? '') : [];
+    const setTravellerGender = (i, value) => setTravellerGenders(prev => {
+        const next = Array.from({ length: Math.max(prev.length, people) }, (_, j) => prev[j] ?? '');
+        next[i] = value;
+        return next;
+    });
+    const namesForApi = () => (trip ? { travellerNames: cleanTravellerNames(names, people), travellerGenders: cleanTravellerGenders(genders, people) } : {});
 
     /* How this sale takes money: the server's word once availability loads. Razorpay is the only way to pay. */
     const payments = {
@@ -412,6 +419,7 @@ export function useTicketCheckout(event, { open }) {
         availability, soldOut, sale, now,
         lines, subtotal, discount, total, count, people, orderMax,
         travellerNames: names, setTravellerName,
+        travellerGenders: genders, setTravellerGender,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
         part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),

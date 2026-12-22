@@ -11,7 +11,7 @@ import { missingFields, requirementsFor } from '../profile/requirements';
 import { useT } from '../../i18n';
 import { useTicketCheckout } from './useTicketCheckout';
 import { isTrip } from '../../lib/ticketing';
-import { travellerNamesProblem } from '../../lib/trips';
+import { travellerGendersProblem, travellerNamesProblem } from '../../lib/trips';
 import PickTickets from './PickTickets';
 import ReviewOrder from './ReviewOrder';
 import PayOnline from './PayOnline';
@@ -50,10 +50,11 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     const [profileOpen, setProfileOpen] = useState(false);
     const [editAll, setEditAll] = useState(false);
     const [namesError, setNamesError] = useState('');
+    const [gendersError, setGendersError] = useState('');
     const topRef = useRef(null);
     const seeded = useRef(null);
 
-    useEffect(() => { if (open) { setEmail(''); setEmailError(''); setNamesError(''); } }, [open, event?.id]);
+    useEffect(() => { if (open) { setEmail(''); setEmailError(''); setNamesError(''); setGendersError(''); } }, [open, event?.id]);
     useEffect(() => { topRef.current?.scrollIntoView({ block: 'start' }); }, [co.step]);
 
     // Opened from a ticket type on the event page: start with one of it.
@@ -91,6 +92,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
             const missing = travellerNamesProblem(co.travellerNames.map(n => n.trim()));
             setNamesError(missing ? t(missing) : '');
             if (missing) { co.setError(t(missing)); return; }
+            const noGender = travellerGendersProblem(co.travellerGenders);
+            setGendersError(noGender ? t(noGender) : '');
+            if (noGender) { co.setError(t(noGender)); return; }
         }
         if (!co.agreed) { co.setError(t('Tick the box to agree to the terms.')); return; }
         if (missingFields(useAppStore.getState().profile, requirementsFor('tickets')).length) { setEditAll(false); setProfileOpen(true); }
@@ -237,6 +241,8 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         onEditProfile={() => { setEditAll(true); setProfileOpen(true); }}
                         namesError={namesError}
                         onName={(i, v) => { co.setTravellerName(i, v); setNamesError(''); co.setError(''); }}
+                        gendersError={gendersError}
+                        onGender={(i, v) => { co.setTravellerGender(i, v); setGendersError(''); co.setError(''); }}
                     />
                 )}
                 {event && co.step === 'pay' && <PayOnline event={event} co={co} onPay={(method) => co.payOnline(customer(), { method })} />}

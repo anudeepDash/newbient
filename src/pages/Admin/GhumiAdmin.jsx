@@ -29,7 +29,7 @@ import { GhumiLockup, GHUMI } from '../../components/app/GhumiBrand';
 import { useStore } from '../../lib/store';
 import { callTicketApi } from '../../lib/ticketApi';
 import { toCsv } from '../../lib/ticketing';
-import { BOOKING_STATE_LABEL, ID_RETENTION_DAYS, idTypeLabel, istDay } from '../../lib/trips';
+import { BOOKING_STATE_LABEL, ID_RETENTION_DAYS, genderLabel, idTypeLabel, istDay } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
 import { APP_ORIGIN } from '../../app/host';
 import { cn } from '../../lib/utils';
@@ -160,7 +160,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                                     <ul className="mt-2 divide-y divide-black/[0.06] dark:divide-white/[0.07]">
                                         {b.names.map((n, i) => (
                                             <li key={i} className="flex items-center justify-between gap-3 py-2.5">
-                                                <p className="min-w-0 truncate text-[14px] font-bold">{n || `Traveller ${i + 1}`}</p>
+                                                <p className="min-w-0 truncate text-[14px] font-bold">{n || `Traveller ${i + 1}`}{b.genders?.[i] ? <span className="font-normal text-gray-500"> · {genderLabel(b.genders[i])}</span> : null}</p>
                                                 <Badge tone="amber">No ID yet</Badge>
                                             </li>
                                         ))}
@@ -173,7 +173,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                                 {data.travellers.map((t, i) => (
                                     <li key={i} className="flex items-start justify-between gap-3 py-2.5">
                                         <div className="min-w-0">
-                                            <p className="text-[14px] font-bold">{t.name || `Traveller ${i + 1}`}{t.age ? <span className="font-normal text-gray-500"> · {t.age}{t.gender ? `, ${t.gender}` : ''}</span> : null}</p>
+                                            <p className="text-[14px] font-bold">{t.name || `Traveller ${i + 1}`}{(t.age || t.gender || b.genders?.[i]) ? <span className="font-normal text-gray-500"> · {[t.age, genderLabel(t.gender || b.genders?.[i])].filter(Boolean).join(', ')}</span> : null}</p>
                                             <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{idTypeLabel(t.idType)} <span className="font-mono">{t.idNumber}</span></p>
                                         </div>
                                         {data.photos[i]
@@ -291,7 +291,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
         live.forEach(b => {
             const list = b.travellers?.length ? b.travellers : Array.from({ length: b.people }, () => ({}));
             list.forEach((t, i) => out.push([
-                b.ref, t.name || b.names?.[i] || (i === 0 ? b.name : ''), t.age || '', t.gender || '', idTypeLabel(t.idType), t.idNumber || '',
+                b.ref, t.name || b.names?.[i] || (i === 0 ? b.name : ''), t.age || '', genderLabel(t.gender || b.genders?.[i]), idTypeLabel(t.idType), t.idNumber || '',
                 b.items.map(x => `${x.count}x ${x.name}`).join(', '), b.name, b.phone, b.email,
                 b.emergency?.name || '', b.emergency?.phone || '', b.emergency?.relation || '', b.notes || '',
                 b.total, b.paid, b.balance, BOOKING_STATE_LABEL[b.state],

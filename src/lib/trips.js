@@ -26,6 +26,13 @@ export const ID_TYPES = [
     { value: 'driving', label: 'Driving licence' },
     { value: 'voter', label: 'Voter ID' },
 ];
+/** A traveller's gender, asked per traveller at checkout (rooms and sharing are planned by it). */
+export const GENDERS = [
+    { value: 'female', label: 'Female' },
+    { value: 'male', label: 'Male' },
+    { value: 'other', label: 'Other' },
+];
+export const genderLabel = (v) => GENDERS.find(g => g.value === v)?.label || '';
 export const idTypeLabel = (v) => ID_TYPES.find(t => t.value === v)?.label || '';
 export const ID_RETENTION_DAYS = 30;
 
@@ -116,7 +123,7 @@ export const cleanTripDetails = (raw = {}, people = 1) => ({
         return {
             name: clean(t.name, 80),
             age: Math.max(0, Math.min(110, Math.floor(Number(t.age) || 0))) || '',
-            gender: ['female', 'male', 'other'].includes(t.gender) ? t.gender : '',
+            gender: GENDERS.some(g => g.value === t.gender) ? t.gender : '',
             idType,
             idNumber: clean(t.idNumber, 24).replace(/[\s-]/g, '').toUpperCase(),
         };
@@ -168,6 +175,28 @@ export const travellerNamesProblem = (names = []) => {
         : 'Add the traveller’s full name, as on their ID.';
 };
 
-/** The details form's starting point: what they saved, else the names from checkout. */
-export const detailsSeed = (details, names = [], bookerName = '') => details
-    || { travellers: (names.some(Boolean) ? names : [bookerName]).map(name => ({ name })) };
+/** Each traveller's gender, one per spot, as stored on the booking (travellerGenders): '' where not chosen. */
+export const cleanTravellerGenders = (raw, people = 1) => Array.from(
+    { length: Math.max(1, Math.min(20, Math.floor(Number(people) || 1))) },
+    (_, i) => {
+        const v = (Array.isArray(raw) ? raw : [])[i];
+        return GENDERS.some(g => g.value === v) ? v : '';
+    },
+);
+
+/** The first traveller without a gender, as a sentence, or '' when every one has it. */
+export const travellerGendersProblem = (genders = []) => {
+    const i = genders.findIndex(g => !GENDERS.some(x => x.value === g));
+    if (i < 0) return '';
+    return genders.length > 1 ? `Choose the gender of traveller ${i + 1}.` : 'Choose the traveller’s gender.';
+};
+
+/** The details form's starting point: what they saved, else the names (and genders) from checkout. */
+export const detailsSeed = (details, names = [], bookerName = '', genders = []) => {
+    if (details) {
+        // Saved before gender was asked at checkout: fill it in from the booking.
+        if (!genders?.some(Boolean) || !Array.isArray(details.travellers)) return details;
+        return { ...details, travellers: details.travellers.map((t, i) => (t?.gender ? t : { ...t, gender: genders[i] || '' })) };
+    }
+    return { travellers: (names.some(Boolean) ? names : [bookerName]).map((name, i) => ({ name, gender: genders?.[i] || '' })) };
+};

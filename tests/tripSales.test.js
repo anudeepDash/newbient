@@ -412,3 +412,23 @@ describe('every traveller is named at checkout', () => {
         expect(detailsSeed(null, [], 'Booker Name').travellers[0].name).toBe('Booker Name');
     });
 });
+
+import { cleanTravellerGenders, travellerGendersProblem } from '../src/lib/trips.js';
+
+describe('every traveller’s gender is asked at checkout', () => {
+    it('keeps one known gender per spot', () => {
+        expect(cleanTravellerGenders(['female', 'robot', 'male'], 4)).toEqual(['female', '', 'male', '']);
+        expect(cleanTravellerGenders(undefined, 0)).toEqual(['']);
+    });
+    it('names the first traveller without one', () => {
+        expect(travellerGendersProblem(['female', 'other'])).toBe('');
+        expect(travellerGendersProblem(['female', ''])).toMatch(/traveller 2/);
+        expect(travellerGendersProblem([''])).toMatch(/traveller’s gender/);
+    });
+    it('starts the ID step with them, without overwriting a gender already saved', () => {
+        expect(detailsSeed(null, ['Asha Rao', 'Vikram Shah'], '', ['female', 'male']).travellers).toEqual([{ name: 'Asha Rao', gender: 'female' }, { name: 'Vikram Shah', gender: 'male' }]);
+        const saved = { travellers: [{ name: 'Asha Rao', gender: 'other' }, { name: 'Vikram Shah' }] };
+        expect(detailsSeed(saved, [], '', ['female', 'male']).travellers.map(t => t.gender)).toEqual(['other', 'male']);
+        expect(detailsSeed(saved, [], '', [])).toBe(saved);
+    });
+});

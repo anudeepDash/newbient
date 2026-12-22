@@ -31,7 +31,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit, cleanTravellerNames, travellerNamesProblem } from '../../src/lib/trips.js';
+import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
@@ -289,12 +289,19 @@ const placeOrder = async (db, body, decodedToken, method) => {
         if (body.payPlan === 'part' && method === 'gateway' && !part?.available) throw new TicketError('PLAN', 'Paying part now isn’t available for this booking any more. Pay in full to book.', 409);
         const payNow = part?.available ? part.payNow : total;
         // Every traveller's name, one per spot. A page opened before names were asked sends none: then it's the booker's.
+        // And each one's gender: a page opened before gender was asked sends none, and it's left blank.
         let travellerNames = null;
+        let travellerGenders = null;
         if (trip) {
             const people = linesAdmit(lines);
             travellerNames = cleanTravellerNames(Array.isArray(body.travellerNames) ? body.travellerNames : [customer.name], people);
             if (Array.isArray(body.travellerNames)) {
                 const missing = travellerNamesProblem(travellerNames);
+                if (missing) throw new TicketError('VALIDATION', missing);
+            }
+            travellerGenders = cleanTravellerGenders(body.travellerGenders, people);
+            if (Array.isArray(body.travellerGenders)) {
+                const missing = travellerGendersProblem(travellerGenders);
                 if (missing) throw new TicketError('VALIDATION', missing);
             }
         }
@@ -309,6 +316,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 // Traveller details are due by this day too, even on a booking paid in full.
                 balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,
                 travellerNames,
+                travellerGenders,
             } : {}),
             eventId: event.id,
             eventTitle: freshEvent.title || '',

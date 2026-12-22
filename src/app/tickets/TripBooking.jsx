@@ -62,7 +62,7 @@ const Step = ({ done, n, title, children }) => (
 const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
     const t = useT();
     const people = data.booking.people;
-    const [form, setForm] = useState(() => cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name), people));
+    const [form, setForm] = useState(() => cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name, data.booking.genders), people));
     const [hasPhoto, setHasPhoto] = useState(data.hasPhoto || []);
     const [uploading, setUploading] = useState(-1);
     const [consent, setConsent] = useState(Boolean(data.details));
@@ -72,7 +72,7 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
 
     useEffect(() => {
         if (!open) return;
-        setForm(cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name), people));
+        setForm(cleanTripDetails(detailsSeed(data.details, data.booking.names, data.customer?.name, data.booking.genders), people));
         setHasPhoto(data.hasPhoto || []);
         setConsent(Boolean(data.details));
         setError(''); setProblems([]);

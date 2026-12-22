@@ -14,6 +14,7 @@ import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
 import { isTrip } from '../../lib/ticketing';
+import { GENDERS } from '../../lib/trips';
 import { Button, TextInput } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
@@ -116,7 +117,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
     );
 };
 
-const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, namesError, onName }) => {
+const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailError, onEditProfile, namesError, onName, gendersError, onGender }) => {
     const t = useT();
     const trip = isTrip(event);
     const terms = termsOf(event);
@@ -200,21 +201,47 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                             ? t('The full name of each of the {n} travellers, as on their ID. You’ll add their IDs before the trip.', { n: co.travellerNames.length })
                             : t('The full name, as on the ID. You’ll add the ID before the trip.')}
                     </p>
-                    <div className="space-y-2.5">
+                    <div className="space-y-4">
                         {co.travellerNames.map((name, i) => {
                             const bad = Boolean(namesError) && name.trim().length < 3 && co.travellerNames.findIndex(n => n.trim().length < 3) === i;
+                            const gender = co.travellerGenders?.[i] || '';
+                            const badGender = Boolean(gendersError) && !gender && co.travellerGenders.findIndex(g => !g) === i;
+                            const label = co.travellerNames.length === 1 ? t('Traveller') : i === 0 ? t('Traveller 1 (usually you)') : t('Traveller {n}', { n: i + 1 });
                             return (
-                                <TextInput
-                                    key={i}
-                                    label={co.travellerNames.length === 1 ? t('Traveller') : i === 0 ? t('Traveller 1 (usually you)') : t('Traveller {n}', { n: i + 1 })}
-                                    value={name}
-                                    onChange={(e) => onName?.(i, e.target.value)}
-                                    placeholder={t('Full name')}
-                                    autoComplete={i === 0 ? 'name' : 'off'}
-                                    autoCapitalize="words"
-                                    maxLength={80}
-                                    error={bad ? namesError : undefined}
-                                />
+                                <div key={i} className="space-y-2">
+                                    <TextInput
+                                        label={label}
+                                        value={name}
+                                        onChange={(e) => onName?.(i, e.target.value)}
+                                        placeholder={t('Full name')}
+                                        autoComplete={i === 0 ? 'name' : 'off'}
+                                        autoCapitalize="words"
+                                        maxLength={80}
+                                        error={bad ? namesError : undefined}
+                                    />
+                                    <div role="radiogroup" aria-label={`${label}: ${t('Gender')}`} className="flex gap-2">
+                                        {GENDERS.map(g => (
+                                            <button
+                                                key={g.value}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={gender === g.value}
+                                                onClick={() => onGender?.(i, g.value)}
+                                                className={cn(
+                                                    'h-10 flex-1 rounded-full border text-[13.5px] font-bold transition-colors',
+                                                    gender === g.value
+                                                        ? 'border-emerald-600 bg-emerald-600 text-white dark:border-neon-green dark:bg-neon-green dark:text-black'
+                                                        : badGender
+                                                            ? 'border-red-400 text-gray-700 dark:border-red-500/70 dark:text-zinc-300'
+                                                            : 'border-black/[0.1] text-gray-700 hover:bg-black/[0.03] dark:border-white/[0.12] dark:text-zinc-300 dark:hover:bg-white/[0.05]',
+                                                )}
+                                            >
+                                                {t(g.label)}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {badGender && <p className="text-[12.5px] font-semibold text-red-600 dark:text-red-400">{gendersError}</p>}
+                                </div>
                             );
                         })}
                     </div>
