@@ -1,5 +1,5 @@
 import React from 'react';
-import { GhumiBadge, GhumiMark } from '../../components/app/GhumiBrand';
+import { GhumiBadge, GhumiMark, OnlyGenderBadge } from '../../components/app/GhumiBrand';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
 import Gift from 'lucide-react/dist/esm/icons/gift';
@@ -21,6 +21,7 @@ export const FlagChip = ({ item, className }) => {
         return (
             <span className={cn('flex items-center gap-1.5', className)}>
                 <GhumiBadge className="shadow-md" />
+                {item.onlyGender && <OnlyGenderBadge gender={item.onlyGender} />}
                 {text && <FlagChip item={{ ...item, brand: null }} />}
             </span>
         );

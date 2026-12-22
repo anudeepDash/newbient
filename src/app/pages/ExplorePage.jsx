@@ -70,7 +70,7 @@ const CITY_KEY = 'nb-explore-city';
 const withCard = (item, card) => ({
     ...item,
     card: item.promoted || item.featured
-        ? { ...card, badges: <GlassChip label={tNow(item.promoted ? 'Promoted' : 'Featured')} tone="accent" /> }
+        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow(item.promoted ? 'Promoted' : 'Featured')} tone="accent" /></> }
         : card,
 });
 

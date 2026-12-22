@@ -4,11 +4,11 @@ import Clock from 'lucide-react/dist/esm/icons/clock';
 import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
 import { format } from 'date-fns';
 import { isPresent } from '../../lib/present';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import Plane from 'lucide-react/dist/esm/icons/plane';
 import { eventSaleState, isTrip } from '../../lib/ticketing';
-import { lowestBookingAmount } from '../../lib/trips';
-import { GhumiBadge } from '../../components/app/GhumiBrand';
+import { lowestBookingAmount, onlyGenderOf } from '../../lib/trips';
+import { GhumiBadge, OnlyGenderBadge } from '../../components/app/GhumiBrand';
 import { appPath } from '../host';
 import { fromPrice } from './useTicketedEvents';
 import { clock, venueName, dayLabel as eventDayLabel } from './eventDetails';
@@ -39,7 +39,10 @@ const tripCard = (e, from, sale) => {
         eyebrow: e.category || tNow('Group trip'),
         description: e.description,
         chips: [{ icon: Plane, label: venueName(e) || e.city }],
-        badges: createElement(GhumiBadge),
+        // The brand's badge, and "Women only" / "Men only" on a trip for one gender.
+        badges: onlyGenderOf(e)
+            ? createElement(Fragment, null, createElement(GhumiBadge), createElement(OnlyGenderBadge, { gender: onlyGenderOf(e) }))
+            : createElement(GhumiBadge),
         meta: [
             { icon: CalendarDays, label: `${eventDayLabel(e) || dayLabel(e.day) || ''}${e.moreDates ? ` · ${tNow('+{n} more dates', { n: e.moreDates })}` : ''}` || null },
             { icon: MapPin, label: e.city ? tNow('From {city}', { city: e.city }) : null },

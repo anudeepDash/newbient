@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { appPath } from '../host';
 import { eventSaleState, isTrip } from '../../lib/ticketing';
-import { lowestBookingAmount } from '../../lib/trips';
+import { lowestBookingAmount, onlyGenderOf } from '../../lib/trips';
 import { fromPrice } from '../tickets/useTicketedEvents';
 import { clock, venueName } from '../tickets/eventDetails';
 import { isPresent } from '../../lib/present';
@@ -40,6 +40,8 @@ export const fromShow = (e, from) => {
         key: `show:${e.id}`,
         kind: trip ? 'trips' : 'shows',
         brand: trip ? 'ghumi' : null,
+        // A trip for one gender only ('female' | 'male'): its cards say so.
+        onlyGender: trip ? onlyGenderOf(e) || null : null,
         title: e.title || '',
         image: e.image || e.poster || brandThumb(e.title),
         ambientColor: e.ambientColor || null,

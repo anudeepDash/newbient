@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
+import { useT } from '../../i18n';
 
 /*
  * Ghumi Ghumi India's brand, from its logo kit (v2, Dec 2026): a paper plane
@@ -50,6 +51,19 @@ export const GhumiBadge = ({ className, height = 20 }) => (
         <img src="/brand/ghumi-logo.png" alt="Ghumi Ghumi India" width={Math.round(height * LOGO_RATIO)} height={height} style={{ height, width: 'auto' }} />
     </span>
 );
+
+/* "Women only" / "Men only" on a trip for one gender (event.onlyGender), as a bubblegum sticker beside the badge. */
+export const OnlyGenderBadge = ({ gender, className }) => {
+    const t = useT();
+    const label = gender === 'female' ? t('Women only') : gender === 'male' ? t('Men only') : '';
+    if (!label) return null;
+    return (
+        <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold leading-none shadow-md', className)}
+            style={{ background: GHUMI.bubblegum, color: GHUMI.ink }}>
+            {label}
+        </span>
+    );
+};
 
 /** True when a presenter or organiser name is Ghumi Ghumi (however it's typed). */
 export const isGhumiName = (name) => /^ghumi\s*ghumi(\s+india)?$/i.test(String(name || '').trim());
