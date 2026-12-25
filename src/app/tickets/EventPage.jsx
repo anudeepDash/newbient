@@ -19,7 +19,6 @@ import Shirt from 'lucide-react/dist/esm/icons/shirt';
 import Info from 'lucide-react/dist/esm/icons/info';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
 import Check from 'lucide-react/dist/esm/icons/check';
 import Navigation from 'lucide-react/dist/esm/icons/navigation';
 import Plane from 'lucide-react/dist/esm/icons/plane';
@@ -28,6 +27,7 @@ import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { carouselOf, eventSaleState, eventTiers, includedOf, isTrip, itineraryOf, notIncludedOf, placesOf, presentersOf, tripDepartures } from '../../lib/ticketing';
 import { eventVenueMap } from '../../lib/venueMap';
+import ArtistLineup from '../../components/app/ArtistLineup';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { useAppStore } from '../../lib/store/appStore';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
@@ -364,29 +364,7 @@ const EventPage = ({ overlay = false }) => {
 
                 {lineup.length > 0 && (
                     <Section title={t('Line-up')}>
-                        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                            {lineup.map((a, i) => {
-                                const handle = String(a.instagram || '').replace(/^@/, '');
-                                const ig = handle ? `https://instagram.com/${handle}` : null;
-                                const Tag = ig ? 'a' : 'div';
-                                return (
-                                    <Tag key={`${a.name}-${i}`} {...(ig ? { href: ig, target: '_blank', rel: 'noopener noreferrer' } : {})} className="flex w-24 shrink-0 flex-col items-center gap-2 text-center">
-                                        <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400/30 to-sky-400/30 text-[24px] font-black text-gray-700 ring-1 ring-black/[0.06] dark:text-zinc-200 dark:ring-white/[0.1]">
-                                            {isPresent(a.image) ? <img src={sizedImage(a.image, 160)} alt="" className="h-full w-full object-cover" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
-                                        </span>
-                                        {/* Full names on up to two lines; the role under it, also up to two lines (no cut-off at both ends). */}
-                                        <span className="w-full">
-                                            <span className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{a.name}</span>
-                                            {(isPresent(a.role) || ig) && (
-                                                <span className="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-snug text-gray-500 dark:text-zinc-400">
-                                                    {ig && !a.role && <Instagram size={11} className="mr-0.5 inline-block align-[-1px]" />}{a.role || `@${handle}`}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </Tag>
-                                );
-                            })}
-                        </div>
+                        <ArtistLineup key={event.id} lineup={lineup} />
                     </Section>
                 )}
 

@@ -19,6 +19,7 @@ import { validateApplication, CATEGORIES, REFERRAL_SOURCES, CONSENT_TEXT, TIERS,
 import { formatDeadline } from '../../../../lib/outreach/template';
 import { useT } from '../../../../i18n';
 import { sizedImage } from '../../../../lib/image';
+import ArtistLineup from '../../../../components/app/ArtistLineup';
 
 /*
  * /c/:slug/apply: the open campaign application. Replaces the Google Form.
@@ -175,7 +176,8 @@ const CampaignApplyPage = () => {
             <h1 className="font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[42px]">{campaign.title}</h1>
             <dl className="grid grid-cols-2 gap-3 text-[14px]">
                 {[
-                    [t('Artist'), campaign.artist],
+                    // The line-up below names them already.
+                    [t('Artist'), campaign.lineup?.length ? '' : campaign.artist],
                     [t('City'), campaign.cities.join(', ')],
                     [t('Event'), formatDeadline(campaign.eventDate)],
                     [t('Apply by'), formatDeadline(campaign.applicationDeadline)],
@@ -187,6 +189,7 @@ const CampaignApplyPage = () => {
                     </div>
                 ))}
             </dl>
+            <ArtistLineup lineup={campaign.lineup} />
             {isPresent(campaign.deliverablesText) && (
                 <div className="space-y-1">
                     <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{t('What you’ll post')}</p>

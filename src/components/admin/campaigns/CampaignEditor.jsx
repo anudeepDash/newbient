@@ -30,6 +30,8 @@ import { AmbientColorField } from '../forms/kit';
 import { cleanAmbient } from '../../../lib/ambientColor';
 import { cleanBriefFiles, cleanScripts } from '../../../lib/campaignBrief';
 import BriefFilesEditor from './BriefFilesEditor';
+import LineupEditor from '../events/LineupEditor';
+import { artistRow, cleanLineup, lineupProblem } from '../../../lib/artists';
 
 /*
  * Create / edit a campaign. Sections follow the order an admin thinks in:
@@ -41,6 +43,7 @@ import BriefFilesEditor from './BriefFilesEditor';
 const SECTIONS = [
     { id: 'cm-basics', label: 'Basics' },
     { id: 'cm-brief', label: 'Brief' },
+    { id: 'cm-lineup', label: 'Artists' },
     { id: 'cm-deliverables', label: 'Deliverables' },
     { id: 'cm-eligibility', label: 'Who can apply' },
     { id: 'cm-pay', label: 'Pay and spots' },
@@ -61,7 +64,7 @@ const campaignCities = (c) => {
 
 const blankForm = (uid) => ({
     title: '', brand: '', brandLogo: '', description: '', whatsappLink: '',
-    briefFiles: [], scripts: [], scriptPick: false,
+    briefFiles: [], scripts: [], scriptPick: false, lineup: [],
     targetCity: 'Any', targetCities: [], showToAllCities: false, targetCollege: '', minInstagramFollowers: '', preferredNiches: [],
     reward: '', payoutPerCreator: '', totalSpots: '', spotsLeft: '',
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
@@ -82,6 +85,7 @@ const toForm = (c, { copy = false } = {}) => ({
     briefFiles: cleanBriefFiles(c.briefFiles),
     scripts: cleanScripts(c.scripts),
     scriptPick: Boolean(c.scriptPick),
+    lineup: cleanLineup(c.lineup).map(artistRow),
     whatsappLink: c.whatsappLink || '',
     targetCity: c.targetCity || 'Any',
     targetCities: campaignCities(c),
@@ -146,6 +150,8 @@ const toPayload = (f) => ({
     briefFiles: cleanBriefFiles(f.briefFiles),
     scripts: cleanScripts(f.scripts),
     scriptPick: Boolean(f.scriptPick && cleanScripts(f.scripts).length),
+    // The artists creators are posting about (lib/artists.js); the same list a ticket sale has.
+    lineup: cleanLineup(f.lineup),
     whatsappLink: f.whatsappLink.trim(),
     // One or more cities (targetCities), with targetCity the same list as text ("Mumbai, Pune"),
     // which every city check reads (isCampaignCityMatch splits it). Empty = anywhere.
@@ -352,6 +358,8 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
         const e = {};
         if (!form.title.trim()) e.title = 'Give the campaign a title.';
         if (!stripHtml(form.description) && !/<img/i.test(form.description) && !form.briefFiles.length) e.description = 'Write a short brief or upload the brief file, so creators know what this is.';
+        const artistIssue = lineupProblem(form.lineup);
+        if (artistIssue) e.lineup = artistIssue;
         if (!form.reward.trim()) e.reward = 'Say what creators get (money, products, entry…).';
         const total = num(form.totalSpots);
         const left = num(form.spotsLeft);
@@ -547,6 +555,17 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             <Field label="WhatsApp group for shortlisted creators" optional hint="Sent in the shortlist welcome (email and WhatsApp), and shown as a button in the campaign.">
                                 <input className={fieldCls} value={form.whatsappLink} onChange={(e) => set({ whatsappLink: e.target.value })} placeholder="https://chat.whatsapp.com/…" inputMode="url" autoCapitalize="off" />
                             </Field>
+                        </div>
+                    </BuilderCard>
+
+                    <BuilderCard id="cm-lineup" title="Artists" hint="Optional: who the campaign is about, with a photo, a short bio and their Spotify. Creators see them under the brief.">
+                        <div id="cm-field-lineup">
+                            <LineupEditor
+                                rows={form.lineup}
+                                onChange={(fn) => setForm(prev => ({ ...prev, lineup: fn(prev.lineup) }))}
+                                onBusyChange={(busy) => setUploading(u => ({ ...u, lineup: busy }))}
+                            />
+                            {err('lineup')}
                         </div>
                     </BuilderCard>
 

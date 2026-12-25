@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '15 December 2026';
+const UPDATED = '25 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -173,6 +173,7 @@ const sections = [
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, translating our public listings into Hinglish, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and ConcertZone pages. They load only if you allow embedded videos, and these services may then set their own cookies.'],
+                    ['Spotify', 'The music player on some event and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
                 ]} />
                 <P>
                     Some of these providers store data outside India. We use providers with recognised security practices, and we
@@ -278,6 +279,7 @@ const sections = [
                 <UL items={[
                     'Analytics: page views and load times with Vercel Web Analytics and Speed Insights. No cookies, no ads, not linked to your account.',
                     'Embedded videos: videos from YouTube, Vimeo and Instagram on some pages. These services set their own cookies; without your OK you see a cover image instead.',
+                    'Spotify’s music player on some event and campaign pages: loads only when you tap Play, and Spotify then sets its own cookies.',
                 ]} />
                 <P>
                     If your browser sends a Global Privacy Control signal, we treat it as a no to everything optional. You can change

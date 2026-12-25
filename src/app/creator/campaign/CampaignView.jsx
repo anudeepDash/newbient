@@ -40,6 +40,8 @@ import { useLocalizedCampaign } from '../../../i18n/useHinglish';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
+import ArtistLineup from '../../../components/app/ArtistLineup';
+import { cleanLineup } from '../../../lib/artists';
 
 /*
  * The campaign, shared by the sheet (opened over a list) and the full page
@@ -220,6 +222,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     // The brief's files (opened in the app) and the scripts shortlisted creators pick from.
     const hasBriefFiles = cleanBriefFiles(campaign.briefFiles).length > 0;
     const scripts = pickableScripts(source);
+    const artistCount = cleanLineup(campaign.lineup).length;
     const scriptLocked = canWork && tasks.some(tk => submissionFor(tk, who)?.status === 'approved');
     // The next deliverable that's open for submissions (the team opens them one at a time; the deadline closes them).
     const statusOf = (tk) => submissionFor(tk, who)?.status || 'not_started';
@@ -337,6 +340,13 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
                     <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('The brief')}</h2>
                     {brief && <BriefText html={brief} />}
                     <BriefFiles campaign={campaign} />
+                </section>
+            )}
+
+            {artistCount > 0 && (
+                <section className="space-y-3">
+                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
+                    <ArtistLineup key={id} lineup={campaign.lineup} />
                 </section>
             )}
 

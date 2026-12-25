@@ -18,6 +18,7 @@ import ThemedSelect from '../ThemedSelect';
 import { Button, Badge } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { ImageSlot } from '../events/EditorParts';
+import LineupEditor from '../events/LineupEditor';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { callTicketApi } from '../../../lib/ticketApi';
@@ -270,27 +271,6 @@ const PresenterRow = ({ presenter, index, count, onChange, onMove, onRemove, onU
     </div>
 );
 
-// One line-up entry. The event page lists them in this order, so the arrows move them up and down.
-const ArtistRow = ({ artist, index, count, onChange, onMove, onRemove, onUpload, uploading }) => (
-    <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
-        <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black/5 text-gray-400 dark:bg-white/5" aria-label="Photo">
-            {artist.image ? <img src={sizedImage(artist.image, 160)} alt="" className="h-full w-full object-cover" /> : <Upload size={16} />}
-            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
-            <input type="file" accept="image/*" className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
-        </label>
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-            <input className={fieldCls} value={artist.name} onChange={(e) => onChange({ ...artist, name: e.target.value })} placeholder="Name" aria-label="Name" />
-            <input className={fieldCls} value={artist.role} onChange={(e) => onChange({ ...artist, role: e.target.value })} placeholder="DJ · Headliner · Host" aria-label="Role" />
-            <input className={fieldCls} value={artist.instagram} onChange={(e) => onChange({ ...artist, instagram: e.target.value })} placeholder="@instagram" aria-label="Instagram" autoCapitalize="off" autoCorrect="off" />
-        </div>
-        <div className="flex shrink-0 flex-col sm:flex-row">
-            <IconButton label="Move up" onClick={() => onMove(-1)} disabled={index === 0}><ArrowUp size={15} /></IconButton>
-            <IconButton label="Move down" onClick={() => onMove(1)} disabled={index === count - 1}><ArrowDown size={15} /></IconButton>
-            <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
-        </div>
-    </div>
-);
-
 // "Sat 2 Jan" for day i of a trip starting on `start` ('YYYY-MM-DD'), or '' without a start date.
 const planDate = (start, i) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(start || ''))) return '';
@@ -498,7 +478,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
         }
     };
 
-    // Swap a row with its neighbour (d = -1 up, 1 down) in a list: ticket types, the line-up.
+    // Swap a row with its neighbour (d = -1 up, 1 down) in a list, like the ticket types.
     const moveIn = (key, i, d) => setList(key, list => {
         const next = [...list];
         const j = i + d;
@@ -724,19 +704,11 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         </Card>
                     )}
 
-                    {!trip && <Card id="lineup" title="Line-up" hint="Artists, DJs and hosts, with a photo. The event page lists them in this order; use the arrows to move them."
-                        action={<Button variant="secondary" size="sm" className="h-10" onClick={() => setList('lineup', l => [...l, { id: newRowId('artist'), name: '', role: '', image: '', instagram: '' }])}><Plus size={14} /> Add</Button>}>
-                        {form.lineup.length === 0 ? (
-                            <p className="text-[13px] text-gray-500">No one added. The line-up section is hidden until you add someone.</p>
-                        ) : form.lineup.map((a, i) => (
-                            <ArtistRow key={a.id} artist={a} index={i} count={form.lineup.length}
-                                onMove={(d) => moveIn('lineup', i, d)}
-                                uploading={uploading === `artist-${a.id}`}
-                                onChange={(next) => setList('lineup', l => l.map((x, j) => (j === i ? next : x)))}
-                                onRemove={() => setList('lineup', l => l.filter((_, j) => j !== i))}
-                                onUpload={(f) => upload(f, `artist-${a.id}`, (url) => setList('lineup', l => l.map(x => (x.id === a.id ? { ...x, image: url } : x))))} />
-                        ))}
-                    </Card>}
+                    {!trip && (
+                        <Card id="lineup" title="Line-up" hint="Artists, DJs and hosts, with a photo, a short bio and their Spotify. The event page lists them in this order; use the arrows to move them.">
+                            <LineupEditor rows={form.lineup} onChange={(fn) => setList('lineup', fn)} onBusyChange={(busy) => setUploading(busy ? 'artist' : '')} />
+                        </Card>
+                    )}
 
                     <Card id="know" title="Good to know" hint="Shown as quick facts on the page. Anything left blank isn't shown.">
                         <Toggle label="Show quick facts on the page" hint={trip ? 'Age, how long, reporting time, language and the rest. Off: the page skips them.' : 'Age, duration, gates open, seating, language and the rest. Off: the page skips them.'} checked={form.info.showFacts} onChange={(v) => setInfo({ showFacts: v })} />

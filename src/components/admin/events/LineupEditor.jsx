@@ -1,0 +1,132 @@
+import React, { useState } from 'react';
+import Plus from 'lucide-react/dist/esm/icons/plus';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
+import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
+import Upload from 'lucide-react/dist/esm/icons/upload';
+import { Button } from '../ui';
+import { fieldCls, areaCls } from '../uploads/UploadKit';
+import SpotifyLogo from '../../app/SpotifyLogo';
+import { useStore } from '../../../lib/store';
+import { cn } from '../../../lib/utils';
+import { sizedImage } from '../../../lib/image';
+import { MAX_ARTISTS, MAX_BIO, artistRow, parseSpotify } from '../../../lib/artists';
+import { lookupSpotify } from '../../../lib/spotifyLookup';
+
+/*
+ * The line-up editor, shared by ticket sales and campaigns (src/lib/artists.js).
+ * rows are editor rows (artistRow); onChange takes a function of the latest
+ * list, because photos finish uploading after other edits.
+ */
+
+const IconButton = ({ label, danger, children, ...props }) => (
+    <button type="button" aria-label={label} title={label} {...props}
+        className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 transition-colors disabled:opacity-25',
+            danger ? 'hover:bg-red-500/10 hover:text-red-500' : 'hover:bg-black/5 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-zinc-200')}>
+        {children}
+    </button>
+);
+
+const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemove, onUpload, onSpotify }) => {
+    const text = (key, placeholder, label, extra) => (
+        <input className={fieldCls} value={artist[key]} onChange={(e) => onPatch({ [key]: e.target.value })} placeholder={placeholder} aria-label={label} {...extra} />
+    );
+    const plain = { autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false };
+    const spotifyOk = Boolean(parseSpotify(artist.spotify));
+    return (
+        <div className="rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
+            <div className="flex items-center gap-3">
+                <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black/5 text-gray-400 dark:bg-white/5" aria-label="Photo">
+                    {artist.image ? <img src={sizedImage(artist.image, 160)} alt="" className="h-full w-full object-cover" /> : <Upload size={16} />}
+                    {busy && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
+                    <input type="file" accept="image/*" disabled={locked} className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
+                </label>
+                <p className="min-w-0 flex-1 truncate text-[14px] font-bold">{artist.name || `Artist ${index + 1}`}</p>
+                <div className="flex shrink-0">
+                    <IconButton label="Move up" onClick={() => onMove(-1)} disabled={index === 0}><ArrowUp size={15} /></IconButton>
+                    <IconButton label="Move down" onClick={() => onMove(1)} disabled={index === count - 1}><ArrowDown size={15} /></IconButton>
+                    <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
+                </div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                {text('name', 'Name', 'Name', { maxLength: 80 })}
+                {text('role', 'DJ · Headliner · Host', 'Role', { maxLength: 40 })}
+                {text('instagram', '@instagram', 'Instagram', plain)}
+            </div>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                {text('spotify', 'Spotify link: open.spotify.com/artist/…', 'Spotify link', { ...plain, inputMode: 'url' })}
+                <Button variant="secondary" className="h-12 shrink-0" disabled={!spotifyOk || locked} onClick={onSpotify}>
+                    <SpotifyLogo size={16} /> Fill name and photo
+                </Button>
+            </div>
+            {artist.spotify.trim() && !spotifyOk && (
+                <p className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">Use the full link from Spotify (Share, then Copy link): an artist, track, album or playlist.</p>
+            )}
+            <textarea className={cn(areaCls, 'mt-2')} rows={2} maxLength={MAX_BIO} value={artist.bio} onChange={(e) => onPatch({ bio: e.target.value })} placeholder="A line or two about them (optional)" aria-label="About the artist" />
+        </div>
+    );
+};
+
+const LineupEditor = ({ rows, onChange, onBusyChange }) => {
+    const addToast = useStore(s => s.addToast);
+    const [busyId, setBusyId] = useState('');
+    const patch = (id, values) => onChange(list => list.map(a => (a.id === id ? { ...a, ...values } : a)));
+    const move = (i, dir) => onChange((list) => {
+        const next = [...list];
+        const [row] = next.splice(i, 1);
+        next.splice(i + dir, 0, row);
+        return next;
+    });
+
+    // One upload or lookup at a time; the form can't be saved until it's done.
+    const run = async (id, title, work) => {
+        setBusyId(id);
+        onBusyChange?.(true);
+        try {
+            await work();
+        } catch (err) {
+            console.error(err);
+            addToast('Check your connection and try again.', 'error', { title });
+        } finally {
+            setBusyId('');
+            onBusyChange?.(false);
+        }
+    };
+    const store = async (id, file) => {
+        const url = await useStore.getState().uploadFile(file);
+        if (!url) throw new Error('No URL');
+        patch(id, { image: url });
+    };
+    const upload = (id, file) => {
+        if (!file.type?.startsWith('image/')) { addToast('Pick an image file, like a JPG or PNG.', 'warning'); return; }
+        run(id, 'Image not uploaded', () => store(id, file));
+    };
+    // Fills only what's empty. A track, album or playlist has its own title and cover, so its title isn't used as the name.
+    const fromSpotify = (artist) => run(artist.id, 'Couldn’t read that Spotify link', async () => {
+        const { title, file } = await lookupSpotify(artist.spotify);
+        if (title && parseSpotify(artist.spotify)?.type === 'artist') {
+            onChange(list => list.map(a => (a.id === artist.id && !a.name.trim() ? { ...a, name: title } : a)));
+        }
+        if (file && !artist.image) await store(artist.id, file);
+        else if (!file && !artist.image) addToast('Spotify had no photo for this link. Upload one instead.', 'warning');
+    });
+
+    return (
+        <div className="space-y-3">
+            {rows.map((a, i) => (
+                <ArtistRow key={a.id} artist={a} index={i} count={rows.length} busy={busyId === a.id} locked={Boolean(busyId)}
+                    onPatch={(values) => patch(a.id, values)}
+                    onMove={(dir) => move(i, dir)}
+                    onRemove={() => onChange(list => list.filter(x => x.id !== a.id))}
+                    onUpload={(f) => upload(a.id, f)}
+                    onSpotify={() => fromSpotify(a)} />
+            ))}
+            {!rows.length && <p className="text-[13px] text-gray-500">No one added. The line-up is hidden until you add someone.</p>}
+            {rows.length < MAX_ARTISTS && (
+                <Button variant="secondary" className="h-11" onClick={() => onChange(list => [...list, artistRow()])}><Plus size={14} /> Add artist</Button>
+            )}
+        </div>
+    );
+};
+
+export default LineupEditor;
