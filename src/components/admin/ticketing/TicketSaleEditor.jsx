@@ -19,6 +19,7 @@ import { Button, Badge } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { ImageSlot } from '../events/EditorParts';
 import LineupEditor from '../events/LineupEditor';
+import MediaEditor from '../events/MediaEditor';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { callTicketApi } from '../../../lib/ticketApi';
@@ -56,6 +57,7 @@ const SECTIONS = [
     ['lineup', 'Line-up'],
     ['know', 'Good to know'],
     ['tickets', 'Tickets'],
+    ['media', 'Videos and credits'],
     ['map', 'Venue map'],
     ['payments', 'Payments'],
     ['faqs', 'FAQs and terms'],
@@ -723,6 +725,12 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         {!trip && <Field label="Dress code" optional>
                             <input className={fieldCls} value={form.info.dressCode} onChange={(e) => setInfo({ dressCode: e.target.value })} placeholder="Costumes encouraged" />
                         </Field>}
+                    {!trip && (
+                        <Card id="media" title="Videos, master image and credits" hint="Teasers and artwork on the event page, and who made them.">
+                            <MediaEditor value={form.media} onChange={(fn) => setForm(f => ({ ...f, media: fn(f.media) }))} onBusyChange={(busy) => setUploading(busy ? 'media' : '')} />
+                        </Card>
+                    )}
+
                         <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                             <Toggle label="Kid friendly" checked={form.info.kidFriendly} onChange={(v) => setInfo({ kidFriendly: v })} />
                             <Toggle label="Pet friendly" checked={form.info.petFriendly} onChange={(v) => setInfo({ petFriendly: v })} />

@@ -39,6 +39,7 @@
 import { QUOTA_ERROR, isQuotaError } from './quota.js';
 import { createHash } from 'node:crypto';
 import { cleanLineup } from '../../src/lib/artists.js';
+import { cleanMedia } from '../../src/lib/showcase.js';
 import { getDb, nowIso, istDate } from './db.js';
 import {
     validateApplication, mergeApplication, resolveDuplicate, applicationsOpen, campaignCities, CONSENT_TEXT, isBelowMinimum,
@@ -173,6 +174,7 @@ export const publicCampaign = (id, c) => ({
     brand: c.brand || '',
     artist: c.artist || '',
     lineup: cleanLineup(c.lineup),
+    media: cleanMedia(c.media),
     cities: campaignCities(c),
     eventDate: c.eventDate || '',
     applicationDeadline: c.applicationDeadline || '',

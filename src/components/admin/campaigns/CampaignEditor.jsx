@@ -31,7 +31,9 @@ import { cleanAmbient } from '../../../lib/ambientColor';
 import { cleanBriefFiles, cleanScripts } from '../../../lib/campaignBrief';
 import BriefFilesEditor from './BriefFilesEditor';
 import LineupEditor from '../events/LineupEditor';
+import MediaEditor from '../events/MediaEditor';
 import { artistRow, cleanLineup, lineupProblem } from '../../../lib/artists';
+import { cleanMedia, mediaForm, mediaProblem } from '../../../lib/showcase';
 
 /*
  * Create / edit a campaign. Sections follow the order an admin thinks in:
@@ -51,6 +53,7 @@ const SECTIONS = [
     { id: 'cm-dates', label: 'Deadlines' },
     { id: 'cm-open-form', label: 'Open form' },
     { id: 'cm-images', label: 'Images' },
+    { id: 'cm-media', label: 'Videos and credits' },
     { id: 'cm-visibility', label: 'Visibility' },
 ];
 
@@ -64,7 +67,7 @@ const campaignCities = (c) => {
 
 const blankForm = (uid) => ({
     title: '', brand: '', brandLogo: '', description: '', whatsappLink: '',
-    briefFiles: [], scripts: [], scriptPick: false, lineup: [],
+    briefFiles: [], scripts: [], scriptPick: false, lineup: [], media: mediaForm(),
     targetCity: 'Any', targetCities: [], showToAllCities: false, targetCollege: '', minInstagramFollowers: '', preferredNiches: [],
     reward: '', payoutPerCreator: '', totalSpots: '', spotsLeft: '',
     thumbnail: '', ambientColor: '', websiteApplyEnabled: true, autoShortlistEligible: false, isPinned: false,
@@ -86,6 +89,7 @@ const toForm = (c, { copy = false } = {}) => ({
     scripts: cleanScripts(c.scripts),
     scriptPick: Boolean(c.scriptPick),
     lineup: cleanLineup(c.lineup).map(artistRow),
+    media: mediaForm(c.media),
     whatsappLink: c.whatsappLink || '',
     targetCity: c.targetCity || 'Any',
     targetCities: campaignCities(c),
@@ -152,6 +156,8 @@ const toPayload = (f) => ({
     scriptPick: Boolean(f.scriptPick && cleanScripts(f.scripts).length),
     // The artists creators are posting about (lib/artists.js); the same list a ticket sale has.
     lineup: cleanLineup(f.lineup),
+    // Teaser videos, the master image, photos and credits (lib/showcase.js).
+    media: cleanMedia(f.media),
     whatsappLink: f.whatsappLink.trim(),
     // One or more cities (targetCities), with targetCity the same list as text ("Mumbai, Pune"),
     // which every city check reads (isCampaignCityMatch splits it). Empty = anywhere.
@@ -361,6 +367,8 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
         const artistIssue = lineupProblem(form.lineup);
         if (artistIssue) e.lineup = artistIssue;
         if (!form.reward.trim()) e.reward = 'Say what creators get (money, products, entry…).';
+        const mediaIssue = mediaProblem(form.media);
+        if (mediaIssue) e.media = mediaIssue;
         const total = num(form.totalSpots);
         const left = num(form.spotsLeft);
         if (total !== null && left !== null && left > total) e.spotsLeft = "Spots left can't be more than total spots.";
@@ -900,6 +908,17 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
 
                     <BuilderCard id="cm-visibility" title="Visibility" hint="Who sees it and what happens when people apply">
                         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                    <BuilderCard id="cm-media" title="Videos, master image and credits" hint="Teasers and artwork on the campaign page, and who made them">
+                        <div id="cm-field-media">
+                            <MediaEditor
+                                value={form.media}
+                                onChange={(fn) => setForm(prev => ({ ...prev, media: fn(prev.media) }))}
+                                onBusyChange={(busy) => setUploading(u => ({ ...u, media: busy }))}
+                            />
+                            {err('media')}
+                        </div>
+                    </BuilderCard>
+
                             <div className="py-2"><Toggle label="Apply from the website" hint="Creators can apply from the public campaign page" checked={form.websiteApplyEnabled} onChange={(v) => set({ websiteApplyEnabled: v })} /></div>
                             {form.websiteApplyEnabled && (
                                 <div className="space-y-3 py-3">

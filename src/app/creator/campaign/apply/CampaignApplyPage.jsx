@@ -20,6 +20,7 @@ import { formatDeadline } from '../../../../lib/outreach/template';
 import { useT } from '../../../../i18n';
 import { sizedImage } from '../../../../lib/image';
 import ArtistLineup from '../../../../components/app/ArtistLineup';
+import { MediaCredits, MediaSections } from '../../../../components/app/MediaShowcase';
 
 /*
  * /c/:slug/apply: the open campaign application. Replaces the Google Form.
@@ -189,6 +190,7 @@ const CampaignApplyPage = () => {
                     </div>
                 ))}
             </dl>
+            <MediaSections media={campaign.media} />
             <ArtistLineup lineup={campaign.lineup} />
             {isPresent(campaign.deliverablesText) && (
                 <div className="space-y-1">
@@ -204,6 +206,7 @@ const CampaignApplyPage = () => {
                     </ul>
                 </div>
             )}
+            <MediaCredits media={campaign.media} />
         </header>
     );
 

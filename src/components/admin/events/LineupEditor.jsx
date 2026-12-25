@@ -3,15 +3,19 @@ import Plus from 'lucide-react/dist/esm/icons/plus';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
 import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
 import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
+import Music from 'lucide-react/dist/esm/icons/music';
+import X from 'lucide-react/dist/esm/icons/x';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
+import SongList from '../../app/SongList';
 import SpotifyLogo from '../../app/SpotifyLogo';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';
 import { MAX_ARTISTS, MAX_BIO, artistRow, parseSpotify } from '../../../lib/artists';
 import { lookupSpotify } from '../../../lib/spotifyLookup';
+import { findSongs } from '../../../lib/songLookup';
 
 /*
  * The line-up editor, shared by ticket sales and campaigns (src/lib/artists.js).
@@ -27,7 +31,9 @@ const IconButton = ({ label, danger, children, ...props }) => (
     </button>
 );
 
-const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemove, onUpload, onSpotify }) => {
+const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemove, onUpload, onSpotify, onSongs }) => {
+    const [songsBy, setSongsBy] = useState('');
+    const songs = artist.songs || [];
     const text = (key, placeholder, label, extra) => (
         <input className={fieldCls} value={artist[key]} onChange={(e) => onPatch({ [key]: e.target.value })} placeholder={placeholder} aria-label={label} {...extra} />
     );
@@ -56,13 +62,27 @@ const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemo
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 {text('spotify', 'Spotify link: open.spotify.com/artist/…', 'Spotify link', { ...plain, inputMode: 'url' })}
                 <Button variant="secondary" className="h-12 shrink-0" disabled={!spotifyOk || locked} onClick={onSpotify}>
-                    <SpotifyLogo size={16} /> Fill name and photo
+                    <SpotifyLogo size={16} /> Fill from Spotify
                 </Button>
             </div>
             {artist.spotify.trim() && !spotifyOk && (
                 <p className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">Use the full link from Spotify (Share, then Copy link): an artist, track, album or playlist.</p>
             )}
             <textarea className={cn(areaCls, 'mt-2')} rows={2} maxLength={MAX_BIO} value={artist.bio} onChange={(e) => onPatch({ bio: e.target.value })} placeholder="A line or two about them (optional)" aria-label="About the artist" />
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <input className={fieldCls} value={songsBy} onChange={(e) => setSongsBy(e.target.value)} placeholder="Songs: uses the name above, or paste their Apple Music link" aria-label="Find songs by" {...plain} />
+                <Button variant="secondary" className="h-12 shrink-0" disabled={locked || !(songsBy.trim() || artist.name.trim())} onClick={() => onSongs(songsBy.trim() || artist.name.trim())}>
+                    <Music size={16} /> {songs.length ? 'Find again' : 'Find songs'}
+                </Button>
+            </div>
+            {songs.length > 0 && (
+                <div className="mt-2 rounded-xl border border-black/[0.06] px-3 py-1 dark:border-white/[0.08]">
+                    <SongList songs={songs} action={(i) => (
+                        <IconButton label={`Remove ${songs[i].title}`} danger onClick={() => onPatch({ songs: songs.filter((_, j) => j !== i) })}><X size={15} /></IconButton>
+                    )} />
+                    <p className="pb-2 text-[12px] text-gray-500">Play one to check it’s the right artist. Visitors hear 30-second previews on the page.</p>
+                </div>
+            )}
         </div>
     );
 };
@@ -101,14 +121,24 @@ const LineupEditor = ({ rows, onChange, onBusyChange }) => {
         if (!file.type?.startsWith('image/')) { addToast('Pick an image file, like a JPG or PNG.', 'warning'); return; }
         run(id, 'Image not uploaded', () => store(id, file));
     };
-    // Fills only what's empty. A track, album or playlist has its own title and cover, so its title isn't used as the name.
+    const loadSongs = async (id, by) => {
+        const { songs } = await findSongs(by);
+        if (songs.length) patch(id, { songs });
+        return songs.length;
+    };
+    const songsFor = (id, by) => run(id, 'Songs not found', async () => {
+        if (!await loadSongs(id, by)) addToast('Check the spelling, or paste the artist’s Apple Music link.', 'warning', { title: 'No songs found' });
+    });
+    // Fills only what's empty, songs included. A track, album or playlist has its own title and cover, so its title isn't used as the name.
     const fromSpotify = (artist) => run(artist.id, 'Couldn’t read that Spotify link', async () => {
         const { title, file } = await lookupSpotify(artist.spotify);
-        if (title && parseSpotify(artist.spotify)?.type === 'artist') {
+        const isArtist = parseSpotify(artist.spotify)?.type === 'artist';
+        if (title && isArtist) {
             onChange(list => list.map(a => (a.id === artist.id && !a.name.trim() ? { ...a, name: title } : a)));
         }
         if (file && !artist.image) await store(artist.id, file);
         else if (!file && !artist.image) addToast('Spotify had no photo for this link. Upload one instead.', 'warning');
+        if (title && isArtist && !artist.songs?.length) await loadSongs(artist.id, title);
     });
 
     return (
@@ -119,7 +149,8 @@ const LineupEditor = ({ rows, onChange, onBusyChange }) => {
                     onMove={(dir) => move(i, dir)}
                     onRemove={() => onChange(list => list.filter(x => x.id !== a.id))}
                     onUpload={(f) => upload(a.id, f)}
-                    onSpotify={() => fromSpotify(a)} />
+                    onSpotify={() => fromSpotify(a)}
+                    onSongs={(by) => songsFor(a.id, by)} />
             ))}
             {!rows.length && <p className="text-[13px] text-gray-500">No one added. The line-up is hidden until you add someone.</p>}
             {rows.length < MAX_ARTISTS && (

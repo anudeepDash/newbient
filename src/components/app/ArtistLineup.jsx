@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Instagram from 'lucide-react/dist/esm/icons/instagram';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Play from 'lucide-react/dist/esm/icons/play';
+import SongList from './SongList';
 import Sheet from './Sheet';
 import SpotifyLogo from './SpotifyLogo';
 import { Button } from './controls';
@@ -12,11 +13,13 @@ import { useT } from '../../i18n';
 
 /*
  * The line-up on ticket pages and campaigns (src/lib/artists.js). An artist
- * with a bio or a Spotify link opens a sheet; one with only an Instagram goes
+ * with songs gets a card that plays them on the page (SongList); several swipe
+ * sideways. The others are a row of photos: one with a bio or a Spotify link opens a sheet; one with only an Instagram goes
  * straight there, as before.
  *
  * Spotify's player sets Spotify's own cookies, so it never loads by itself:
- * only when someone taps Play, whatever they chose for embedded videos.
+ * only when someone taps Play, whatever they chose for embedded videos, and
+ * only for an artist without songs of their own.
  */
 
 const Photo = ({ artist, className, px = 160 }) => (
@@ -61,7 +64,7 @@ const ArtistSheet = ({ artist, open, onClose }) => {
             <div className="space-y-5 pb-2">
                 <Photo artist={artist} px={320} className="mx-auto h-32 w-32 text-[40px]" />
                 {artist.bio && <p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{artist.bio}</p>}
-                <SpotifyPlayer key={artist.spotify} artist={artist} />
+                {!artist.songs.length && <SpotifyPlayer key={artist.spotify} artist={artist} />}
                 {(artist.spotify || ig) && (
                     <div className="flex flex-wrap gap-2">
                         {artist.spotify && <Button className="flex-1" variant="secondary" icon={SpotifyLogo} href={artist.spotify} target="_blank" rel="noopener noreferrer">Spotify</Button>}
@@ -73,18 +76,52 @@ const ArtistSheet = ({ artist, open, onClose }) => {
     );
 };
 
+/* Photo, name and "About artist" beside the songs (above them on a phone). */
+const SongCard = ({ artist, onAbout, className }) => {
+    const t = useT();
+    const about = Boolean(artist.bio || artist.spotify || artist.instagram);
+    return (
+        <li className={cn('flex flex-col gap-4 rounded-3xl bg-white/70 p-4 ring-1 ring-inset ring-black/[0.07] dark:bg-white/[0.04] dark:ring-white/[0.08] sm:flex-row', className)}>
+            <div className="flex shrink-0 items-center gap-3.5 sm:w-[132px] sm:flex-col sm:items-start sm:gap-3">
+                <Photo artist={artist} px={320} className="h-20 w-20 rounded-2xl text-[28px] sm:h-[132px] sm:w-[132px]" />
+                <div className="min-w-0">
+                    <p className="line-clamp-2 break-words text-[17px] font-bold leading-tight text-gray-900 dark:text-white">{artist.name}</p>
+                    {artist.role && <p className="mt-0.5 line-clamp-2 text-[13px] text-gray-500 dark:text-zinc-400">{artist.role}</p>}
+                    {about && (
+                        <button type="button" onClick={onAbout} className="-mb-2 flex min-h-[44px] items-center gap-0.5 text-[13.5px] font-bold text-gray-900 dark:text-white">
+                            {t('About artist')} <ChevronRight size={15} />
+                        </button>
+                    )}
+                </div>
+            </div>
+            <div className="min-w-0 flex-1 border-t border-black/[0.07] pt-2 dark:border-white/[0.08] sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+                <SongList songs={artist.songs} />
+            </div>
+        </li>
+    );
+};
+
 const ArtistLineup = ({ lineup }) => {
     const t = useT();
     const [shown, setShown] = useState(null);
     const [open, setOpen] = useState(false);
-    const artists = cleanLineup(lineup);
-    if (!artists.length) return null;
+    const all = cleanLineup(lineup);
+    if (!all.length) return null;
+    const withSongs = all.filter(a => a.songs.length);
+    const artists = all.filter(a => !a.songs.length);
     const show = (a) => { setShown(a); setOpen(true); };
     const solo = artists.length === 1 && hasMore(artists[0]) ? artists[0] : null;
 
     return (
-        <>
-            {solo ? (
+        <div className="space-y-4">
+            {withSongs.length > 0 && (
+                <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {withSongs.map((a, i) => (
+                        <SongCard key={`${a.name}-${i}`} artist={a} onAbout={() => show(a)} className={cn('shrink-0 snap-start', withSongs.length > 1 ? 'w-[88%]' : 'w-full')} />
+                    ))}
+                </ul>
+            )}
+            {artists.length > 0 && (solo ? (
                 <button type="button" onClick={() => show(solo)}
                     className="flex w-full items-center gap-3.5 rounded-2xl bg-white/70 p-3.5 text-left ring-1 ring-inset ring-black/[0.07] transition-colors hover:bg-white dark:bg-white/[0.04] dark:ring-white/[0.08] dark:hover:bg-white/[0.07]">
                     <Photo artist={solo} className="h-16 w-16 text-[22px]" />
@@ -121,9 +158,9 @@ const ArtistLineup = ({ lineup }) => {
                         );
                     })}
                 </div>
-            )}
+            ))}
             <ArtistSheet artist={shown} open={open} onClose={() => setOpen(false)} />
-        </>
+        </div>
     );
 };
 

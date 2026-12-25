@@ -3,6 +3,7 @@ import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carousel
 import { normalizeVenueMap } from '../../../lib/venueMap.js';
 import { cleanAmbient } from '../../../lib/ambientColor.js';
 import { artistRow, cleanLineup, lineupProblem } from '../../../lib/artists.js';
+import { cleanMedia, mediaForm, mediaProblem } from '../../../lib/showcase.js';
 
 /*
  * The ticket-sale editor's form ↔ the upcoming_events document. Pure, so it
@@ -122,6 +123,8 @@ export const fromEvent = (e = {}) => {
             ? e.lineup
             : (Array.isArray(e.artists) ? e.artists : []).map(a => (typeof a === 'string' ? { name: a } : a))
         ).filter(a => a?.name).map(artistRow),
+        // Teaser videos, the master image, photos and credits.
+        media: mediaForm(e.media),
         gallery: (Array.isArray(e.gallery) ? e.gallery : []).filter(Boolean),
 
         date,
@@ -255,6 +258,8 @@ export const saleProblems = (form, { soldByTier = {} } = {}) => {
     if (trip && form.endDate && form.date && form.endDate < form.date) add('when', 'The trip ends before it starts.');
     const artistIssue = trip ? '' : lineupProblem(form.lineup);
     if (artistIssue) add('lineup', artistIssue);
+    const mediaIssue = trip ? '' : mediaProblem(form.media);
+    if (mediaIssue) add('media', mediaIssue);
     const partPay = trip && form.tiers.some(t => Number(t.bookingAmount) > 0);
     if (partPay && !form.balanceDueDate) add('tickets', 'Add the date the balance is due by.');
     if (partPay && form.balanceDueDate && form.date && form.balanceDueDate > form.date) add('tickets', 'The balance should be due on or before the day the trip starts.');
@@ -310,6 +315,7 @@ export const toPayload = (form) => {
         ...presenterFields(form.presenters),
         description: form.description.trim(),
         lineup: cleanLineup(form.lineup),
+        media: cleanMedia(form.media),
         gallery: form.gallery.map(httpsOrBlank).filter(Boolean).slice(0, 12),
 
         date: form.time ? `${form.date}T${form.time}` : form.date,

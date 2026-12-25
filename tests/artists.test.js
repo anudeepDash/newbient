@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { MAX_BIO, artistRow, cleanLineup, cleanSpotify, lineupProblem, parseSpotify, spotifyEmbed } from '../src/lib/artists.js';
+import { MAX_BIO, artistRow, cleanLineup, cleanSongs, cleanSpotify, lineupProblem, parseAppleArtist, parseSpotify, spotifyEmbed } from '../src/lib/artists.js';
+import { pickSongs } from '../src/lib/songLookup.js';
 import { fromEvent, toPayload, saleProblems, EMPTY_SALE } from '../src/components/admin/ticketing/saleModel.js';
 import { publicCampaign } from '../api/_lib/outreach.js';
 
@@ -31,7 +32,7 @@ describe('line-up', () => {
             { name: ' ' },
         ]);
         expect(rest).toEqual([]);
-        expect(a).toEqual({ name: 'Arijit', role: 'Headliner', image: '', instagram: 'arijit', spotify: LINK, bio: 'b'.repeat(MAX_BIO) });
+        expect(a).toEqual({ name: 'Arijit', role: 'Headliner', image: '', instagram: 'arijit', spotify: LINK, bio: 'b'.repeat(MAX_BIO), songs: [] });
         expect(cleanLineup(undefined)).toEqual([]);
     });
     it('says what stops it from being saved', () => {
@@ -48,7 +49,32 @@ describe('line-up', () => {
         expect(saleProblems(bad).some(p => p.section === 'lineup')).toBe(true);
     });
     it('reaches the open application page', () => {
-        expect(publicCampaign('c1', { lineup: [{ name: 'A', spotify: LINK, secret: 1 }] }).lineup[0]).toEqual({ name: 'A', role: '', image: '', instagram: '', spotify: LINK, bio: '' });
+        expect(publicCampaign('c1', { lineup: [{ name: 'A', spotify: LINK, secret: 1 }] }).lineup[0]).toEqual({ name: 'A', role: '', image: '', instagram: '', spotify: LINK, bio: '', songs: [] });
         expect(publicCampaign('c1', {}).lineup).toEqual([]);
+    });
+});
+
+describe('songs', () => {
+    const PREVIEW = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/x.p.m4a';
+    const track = (trackName, n) => ({ wrapperType: 'track', kind: 'song', trackName, previewUrl: `${PREVIEW}?${n}`, trackViewUrl: `https://music.apple.com/in/album/x/1?i=${n}` });
+    it('keeps five, one per song, and skips ones without a preview', () => {
+        const songs = pickSongs([
+            { wrapperType: 'artist', artistName: 'Alan Walker' },
+            track('Faded', 1), track('Faded (Instrumental)', 2), { ...track('Silent', 3), previewUrl: undefined },
+            track('Alone', 4), track('Alone, Pt. II', 5), track('The Spectre', 6), track('Darkside (feat. Au/Ra)', 7), track('Lily', 8),
+        ]);
+        expect(songs.map(s => s.title)).toEqual(['Faded', 'Alone', 'Alone, Pt. II', 'The Spectre', 'Darkside (feat. Au/Ra)']);
+    });
+    it('plays only Apple previews', () => {
+        expect(cleanSongs([{ title: 'A', preview: 'https://evil.com/a.mp3' }, { title: 'B', preview: PREVIEW, link: 'javascript:alert(1)' }])).toEqual([{ title: 'B', preview: PREVIEW, link: '' }]);
+        expect(cleanSongs([{ title: 'A', preview: 'https://evil.com/x.itunes.apple.com/a' }])).toEqual([]);
+    });
+    it('reads an Apple Music artist link', () => {
+        expect(parseAppleArtist('https://music.apple.com/in/artist/papon/263668447')).toBe('263668447');
+        expect(parseAppleArtist('Papon')).toBe('');
+    });
+    it('is kept by the ticket editor', () => {
+        const songs = [{ title: 'B', preview: PREVIEW, link: '' }];
+        expect(toPayload(fromEvent({ title: 'Show', lineup: [{ name: 'A', songs }] })).lineup[0].songs).toEqual(songs);
     });
 });

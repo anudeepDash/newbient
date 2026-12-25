@@ -41,6 +41,7 @@ import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
 import ArtistLineup from '../../../components/app/ArtistLineup';
+import { MediaCredits, MediaSections } from '../../../components/app/MediaShowcase';
 import { cleanLineup } from '../../../lib/artists';
 
 /*
@@ -343,6 +344,8 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
                 </section>
             )}
 
+            <MediaSections key={`media-${id}`} media={campaign.media} />
+
             {artistCount > 0 && (
                 <section className="space-y-3">
                     <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
@@ -387,6 +390,8 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             {!brief && !hasBriefFiles && !tasks.length && (
                 <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} /> {t('The full brief is shared with picked creators.')}</p>
             )}
+
+            <MediaCredits media={campaign.media} />
         </>
     );
 

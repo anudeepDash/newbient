@@ -28,6 +28,7 @@ import { cn } from '../../lib/utils';
 import { carouselOf, eventSaleState, eventTiers, includedOf, isTrip, itineraryOf, notIncludedOf, placesOf, presentersOf, tripDepartures } from '../../lib/ticketing';
 import { eventVenueMap } from '../../lib/venueMap';
 import ArtistLineup from '../../components/app/ArtistLineup';
+import { MediaCredits, MediaSections } from '../../components/app/MediaShowcase';
 import VenueMapView from '../../components/venue/VenueMapView';
 import { useAppStore } from '../../lib/store/appStore';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
@@ -362,6 +363,8 @@ const EventPage = ({ overlay = false }) => {
                     </Section>
                 )}
 
+                <MediaSections key={`media-${event.id}`} media={event.media} />
+
                 {lineup.length > 0 && (
                     <Section title={t('Line-up')}>
                         <ArtistLineup key={event.id} lineup={lineup} />
@@ -394,6 +397,8 @@ const EventPage = ({ overlay = false }) => {
                         </div>
                     </Section>
                 )}
+
+                <MediaCredits media={event.media} />
 
                 <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-500">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
             </ExpandedPage>

@@ -2,14 +2,17 @@
  * The line-up on ticket pages (upcoming_events.lineup) and campaigns
  * (campaigns.lineup): the same list, the same editor and the same display.
  *
- *   lineup  [{ name, role, image, instagram, spotify, bio }]   in the order shown
+ *   lineup  [{ name, role, image, instagram, spotify, bio, songs }]   in the order shown
  *   spotify  a plain open.spotify.com link: an artist page, or a track, album or playlist
+ *   songs    [{ title, preview, link }]  up to 5: Apple's 30-second preview and the song's
+ *            Apple Music page (src/lib/songLookup.js finds them)
  *
  * Shared with the server (api/_lib/outreach.js), so no browser-only code here.
  */
 
 export const MAX_ARTISTS = 40;
 export const MAX_BIO = 600;
+export const MAX_SONGS = 5;
 
 const str = (v) => (v === undefined || v === null ? '' : String(v));
 const httpsOrBlank = (v) => (/^https:\/\/\S+$/i.test(str(v).trim()) ? str(v).trim() : '');
@@ -36,6 +39,22 @@ export const spotifyEmbed = (value) => {
     return s ? { src: `https://open.spotify.com/embed/${s.type}/${s.id}`, height: s.type === 'track' ? 152 : 352 } : null;
 };
 
+const APPLE_PREVIEW = /^https:\/\/[a-z0-9-]+\.itunes\.apple\.com\/\S+$/i;
+const APPLE_MUSIC = /^https:\/\/(?:geo\.)?music\.apple\.com\/\S+$/i;
+
+/** The songs to play: only Apple's own previews and links. */
+export const cleanSongs = (songs) => (Array.isArray(songs) ? songs : [])
+    .map(s => ({
+        title: str(s?.title).trim().slice(0, 120),
+        preview: APPLE_PREVIEW.test(str(s?.preview).trim()) ? str(s.preview).trim() : '',
+        link: APPLE_MUSIC.test(str(s?.link).trim()) ? str(s.link).trim() : '',
+    }))
+    .filter(s => s.title && s.preview)
+    .slice(0, MAX_SONGS);
+
+/** The artist id in an Apple Music artist link, or ''. */
+export const parseAppleArtist = (value) => str(value).trim().match(/^https:\/\/music\.apple\.com\/(?:[a-z]{2}\/)?artist\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/i)?.[1] || '';
+
 /** An Instagram handle from "@name", "name" or a profile link. */
 export const cleanInstagram = (value) => str(value).trim()
     .replace(/^@/, '')
@@ -54,6 +73,7 @@ export const cleanLineup = (list) => (Array.isArray(list) ? list : [])
         instagram: cleanInstagram(a.instagram),
         spotify: cleanSpotify(a.spotify),
         bio: str(a.bio).trim().slice(0, MAX_BIO),
+        songs: cleanSongs(a.songs),
     }));
 
 let seq = 0;
@@ -63,6 +83,7 @@ export const artistRow = (a = {}) => {
     return {
         id: `artist-${Date.now().toString(36)}-${seq}`,
         name: str(a.name), role: str(a.role), image: str(a.image), instagram: str(a.instagram), spotify: str(a.spotify), bio: str(a.bio),
+        songs: cleanSongs(a.songs),
     };
 };
 
@@ -70,7 +91,7 @@ export const artistRow = (a = {}) => {
 export const lineupProblem = (list) => {
     for (const [i, a] of (list || []).entries()) {
         const name = str(a.name).trim();
-        if (!name && ['role', 'image', 'instagram', 'spotify', 'bio'].some(k => str(a[k]).trim())) return `Artist ${i + 1} needs a name.`;
+        if (!name && (cleanSongs(a.songs).length || ['role', 'image', 'instagram', 'spotify', 'bio'].some(k => str(a[k]).trim()))) return `Artist ${i + 1} needs a name.`;
         if (str(a.spotify).trim() && !parseSpotify(a.spotify)) return `${name || `Artist ${i + 1}`}: that isn’t a Spotify artist, track, album or playlist link.`;
     }
     return '';
