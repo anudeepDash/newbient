@@ -49,13 +49,13 @@ export default function ConsentBanner() {
     const consent = useConsent();
     const [mounted, setMounted] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
-    const [draft, setDraft] = useState({ analytics: false, media: false });
+    const [draft, setDraft] = useState({ media: false });
     const panelRef = useRef(null);
 
     useEffect(() => { setMounted(true); }, []);
     useEffect(() => onOpenConsentSettings(() => {
         const current = getConsent();
-        setDraft({ analytics: Boolean(current?.analytics), media: Boolean(current?.media) });
+        setDraft({ media: Boolean(current?.media) });
         setSettingsOpen(true);
     }), []);
     useEffect(() => {
@@ -98,16 +98,16 @@ export default function ConsentBanner() {
                             {t('Cookies, kept simple')}<span className="text-emerald-600 dark:text-neon-green">.</span>
                         </h2>
                         <p className="mt-1 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">
-                            {t('Essential storage keeps you signed in. With your OK we also count visits and play videos. We never sell your data.')}{' '}
+                            {t('Essential storage keeps you signed in. With your OK we also play embedded videos. We never sell your data.')}{' '}
                             <a href={privacyHref} className={textLink}>{t('Privacy')}</a>
                             {' · '}
-                            <button type="button" className={textLink} onClick={() => { setDraft({ analytics: false, media: false }); setSettingsOpen(true); }}>
+                            <button type="button" className={textLink} onClick={() => { setDraft({ media: false }); setSettingsOpen(true); }}>
                                 {t('Choose')}
                             </button>
                         </p>
                         <div className="mt-3 flex gap-2">
-                            <button type="button" className={outline} onClick={() => choose({ analytics: false, media: false })}>{t('Essential only')}</button>
-                            <button type="button" className={solid} onClick={() => choose({ analytics: true, media: true })}>{t('Allow all')}</button>
+                            <button type="button" className={outline} onClick={() => choose({ media: false })}>{t('Essential only')}</button>
+                            <button type="button" className={solid} onClick={() => choose({ media: true })}>{t('Allow all')}</button>
                         </div>
                     </>
                 ) : (
@@ -124,16 +124,13 @@ export default function ConsentBanner() {
                             <Row title={t('Essential')} hint={t('Sign-in, settings and offline passes. Always on.')}>
                                 <Switch checked disabled label={t('Essential, always on')} />
                             </Row>
-                            <Row title={t('Analytics')} hint={t('Visit counts with Vercel. No cookies or ads.')}>
-                                <Switch checked={draft.analytics} disabled={gpc} label={t('Analytics')} onChange={(v) => setDraft(d => ({ ...d, analytics: v }))} />
-                            </Row>
                             <Row title={t('Embedded videos')} hint={t('YouTube, Vimeo and Instagram set their own cookies.')}>
                                 <Switch checked={draft.media} disabled={gpc} label={t('Embedded videos')} onChange={(v) => setDraft(d => ({ ...d, media: v }))} />
                             </Row>
                         </ul>
                         <div className="mt-2 flex gap-2">
                             <button type="button" className={outline} onClick={() => choose(gpc ? {} : draft)}>{t('Save choices')}</button>
-                            <button type="button" className={solid} disabled={gpc} onClick={() => choose({ analytics: true, media: true })}>{t('Allow all')}</button>
+                            <button type="button" className={solid} disabled={gpc} onClick={() => choose({ media: true })}>{t('Allow all')}</button>
                         </div>
                         <p className="mt-2 text-[11px] text-gray-500 dark:text-zinc-500">
                             {t('Change it any time from “Cookie settings” in the footer.')}{' '}

@@ -9,18 +9,19 @@ import { safeLocalStorage } from './storage';
  * offline copies of passes and unfinished form drafts.
  *
  * Optional, off until the visitor says yes:
- *   analytics  Vercel Web Analytics and Speed Insights: page views and load times,
- *              no cookies, no ads, nothing tied to your account.
- *   media      Videos embedded from YouTube, Vimeo and Instagram, which set their
- *              own cookies. Without it a cover image shows instead.
+ *   media  Videos embedded from YouTube, Vimeo and Instagram, which set their
+ *          own cookies. Without it a cover image shows instead.
  *
  * A browser that sends Global Privacy Control gets "essential only" and isn't asked.
  * The choice is kept in localStorage and a cookie shared across *.newbi.live (so the
  * landing site and the app agree), with the date and the policy version it was given
  * under. A new VERSION asks everyone again.
  *
- *   getConsent() → { analytics, media, at, v } | null
- *   setConsent({ analytics, media }) · useConsent() · openConsentSettings()
+ * Visit analytics (Vercel) was removed on 25 Dec 2026 to save quota. To bring it back,
+ * ask for it again under a new VERSION: nobody has been asked since.
+ *
+ *   getConsent() → { media, at, v } | null
+ *   setConsent({ media }) · useConsent() · openConsentSettings()
  */
 
 export const CONSENT_VERSION = 1;
@@ -43,7 +44,7 @@ const parse = (raw) => {
         const c = JSON.parse(raw);
         if (!c || c.v !== CONSENT_VERSION || typeof c.at !== 'number') return null;
         if (Date.now() - c.at > MAX_AGE * 1000) return null;
-        return { analytics: c.analytics === true, media: c.media === true, at: c.at, v: c.v };
+        return { media: c.media === true, at: c.at, v: c.v };
     } catch {
         return null;
     }
@@ -59,7 +60,7 @@ function read() {
         } catch { /* cookies blocked */ }
     }
     // Global Privacy Control is a "no" to everything optional, whatever was saved before.
-    if (sendsGlobalPrivacyControl()) return { analytics: false, media: false, at: saved?.at || 0, v: CONSENT_VERSION, gpc: true };
+    if (sendsGlobalPrivacyControl()) return { media: false, at: saved?.at || 0, v: CONSENT_VERSION, gpc: true };
     return saved;
 }
 
@@ -68,8 +69,8 @@ export function getConsent() {
     return cached;
 }
 
-export function setConsent({ analytics = false, media = false } = {}) {
-    const value = { analytics: Boolean(analytics), media: Boolean(media), at: Date.now(), v: CONSENT_VERSION };
+export function setConsent({ media = false } = {}) {
+    const value = { media: Boolean(media), at: Date.now(), v: CONSENT_VERSION };
     const raw = JSON.stringify(value);
     safeLocalStorage.setItem(KEY, raw);
     try {

@@ -74,9 +74,8 @@ const sections = [
                     'When you sign or view a proposal, agreement or invoice we share with you, we record your IP address as part of the record.',
                     'Push notification tokens for the devices where you turned on notifications.',
                     'Basic technical logs kept by our hosting provider for security and troubleshooting.',
-                    'Only if you allow analytics: page views and page load times, counted with Vercel Web Analytics and Speed Insights. They use no cookies, aren’t linked to your account, and we strip codes and references from the page addresses before they’re sent.',
                 ]} />
-                <P>We don’t use advertising trackers (no Google Analytics, no Meta Pixel), and we never sell your personal data.</P>
+                <P>We don’t use visit analytics or advertising trackers (no Google Analytics, no Meta Pixel), and we never sell your personal data.</P>
             </>
         ),
     },
@@ -165,7 +164,7 @@ const sections = [
                 <H3>Service providers</H3>
                 <Rows rows={[
                     ['Google Firebase and Google Cloud', 'Sign-in, database, file storage, push notifications and the reCAPTCHA check on SMS codes.'],
-                    ['Vercel', 'Hosting for our website, app and servers, and, only if you allow analytics, counting page visits and load times.'],
+                    ['Vercel', 'Hosting for our website, app and servers.'],
                     ['Meta', 'WhatsApp messages and codes (WhatsApp Business Platform) and Instagram connection and lookups.'],
                     ['Google Workspace', 'Sending and receiving our email, and the spreadsheets our team exports to Google Sheets to work on.'],
                     ['Cloudinary', 'Storing images and files you upload, such as profile photos, post screenshots and payment screenshots.'],
@@ -277,7 +276,6 @@ const sections = [
                 ]} />
                 <H3>Optional (only with your OK)</H3>
                 <UL items={[
-                    'Analytics: page views and load times with Vercel Web Analytics and Speed Insights. No cookies, no ads, not linked to your account.',
                     'Embedded videos: videos from YouTube, Vimeo and Instagram on some pages. These services set their own cookies; without your OK you see a cover image instead.',
                     'Spotify’s music player on some event and campaign pages: loads only when you tap Play, and Spotify then sets its own cookies.',
                 ]} />

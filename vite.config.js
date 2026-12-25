@@ -127,6 +127,59 @@ const staticEntries = (id, getModuleInfo) => {
   return out;
 };
 
+/*
+ * Our own code (src/), grouped so a visit fetches a few files rather than dozens. AppRoutes loads
+ * all of the app's main pages while the browser is idle, so a visitor gets everything they share
+ * anyway; left to Rollup that came as ~60 files of 1-3 KB, each one a billed Vercel CDN request.
+ *
+ *   site-core    loaded up front by the app, and also used by the landing site
+ *   app-core     loaded up front by the app only
+ *   site-shared  shared by a main page and another part, and also used by the landing site
+ *   app-common   shared by a main page and another part, and also used by the admin
+ *   app-shared   shared by a main page and another part of the app
+ *
+ * Anything else (a page's own code, the admin's) is left to Rollup. A module's imports are
+ * reached by at least the same places as the module itself, so a file here only ever imports
+ * ones above it: never in a circle. Every shared module needs its name, because Rollup pulls
+ * the unnamed imports of a named file in with it.
+ */
+// Every importer up to the top, unlike iconAreas (which stops at the first src/app file, and the landing uses a few of those).
+const usedByLanding = (id, getModuleInfo) => {
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (AREA_OF(cur) === 'landing') return true;
+    const info = getModuleInfo(cur);
+    for (const p of info ? [...info.importers, ...info.dynamicImporters] : []) if (!seen.has(p)) { seen.add(p); queue.push(p); }
+  }
+  return false;
+};
+const APP_ROUTES = /\/src\/app\/AppRoutes\.jsx$/;
+const ownCodeChunk = (id, getModuleInfo) => {
+  if (!/\/src\/.+\.(jsx?|svg|png|jpe?g|webp)$/.test(id) || id.includes('/node_modules/') || /\/src\/(landing\/)?main\.jsx$/.test(id)) return undefined;
+  const upFront = staticEntries(id, getModuleInfo);
+  const landing = usedByLanding(id, getModuleInfo);
+  if (upFront.has('app')) return landing ? 'site-core' : 'app-core';
+  let mainPage = false; // reached by a page AppRoutes loads for everyone
+  let lazyParts = 0; // how many separately loaded parts reach it
+  let admin = false;
+  const seen = new Set([id]);
+  const queue = [id];
+  while (queue.length) {
+    const cur = queue.shift();
+    const info = getModuleInfo(cur);
+    if (!info) continue;
+    if (AREA_OF(cur) === 'admin') admin = true;
+    if (info.dynamicImporters.length) lazyParts += 1;
+    if (APP_ROUTES.test(cur) || info.dynamicImporters.some((d) => APP_ROUTES.test(d))) mainPage = true;
+    for (const p of info.importers) if (!seen.has(p)) { seen.add(p); queue.push(p); }
+  }
+  if (!mainPage || lazyParts < 2) return undefined;
+  if (landing) return 'site-shared';
+  return admin ? 'app-common' : 'app-shared';
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const GEMINI_API_KEY = env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
@@ -561,6 +614,7 @@ export default defineConfig(({ mode }) => {
               if (areas.has('landing')) return 'icons-landing';
               return areas.size === 1 && areas.has('admin') ? 'icons-admin' : 'icons-app';
             }
+            return ownCodeChunk(id, getModuleInfo);
           }
         }
       },

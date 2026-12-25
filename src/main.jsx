@@ -16,7 +16,6 @@ import './styles/glass-menu.css'
 import App from './App.jsx'
 import { initLang } from './i18n'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import ConsentedAnalytics from './components/consent/ConsentedAnalytics.jsx'
 import ConsentBanner from './components/consent/ConsentBanner.jsx'
 
 import { reloadForNewChunks } from './lib/chunkReload'
@@ -33,8 +32,6 @@ createRoot(document.getElementById('root')).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-    {/* Vercel Web Analytics + Speed Insights, only after the visitor allows analytics. */}
-    <ConsentedAnalytics />
     <ConsentBanner />
   </>
 )
