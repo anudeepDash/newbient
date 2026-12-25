@@ -19,6 +19,7 @@ import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
 import Music from 'lucide-react/dist/esm/icons/music';
 
 import { useStore } from '../../lib/store';
+import { withoutTrips } from '../../lib/ticketing';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
@@ -385,7 +386,7 @@ const PayeeRegistry = () => {
                 onSaved={(id) => id && !editing?.id && setParam('id', id)}
                 onOpenPayee={(id) => { setEditing(null); setParam('id', id); }}
             />
-            <RegistrationLinkSheet open={linkOpen} onClose={() => setLinkOpen(false)} events={upcomingEvents} />
+            <RegistrationLinkSheet open={linkOpen} onClose={() => setLinkOpen(false)} events={withoutTrips(upcomingEvents)} />
             <ConfirmDialog
                 open={Boolean(deleting)}
                 onClose={() => setDeleting(null)}

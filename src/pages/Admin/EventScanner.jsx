@@ -25,7 +25,7 @@ import X from 'lucide-react/dist/esm/icons/x';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
-import { SOLD_STATUSES, orderTicketCount, isOrderCheckedIn, isGuestAdmissible } from '../../lib/ticketing';
+import { SOLD_STATUSES, orderTicketCount, isOrderCheckedIn, isGuestAdmissible, withoutTrips } from '../../lib/ticketing';
 import Sheet from '../../components/admin/Sheet';
 import { Toggle } from '../../components/admin/uploads/UploadKit';
 import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } from '../../components/admin/ticketing/events';
@@ -832,6 +832,8 @@ const EventScanner = () => {
     const operational = useOperationalEvents();
     const campaignGates = useCampaignGates();
     const events = useMemo(() => [...operational, ...campaignGates.filter(c => !operational.some(e => e.id === c.id))], [operational, campaignGates]);
+    // Ghumi Ghumi trips aren't in the list: their scanner opens from the trip (Scan passes).
+    const listed = useMemo(() => withoutTrips(events), [events]);
     const event = events.find(e => e.id === eventId) || events.find(e => e.guestlistIds?.includes(eventId)) || null;
     const isScannerRole = user?.role === 'scanner';
 
@@ -841,7 +843,7 @@ const EventScanner = () => {
     };
 
     if (!eventId) {
-        return <EventPicker events={events} onPick={(id) => { unlockScanAudio(); setParams({ eventId: id }); }} onBack={() => navigate(isScannerRole ? '/' : '/admin/ticketing')} />;
+        return <EventPicker events={listed} onPick={(id) => { unlockScanAudio(); setParams({ eventId: id }); }} onBack={() => navigate(isScannerRole ? '/' : '/admin/ticketing')} />;
     }
 
     return (

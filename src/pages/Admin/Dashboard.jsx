@@ -38,6 +38,7 @@ import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 
 import { buildAttention, attentionNeeds } from '../../components/admin/dashboard/attention';
 import { useStore } from '../../lib/store';
+import { withoutTrips } from '../../lib/ticketing';
 import { cn } from '../../lib/utils';
 import { useStoreSnapshot } from '../../hooks/useStoreSubscription';
 import { useMemberCounts } from '../../hooks/useConsolidatedMembers';
@@ -186,7 +187,7 @@ const buildRegistry = (s, members) => {
         + (s.otherIncomes || []).filter(i => i.status === 'Paid').reduce((a, i) => a + Number(i.amount || 0), 0);
     const paidExpenses = (s.spends || []).filter(sp => sp.status === 'Paid' || sp.status === 'Cleared').reduce((a, sp) => a + Number(sp.amount || 0), 0);
     const net = paidRevenue - paidExpenses;
-    const soldOrders = (s.ticketOrders || []).filter(o => ['approved', 'dispatched', 'confirmed', 'attended'].includes(o.status));
+    const soldOrders = (s.ticketOrders || []).filter(o => o.saleKind !== 'trip' && ['approved', 'dispatched', 'confirmed', 'attended'].includes(o.status));
     const ticketCount = soldOrders.reduce((a, o) => a + ((o.items || []).reduce((n, it) => n + Number(it.count || 0), 0) || 1), 0);
     const ticketRevenue = soldOrders.reduce((a, o) => a + Number(o.totalAmount || 0), 0);
     const creators = s.creators || [];
@@ -221,7 +222,7 @@ const buildRegistry = (s, members) => {
 
         ticket_sales: { category: 'Events', label: 'Tickets sold', value: ticketCount.toLocaleString(), icon: Ticket, tone: 'pink', detail: `${soldOrders.length} orders`, link: '/admin/ticketing', needs: ['ticketOrders'] },
         ticket_revenue: { category: 'Events', finance: true, label: 'Ticket revenue', value: inr(ticketRevenue), icon: Ticket, tone: 'green', detail: `${ticketCount} tickets`, link: '/admin/ticketing', needs: ['ticketOrders'] },
-        upcoming_events: { category: 'Events', label: 'Events listed', value: len('upcomingEvents'), icon: Calendar, tone: 'green', detail: 'On the website', link: '/admin/upcoming-events', needs: ['upcomingEvents'] },
+        upcoming_events: { category: 'Events', label: 'Events listed', value: withoutTrips(s.upcomingEvents).length.toLocaleString(), icon: Calendar, tone: 'green', detail: 'On the website', link: '/admin/upcoming-events', needs: ['upcomingEvents'] },
         guestlists_count: { category: 'Events', label: 'Guestlists', value: len('guestlists'), icon: ClipboardList, tone: 'blue', detail: 'Event RSVP lists', link: '/admin/ticketing?kind=guestlist', needs: ['guestlists'] },
         coupons_count: { category: 'Events', label: 'Coupons', value: len('coupons'), icon: Tag, tone: 'purple', detail: 'Discount codes', link: '/admin/ticketing', needs: ['coupons'] },
 
@@ -405,7 +406,7 @@ const Dashboard = () => {
     // ── schedule ──
     const upcoming = useMemo(() => {
         const now = Date.now() - 6 * 3600000; // keep tonight's event on the list while it runs
-        return (state.upcomingEvents || [])
+        return withoutTrips(state.upcomingEvents)
             .filter(e => !e.isForm)
             .map(e => ({ ...e, when: toDate(e.date) }))
             .filter(e => e.when && e.when.getTime() >= now)

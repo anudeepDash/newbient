@@ -20,6 +20,8 @@
  *                          departures: [{ id?, date }]: the trip's other dates. Each is its own document (own spots,
  *                          bookings and due date), tied to the first by tripGroup, with the same content shifted to its date.
  *                          draft: true saves a trip that isn't finished: hidden everywhere and not bookable.
+ *   ghumi-trip-do          {eventId, do}              pin | unpin | hide | show | pause | resume | list | unlist | duplicate | delete,
+ *                          for the whole trip (every date). A trip with bookings can't be deleted until they're cancelled.
  *   ghumi-booking-action   {orderId, do, …}           remind | extend {dueDate} | mark-paid {note} | cancel {reason}
  *
  * Private data: ticket_orders/{id}/private/travellers and storage trip-ids/{orderId}/… are
@@ -343,6 +345,7 @@ const tripCard = (e) => ({
     draft: e.draft === true,
     id: e.id, title: e.title || '', image: e.hubImage || e.image || '', date: String(e.date || '').slice(0, 10), endDate: e.endDate || '',
     location: e.location || '', city: e.city || '', balanceDueDate: e.balanceDueDate || '', listed: e.listed !== false, salesPaused: e.salesPaused === true,
+    isPinned: e.isPinned === true, hidden: e.hiddenByTeam === true,
 });
 
 const tripsAction = async (db) => {
@@ -385,12 +388,15 @@ const tripAction = async (db, body) => {
     }
     // The trip's other dates, to move between them.
     let departures = [];
+    let liveBookings = tripNumbers(orders).bookings;
     if (event.tripGroup) {
         const sib = await db.collection('upcoming_events').where('tripGroup', '==', event.tripGroup).get();
         departures = sib.docs.map(d => ({ id: d.id, date: String(d.data().date || '').slice(0, 10), endDate: d.data().endDate || '', first: d.id === event.tripGroup }))
             .sort((a, b) => a.date.localeCompare(b.date));
+        const others = await Promise.all(departures.filter(d => d.id !== event.id).map(d => tripOrders(db, d.id)));
+        liveBookings = tripNumbers([...orders, ...others.flat()]).bookings;
     }
-    return { success: true, event, bookings, numbers: tripNumbers(orders), departures };
+    return { success: true, event, bookings, numbers: tripNumbers(orders), liveBookings, departures };
 };
 
 const adminBooking = async (db, body) => {
@@ -451,6 +457,8 @@ const tripSaveAction = async (db, body, ctx) => {
     const draft = body.draft === true;
     const fixed = { saleKind: 'trip', isTicketed: true, ticketMode: 'qr', updatedAt: at, updatedBy: ctx.staffEmail || null, draft, isHidden: draft, ...(draft ? { salesPaused: true } : {}) };
     const events = db.collection('upcoming_events');
+    // New dates of a pinned or hidden trip are pinned or hidden too.
+    let carried = {};
     const made = { createdIn: 'ghumi', isGuestlistEnabled: false, buttonText: 'Book this trip', createdAt: at, createdBy: ctx.staffEmail || null };
     let eventId = str(body.eventId, 128);
     let created = false;
@@ -459,6 +467,9 @@ const tripSaveAction = async (db, body, ctx) => {
         if (!existing || !isTrip(existing)) throw new TripError('NOT_FOUND', 'Trip not found.', 404);
         // Editing from one of the later dates edits the trip: the first date holds it.
         if (existing.tripGroup && existing.tripGroup !== eventId) throw new TripError('VALIDATION', 'Open the trip’s first date to edit it.');
+        // A trip the team hid stays hidden through an edit, until they show it again.
+        if (existing.hiddenByTeam === true) fixed.isHidden = true;
+        carried = { isPinned: existing.isPinned === true, hiddenByTeam: existing.hiddenByTeam === true };
         await events.doc(eventId).update({ ...clean, ...fixed });
     } else {
         eventId = (await events.add({ ...clean, ...fixed, ...made })).id;
@@ -480,7 +491,7 @@ const tripSaveAction = async (db, body, ctx) => {
         for (const w of wanted) {
             const shifted = { ...shiftTrip(clean, start, w.date), ...fixed, tripGroup: eventId, showOnSite: false };
             if (w.id && byId.has(w.id)) { await events.doc(w.id).update(shifted); byId.delete(w.id); }
-            else await events.add({ ...shifted, ...made });
+            else await events.add({ ...shifted, ...made, ...carried });
         }
         // Dates taken off the list: gone when nobody has booked them, otherwise kept (with bookings paused) for the team to sort out.
         for (const [id, doc] of byId) {
@@ -491,6 +502,60 @@ const tripSaveAction = async (db, body, ctx) => {
         await events.doc(eventId).update({ tripGroup: wanted.length || kept.length ? eventId : FieldValue.delete() });
     }
     return { success: true, eventId, created, kept };
+};
+
+/* What a trip's menu does. One trip is every one of its dates, so each action covers them all. */
+const TRIP_PATCHES = {
+    pin: { isPinned: true },
+    unpin: { isPinned: false },
+    hide: { hiddenByTeam: true, isHidden: true },
+    show: { hiddenByTeam: false, isHidden: false },
+    pause: { salesPaused: true },
+    resume: { salesPaused: false },
+    list: { listed: true },
+    unlist: { listed: false },
+};
+const tripDoAction = async (db, body, ctx) => {
+    const event = await loadEvent(db, str(body.eventId, 128));
+    if (!event || !isTrip(event)) throw new TripError('NOT_FOUND', 'Trip not found.', 404);
+    const events = db.collection('upcoming_events');
+    const act = str(body.do, 20);
+    const at = nowIso();
+    const by = ctx.staffEmail || null;
+    const found = event.tripGroup ? (await events.where('tripGroup', '==', event.tripGroup).get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(isTrip) : [];
+    const dates = found.length ? found : [event];
+
+    if (Object.hasOwn(TRIP_PATCHES, act)) {
+        if (dates.some(d => d.draft === true) && ['show', 'resume', 'list'].includes(act)) throw new TripError('DRAFT', 'This trip is a draft. Finish it in Edit trip first.', 409);
+        const batch = db.batch();
+        dates.forEach(d => batch.update(events.doc(d.id), { ...TRIP_PATCHES[act], ...(act === 'show' || act === 'hide' ? { isHidden: act === 'hide' || d.draft === true } : {}), updatedAt: at, updatedBy: by }));
+        await batch.commit();
+        return { success: true, dates: dates.length };
+    }
+    if (act === 'duplicate') {
+        const lead = dates.find(d => d.id === event.tripGroup) || event;
+        const copy = Object.fromEntries(TRIP_KEYS.filter(k => lead[k] !== undefined).map(k => [k, lead[k]]));
+        const ref = await events.add({
+            ...copy, title: `${str(lead.title, 190)} (copy)`, saleKind: 'trip', isTicketed: true, ticketMode: 'qr', isGuestlistEnabled: false, buttonText: 'Book this trip',
+            draft: true, isHidden: true, salesPaused: true, isPinned: false, createdIn: 'ghumi', createdAt: at, createdBy: by, updatedAt: at, updatedBy: by,
+        });
+        return { success: true, eventId: ref.id };
+    }
+    if (act === 'delete') {
+        const orders = (await Promise.all(dates.map(d => db.collection('ticket_orders').where('eventId', '==', d.id).get())))
+            .flatMap(s => s.docs.map(d => ({ id: d.id, ...d.data() })));
+        const live = orders.filter(o => isBooking(o) && bookingState(o).state !== 'cancelled');
+        if (live.length) throw new TripError('HAS_BOOKINGS', `This trip has ${live.length} ${live.length === 1 ? 'booking' : 'bookings'}. Cancel ${live.length === 1 ? 'it' : 'them'} first, or hide the trip instead.`, 409);
+        // Someone is on the payment screen right now: deleting would leave them paid with no trip.
+        if (orders.some(o => o.status === 'awaiting_payment' && new Date(o.holdUntil || 0).getTime() > Date.now())) throw new TripError('PAYING', 'Someone is paying for this trip right now. Pause bookings and try again in a few minutes.', 409);
+        // The cancelled bookings stay for the accounts; the travellers' IDs don't outlive the trip.
+        for (const o of orders.filter(isBooking)) if (!o.detailsPurgedAt) await purgeTripDetails(db, o.id);
+        const batch = db.batch();
+        dates.forEach(d => batch.delete(events.doc(d.id)));
+        await batch.commit();
+        return { success: true, dates: dates.length };
+    }
+    throw new TripError('VALIDATION', 'Unknown action.');
 };
 
 const bookingDoAction = async (db, body, ctx) => {
@@ -552,6 +617,7 @@ export const TRIP_ACTIONS = {
     'ghumi-trip': ghumiOnly(tripAction),
     'ghumi-booking': ghumiOnly(ghumiBookingAction),
     'ghumi-trip-save': ghumiOnly(tripSaveAction),
+    'ghumi-trip-do': ghumiOnly(tripDoAction),
     'ghumi-booking-action': ghumiOnly(bookingDoAction),
 };
 

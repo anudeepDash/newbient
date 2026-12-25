@@ -7,6 +7,7 @@ import Layers from 'lucide-react/dist/esm/icons/layers';
 import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
+import { isTrip } from '../../../lib/ticketing';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import { PREDEFINED_CITIES, CREATOR_NICHES, nicheKey, isCampaignCityMatch, campaignCityList, normalizeCity } from '../../../lib/constants';
 import { cleanByCity } from '../../../lib/campaignCity';
@@ -236,7 +237,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const eventOptions = useMemo(() => {
         const today = new Date(); today.setHours(0, 0, 0, 0);
         return (upcomingEvents || [])
-            .filter(e => e.id === form.eventId || !e.date || new Date(e.date) >= today)
+            .filter(e => e.id === form.eventId || (!isTrip(e) && (!e.date || new Date(e.date) >= today)))
             .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
             .map(e => ({ id: e.id, label: [e.title || 'Untitled event', e.date ? formatDay(e.date) : null].filter(Boolean).join(' · ') }));
     }, [upcomingEvents, form.eventId]);

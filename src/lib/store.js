@@ -5,7 +5,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { uploadFile } from './media';
 import { notifyEvent, subscribeToNewsletter } from './mailApi';
 import { normalizePhoneNumber } from './utils';
-import { isGuestAdmissible, orderItems, orderTicketCount, eventTiers } from './ticketing';
+import { isGuestAdmissible, orderItems, orderTicketCount, eventTiers, isTrip } from './ticketing';
 import { eventLastDay } from './ticketSegments';
 import { scoreFor } from './giveawayRules';
 import { invoiceBalance, INVOICE_STATUS, nextInvoiceNumber, todayKey } from './invoicing';
@@ -1623,6 +1623,8 @@ export const useStore = create((set, get) => ({
 
         const eventsToArchive = upcomingEvents.filter(event => {
             if (!event.date) return false; // Keep events without dates
+            // Ghumi Ghumi trips stay in their own section (marked Over), never in past events.
+            if (isTrip(event)) return false;
             // Brought back from the archive by hand: stays until someone archives it again.
             if (event.keepAfterDate) return false;
             return new Date(`${eventLastDay(event, eventTiers(event))}T00:00:00`) < today;

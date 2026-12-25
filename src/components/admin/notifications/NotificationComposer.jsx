@@ -4,6 +4,7 @@ import Sheet from '../Sheet';
 import { Button, Select } from '../ui';
 import { Field, Section, Choice, fieldCls, areaCls } from '../uploads/UploadKit';
 import { useStore } from '../../../lib/store';
+import { withoutTrips } from '../../../lib/ticketing';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import { triggerNotification } from '../../../lib/notificationTriggers';
 import { campaignStatus } from '../campaigns/campaignModel';
@@ -49,7 +50,7 @@ const useSources = () => {
             id: c.id, label: c.title || 'Untitled campaign',
             fill: { title: `New campaign: ${c.title || ''}`.trim(), content: [c.reward && `Reward: ${c.reward}.`, 'Apply in one tap with your creator ID.'].filter(Boolean).join(' '), image: c.thumbnail || '', link: `${APP}/c/${c.id}`, audience: 'creators' },
         })),
-        tickets: (events || []).filter(e => e.isTicketed && upcoming(e.date)).map(e => ({
+        tickets: withoutTrips(events).filter(e => e.isTicketed && upcoming(e.date)).map(e => ({
             id: e.id, label: e.title || 'Untitled show',
             fill: { title: `Tickets on sale: ${e.title || ''}`.trim(), content: [dayLabel(e.date), e.location].filter(Boolean).join(' · ') || 'Get yours in the app.', image: e.image || '', link: `${APP}/tickets?event=${encodeURIComponent(e.id)}`, audience: 'everyone' },
         })),

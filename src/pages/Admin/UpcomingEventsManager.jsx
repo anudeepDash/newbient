@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
 import Plus from 'lucide-react/dist/esm/icons/plus';
@@ -25,7 +25,8 @@ import Globe from 'lucide-react/dist/esm/icons/globe';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
-import { computeAvailability } from '../../lib/ticketing';
+import { computeAvailability, isTrip, withoutTrips } from '../../lib/ticketing';
+import { canRunGhumi } from '../../lib/trips';
 import { copyToClipboard } from '../../lib/clipboard';
 import { appUrl } from '../../app/host';
 import { cn } from '../../lib/utils';
@@ -53,6 +54,7 @@ const UpcomingEventsManager = () => {
     const upcomingEvents = useStore(s => s.upcomingEvents) || [];
     const ticketOrders = useStore(s => s.ticketOrders) || [];
     const categories = useStore(s => s.portfolioCategories) || [];
+    const role = useStore(s => s.user?.role);
     const siteSettings = useStore(s => s.siteSettings);
     const loaded = useStore(s => s.subscriptionsLoaded?.upcomingEvents);
     const addToast = useStore(s => s.addToast);
@@ -79,9 +81,10 @@ const UpcomingEventsManager = () => {
         return map;
     }, [ticketOrders]);
 
-    // Ticket sales made in Ticket sales are managed there.
-    const own = useMemo(() => upcomingEvents.filter(e => e.createdIn !== 'ticketing'), [upcomingEvents]);
-    const salesElsewhere = upcomingEvents.length - own.length;
+    // Ticket sales made in Ticket sales are managed there, and Ghumi Ghumi trips in their own section.
+    const events = useMemo(() => withoutTrips(upcomingEvents), [upcomingEvents]);
+    const own = useMemo(() => events.filter(e => e.createdIn !== 'ticketing'), [events]);
+    const salesElsewhere = events.length - own.length;
 
     const enriched = useMemo(() => own.map(e => {
         const orders = ordersByEvent[e.id] || [];
@@ -89,7 +92,7 @@ const UpcomingEventsManager = () => {
         const revenue = availability ? Object.values(availability.tiers).reduce((a, t) => a + (t.revenue || 0), 0) : 0;
         return {
             e,
-            index: upcomingEvents.findIndex(x => x.id === e.id),
+            index: own.indexOf(e),
             day: eventDayKey(e.date),
             state: eventState(e, today),
             source: homeCardSource(e),
@@ -98,7 +101,7 @@ const UpcomingEventsManager = () => {
             toVerify: orders.filter(o => o.status === 'pending').length,
             orders: orders.filter(o => o.status !== 'rejected').length,
         };
-    }), [own, upcomingEvents, ordersByEvent, today]);
+    }), [own, ordersByEvent, today]);
 
     const tally = useMemo(() => {
         const c = { upcoming: 0, draft: 0, past: 0, all: enriched.length, sold: 0, toVerify: 0 };
@@ -146,10 +149,12 @@ const UpcomingEventsManager = () => {
     const linkFor = (e) => appUrl(appPathFor(e));
 
     const move = (x, dir) => {
+        // Swaps with the next event on this page, past any ticket sale or trip in between.
+        const other = own[x.index + dir];
         const list = [...upcomingEvents];
-        const i = x.index;
-        const j = i + dir;
-        if (i < 0 || j < 0 || j >= list.length) return;
+        const i = list.findIndex(e => e.id === x.e.id);
+        const j = other ? list.findIndex(e => e.id === other.id) : -1;
+        if (i < 0 || j < 0) return;
         [list[i], list[j]] = [list[j], list[i]];
         run(x.e.id, () => store().updateUpcomingEventOrder(list));
     };
@@ -234,6 +239,8 @@ const UpcomingEventsManager = () => {
 
     // ── editor ──
     const editing = editId ? upcomingEvents.find(e => e.id === editId) : null;
+    // An old link to a trip opens it where it's managed.
+    if (editing && isTrip(editing)) return <Navigate to={canRunGhumi(role) ? `/admin/ghumi?trip=${encodeURIComponent(editing.id)}` : '/admin/upcoming-events'} replace />;
     if (isNew || editing) {
         return (
             <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New event' : 'Edit event', icon: Calendar, description: 'On the website and in the app, with tickets and guestlists' }} hideTabs>
@@ -272,7 +279,7 @@ const UpcomingEventsManager = () => {
                 {live && <MenuItem icon={Bell} hint="In-app and push" onClick={() => notify(e)}>Notify everyone</MenuItem>}
                 {live && <MenuItem icon={Mail} hint="Opens the mailing composer" onClick={() => email(e)}>Email subscribers</MenuItem>}
                 {canReorder && <MenuItem icon={ArrowUp} disabled={x.index <= 0} onClick={() => move(x, -1)}>Move up</MenuItem>}
-                {canReorder && <MenuItem icon={ArrowDown} disabled={x.index >= upcomingEvents.length - 1} onClick={() => move(x, 1)}>Move down</MenuItem>}
+                {canReorder && <MenuItem icon={ArrowDown} disabled={x.index >= own.length - 1} onClick={() => move(x, 1)}>Move down</MenuItem>}
                 <MenuItem icon={CopyPlus} onClick={() => duplicate(e)}>Duplicate as a draft</MenuItem>
                 {live && x.state !== 'past' && <MenuItem icon={EyeOff} onClick={() => hide(e)}>Hide (move to drafts)</MenuItem>}
                 <MenuItem icon={Trash2} danger onClick={() => remove(x)}>Delete</MenuItem>
@@ -417,7 +424,7 @@ const UpcomingEventsManager = () => {
                                     {canReorder && (
                                         <div className="hidden shrink-0 flex-col sm:flex">
                                             <button type="button" onClick={() => move(x, -1)} disabled={x.index <= 0 || Boolean(busyId)} aria-label="Move up" className="flex h-7 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 disabled:opacity-20 dark:hover:bg-white/5"><ArrowUp size={14} /></button>
-                                            <button type="button" onClick={() => move(x, 1)} disabled={x.index >= upcomingEvents.length - 1 || Boolean(busyId)} aria-label="Move down" className="flex h-7 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 disabled:opacity-20 dark:hover:bg-white/5"><ArrowDown size={14} /></button>
+                                            <button type="button" onClick={() => move(x, 1)} disabled={x.index >= own.length - 1 || Boolean(busyId)} aria-label="Move down" className="flex h-7 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 disabled:opacity-20 dark:hover:bg-white/5"><ArrowDown size={14} /></button>
                                         </div>
                                     )}
                                     <button type="button" onClick={() => setParam({ edit: x.e.id })} className="flex min-w-0 flex-1 items-center gap-3 text-left">

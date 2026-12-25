@@ -333,9 +333,12 @@ export const Menu = ({ trigger, children, align = 'right', className, title }) =
     }, [open, phone]);
 
     // Flip above the trigger when there isn't room below.
+    // Never taller than the room it has: a long menu scrolls inside instead of running off the screen.
+    const above = Boolean(pos) && pos.bottomSpace < 280 && pos.anchorTop > pos.bottomSpace;
     const style = pos && !phone ? {
         position: 'fixed',
-        ...(pos.bottomSpace < 280 ? { bottom: window.innerHeight - pos.anchorTop + 4 } : { top: pos.top }),
+        maxHeight: `min(70dvh, ${Math.round((above ? pos.anchorTop : pos.bottomSpace) - 12)}px)`,
+        ...(above ? { bottom: window.innerHeight - pos.anchorTop + 4 } : { top: pos.top }),
         ...(align === 'right' ? { right: Math.max(8, pos.right) } : { left: Math.max(8, pos.left) }),
     } : undefined;
 
@@ -356,7 +359,7 @@ export const Menu = ({ trigger, children, align = 'right', className, title }) =
                         ref={menuRef}
                         style={style}
                         data-side={style.bottom !== undefined ? 'top' : 'bottom'}
-                        className="nb-glass-menu z-[10001] max-h-[70dvh] min-w-[240px] overflow-y-auto rounded-[1.1rem] p-1.5 font-heading"
+                        className="nb-glass-menu z-[10001] min-w-[240px] overflow-y-auto rounded-[1.1rem] p-1.5 font-heading"
                         onClick={closeOnPick}
                         role="menu"
                     >

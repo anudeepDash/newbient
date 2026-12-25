@@ -16,6 +16,7 @@ import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
 import Bell from 'lucide-react/dist/esm/icons/bell';
 import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
 import Ban from 'lucide-react/dist/esm/icons/ban';
+import Pin from 'lucide-react/dist/esm/icons/pin';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Phone from 'lucide-react/dist/esm/icons/phone';
 import IdCard from 'lucide-react/dist/esm/icons/id-card';
@@ -25,11 +26,13 @@ import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile } from 
 import { Panel, useConfirm } from '../../components/admin/ticketing/kit';
 import { fieldCls } from '../../components/admin/uploads/UploadKit';
 import TripBuilder from '../../components/admin/ghumi/TripBuilder';
+import TripMenu from '../../components/admin/ghumi/TripMenu';
+import TripTools from '../../components/admin/ghumi/TripTools';
 import { GhumiLockup, GHUMI } from '../../components/app/GhumiBrand';
 import { useStore } from '../../lib/store';
 import { callTicketApi } from '../../lib/ticketApi';
 import { toCsv } from '../../lib/ticketing';
-import { BOOKING_STATE_LABEL, ID_RETENTION_DAYS, genderLabel, idTypeLabel, istDay } from '../../lib/trips';
+import { BOOKING_STATE_LABEL, GHUMI_ONLY_ROLE, ID_RETENTION_DAYS, genderLabel, idTypeLabel, istDay } from '../../lib/trips';
 import { sizedImage } from '../../lib/image';
 import { APP_ORIGIN } from '../../app/host';
 import { cn } from '../../lib/utils';
@@ -248,8 +251,10 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
 
 const FILTERS = [['all', 'All'], ['due', 'To finish'], ['overdue', 'Overdue'], ['ready', 'All set'], ['cancelled', 'Cancelled']];
 
-const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
+const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
     const api = useApi();
+    const isNewbiStaff = useStore(s => s.user?.role) !== GHUMI_ONLY_ROLE;
+    const [missing, setMissing] = useState(false);
     const addToast = useStore(s => s.addToast);
     const [data, setData] = useState(null);
     const [filter, setFilter] = useState('all');
@@ -260,10 +265,10 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
 
     const load = useCallback(async () => {
         const res = await api('ghumi-trip', { eventId: tripId });
-        if (res.ok) setData(res.data);
+        if (res.ok) setData(res.data); else setMissing(true);
         return res;
     }, [api, tripId]);
-    useEffect(() => { setData(null); load(); }, [load]);
+    useEffect(() => { setData(null); setMissing(false); load(); }, [load]);
 
     const rows = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -273,8 +278,15 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
     }, [data, filter, search]);
     const count = (state) => (data?.bookings || []).filter(r => r.state !== 'pending' && (state === 'all' || r.state === state)).length;
 
+    if (!data && missing) {
+        return (
+            <Panel><EmptyState icon={Plane} title="Couldn’t open this trip" description="It may have been deleted, or the connection dropped."
+                action={<div className="flex gap-2"><Button className="h-11" onClick={onBack}><ArrowLeft size={14} /> All trips</Button><Button className="h-11" onClick={load}>Try again</Button></div>} /></Panel>
+        );
+    }
     if (!data) return <Panel><EmptyState icon={Plane} title="Loading the trip…" description="Fetching its bookings." /></Panel>;
     const { event, numbers: n } = data;
+    const visible = !event.draft && !event.hiddenByTeam;
     const url = `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}`;
     const copy = async () => {
         try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt('Copy the link', url); }
@@ -313,8 +325,13 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
                 <div className="ml-auto flex flex-wrap justify-end gap-2">
                     <Button className="h-11" onClick={() => onEdit(event)}><Pencil size={14} /> Edit trip</Button>
                     <Button className="h-11" onClick={exportTravellers} disabled={exporting}><Download size={14} /> {exporting ? 'Preparing…' : 'Traveller list'}</Button>
-                    <Button className="h-11" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy link'}</Button>
-                    <Button as="a" href={url} target="_blank" rel="noopener noreferrer" variant="accent" className="h-11"><ExternalLink size={14} /> View page</Button>
+                    {visible && <Button className="h-11" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy link'}</Button>}
+                    {visible && <Button as="a" href={url} target="_blank" rel="noopener noreferrer" variant="accent" className="h-11"><ExternalLink size={14} /> View page</Button>}
+                    <TripMenu
+                        trip={{ id: event.id, title: event.title, image: event.image, draft: event.draft === true, hidden: event.hiddenByTeam === true, listed: event.listed !== false, salesPaused: event.salesPaused === true, isPinned: event.isPinned === true }}
+                        dates={Math.max(1, data.departures?.length || 0)} bookings={data.liveBookings ?? n.bookings} when={dates(event)}
+                        onEdit={() => onEdit(event)} onChanged={load} onDeleted={onBack} onDuplicated={onDuplicated}
+                    />
                 </div>
             </div>
 
@@ -340,6 +357,13 @@ const TripView = ({ tripId, onBack, onEdit, onOpen }) => {
                 <StatTile icon={TriangleAlert} tone="red" label="Overdue" value={n.overdue} hint={n.overdue ? 'Chase or cancel' : 'None'} onClick={() => setFilter('overdue')} active={filter === 'overdue'} className="col-span-2 lg:col-span-1" />
             </div>
 
+            {isNewbiStaff && <TripTools event={event} />}
+
+            {event.hiddenByTeam && !event.draft && (
+                <p className="rounded-2xl bg-amber-500/[0.1] px-4 py-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
+                    This trip is hidden: its page is down and nobody can book. Choose Show the trip in the ••• menu to bring it back.
+                </p>
+            )}
             {event.draft && (
                 <p className="rounded-2xl bg-amber-500/[0.1] px-4 py-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
                     This trip is a draft: it’s hidden and can’t be booked. Open Edit trip, fill in what Review lists, and save.
@@ -445,7 +469,7 @@ const GhumiAdmin = () => {
                 key, lead, dates: dated, open: upcoming[0] || dated[dated.length - 1], past: upcoming.length === 0,
                 numbers: { travellers: sum('travellers'), bookings: sum('bookings'), collected: sum('collected'), balance: sum('balance'), toFinish: sum('toFinish'), overdue: sum('overdue') },
             };
-        }).sort((a, b) => Number(a.past) - Number(b.past) || String(a.open.date).localeCompare(String(b.open.date)));
+        }).sort((a, b) => Number(a.past) - Number(b.past) || Number(Boolean(b.lead.isPinned)) - Number(Boolean(a.lead.isPinned)) || String(a.open.date).localeCompare(String(b.open.date)));
     }, [trips, today]);
 
     const totals = useMemo(() => (trips || []).reduce((a, t) => ({
@@ -471,7 +495,7 @@ const GhumiAdmin = () => {
                     onDone={(id) => { setEditor(null); setReloadKey(k => k + 1); if (id) openTrip(id); else load(); }}
                 />
             ) : tripId ? (
-                <TripView key={`${tripId}-${reloadKey}`} tripId={tripId} onBack={() => openTrip(null)} onEdit={editTrip} onOpen={openTrip} />
+                <TripView key={`${tripId}-${reloadKey}`} tripId={tripId} onBack={() => openTrip(null)} onEdit={editTrip} onOpen={openTrip} onDuplicated={(id) => editTrip({ id })} />
             ) : (
                 <div className="space-y-5">
                     <div className="relative overflow-hidden rounded-3xl px-5 py-6 sm:px-7" style={{ background: GHUMI.cobalt }}>
@@ -497,8 +521,9 @@ const GhumiAdmin = () => {
                     ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                             {groups.map(({ key, lead, dates: list, open, past, numbers: n }) => (
-                                <button key={key} type="button" onClick={() => openTrip(open.id)}
-                                    className={cn('group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20', past && 'opacity-70')}>
+                                <div key={key} className="group relative flex">
+                                <button type="button" onClick={() => openTrip(open.id)}
+                                    className={cn('flex w-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-colors hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20', past && 'opacity-70')}>
                                     <div className="relative aspect-video w-full bg-black/5 dark:bg-white/5">
                                         {lead.image ? <img src={sizedImage(lead.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-gray-400"><Plane size={24} /></span>}
                                         {list.length > 1 && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[12px] font-extrabold" style={{ background: GHUMI.lime, color: GHUMI.ink }}>{list.length} dates</span>}
@@ -513,6 +538,8 @@ const GhumiAdmin = () => {
                                             <Badge tone="indigo">{n.travellers} booked</Badge>
                                             {n.toFinish > 0 && <Badge tone="amber">{n.toFinish} to finish</Badge>}
                                             {n.overdue > 0 && <Badge tone="red">{n.overdue} overdue</Badge>}
+                                            {lead.isPinned && <Badge tone="blue"><Pin size={10} /> Pinned</Badge>}
+                                            {lead.hidden && !lead.draft && <Badge tone="gray">Hidden</Badge>}
                                             {lead.draft && <Badge tone="amber">Draft</Badge>}
                                             {past && !lead.draft && <Badge tone="gray">Over</Badge>}
                                             {!lead.listed && !past && <Badge tone="gray">Link only</Badge>}
@@ -521,6 +548,15 @@ const GhumiAdmin = () => {
                                         <p className="mt-auto text-[12.5px] font-semibold text-gray-600 dark:text-zinc-300">{inr(n.collected)} collected{n.balance > 0 ? ` · ${inr(n.balance)} to come` : ''}</p>
                                     </div>
                                 </button>
+                                {/* Beside the card's button, not inside it. */}
+                                <div className="absolute right-3 top-3">
+                                    <TripMenu
+                                        trip={lead} dates={list.length} bookings={n.bookings} when={dates(open)}
+                                        className="bg-white/95 text-gray-900 shadow-md hover:bg-white dark:bg-[#0d0f15]/90 dark:text-white"
+                                        onEdit={() => editTrip(lead)} onChanged={load} onDuplicated={(id) => editTrip({ id })}
+                                    />
+                                </div>
+                                </div>
                             ))}
                         </div>
                     )}

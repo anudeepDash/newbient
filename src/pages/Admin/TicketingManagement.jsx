@@ -53,7 +53,7 @@ import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { FINANCE_ROLES } from '../../constants/roles';
-import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers } from '../../lib/ticketing';
+import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers, withoutTrips } from '../../lib/ticketing';
 import { canRunGhumi } from '../../lib/trips';
 import { passesPost } from '../../lib/passesApi';
 import { sizedImage } from '../../lib/image';
@@ -87,7 +87,6 @@ const EventBadges = ({ event, availability, pending }) => (
             </Badge>
         )}
         {pending > 0 && <Badge tone="amber"><Clock size={10} /> {pending} to verify</Badge>}
-        {isTrip(event) && <Badge tone="blue"><Plane size={10} /> Ghumi Ghumi</Badge>}
         {hasGuestlist(event) && <Badge tone="fuchsia">{event.guestlistMode === 'rsvp' ? 'RSVP' : 'Guestlist'}</Badge>}
         {event.source === 'guestlist' && event.status === 'Closed' && <Badge tone="gray">Closed</Badge>}
         {event.source === 'archive' && <Badge tone="gray">Archived</Badge>}
@@ -102,8 +101,6 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
     const when = params.get('when') || 'upcoming';
     // Ticket sales and Guestlists are two sidebar entries over this one list, each fixed to its kind.
     const kind = fixedKind || params.get('kind') || 'all';
-    // Ghumi Ghumi India trips have their own section (/admin/ghumi), so Ticket sales lists events only.
-    const sell = fixedKind === 'tickets' ? 'events' : 'all';
     const now = Date.now() - 12 * 3600000; // tonight's event stays under "upcoming"
 
     const setParam = (key, value, fallback) => {
@@ -112,13 +109,11 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
         setParams(next, { replace: true });
     };
 
-    const ofKind = useMemo(() => events.filter(e => {
+    const byKind = useMemo(() => events.filter(e => {
         if (kind === 'tickets') return e.isTicketed;
         if (kind === 'guestlist') return hasGuestlist(e);
         return true;
     }), [events, kind]);
-    const byKind = useMemo(() => (sell === 'all' ? ofKind : ofKind.filter(e => isTrip(e) === (sell === 'trips'))), [ofKind, sell]);
-    const trips = sell === 'trips';
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -205,21 +200,19 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
             {filtered.length === 0 ? (
                 <Panel>
                     <EmptyState
-                        icon={kind === 'guestlist' ? ListChecks : trips ? Plane : Ticket}
-                        title={byKind.length ? 'Nothing here' : kind === 'guestlist' ? 'No guestlists yet' : trips ? 'No Ghumi Ghumi trips yet' : 'No ticket sales yet'}
+                        icon={kind === 'guestlist' ? ListChecks : Ticket}
+                        title={byKind.length ? 'Nothing here' : kind === 'guestlist' ? 'No guestlists yet' : 'No ticket sales yet'}
                         description={byKind.length
                             ? 'Try another filter or search.'
                             : kind === 'guestlist'
                                 ? 'Start a guestlist here, or turn one on for an event in Events.'
-                                : trips
-                                    ? 'Add a trip with its photos and packages. Travellers book and pay through Newbi.'
-                                    : 'Start a ticket sale here, or turn on tickets for an event in Events.'}
+                                : 'Start a ticket sale here, or turn on tickets for an event in Events.'}
                         action={!isScanner && (
                             <div className="flex flex-wrap justify-center gap-2">
-                                {!trips && <Button as={Link} to="/admin/upcoming-events?new=1" variant="secondary" className="h-11"><Calendar size={14} /> New event</Button>}
+                                <Button as={Link} to="/admin/upcoming-events?new=1" variant="secondary" className="h-11"><Calendar size={14} /> New event</Button>
                                 {kind === 'guestlist'
                                     ? <Button variant="accent" className="h-11" onClick={onNewGuestlist}><Plus size={14} /> New guestlist</Button>
-                                    : <Button variant="accent" className="h-11" onClick={onNewSale}><Plus size={14} /> {trips ? 'New Ghumi Ghumi trip' : 'New ticket sale'}</Button>}
+                                    : <Button variant="accent" className="h-11" onClick={onNewSale}><Plus size={14} /> New ticket sale</Button>}
                             </div>
                         )}
                     />
@@ -339,7 +332,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [ticketSheets, setTicketSheets] = useState(false);
     const [reentry, setReentry] = useState(false);
 
-    const events = useOperationalEvents();
+    // Ghumi Ghumi trips have their own section (/admin/ghumi): never listed or counted here.
+    const operational = useOperationalEvents();
+    const events = useMemo(() => withoutTrips(operational), [operational]);
+    const openedTrip = selectedEventId ? operational.find(e => e.id === selectedEventId && isTrip(e)) : null;
     // A standalone list posted to the home page merges into that event; old links still land.
     const event = events.find(e => e.id === selectedEventId)
         || events.find(e => e.guestlistIds?.includes(selectedEventId))
@@ -408,12 +404,11 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     };
     const closeEvent = () => {
         const next = new URLSearchParams();
-        ['when', 'kind', 'sell'].forEach(k => params.get(k) && next.set(k, params.get(k)));
+        ['when', 'kind'].forEach(k => params.get(k) && next.set(k, params.get(k)));
         setParams(next);
     };
 
     const guestlists = mode === 'guestlists';
-    const newKind = 'event';
     const header = guestlists
         ? { title: 'Guestlists', icon: ListChecks, description: 'Requests, tasks, capacity and check-in for community guestlists' }
         : { title: 'Ticket sales', icon: Ticket, description: 'Orders, payments, check-in and coupons for ticketed events' };
@@ -445,6 +440,9 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         return <Navigate to={`/admin/guestlists${next.toString() ? `?${next}` : ''}`} replace />;
     }
 
+    // A link to a trip (the gate scanner's, or an old one) opens it where it's managed.
+    if (openedTrip) return <Navigate to={canRunGhumi(user?.role) ? `/admin/ghumi?trip=${encodeURIComponent(openedTrip.id)}` : '/admin/ticketing'} replace />;
+
     if (!selectedEventId) {
         return (
             <AdminCommunityHubLayout
@@ -456,7 +454,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
  {!guestlists && canRunGhumi(user?.role) && <Button as={Link} to="/admin/ghumi" variant="secondary" className="h-11 flex-1 sm:flex-none"><Plane size={15} /> Ghumi Ghumi trips</Button>}
                         {!guestlists && !isScanner && <Button as={Link} to="/admin/ticket-resale" variant="secondary" className="h-11 flex-1 sm:flex-none"><Link2 size={15} /> Resale links</Button>}
                         {guestlists && !isScanner && <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setEditor({ guestlist: null })}><Plus size={15} /> New guestlist</Button>}
-                        {!guestlists && !isScanner && <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setSaleEditor({ event: null, kind: newKind })}><Plus size={15} /> {newKind === 'trip' ? 'New Ghumi Ghumi trip' : 'New ticket sale'}</Button>}
+                        {!guestlists && !isScanner && <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setSaleEditor({ event: null, kind: 'event' })}><Plus size={15} /> New ticket sale</Button>}
                     </div>
                 )}
             >
@@ -467,7 +465,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     canSeeMoney={canSeeMoney}
                     isScanner={isScanner}
                     onNewGuestlist={() => setEditor({ guestlist: null })}
-                    onNewSale={() => setSaleEditor({ event: null, kind: newKind })}
+                    onNewSale={() => setSaleEditor({ event: null, kind: 'event' })}
                     fixedKind={guestlists ? 'guestlist' : 'tickets'}
                 />
                 {editorSheet}
@@ -491,7 +489,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         <AdminCommunityHubLayout
             studioHeader={{
                 title: event.title || 'Event',
-                icon: isTrip(event) ? Plane : event.isTicketed ? Ticket : ListChecks,
+                icon: event.isTicketed ? Ticket : ListChecks,
                 description: [formatEventDate(event.when), event.location].filter(Boolean).join(' · '),
             }}
             hideTabs
@@ -502,18 +500,18 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                         {/* Every ticketed event's sale (details, ticket types, venue map, payments) is edited here. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && (
-                            <Button variant="secondary" className="h-11" onClick={() => setSaleEditor({ event })}><Pencil size={14} /> {isTrip(event) ? 'Edit trip' : 'Edit sale'}</Button>
+                            <Button variant="secondary" className="h-11" onClick={() => setSaleEditor({ event })}><Pencil size={14} /> Edit sale</Button>
                         )}
                         {/* Real tickets before the show: Newbi QR passes, or the partner's ticket sheets split per buyer. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSendingPasses(true)}><QrCode size={14} /> Send passes</Button>
                         )}
                         {/* A show over more than one day: let the passes already sent (ticket sales, sheets, campaigns) in again, same QR or new. */}
-                        {!isScanner && event.source === 'event' && !isTrip(event) && (
+                        {!isScanner && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setReentry(true)}><CalendarPlus size={14} /> Another day</Button>
                         )}
                         {/* Tickets made in bulk for POCs to hand out: a spreadsheet of QR links, nothing sent. */}
-                        {!isScanner && event.isTicketed && event.source === 'event' && !isTrip(event) && (
+                        {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setTicketSheets(true)}><Table2 size={14} /> Ticket sheet</Button>
                         )}
                         {/* A WhatsApp message about this show to people in its city (and numbers the team adds). */}

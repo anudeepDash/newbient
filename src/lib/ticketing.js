@@ -166,6 +166,8 @@ export const tripDepartures = (events = [], event) => {
     const day = (e) => String(e.date || '').slice(0, 10);
     return events.filter(e => tripGroupOf(e) === group).sort((a, b) => day(a).localeCompare(day(b)));
 };
+/** Newbi's own events: everything but Ghumi Ghumi's trips, which the admin runs only in their own section (/admin/ghumi). */
+export const withoutTrips = (events) => (events || []).filter(e => !isTrip(e));
 /** One entry per trip for lists: a trip with several departures shows its soonest one, with `moreDates` (how many others). */
 export const onePerTrip = (events = []) => {
     const seen = new Map();
@@ -319,7 +321,8 @@ export const eventStartMoment = (event) => {
  */
 export const eventSaleState = (event, now = new Date()) => {
     if (!event?.isTicketed) return { state: 'closed' };
-    if (event.salesPaused === true) return { state: 'paused' };
+    // hiddenByTeam: a Ghumi Ghumi trip taken down for now (its page is hidden too).
+    if (event.salesPaused === true || event.hiddenByTeam === true) return { state: 'paused' };
     const opens = istMoment(event.salesStart);
     if (opens && opens > now) return { state: 'upcoming', opensAt: opens };
     const closes = istMoment(event.salesEnd, { endOfDay: true })

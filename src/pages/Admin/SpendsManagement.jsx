@@ -47,6 +47,7 @@ import ReceiptEmailModal from '../../components/admin/ReceiptEmailModal';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import { useStore } from '../../lib/store';
+import { withoutTrips } from '../../lib/ticketing';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1416,7 +1417,7 @@ const SpendsManagement = () => {
                 <Field label="Event">
                     <NativeSelect value={selectedBulkEvent} onChange={(e) => setSelectedBulkEvent(e.target.value)}>
                         <option value="">Choose an event</option>
-                        {upcomingEvents && upcomingEvents.map(evt => (
+                        {withoutTrips(upcomingEvents).map(evt => (
                             <option key={evt.id || evt.title} value={evt.title}>{evt.title}</option>
                         ))}
                     </NativeSelect>
