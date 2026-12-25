@@ -1621,3 +1621,16 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
   .city-ticker-strip { animation: none; padding-inline: 2rem; }
   .city-ticker-strip [data-copy] { display: none; }
 }
+
+/* Light passing over a page that is still loading (PdfDocumentViewer) */
+@keyframes page-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.page-sheen {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  animation: page-sheen 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-sheen { animation: none; opacity: 0; }
+}

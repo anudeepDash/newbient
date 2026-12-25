@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { cn } from '../../lib/utils';
@@ -9,7 +9,6 @@ import Minimize2 from 'lucide-react/dist/esm/icons/minimize-2';
 import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import Download from 'lucide-react/dist/esm/icons/download';
 import Printer from 'lucide-react/dist/esm/icons/printer';
@@ -24,6 +23,41 @@ if (typeof window !== 'undefined') {
         pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
     }
 }
+
+// A blank sheet with the outline of a page on it, shown until the real page is drawn.
+// The same sheet covers the download and the first draw, so nothing jumps in between.
+const PageSkeleton = () => (
+    <div className="absolute inset-0 overflow-hidden bg-white" aria-hidden="true">
+        <div className="flex flex-col gap-[3.2%] px-[9%] pt-[10%]" style={{ height: '100%' }}>
+            <div className="h-[3.4%] w-[58%] rounded-md bg-black/[0.09]" />
+            <div className="h-[1.3%] w-[34%] rounded-full bg-black/[0.05]" />
+            <div className="h-[26%] w-full rounded-xl bg-black/[0.045]" />
+            {[['w-full', 'w-[94%]', 'w-[71%]'], ['w-[97%]', 'w-full', 'w-[88%]', 'w-[46%]']].map((lines, i) => (
+                <div key={i} className="flex flex-col gap-2.5 sm:gap-3.5">
+                    {lines.map((w, j) => <div key={j} className={cn('h-2 rounded-full bg-black/[0.055] sm:h-2.5', w)} />)}
+                </div>
+            ))}
+        </div>
+        <div className="page-sheen absolute inset-0" />
+    </div>
+);
+
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 3;
+const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +z.toFixed(2)));
+
+// The ancestor that scrolls the document up and down, or null when the window does.
+const verticalScroller = (el) => {
+    let curr = el?.parentElement;
+    while (curr && curr !== document.body && curr !== document.documentElement) {
+        const { overflowY } = window.getComputedStyle(curr);
+        if ((overflowY === 'auto' || overflowY === 'scroll') && curr.scrollHeight > curr.clientHeight + 4) return curr;
+        curr = curr.parentElement;
+    }
+    return null;
+};
+
+const megabytes = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
 
 // Subcomponent: Individual PDF Page Canvas
 const SinglePdfPage = React.memo(function SinglePdfPage({
@@ -146,17 +180,20 @@ const SinglePdfPage = React.memo(function SinglePdfPage({
                 // Target width: default A4 is 794px, scaled by zoom
                 const targetWidth = Math.min(containerWidth || 794, 794) * zoom;
                 const scale = targetWidth / baseViewport.width;
-                const dpr = Math.min(window.devicePixelRatio || 1.5, 2.5); // crisp retina cap
+                // Crisp on retina, within what a browser will hold (phones run out of canvas memory first)
+                const maxPixels = (containerWidth || 794) < 600 ? 6e6 : 16e6;
+                const area = targetWidth * targetWidth * (baseViewport.height / baseViewport.width);
+                const dpr = Math.min(window.devicePixelRatio || 1.5, 2.5, Math.sqrt(maxPixels / area));
 
                 const viewport = page.getViewport({ scale: scale * dpr });
                 const canvas = canvasRef.current;
                 if (!canvas || isCancelled) return;
 
-                const context = canvas.getContext('2d', { alpha: false });
-                canvas.width = Math.floor(viewport.width);
-                canvas.height = Math.floor(viewport.height);
-                canvas.style.width = `${Math.floor(targetWidth)}px`;
-                canvas.style.height = `${Math.floor(targetWidth * (baseViewport.height / baseViewport.width))}px`;
+                // Drawn off-screen first, so the old picture stays up (stretched) while zooming
+                const buffer = document.createElement('canvas');
+                buffer.width = Math.floor(viewport.width);
+                buffer.height = Math.floor(viewport.height);
+                const context = buffer.getContext('2d', { alpha: false });
 
                 const renderContext = {
                     canvasContext: context,
@@ -167,6 +204,14 @@ const SinglePdfPage = React.memo(function SinglePdfPage({
                 const task = page.render(renderContext);
                 renderTaskRef.current = task;
                 await task.promise;
+
+                if (!isCancelled) {
+                    canvas.width = buffer.width;
+                    canvas.height = buffer.height;
+                    canvas.getContext('2d', { alpha: false }).drawImage(buffer, 0, 0);
+                }
+                buffer.width = 0; // hand the memory back now
+                buffer.height = 0;
 
                 if (!isCancelled) {
                     setIsRendered(true);
@@ -207,12 +252,12 @@ const SinglePdfPage = React.memo(function SinglePdfPage({
         <div
             id={`pdf-page-${pageNumber}`}
             ref={containerRef}
-            className="group relative flex flex-col items-center mb-4 sm:mb-8 transition-all duration-300"
+            className="group relative flex flex-col items-center mb-4 sm:mb-8"
             style={{ width: `${targetWidth}px` }}
         >
             {/* White Paper Canvas Card */}
             <div 
-                className="relative bg-white text-black rounded-[2px] shadow-[0_20px_60px_rgba(0,0,0,0.12)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.55)] border border-black/5 dark:border-white/10 overflow-hidden transition-all duration-300"
+                className="relative bg-white text-black rounded-[2px] shadow-[0_20px_60px_rgba(0,0,0,0.12)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.55)] border border-black/5 dark:border-white/10 overflow-hidden"
                 style={{ width: `${targetWidth}px`, minHeight: `${targetHeight}px` }}
             >
                 {/* Canvas element */}
@@ -237,15 +282,7 @@ const SinglePdfPage = React.memo(function SinglePdfPage({
                     />
                 ))}
 
-                {/* Skeleton shimmer while loading */}
-                {!isRendered && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white">
-                        <div className="w-12 h-12 rounded-full border-2 border-dashed border-gray-300 dark:border-zinc-700 animate-spin flex items-center justify-center">
-                            <span className="text-[10px] font-mono font-bold text-gray-400">{pageNumber}</span>
-                        </div>
-                        <p className="mt-3 text-[10px] font-mono uppercase tracking-widest text-gray-400">Loading page {pageNumber}...</p>
-                    </div>
-                )}
+                {!isRendered && <PageSkeleton />}
             </div>
         </div>
     );
@@ -265,6 +302,7 @@ export default function PdfDocumentViewer({
     const [currentPage, setCurrentPage] = useState(1);
     const [zoom, setZoom] = useState(1);
     const [isLoading, setIsLoading] = useState(true);
+    const [progress, setProgress] = useState({ loaded: 0, total: 0 });
     const [error, setError] = useState(null);
     const [showThumbnails, setShowThumbnails] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -299,6 +337,7 @@ export default function PdfDocumentViewer({
 
         setIsLoading(true);
         setError(null);
+        setProgress({ loaded: 0, total: 0 });
 
         const loadingTask = pdfjsLib.getDocument({
             url: pdfUrl,
@@ -306,6 +345,12 @@ export default function PdfDocumentViewer({
             cMapPacked: true,
             enableXfa: true,
         });
+
+        loadingTask.onProgress = ({ loaded, total }) => {
+            // The size is missing when the server doesn't send it.
+            if (!isMounted || !(total > 0)) return;
+            setProgress(prev => ({ loaded: Math.max(prev.loaded, Math.min(loaded, total)), total }));
+        };
 
         loadingTask.promise
             .then((doc) => {
@@ -331,10 +376,104 @@ export default function PdfDocumentViewer({
         };
     }, [pdfUrl]);
 
-    // Handle Zoom Controls
-    const handleZoomIn = () => setZoom(prev => Math.min(2.0, +(prev + 0.15).toFixed(2)));
-    const handleZoomOut = () => setZoom(prev => Math.max(0.6, +(prev - 0.15).toFixed(2)));
-    const handleResetZoom = () => setZoom(1);
+    // Zooming keeps one point of a page still: the middle of the screen for the buttons,
+    // the spot between the fingers for a pinch.
+    const scrollerRef = useRef(null);
+    const stackRef = useRef(null);
+    const anchorRef = useRef(null);
+    const zoomRef = useRef(zoom);
+    zoomRef.current = zoom;
+
+    const anchorAt = useCallback((x, y) => {
+        const pages = [...(stackRef.current?.children || [])];
+        const el = pages.find(p => p.getBoundingClientRect().bottom >= y) || pages[pages.length - 1];
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return { el, fx: (x - rect.left) / rect.width, fy: (y - rect.top) / rect.height, x, y };
+    }, []);
+
+    const settleAnchor = useCallback(() => {
+        const anchor = anchorRef.current;
+        anchorRef.current = null;
+        if (!anchor || !scrollerRef.current) return;
+        const rect = anchor.el.getBoundingClientRect();
+        scrollerRef.current.scrollLeft += rect.left + anchor.fx * rect.width - anchor.x;
+        const top = rect.top + anchor.fy * rect.height - anchor.y;
+        (verticalScroller(anchor.el) || window).scrollBy({ top, behavior: 'instant' });
+    }, []);
+
+    useLayoutEffect(settleAnchor, [zoom, settleAnchor]);
+
+    const zoomTo = useCallback((next) => {
+        const z = clampZoom(next);
+        if (z === zoomRef.current) return;
+        const box = scrollerRef.current?.getBoundingClientRect();
+        if (box) anchorRef.current = anchorAt(box.left + box.width / 2, window.innerHeight / 2);
+        setZoom(z);
+    }, [anchorAt]);
+
+    const handleZoomIn = () => zoomTo(zoom + 0.2);
+    const handleZoomOut = () => zoomTo(zoom - 0.2);
+    const handleResetZoom = () => zoomTo(1);
+
+    // Pinch: the pages scale under the fingers, then redraw sharp when they lift
+    useEffect(() => {
+        const scroller = scrollerRef.current;
+        const stack = stackRef.current;
+        if (!scroller || !stack) return;
+        let pinch = null;
+
+        const read = (touches) => {
+            const [a, b] = touches;
+            return {
+                x: (a.clientX + b.clientX) / 2,
+                y: (a.clientY + b.clientY) / 2,
+                gap: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+            };
+        };
+        const start = (e) => {
+            if (e.touches.length !== 2) return;
+            e.preventDefault();
+            const at = read(e.touches);
+            const rect = stack.getBoundingClientRect();
+            pinch = { ...at, scale: 1, lastX: at.x, lastY: at.y, anchor: anchorAt(at.x, at.y) };
+            stack.style.transformOrigin = `${at.x - rect.left}px ${at.y - rect.top}px`;
+            stack.style.willChange = 'transform';
+        };
+        const move = (e) => {
+            if (!pinch || e.touches.length < 2) return;
+            e.preventDefault();
+            const at = read(e.touches);
+            pinch.scale = clampZoom(zoomRef.current * (at.gap / pinch.gap)) / zoomRef.current;
+            pinch.lastX = at.x;
+            pinch.lastY = at.y;
+            stack.style.transform = `translate(${at.x - pinch.x}px, ${at.y - pinch.y}px) scale(${pinch.scale})`;
+        };
+        const end = (e) => {
+            if (!pinch || e.touches.length >= 2) return;
+            const { anchor, scale, lastX, lastY } = pinch;
+            pinch = null;
+            stack.style.transform = '';
+            stack.style.transformOrigin = '';
+            stack.style.willChange = '';
+            if (!anchor) return;
+            anchorRef.current = { ...anchor, x: lastX, y: lastY };
+            const next = clampZoom(zoomRef.current * scale);
+            if (next === zoomRef.current) settleAnchor();
+            else setZoom(next);
+        };
+
+        scroller.addEventListener('touchstart', start, { passive: false });
+        scroller.addEventListener('touchmove', move, { passive: false });
+        scroller.addEventListener('touchend', end);
+        scroller.addEventListener('touchcancel', end);
+        return () => {
+            scroller.removeEventListener('touchstart', start);
+            scroller.removeEventListener('touchmove', move);
+            scroller.removeEventListener('touchend', end);
+            scroller.removeEventListener('touchcancel', end);
+        };
+    }, [pdfDoc, isLoading, anchorAt, settleAnchor]);
 
     const isProgrammaticScrollRef = useRef(false);
     const scrollTimeoutRef = useRef(null);
@@ -362,18 +501,7 @@ export default function PdfDocumentViewer({
         const el = document.getElementById(`pdf-page-${pageNum}`);
         if (!el) return;
 
-        // Detect if an ancestor container has an active scrollbar
-        let scrollParent = null;
-        let curr = el.parentElement;
-        while (curr && curr !== document.body && curr !== document.documentElement) {
-            const style = window.getComputedStyle(curr);
-            const overflowY = style.overflowY;
-            if ((overflowY === 'auto' || overflowY === 'scroll') && curr.scrollHeight > curr.clientHeight + 4) {
-                scrollParent = curr;
-                break;
-            }
-            curr = curr.parentElement;
-        }
+        const scrollParent = verticalScroller(el);
 
         if (scrollParent) {
             // Container with scrollbar (e.g. desktop <main>)
@@ -432,23 +560,13 @@ export default function PdfDocumentViewer({
             return;
         }
 
-        // Target the active PDF page canvas/wrapper or the viewer container
-        const pageEl = document.getElementById(`pdf-page-${currentPage}`) || document.getElementById('pdf-page-1') || containerRef.current;
-        if (pageEl) {
-            const rect = pageEl.getBoundingClientRect();
-            if (rect.width > 0) {
-                setHudCenter(rect.left + rect.width / 2);
-                return;
-            }
-        }
-
         if (containerRef.current) {
             const rect = containerRef.current.getBoundingClientRect();
             if (rect.width > 0) {
                 setHudCenter(rect.left + rect.width / 2);
             }
         }
-    }, [currentPage, isFullscreen]);
+    }, [isFullscreen]);
 
     useEffect(() => {
         updateHudPosition();
@@ -516,23 +634,41 @@ export default function PdfDocumentViewer({
 
     return (
         <div ref={containerRef} className="w-full relative flex flex-col items-center">
-            {/* Loading State */}
+            {/* Loading: the sheet the first page will land on, and how much has arrived,
+                in the spot where the page controls appear next */}
             {isLoading && (
-                <div className="w-full min-h-[600px] flex flex-col items-center justify-center gap-4 py-24">
-                    <div className="relative">
-                        <div className="w-16 h-16 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 flex items-center justify-center backdrop-blur-md">
-                            <RefreshCw size={24} className={cn("animate-spin", theme.text || "text-neon-green")} />
-                        </div>
+                <>
+                    <div
+                        className="relative mb-4 max-w-full overflow-hidden rounded-[2px] border border-black/5 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.12)] dark:border-white/10 dark:shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:mb-8"
+                        style={{ width: `${containerWidth}px`, aspectRatio: '794 / 1123' }}
+                    >
+                        <PageSkeleton />
                     </div>
-                    <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-gray-500 dark:text-gray-400 animate-pulse">
-                        Preparing High-Resolution Document Pages...
-                    </p>
-                </div>
+                    <div
+                        role="status"
+                        style={{ left: hudCenter != null ? `${hudCenter}px` : '50%' }}
+                        className="fixed bottom-[calc(var(--doc-dock,0px)+0.75rem)] z-30 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full border border-white/15 bg-zinc-950/85 px-4 py-2.5 text-white shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:bottom-[calc(var(--doc-dock,0px)+1.5rem)]"
+                    >
+                        <span className="text-[13px] font-semibold">Opening</span>
+                        <span className="relative h-1 w-24 overflow-hidden rounded-full bg-white/15 sm:w-32" aria-hidden="true">
+                            <span
+                                className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out', !progress.total && 'animate-pulse')}
+                                style={{ width: progress.total ? `${Math.max(4, (progress.loaded / progress.total) * 100)}%` : '35%', backgroundColor: theme.primary || '#39FF14' }}
+                            />
+                        </span>
+                        {progress.total > 0 && (
+                            <span className="text-[12px] tabular-nums text-zinc-400" aria-hidden="true">
+                                {megabytes(progress.loaded)} / {megabytes(progress.total)} MB
+                            </span>
+                        )}
+                    </div>
+                </>
             )}
 
             {/* Document Pages Stack */}
             {!isLoading && pdfDoc && (
-                <div className="w-full flex flex-col items-center gap-4 relative z-10 transition-all duration-300">
+                <div ref={scrollerRef} className="relative z-10 -mx-3 w-[calc(100%+1.5rem)] touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:mx-0 sm:w-full [&::-webkit-scrollbar]:hidden">
+                <div ref={stackRef} className="flex w-max min-w-full flex-col items-center gap-4">
                     {Array.from({ length: numPages }, (_, i) => i + 1).map((pageNum) => (
                         <SinglePdfPage
                             key={pageNum}
@@ -547,18 +683,19 @@ export default function PdfDocumentViewer({
                         />
                     ))}
                 </div>
+                </div>
             )}
 
             {/* Mobile Sleek Floating Bottom Control Pill (< md) */}
             {!isLoading && pdfDoc && (
                 <div className="md:hidden fixed bottom-[calc(var(--doc-dock,0px)+0.75rem)] inset-x-0 flex justify-center z-40 px-4 pointer-events-none select-none">
-                    <div className="pointer-events-auto bg-zinc-950/85 dark:bg-black/90 backdrop-blur-2xl border border-white/15 text-white shadow-[0_12px_36px_rgba(0,0,0,0.6)] rounded-full px-3.5 py-1.5 flex items-center gap-2.5">
+                    <div className="pointer-events-auto bg-zinc-950/85 dark:bg-black/90 backdrop-blur-2xl border border-white/15 text-white shadow-[0_12px_36px_rgba(0,0,0,0.6)] rounded-full px-2 py-1 flex items-center gap-1">
                         {/* Prev Page Button */}
                         <button
                             type="button"
                             onClick={handlePrevPage}
                             disabled={currentPage <= 1}
-                            className="p-1 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            className="p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
                             title="Previous Page"
                         >
                             <ChevronLeft size={16} />
@@ -567,7 +704,7 @@ export default function PdfDocumentViewer({
                         {/* Interactive Page Scrubber & Trigger */}
                         <button
                             onClick={() => setShowThumbnails(!showThumbnails)}
-                            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/10 transition-all"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/10 transition-all"
                             title="Browse all pages"
                         >
                             <span className="text-xs font-mono font-bold tracking-tight">
@@ -581,10 +718,39 @@ export default function PdfDocumentViewer({
                             type="button"
                             onClick={handleNextPage}
                             disabled={currentPage >= numPages}
-                            className="p-1 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            className="p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
                             title="Next Page"
                         >
                             <ChevronRight size={16} />
+                        </button>
+
+                        <span className="h-5 w-px shrink-0 bg-white/15" aria-hidden="true" />
+
+                        <button
+                            type="button"
+                            onClick={handleZoomOut}
+                            disabled={zoom <= MIN_ZOOM}
+                            className="p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            aria-label="Zoom out"
+                        >
+                            <ZoomOut size={16} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleResetZoom}
+                            className="min-w-[2.75rem] py-2 text-center text-xs font-mono font-bold tabular-nums active:scale-95 transition-all"
+                            aria-label="Reset zoom"
+                        >
+                            {Math.round(zoom * 100)}%
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleZoomIn}
+                            disabled={zoom >= MAX_ZOOM}
+                            className="p-2.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            aria-label="Zoom in"
+                        >
+                            <ZoomIn size={16} />
                         </button>
                     </div>
                 </div>
@@ -691,7 +857,7 @@ export default function PdfDocumentViewer({
                         <div className="flex items-center gap-1 border-r border-white/10 pr-2">
                             <button
                                 onClick={handleZoomOut}
-                                disabled={zoom <= 0.6}
+                                disabled={zoom <= MIN_ZOOM}
                                 className="p-1.5 rounded-full hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                                 title="Zoom Out"
                             >
@@ -706,7 +872,7 @@ export default function PdfDocumentViewer({
                             </button>
                             <button
                                 onClick={handleZoomIn}
-                                disabled={zoom >= 2.0}
+                                disabled={zoom >= MAX_ZOOM}
                                 className="p-1.5 rounded-full hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                                 title="Zoom In"
                             >
