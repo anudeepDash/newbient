@@ -256,15 +256,19 @@ const ToastCard = ({ toast, index, total, expanded, offset, frontSize, paused, o
                 ) : (
                     <div ref={contentRef} className={cn('flex items-start gap-3 px-4 pb-3.5 pt-3 transition-opacity duration-200', collapsedBehind && 'opacity-0')}>
                         {isNotification && (
-                            <NotificationIcon notification={{ type: toast.category, title: toast.title, image: toast.image }} size={38} />
+                            // Nudged down so it centres on the eyebrow and the first line of the title.
+                            <span className="mt-1.5 flex shrink-0">
+                                <NotificationIcon notification={{ type: toast.category, title: toast.title, image: toast.image }} size={38} />
+                            </span>
                         )}
 
                         <div className="min-w-0 flex-1">
                             <span className="sr-only">{isNotification ? 'New notification: ' : `${TOAST_LABELS[toast.type]}: `}</span>
 
-                            {/* Eyebrow: the brand dot and a short label, like the app's section headers */}
+                            {/* Eyebrow: a short label, like the app's section headers. Notifications already
+                                have their icon, so only plain feedback gets the brand dot. */}
                             <div className="flex h-6 items-center gap-2">
-                                <Dot tone={tone} />
+                                {!isNotification && <Dot tone={tone} />}
                                 <span aria-hidden="true" className={cn('font-mono text-[10.5px] font-bold uppercase tracking-[0.2em]', TONE_STYLES[tone].label)}>
                                     {isNotification ? t('New') : TOAST_EYEBROWS[toast.type]}
                                 </span>
