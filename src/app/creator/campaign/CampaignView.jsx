@@ -9,6 +9,7 @@ import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
 import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
 import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import { Button, CARD_TYPES, MetaPill, Stat, StatRow, WhatsAppLogo } from '../../../components/app';
@@ -16,7 +17,8 @@ import ExpandedCard, { ExpandedHero } from '../../pages/ExpandedCard';
 import { useAppStore } from '../../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
 import { isPresent } from '../../../lib/present';
-import { isCampaignCityMatch } from '../../../lib/constants';
+import { cityNames } from '../../../lib/cityLabel';
+import { isCampaignCityMatch, matchedCampaignCity } from '../../../lib/constants';
 import { campaignForCity } from '../../../lib/campaignCity';
 import { linkifyContent } from '../../../lib/taskLinks';
 import { canSubmitTask, submissionFor, taskProgress, taskWindow } from '../../../lib/creator/tasks';
@@ -32,6 +34,7 @@ import { Notice } from '../ui';
 import TaskCard, { hasSubmitForm } from './TaskCard';
 import SubmitTaskSheet from './SubmitTaskSheet';
 import TicketSlot from './TicketSlot';
+import CityTicker from './CityTicker';
 import ApplyPanel from './ApplyPanel';
 import GoogleFormSheet from './GoogleFormSheet';
 import { applyMethodOf, formValuesFor, googleFormUrl } from './applyMethod';
@@ -275,7 +278,10 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     const bar = <ApplyPanel {...panelProps} compact />;
 
     const KindIcon = CARD_TYPES.campaign.icon;
+    // One city is a pill beside followers; several run past on one line under the title.
+    const cities = cityNames(city);
     const shownMeta = [
+        { icon: MapPin, label: cities.length === 1 ? cities[0] : null },
         { icon: Users, label: min > 0 ? t('{count}+ followers', { count: compactCount(min) }) : null },
         { icon: CalendarClock, label: dueLabel(campaign.deadline || campaign.endDate) },
     ].filter(m => isPresent(m.label));
@@ -287,8 +293,71 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             image={campaign.thumbnail}
             ambientColor={campaign.ambientColor}
             icon={KindIcon}
-            chips={[{ icon: MapPin, label: city }, { icon: GraduationCap, label: campaign.targetCollege }]}
+            chips={[{ icon: GraduationCap, label: campaign.targetCollege }]}
         />
+    );
+
+    const statRow = (
+        <StatRow>
+            {/* A long reward wraps in its tile instead of being cut off. */}
+            <Stat label={t('Reward')} value={reward} icon={Award} tone="accent" className="flex-[2.4] [&>span:last-child]:whitespace-normal [&>span:last-child]:text-balance [&>span:last-child]:text-center" />
+            <Stat label={t('Tasks')} value={tasks.length || null} icon={ListChecks} />
+            <Stat label={t('Spots')} value={spotsLabel(campaign) ? spotsLabel(campaign).replace(/ (spots?|left)/g, '').trim() : null} icon={Flame} />
+        </StatRow>
+    );
+
+    /* What the campaign is: the brief and its files, media and artists. */
+    const about = (
+        <>
+            {(brief || hasBriefFiles) && (
+                <section className="space-y-3">
+                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('The brief')}</h2>
+                    {brief && <BriefText html={brief} />}
+                    <BriefFiles campaign={campaign} />
+                </section>
+            )}
+
+            <MediaSections key={`media-${id}`} media={campaign.media} />
+
+            {artistCount > 0 && (
+                <section className="space-y-3">
+                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
+                    <ArtistLineup key={id} lineup={campaign.lineup} />
+                </section>
+            )}
+        </>
+    );
+    const scriptPicker = <ScriptPicker campaign={campaign} scripts={scripts} canPick={canWork} picked={record?.script} locked={scriptLocked} />;
+    const deliverables = tasks.length > 0 && (
+        <section className="space-y-3">
+            <div className="flex items-end justify-between gap-3">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Deliverables')}</h2>
+                {canWork && progress.total > 0 && progress.approved > 0 && (
+                    <span className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('{approved}/{total} approved', { approved: progress.approved, total: progress.total })}</span>
+                )}
+            </div>
+            <ol className="space-y-3">
+                {tasks.map((task, i) => {
+                    const sub = canWork ? submissionFor(task, who) : null;
+                    return (
+                        <TaskCard
+                            key={task.id || i}
+                            task={task}
+                            index={i}
+                            status={sub?.status || 'not_started'}
+                            submission={sub}
+                            canSubmit={canWork}
+                            onSubmit={setSubmitting}
+                            onMarkSubmitted={markSubmitted}
+                            marking={marking === String(task.id)}
+                            highlight={String(task.id) === String(initialTaskId)}
+                            campaign={campaign}
+                            scriptPick={record?.taskScripts?.[String(task.id)] || null}
+                        />
+                    );
+                })}
+            </ol>
+        </section>
     );
 
     const content = (
@@ -306,12 +375,8 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
                     </div>
                 )}
                 <h1 className="font-heading text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[30px]">{campaign.title}</h1>
-                <StatRow className="flex-wrap sm:flex-nowrap">
-                    {/* A long reward gets the whole row on phones instead of being cut off. */}
-                    <Stat label={t('Reward')} value={reward} icon={Award} tone="accent" className={String(reward || '').length > 14 ? 'basis-full sm:basis-0' : undefined} />
-                    <Stat label={t('Tasks')} value={tasks.length || null} icon={ListChecks} />
-                    <Stat label={t('Spots')} value={spotsLabel(campaign) ? spotsLabel(campaign).replace(/ (spots?|left)/g, '').trim() : null} icon={Flame} />
-                </StatRow>
+                <CityTicker cities={cities} mine={matchedCampaignCity(city, myCity)} />
+                {statRow}
             </div>
 
             {inCampaign && (
@@ -330,68 +395,55 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             )}
             {applyError && <Notice tone="error">{applyError}</Notice>}
 
-            {shortlisted && isPresent(campaign.whatsappLink) && (
-                <Button variant="secondary" icon={WhatsAppLogo} href={campaign.whatsappLink} target="_blank" rel="noopener noreferrer">{t('Join the campaign WhatsApp group')}</Button>
-            )}
-
             <TicketSlot campaign={campaign} creator={creator} />
 
-            {(brief || hasBriefFiles) && (
-                <section className="space-y-3">
-                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('The brief')}</h2>
-                    {brief && <BriefText html={brief} />}
-                    <BriefFiles campaign={campaign} />
-                </section>
-            )}
+            {about}
 
-            <MediaSections key={`media-${id}`} media={campaign.media} />
-
-            {artistCount > 0 && (
-                <section className="space-y-3">
-                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
-                    <ArtistLineup key={id} lineup={campaign.lineup} />
-                </section>
-            )}
-
-            <ScriptPicker campaign={campaign} scripts={scripts} canPick={canWork} picked={record?.script} locked={scriptLocked} />
-
-            {tasks.length > 0 && (
-                <section className="space-y-3">
-                    <div className="flex items-end justify-between gap-3">
-                        <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Deliverables')}</h2>
-                        {canWork && progress.total > 0 && progress.approved > 0 && (
-                            <span className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('{approved}/{total} approved', { approved: progress.approved, total: progress.total })}</span>
-                        )}
-                    </div>
-                    <ol className="space-y-3">
-                        {tasks.map((task, i) => {
-                            const sub = canWork ? submissionFor(task, who) : null;
-                            return (
-                                <TaskCard
-                                    key={task.id || i}
-                                    task={task}
-                                    index={i}
-                                    status={sub?.status || 'not_started'}
-                                    submission={sub}
-                                    canSubmit={canWork}
-                                    onSubmit={setSubmitting}
-                                    onMarkSubmitted={markSubmitted}
-                                    marking={marking === String(task.id)}
-                                    highlight={String(task.id) === String(initialTaskId)}
-                                    campaign={campaign}
-                                    scriptPick={record?.taskScripts?.[String(task.id)] || null}
-                                />
-                            );
-                        })}
-                    </ol>
-                </section>
-            )}
+            {scriptPicker}
+            {deliverables}
 
             {!brief && !hasBriefFiles && !tasks.length && (
                 <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} /> {t('The full brief is shared with picked creators.')}</p>
             )}
 
             <MediaCredits media={campaign.media} />
+        </>
+    );
+
+    /* Once you're shortlisted: straight to your deliverables. The group, your ticket and the
+       campaign's details (folded) come after them. */
+    const workContent = (
+        <>
+            <header className={cn('flex items-center gap-3 pt-6', variant === 'sheet' && 'pr-12 pt-8')}>
+                {campaign.thumbnail && <img src={sizedImage(campaign.thumbnail, 160)} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
+                <div className="min-w-0">
+                    <h1 className="line-clamp-2 font-heading text-[19px] font-extrabold leading-tight tracking-[-0.02em]">{campaign.title}</h1>
+                    <p className="mt-0.5 text-[13px] font-bold text-emerald-700 dark:text-neon-green">{progress.requiredDone ? t('Completed') : t('You’re in')}</p>
+                </div>
+            </header>
+            {applyError && <Notice tone="error">{applyError}</Notice>}
+            {!tasks.length && <Notice tone="success" title={t('You’re in')}>{t('You’re picked for this campaign.')}</Notice>}
+
+            {scriptPicker}
+            {deliverables}
+
+            {isPresent(campaign.whatsappLink) && (
+                <Button variant="secondary" icon={WhatsAppLogo} href={campaign.whatsappLink} target="_blank" rel="noopener noreferrer">{t('Join the campaign WhatsApp group')}</Button>
+            )}
+
+            <TicketSlot campaign={campaign} creator={creator} />
+
+            <details className="group border-t border-black/[0.08] pt-4 dark:border-white/10" open={!tasks.length}>
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[15px] font-bold [&::-webkit-details-marker]:hidden">
+                    {t('Campaign details')}
+                    <ChevronDown size={18} className="shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-zinc-400" aria-hidden="true" />
+                </summary>
+                <div className="space-y-6 pt-3">
+                    {statRow}
+                    {about}
+                    <MediaCredits media={campaign.media} />
+                </div>
+            </details>
         </>
     );
 
@@ -427,8 +479,8 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     // Over a list it's a sheet; from a shared link, the same expanded card centred on the page.
     return (
         <>
-            <ExpandedCard overlay={variant === 'sheet'} onClose={onClose} label={campaign.title} hero={hero} bar={bar}>
-                {content}
+            <ExpandedCard overlay={variant === 'sheet'} onClose={onClose} label={campaign.title} hero={shortlisted ? null : hero} bar={bar}>
+                {shortlisted ? workContent : content}
             </ExpandedCard>
             {sheets}
         </>

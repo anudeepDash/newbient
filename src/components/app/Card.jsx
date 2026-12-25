@@ -91,12 +91,12 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
     if (inBody) return <MetaPill icon={Icon} label={label} tone={tone} iconOnly={iconOnly} className={className} />;
     return (
         <span className={cn(
-            'flex items-center gap-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-widest shadow-lg transform-gpu sm:backdrop-blur-sm',
+            'flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-widest shadow-lg transform-gpu sm:backdrop-blur-sm',
             iconOnly ? 'p-1.5' : 'px-2.5 py-1',
             GLASS_TONES[tone] || GLASS_TONES.default,
             className
         )}>
-            {Icon && <Icon size={iconOnly ? 13 : 9} className={iconOnly || tone === 'default' ? 'text-neon-green' : undefined} />}
+            {Icon && <Icon size={iconOnly ? 13 : 9} className={cn('shrink-0', (iconOnly || tone === 'default') && 'text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );

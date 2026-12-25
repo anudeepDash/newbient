@@ -6,6 +6,7 @@ import Users from 'lucide-react/dist/esm/icons/users';
 import Award from 'lucide-react/dist/esm/icons/award';
 import Flame from 'lucide-react/dist/esm/icons/flame';
 import { APP_LINKS, sizedImage } from '../links';
+import { shortCityLabel } from '../../lib/cityLabel';
 import { useT } from '../../i18n';
 import { useLocalizedCampaign } from '../../i18n/useHinglish';
 
@@ -41,7 +42,7 @@ export default function CampaignTeaser({ campaign: source }) {
                     <span className="p-1.5 rounded-xl bg-black/60 border border-white/15 text-neon-green"><Instagram size={13} aria-hidden="true" /></span>
                     {c.targetCity && (
                         <span className="px-2.5 py-1 rounded-xl bg-black/60 border border-white/15 text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-1.5 font-mono">
-                            <MapPin size={10} className="text-neon-green" aria-hidden="true" /> {c.targetCity}
+                            <MapPin size={10} className="text-neon-green" aria-hidden="true" /> {shortCityLabel(c.targetCity)}
                         </span>
                     )}
                 </div>

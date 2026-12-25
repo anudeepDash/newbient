@@ -1607,3 +1607,17 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 .theme-ghumi [class*="ring-emerald-"], .theme-ghumi [class*="ring-neon-green"] { --tw-ring-color: var(--g-accent) !important; }
 .theme-ghumi [class*="accent-emerald-"] { accent-color: var(--g-cobalt); }
 .theme-ghumi [class*="from-emerald-"] { --tw-gradient-from: var(--g-soft) !important; }
+
+/* The campaign page's city ticker (app/creator/campaign/CityTicker.jsx): the strip holds its
+   list twice, so moving it by half loops without a jump. */
+@keyframes city-ticker {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.city-ticker-strip { animation: city-ticker 30s linear infinite; }
+.city-ticker:hover .city-ticker-strip { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .city-ticker { overflow-x: auto; scrollbar-width: none; }
+  .city-ticker-strip { animation: none; padding-inline: 2rem; }
+  .city-ticker-strip [data-copy] { display: none; }
+}

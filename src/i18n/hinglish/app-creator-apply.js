@@ -108,6 +108,8 @@ export default {
     "To test submitting, shortlist yourself in the admin; what you send is marked Test.": "Submit karna test karne ke liye admin mein khud ko shortlist karo; jo tum bhejoge wo Test mark hoga.",
     "Join the campaign WhatsApp group": "Join the campaign WhatsApp group",
     "The brief": "The brief",
+    "Cities": "Cities",
+    "Campaign details": "Campaign details",
     "Deliverables": "Deliverables",
     "{approved}/{total} approved": "{approved}/{total} approved",
     "The full brief is shared with picked creators.": "Full brief picked creators ke saath share hota hai.",

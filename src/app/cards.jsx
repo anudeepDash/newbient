@@ -12,6 +12,7 @@ import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import { GlassChip } from '../components/app';
 import { getCampaignSpotsInfo } from '../lib/utils';
 import { isPresent } from '../lib/present';
+import { shortCityLabel } from '../lib/cityLabel';
 import { appPath } from './host';
 import { TicketReadyBadge } from './creator/YourTicket';
 import { t } from '../i18n';
@@ -72,7 +73,7 @@ export function campaignCard(c, { applied = false, from = null, progress = null,
         eyebrow: c.brand,
         eyebrowLogo: c.brandLogo || null,
         description: c.description,
-        chips: [{ icon: MapPin, label: c.targetCity }],
+        chips: [{ icon: MapPin, label: shortCityLabel(c.targetCity) }],
         // "Ticket ready" (Phase 5) shows ahead of the status; it renders nothing without a ticket.
         // Spots left is a meta pill, so it isn't repeated here.
         badges: (
