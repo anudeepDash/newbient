@@ -32,6 +32,8 @@ import {
     AGE_LIMITS, SEATING, TIER_BADGES, VENUE_TYPES, EMPTY_SALE, MAX_CAROUSEL, MAX_ITINERARY_DAYS, blankTier, fromEvent, newRowId, saleProblems, toPayload, tripDefaults,
 } from './saleModel';
 import { sizedImage } from '../../../lib/image';
+import FormatFillSheet, { FormatFillBar } from '../forms/FormatFillSheet';
+import { applySaleFormat, parseSaleFormat, SALE_FORMAT, SALE_FORMAT_EXAMPLE, SALE_FORMAT_PROMPT } from './saleFormat';
 
 /*
  * Create or edit a ticket sale: everything the app's event page and checkout
@@ -55,9 +57,9 @@ const SECTIONS = [
     ['when', 'Date and time'],
     ['where', 'Venue'],
     ['lineup', 'Line-up'],
+    ['media', 'Videos and credits'],
     ['know', 'Good to know'],
     ['tickets', 'Tickets'],
-    ['media', 'Videos and credits'],
     ['map', 'Venue map'],
     ['payments', 'Payments'],
     ['faqs', 'FAQs and terms'],
@@ -314,6 +316,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
     const [showProblems, setShowProblems] = useState(false);
     const [gatewayReady, setGatewayReady] = useState(null);
     const [active, setActive] = useState('show');
+    const [formatOpen, setFormatOpen] = useState(false);
     const bodyRef = useRef(null);
     const savingRef = useRef(false);
     const editing = Boolean(event?.id);
@@ -322,6 +325,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
         if (!open) return;
         setForm(raw ? fromEvent(raw) : EMPTY_SALE(kind));
         setShowProblems(false);
+        setFormatOpen(false);
         setActive(initialSection || 'show');
         callTicketApi('ticket-config', {}).then(res => setGatewayReady(res.ok ? Boolean(res.data.gatewayReady) : null));
         if (initialSection) setTimeout(() => jump(initialSection), 350);
@@ -503,7 +507,14 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
         }
     };
 
+    // Ticket types without a price are free, so after filling they're called out next to what can't be saved yet.
+    const stillNeeded = [
+        ...problems.map(p => p.message),
+        ...form.tiers.filter(t => t.name.trim() && String(t.price).trim() === '').map(t => `${t.name.trim()} has no price, so it would be free.`),
+    ];
+
     return (
+        <>
         <Sheet
             open={open}
             onClose={saving ? () => {} : onClose}
@@ -547,6 +558,8 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                 </nav>
 
                 <form id="ticket-sale-editor" onSubmit={save} noValidate className="space-y-4 px-4 py-4 sm:px-5 lg:pl-0 lg:pr-6">
+                    {/* Trips have their own format, in the Ghumi Ghumi builder. */}
+                    {!trip && <FormatFillBar text="Have the show’s details in a message, a PDF or notes? Paste them once and fill the whole sale." onClick={() => setFormatOpen(true)} />}
                     <Card id="show" title={trip ? 'The trip' : 'The show'} hint={trip ? "The name, cover picture and what it's about" : "The name, banner and what it's about"}>
                         {!lockKind && (
                             <div className="space-y-2">
@@ -712,6 +725,12 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         </Card>
                     )}
 
+                    {!trip && (
+                        <Card id="media" title="Videos, master image and credits" hint="Teasers and artwork on the event page, and who made them.">
+                            <MediaEditor value={form.media} onChange={(fn) => setForm(f => ({ ...f, media: fn(f.media) }))} onBusyChange={(busy) => setUploading(busy ? 'media' : '')} />
+                        </Card>
+                    )}
+
                     <Card id="know" title="Good to know" hint="Shown as quick facts on the page. Anything left blank isn't shown.">
                         <Toggle label="Show quick facts on the page" hint={trip ? 'Age, how long, reporting time, language and the rest. Off: the page skips them.' : 'Age, duration, gates open, seating, language and the rest. Off: the page skips them.'} checked={form.info.showFacts} onChange={(v) => setInfo({ showFacts: v })} />
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -725,12 +744,6 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         {!trip && <Field label="Dress code" optional>
                             <input className={fieldCls} value={form.info.dressCode} onChange={(e) => setInfo({ dressCode: e.target.value })} placeholder="Costumes encouraged" />
                         </Field>}
-                    {!trip && (
-                        <Card id="media" title="Videos, master image and credits" hint="Teasers and artwork on the event page, and who made them.">
-                            <MediaEditor value={form.media} onChange={(fn) => setForm(f => ({ ...f, media: fn(f.media) }))} onBusyChange={(busy) => setUploading(busy ? 'media' : '')} />
-                        </Card>
-                    )}
-
                         <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                             <Toggle label="Kid friendly" checked={form.info.kidFriendly} onChange={(v) => setInfo({ kidFriendly: v })} />
                             <Toggle label="Pet friendly" checked={form.info.petFriendly} onChange={(v) => setInfo({ petFriendly: v })} />
@@ -866,6 +879,21 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                 </form>
             </div>
         </Sheet>
+        <FormatFillSheet
+            open={open && formatOpen}
+            onClose={() => setFormatOpen(false)}
+            thing="ticket sale"
+            format={SALE_FORMAT} example={SALE_FORMAT_EXAMPLE} prompt={SALE_FORMAT_PROMPT} fileName="newbi-ticket-sale-format.txt"
+            attach="the poster, the artist’s details, or your rough notes"
+            neverMadeUp="prices, dates, artists or links"
+            leftOut="The banner, logos, artist photos, venue map and payments aren’t part of the format: add them in the editor."
+            keeps={editing ? 'Ticket types and artists with the same name are updated; the others stay.' : 'Its ticket types and line-up replace the ones here.'}
+            parse={parseSaleFormat}
+            onFill={(patch) => setForm(f => applySaleFormat(f, patch, { editing }))}
+            needs={stillNeeded}
+            onDone={() => jump('show')}
+        />
+        </>
     );
 };
 

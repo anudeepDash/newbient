@@ -34,6 +34,8 @@ import LineupEditor from '../events/LineupEditor';
 import MediaEditor from '../events/MediaEditor';
 import { artistRow, cleanLineup, lineupProblem } from '../../../lib/artists';
 import { cleanMedia, mediaForm, mediaProblem } from '../../../lib/showcase';
+import FormatFillSheet, { FormatFillBar } from '../forms/FormatFillSheet';
+import { applyCampaignFormat, parseCampaignFormat, CAMPAIGN_FORMAT, CAMPAIGN_FORMAT_EXAMPLE, CAMPAIGN_FORMAT_PROMPT } from './campaignFormat';
 
 /*
  * Create / edit a campaign. Sections follow the order an admin thinks in:
@@ -245,6 +247,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const [removeTask, setRemoveTask] = useState(null);
     const [leaving, setLeaving] = useState(false);
     const [newCity, setNewCity] = useState('');
+    const [formatOpen, setFormatOpen] = useState(false);
     // Upcoming events to link (plus the one already linked, even if it has passed).
     const eventOptions = useMemo(() => {
         const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -366,9 +369,9 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
         if (!stripHtml(form.description) && !/<img/i.test(form.description) && !form.briefFiles.length) e.description = 'Write a short brief or upload the brief file, so creators know what this is.';
         const artistIssue = lineupProblem(form.lineup);
         if (artistIssue) e.lineup = artistIssue;
-        if (!form.reward.trim()) e.reward = 'Say what creators get (money, products, entry…).';
         const mediaIssue = mediaProblem(form.media);
         if (mediaIssue) e.media = mediaIssue;
+        if (!form.reward.trim()) e.reward = 'Say what creators get (money, products, entry…).';
         const total = num(form.totalSpots);
         const left = num(form.spotsLeft);
         if (total !== null && left !== null && left > total) e.spotsLeft = "Spots left can't be more than total spots.";
@@ -509,6 +512,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                     noValidate
                     className={cn('space-y-5', showPreviewMobile && 'hidden xl:block')}
                 >
+                    {editReady && <FormatFillBar text="Have the brief in a message, a PDF or notes? Paste it once and fill the whole campaign." onClick={() => setFormatOpen(true)} />}
                     <BuilderCard id="cm-basics" title="Basics" hint="What the campaign is and whose it is">
                         <div className="space-y-4">
                             <Field label="Campaign title">
@@ -906,8 +910,6 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                         <AmbientColorField className="mt-5" image={form.thumbnail} value={form.ambientColor} onChange={(v) => set({ ambientColor: v })} />
                     </BuilderCard>
 
-                    <BuilderCard id="cm-visibility" title="Visibility" hint="Who sees it and what happens when people apply">
-                        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     <BuilderCard id="cm-media" title="Videos, master image and credits" hint="Teasers and artwork on the campaign page, and who made them">
                         <div id="cm-field-media">
                             <MediaEditor
@@ -919,6 +921,8 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                         </div>
                     </BuilderCard>
 
+                    <BuilderCard id="cm-visibility" title="Visibility" hint="Who sees it and what happens when people apply">
+                        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                             <div className="py-2"><Toggle label="Apply from the website" hint="Creators can apply from the public campaign page" checked={form.websiteApplyEnabled} onChange={(v) => set({ websiteApplyEnabled: v })} /></div>
                             {form.websiteApplyEnabled && (
                                 <div className="space-y-3 py-3">
@@ -1003,6 +1007,20 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                 </div>
             </div>
 
+            <FormatFillSheet
+                open={formatOpen}
+                onClose={() => setFormatOpen(false)}
+                thing="campaign"
+                format={CAMPAIGN_FORMAT} example={CAMPAIGN_FORMAT_EXAMPLE} prompt={CAMPAIGN_FORMAT_PROMPT} fileName="newbi-campaign-format.txt"
+                attach="the brand’s brief, their message, or your rough notes"
+                neverMadeUp="payouts, spots, dates or links"
+                leftOut="Images, brief files, the linked event and the campaign’s status aren’t part of the format: set them in the editor."
+                keeps={isEdit ? 'Deliverables and artists with the same name are updated; the others stay. Scripts are replaced.' : 'Its deliverables, artists and scripts replace the ones here.'}
+                parse={parseCampaignFormat}
+                onFill={(patch) => { setForm(prev => applyCampaignFormat(prev, patch, { editing: isEdit })); setErrors({}); }}
+                needs={formatOpen ? Object.values(validate()) : []}
+                onDone={() => document.getElementById('cm-basics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            />
             <ConfirmSheet
                 open={removeTask !== null}
                 onClose={() => setRemoveTask(null)}
