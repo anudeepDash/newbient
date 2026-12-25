@@ -6,7 +6,6 @@ import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
 import Gift from 'lucide-react/dist/esm/icons/gift';
 import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import Users from 'lucide-react/dist/esm/icons/users';
 import Heart from 'lucide-react/dist/esm/icons/heart';
 import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
@@ -86,7 +85,7 @@ const CATEGORIES = [
     [/volunteer|squad/, Heart, 'rose'],
     [/gig|hiring/, Users, 'cyan'],
     [/giveaway|winner|won/, Gift, 'amber'],
-    [/campaign|task/, Sparkles, 'violet'],
+    [/campaign|task/, Megaphone, 'violet'],
     [/ticket|booking|payment/, Ticket, 'pink'],
     [/guestlist/, Star, 'amber'],
     [/event/, CalendarDays, 'violet'],
