@@ -106,7 +106,7 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
 export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false, className }) => {
     if (!isPresent(label) && !(iconOnly && Icon)) return null;
     return (
-        <span className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase tracking-widest', iconOnly ? 'p-1' : 'px-2.5 py-1', TONES[tone] || TONES.default, className)}>
+        <span className={cn('flex h-6 shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase leading-none tracking-widest', iconOnly ? 'w-6 justify-center' : 'px-2.5', TONES[tone] || TONES.default, className)}>
             {Icon && <Icon size={iconOnly ? 12 : 10} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
@@ -124,6 +124,8 @@ const Card = ({
     title,
     eyebrow,
     eyebrowLogo,
+    /* A partner's badge at the start of the eyebrow line (a trip's Ghumi Ghumi logo). */
+    brand,
     description,
     chips = [],
     badges,
@@ -143,7 +145,8 @@ const Card = ({
     // No picture yet: Newbi logo artwork (lib/brandThumbs), the same one for the same title.
     const image = imageProp || brandThumb(title);
     const text = stripHtml(description);
-    const shownChips = [{ icon: kind.icon }, ...(chips || []).filter(c => c && isPresent(c.label))];
+    // chips are where it is (a city, a venue): one line under the title, not a pill beside the type mark.
+    const places = (chips || []).filter(c => c && isPresent(c.label));
     const shownMeta = (meta || []).filter(m => m && isPresent(m.label));
     const shownStats = (stats || []).filter(s => s && isPresent(s.value, { allowZero: s.allowZero }));
     const hasProgress = typeof progress === 'number' && Number.isFinite(progress);
@@ -220,23 +223,25 @@ const Card = ({
             <div className="relative z-10 flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5">
 
                 {/*
-                  * The type mark, city, status and meta as pills, under the picture rather than
-                  * over it, on one line: the status always shows, a long city shortens, and a meta
-                  * pill that doesn't fit wraps out of the one-line box and is hidden.
+                  * The type mark, status and meta as pills, under the picture rather than
+                  * over it, on one line: the status always shows, and a meta pill that doesn't
+                  * fit wraps out of the one-line box and is hidden.
                   */}
                 <div className="relative z-10 mb-2.5 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider">
-                    {shownChips.map((chip, i) => <MetaPill key={`c${i}`} icon={chip.icon} label={chip.label} tone={chip.tone} iconOnly={!isPresent(chip.label)} className={isPresent(chip.label) ? 'min-w-0 shrink' : undefined} />)}
+                    <MetaPill icon={kind.icon} iconOnly />
                     {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
                     {shownMeta.length > 0 && (
                         <div className="flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-4 overflow-hidden">
-                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} />)}
+                            {/* The first (the date) shortens rather than being cut off. */}
+                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} className={i === 0 ? 'min-w-0 max-w-full shrink' : undefined} />)}
                         </div>
                     )}
                 </div>
 
                 <div className="relative z-10 mb-3.5">
-                    {(isPresent(eyebrow) || eyebrowLogo) && (
-                        <div className="mb-1.5 flex items-center gap-1.5">
+                    {(isPresent(eyebrow) || eyebrowLogo || brand) && (
+                        <div className={cn('mb-1.5 flex min-w-0 items-center', brand ? 'gap-2' : 'gap-1.5')}>
+                            {brand}
                             {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
                             {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-neon-green">{eyebrow}</span>}
                         </div>
@@ -253,6 +258,12 @@ const Card = ({
                             )}
                         </div>
                     )}
+                    {places.map((place, i) => (
+                        <p key={`p${i}`} className="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300">
+                            {place.icon && <place.icon size={13} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
+                            <span className="min-w-0 truncate">{place.label}</span>
+                        </p>
+                    ))}
                     {isPresent(text) && <p className="line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-zinc-400">{text}</p>}
                     {children}
                 </div>

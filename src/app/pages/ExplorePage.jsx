@@ -74,12 +74,12 @@ export const SEARCH_ON = false;
 
 /*
  * Every item draws as the app's own Card (the same cards as Home), built by
- * cards.jsx / tickets/ticketCard. Promoted and featured ones get a pill.
+ * cards.jsx / tickets/ticketCard. A paid one says so.
  */
 const withCard = (item, card) => ({
     ...item,
-    card: item.promoted || item.featured
-        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow(item.promoted ? 'Promoted' : 'Featured')} tone="accent" /></> }
+    card: item.promoted
+        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow('Promoted')} tone="accent" /></> }
         : card,
 });
 
