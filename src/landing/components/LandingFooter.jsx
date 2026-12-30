@@ -48,6 +48,7 @@ export default function LandingFooter() {
                     <p className={heading}>Newbi</p>
                     <Link to="/#about" className={item}>{t('About')}</Link>
                     <Link to="/work" className={item}>{t('Work')}</Link>
+                    <Link to="/what-we-do" className={item}>{t('What we do')}</Link>
                     <Link to="/services" className={item}>{t('Services')}</Link>
                     <Link to="/#enquire" className={item}>{t('Work with us')}</Link>
                     <Link to="/contact" className={item}>{t('Contact')}</Link>

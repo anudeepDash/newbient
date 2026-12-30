@@ -17,6 +17,7 @@
 
 import { isPresent } from '../../src/lib/present.js';
 import { closingDate, isCampaignOpen, isOpen } from '../../src/lib/feedItems.js';
+import { eventSaleState } from '../../src/lib/ticketing.js';
 import { cleanAmbient } from '../../src/lib/ambientColor.js';
 
 const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -135,6 +136,8 @@ function upcomingEvents(list, guestlists = []) {
             ambientColor: cleanAmbient(e.ambientColor) || undefined,
             category: str(e.category || e.performanceType, 40),
             isTicketed: Boolean(e.isTicketed),
+            // Booking has ended or is paused, though the date is still ahead: newbi.live leaves these out.
+            saleClosed: (e.isTicketed && ['closed', 'paused'].includes(eventSaleState(e).state)) || undefined,
             hasGuestlist: Boolean(e.isGuestlistEnabled || e.guestlistEnabled),
             // The guestlist an event card was made from, so links open (and sign up on) that list.
             guestlistId: str(e.guestlistId, 128) || undefined,

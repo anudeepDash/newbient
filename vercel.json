@@ -304,7 +304,7 @@
             "permanent": false
         },
         {
-            "source": "/:page(contact|services|refund-policy|terms|privacy|artistant)",
+            "source": "/:page(contact|services|what-we-do|refund-policy|terms|privacy|artistant)",
             "has": [
                 {
                     "type": "host",
@@ -495,6 +495,11 @@
             "source": "/services",
             "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
             "destination": "/_landing/services/index.html"
+        },
+        {
+            "source": "/what-we-do",
+            "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
+            "destination": "/_landing/what-we-do/index.html"
         },
         {
             "source": "/refund-policy",

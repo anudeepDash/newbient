@@ -184,6 +184,19 @@ export default {
     'Please choose a timeline.': 'Ek timeline chuno.',
     'Please add a few words about what you need.': 'Tumhe kya chahiye, uske baare mein kuch words likho.',
 
+    // What we do (/what-we-do). Headlines and service names stay in English.
+    'Events, artists, campus, creators and PR for brands, colleges and organisers. One team runs all of it.': 'Brands, colleges aur organisers ke liye events, artists, campus, creators aur PR. Sab ek hi team chalati hai.',
+    'Concerts, fests, launches and club nights. Venue, permits, stage, sound and lights, planned and built by one team.': 'Concerts, fests, launches aur club nights. Venue, permits, stage, sound aur lights, sab ek hi team plan aur build karti hai.',
+    'The gate, the queue, backstage and everything that happens on the day. Trained people who know the plan.': 'Gate, queue, backstage aur us din jo bhi hota hai. Trained log jinhe plan pata hai.',
+    'The right act for your crowd. We handle the booking, contract, travel, riders and soundcheck.': 'Tumhari crowd ke liye sahi artist. Booking, contract, travel, riders aur soundcheck hum sambhalte hain.',
+    'Fests, sponsorships and brand days, run with students who know how their college works.': 'Fests, sponsorships aur brand days, un students ke saath jinhe pata hai unka college kaise chalta hai.',
+    'Pop-ups, sampling and launches that get people to stop, try it and talk about it.': 'Pop-ups, sampling aur launches jahan log rukte hain, try karte hain aur uski baat karte hain.',
+    'Creators matched by city, niche and audience. We brief them, check the posts and send you the links.': 'City, niche aur audience ke hisaab se creators. Hum brief dete hain, posts check karte hain aur links bhejte hain.',
+    'Press releases, media invites and interviews, so people hear about it before the day.': 'Press releases, media invites aur interviews, taaki logon ko pehle se pata ho.',
+    'Launch campaigns, daily social and content from the night itself, with a report at the end.': 'Launch campaigns, daily social aur usi raat ka content, aur end mein ek report.',
+    'Pick one service or all eight. Tell us what you need and the team replies by email.': 'Ek service chuno ya aathon. Batao kya chahiye, team email pe reply karegi.',
+    'How pricing and delivery work': 'Pricing aur delivery kaise hoti hai',
+
     // Contact
     'Contact': 'Contact',
     "Tell us what you're": "Tell us what you're",

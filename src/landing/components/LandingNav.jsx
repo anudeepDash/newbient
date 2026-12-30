@@ -16,7 +16,7 @@ import { sizedImage } from '../../lib/image';
 
 const LINKS = [
     { label: 'Work', to: '/work' },
-    { label: 'About', to: '/#about' },
+    { label: 'What we do', to: '/what-we-do' },
     { label: 'Creators', to: '/creator' },
     { label: 'Community', to: '/community' },
     { label: 'ConcertZone', href: '/concertzone' }, // its own brand and app, so a full page load
@@ -75,7 +75,7 @@ export default function LandingNav() {
         return () => window.removeEventListener('keydown', onKey);
     }, [open]);
 
-    const linkCls = 'px-2 xl:px-3 h-11 inline-flex items-center rounded-lg font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400 hover:text-gray-950 dark:hover:text-white transition-colors';
+    const linkCls = 'px-2 xl:px-3 h-11 whitespace-nowrap inline-flex items-center rounded-lg font-mono text-[11px] font-bold uppercase tracking-[0.06em] xl:tracking-[0.2em] text-gray-600 dark:text-zinc-400 hover:text-gray-950 dark:hover:text-white transition-colors';
 
     return (
         <header

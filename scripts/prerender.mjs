@@ -68,6 +68,7 @@ export async function prerender({ root = process.cwd(), log = console.log } = {}
         '/work': ['src/landing/pages/WorkPage.jsx'],
         '/contact': ['src/pages/Contact.jsx'],
         '/services': ['src/pages/Services.jsx'],
+        '/what-we-do': ['src/landing/pages/WhatWeDoPage.jsx'],
         '/refund-policy': ['src/pages/Refunds.jsx'],
         '/terms': ['src/pages/Terms.jsx'],
         '/privacy': ['src/pages/Privacy.jsx'],

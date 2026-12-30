@@ -206,7 +206,7 @@ export default defineConfig(({ mode }) => {
         // prerendered (scripts/prerender.mjs) and routed by vercel.json.
         name: 'landing-dev-routes',
         configureServer(server) {
-          const LANDING = new Set(['/', '/work', '/creator', '/community', '/contact', '/services', '/refund-policy', '/terms', '/privacy']);
+          const LANDING = new Set(['/', '/work', '/creator', '/community', '/contact', '/services', '/what-we-do', '/refund-policy', '/terms', '/privacy']);
           server.middlewares.use((req, res, next) => {
             const [pathname] = (req.url || '').split('?');
             const clean = pathname.replace(/\/+$/, '') || '/';

@@ -13,6 +13,9 @@ export const ADMIN_URL = import.meta.env.DEV ? '/admin' : 'https://admin.newbi.l
 
 export const APP_LINKS = {
     home: appUrl('/'),
+    explore: appUrl('/explore'),
+    // Opens the app with its sign-in sheet up (AuthResumer reads ?join).
+    join: appUrl('/explore?join=1'),
     creatorApply: appUrl('/creator/apply'),
     community: appUrl('/community'),
     campaign: (id) => appUrl(`/c/${encodeURIComponent(id)}`),

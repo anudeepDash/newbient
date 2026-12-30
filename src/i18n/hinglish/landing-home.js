@@ -49,6 +49,22 @@ export default {
     'Watch the reel: {title}': 'Watch the reel: {title}',
     'Client logo': 'Client logo',
 
+    // Hero: what are you here for
+    'What are you here for?': 'Kis liye aaye ho?',
+    'What are you here for? Pick one.': 'Kis liye aaye ho? Ek chuno.',
+    'Still up? Same.': 'Abhi tak jaag rahe ho? Same.',
+    'Shows, guestlists and group trips. Book it, and your QR pass gets you in.': 'Shows, guestlists aur group trips. Book karo, aur QR pass se seedha entry.',
+    'Make reels for shows and brands. Earn passes, products and paid work.': 'Shows aur brands ke liye reels banao. Passes, products aur paid work kamao.',
+    'Fests, artists, sponsors and brand days, run with students at your college.': 'Fests, artists, sponsors aur brand days, tumhare college ke students ke saath.',
+    'Creators, events, campus and PR, planned and run by one team.': 'Creators, events, campus aur PR, sab ek hi team plan aur run karti hai.',
+    '{place}, from {city}': '{place}, {city} se',
+    'For brands, colleges and organisers. One team for the event, the creators and the marketing around it.': 'Brands, colleges aur organisers ke liye. Event, creators aur marketing, sab ek hi team.',
+    'Tell us who you want to reach, where and when.': 'Batao kis tak pahunchna hai, kahan aur kab.',
+    'We send a plan, a timeline and a quote.': 'Hum plan, timeline aur quote bhejte hain.',
+    'Our crew runs it and keeps you updated.': 'Hamari crew chalati hai aur update deti rehti hai.',
+    'You get the content, links and numbers.': 'Tumhe content, links aur numbers milte hain.',
+    'Planning a fest, a show or a campaign? Tell us what you have in mind and the team replies by email.': 'Fest, show ya campaign plan kar rahe ho? Batao kya socha hai, team email pe reply karegi.',
+
     // Hero
     'We make': 'We make',
     'young India': 'young India',
