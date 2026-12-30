@@ -10,31 +10,41 @@ import { cn } from '../../lib/utils';
  *
  *   <SmoothImage src={sizedImage(poster, 960)} placeholder={sizedImage(poster, 160)} className="h-full w-full object-cover" />
  *
+ * whole: for a wide box that may get a tall or square poster. Such a picture shows whole, over a soft blur of itself,
+ * rather than losing its top and bottom; a wide one fills the box as usual.
+ *
  * className styles both layers (a transition class in it replaces the fade's own); put it in a `relative` box (the placeholder
  * is absolutely positioned behind the picture).
  */
-const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, ...rest }) => {
+const isTall = (img) => img.naturalWidth > 0 && img.naturalWidth / img.naturalHeight < 1.4;
+
+const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = false, ...rest }) => {
     const ref = useRef(null);
     const [loaded, setLoaded] = useState(false);
+    const [tall, setTall] = useState(false);
 
     // Already in the cache: show it straight away, with no fade.
     useLayoutEffect(() => {
         const img = ref.current;
-        setLoaded(Boolean(img?.complete && img.naturalWidth));
+        const ready = Boolean(img?.complete && img.naturalWidth);
+        setLoaded(ready);
+        setTall(ready && isTall(img));
     }, [src]);
 
-    const showPlaceholder = placeholder && placeholder !== src;
+    const fit = whole && tall;
+    const showPlaceholder = fit || (placeholder && placeholder !== src);
 
     return (
         <>
             {showPlaceholder && (
                 <img
-                    src={placeholder}
+                    src={placeholder || src}
                     alt=""
                     aria-hidden="true"
                     decoding="async"
                     draggable={false}
-                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', loaded && 'opacity-0 delay-300')}
+                    onLoad={(e) => { if (whole) setTall(isTall(e.currentTarget)); }}
+                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', fit ? '!scale-125 object-cover blur-lg brightness-[0.6]' : loaded && 'opacity-0 delay-300')}
                 />
             )}
             <img
@@ -43,9 +53,9 @@ const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, ...rest })
                 alt={alt}
                 decoding="async"
                 draggable={false}
-                onLoad={(e) => { setLoaded(true); onLoad?.(e); }}
+                onLoad={(e) => { setLoaded(true); if (whole) setTall(isTall(e.currentTarget)); onLoad?.(e); }}
                 onError={() => setLoaded(true)}
-                className={cn('transition-opacity duration-300 ease-out', className, loaded ? 'opacity-100' : 'opacity-0')}
+                className={cn('transition-opacity duration-300 ease-out', whole && 'relative', className, fit && 'object-contain', loaded ? 'opacity-100' : 'opacity-0')}
                 {...rest}
             />
         </>

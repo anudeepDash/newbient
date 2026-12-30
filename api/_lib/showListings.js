@@ -9,7 +9,7 @@
  *   POST /api/forms?type=shows&action=report            { id, what }: signed in, one each
  *   GET  /api/forms?type=shows&action=picks             your city, types of show and the weekend note
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
- *   POST /api/forms?type=shows&action=admin-…           staff: list, read, save, status
+ *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, save, status
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
  * Collections, written only here: show_listings; show_taps (one doc per show per
@@ -19,7 +19,8 @@
 import crypto from 'node:crypto';
 import { getDb, FieldValue, istDate, nowIso } from './db.js';
 import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from '../../src/lib/showListings.js';
-import { fetchPage, readShowHtml } from './showPage.js';
+import { savePicture } from './media.js';
+import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
 const LISTINGS = 'show_listings';
 const STATUSES = ['draft', 'live', 'hidden'];
@@ -34,6 +35,15 @@ const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''
 const clock = (v) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '');
 const rupees = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 && n < 1000000 ? n : null; };
 const https = (v) => { const s = str(v, 1000); return isTicketLink(s) ? s : ''; };
+
+/* Our own copy of a show's banner, so it loads fast and stays if the ticket site moves it. '' when it can't be had. */
+const copyBanner = async (url) => {
+    try {
+        const picture = await fetchPicture(url);
+        return picture ? await savePicture(picture.body) : '';
+    } catch (e) { console.warn('[shows] banner not copied:', e.message); return ''; }
+};
+const isOurs = (url) => /^https:\/\/(firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//.test(url);
 
 /* What the team typed, cleaned. */
 export const readListing = (b = {}) => {
@@ -105,11 +115,13 @@ const adminRead = async (db, body, { reader = fetchPage } = {}) => {
         const show = { ticketUrl: url, platform: platformOf(url) };
         return { found: false, show, note: 'That site didn’t let us read the page, so fill this in by hand.' };
     }
-    const read = readShowHtml(page.html, url);
+    const { found, show, banner } = readShowHtml(page.html, url);
+    // Shown from the ticket site for now: saving the show makes our own copy.
+    const read = { found, show: { ...show, ...(banner ? { image: banner } : {}) } };
     return { ...read, note: read.found ? null : 'The page doesn’t list its details in a way we can read, so fill this in by hand.' };
 };
 
-const adminSave = async (db, body, { staffEmail }) => {
+const adminSave = async (db, body, { staffEmail, banner = copyBanner }) => {
     const l = readListing(body.show);
     if (!l.title) throw new ShowError('VALIDATION', 'Add the name of the show.');
     const publish = body.publish === true;
@@ -126,6 +138,10 @@ const adminSave = async (db, body, { staffEmail }) => {
         if (other) throw new ShowError('DUPLICATE', `“${other.data().title}” on that date is already here.`, 409);
     }
     const old = before?.data() || {};
+    if (l.image && l.image !== old.image && !isOurs(l.image)) {
+        l.image = await banner(l.image);
+        if (!l.image) throw new ShowError('BANNER', 'We couldn’t copy that banner. Remove it, or upload the picture yourself.');
+    }
     const now = nowIso();
     const next = {
         ...l,
@@ -133,6 +149,8 @@ const adminSave = async (db, body, { staffEmail }) => {
         status: publish ? 'live' : old.status || 'draft',
         // A person has just looked at it: whatever the checks flagged is settled.
         flags: [],
+        check: null,
+        source: old.source || 'team',
         soldOut: body.show?.soldOut === true,
         link: old.ticketUrl === l.ticketUrl ? (old.link || 'ok') : 'ok',
         checkedAt: publish ? now : old.checkedAt || null,
@@ -158,9 +176,76 @@ const adminStatus = async (db, body, { staffEmail }) => {
         const missing = missingToPublish(l);
         if (missing.length) throw new ShowError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
     }
-    const patch = { status: body.status, updatedAt: nowIso(), updatedBy: staffEmail, ...(body.status === 'live' ? { flags: [], link: 'ok', checkedAt: nowIso() } : {}) };
+    const patch = { status: body.status, updatedAt: nowIso(), updatedBy: staffEmail, ...(body.status === 'live' ? { flags: [], check: null, link: 'ok', checkedAt: nowIso() } : {}) };
     await ref.update(patch);
     return { show: { id: ref.id, ...l, ...patch } };
+};
+
+const words = (v) => new Set(str(v, 200).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2));
+const sharesAWord = (a, b) => { const other = words(b); return [...words(a)].some(w => other.has(w)); };
+
+/*
+ * An imported show against its own ticket page. The page wins on price and fills
+ * what was left empty; a different name, date or time is for a person to settle.
+ * check: 'match' | 'differs' | 'unread' (the site didn't let us look).
+ */
+export const compareWithPage = (l, page) => {
+    if (page.status === 404 || page.status === 410) return { ...l, link: 'broken', check: 'differs', flags: ['The ticket link doesn’t open'] };
+    const { found, show, sessions } = page.html ? readShowHtml(page.html, l.ticketUrl) : { found: false };
+    if (!found) return { ...l, check: 'unread', flags: [] };
+    const flags = [];
+    if (show.title && !sharesAWord(show.title, l.title)) flags.push(`The ticket page is for “${show.title}”`);
+    // One page can sell several nights, or two sittings a night: any of them is right.
+    const sameDay = sessions.filter(s => s.date === l.date);
+    if (l.date && sessions.length && !sameDay.length) flags.push(`The ticket page says ${[...new Set(sessions.map(s => s.date))].join(', ')}`);
+    const times = [...new Set(sameDay.map(s => s.time).filter(Boolean))];
+    if (l.time && times.length && !times.includes(l.time)) flags.push(`The ticket page says it starts at ${times.join(' or ')}`);
+    if (show.cancelled) flags.push('The ticket page says it’s cancelled');
+    const filled = Object.fromEntries(['date', 'time', 'venue', 'city', 'type'].filter(k => !l[k] && show[k]).map(k => [k, show[k]]));
+    if (filled.time && times.length) [filled.time] = times;
+    const price = show.priceFrom && !l.free ? { priceFrom: show.priceFrom, priceTo: show.priceTo || null } : {};
+    return { ...l, ...filled, ...price, soldOut: show.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
+};
+
+/* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
+const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
+    const list = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(readListing).filter(l => l.title && l.ticketUrl);
+    if (!list.length) throw new ShowError('VALIDATION', 'There’s nothing to add.');
+    const today = istDate();
+    const added = [];
+    const skipped = [];
+    const banners = [];
+    const ours = new Set((await db.collection('upcoming_events').where('isTicketed', '==', true).get()).docs
+        .map(d => dedupeKey({ title: str(d.data().title, 140), date: String(d.data().date?.toDate?.().toISOString() || d.data().date || '').slice(0, 10) })));
+    const pages = await Promise.all(list.map(l => reader(l.ticketUrl).catch(() => ({ status: 0, html: '' }))));
+    // One at a time, so two of the same show in one group can't both get in.
+    for (const [i, raw] of list.entries()) {
+        // Never featured, paid or coded from an import: those are the team's to decide.
+        const l = compareWithPage({ ...raw, image: '', description: '', code: '', codeNote: '', pinned: false, promoted: false, national: false }, pages[i]);
+        const skip = (why) => skipped.push({ title: l.title, why });
+        if (l.date && lastDay(l) < today) { skip('it has already happened'); continue; }
+        if (ours.has(dedupeKey(l))) { skip('Newbi sells this one itself'); continue; }
+        const [byKey, byLink] = await Promise.all([
+            l.date ? db.collection(LISTINGS).where('dedupe', '==', dedupeKey(l)).limit(1).get() : { empty: true },
+            db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(1).get(),
+        ]);
+        if (!byKey.empty || !byLink.empty) { skip('it’s already here'); continue; }
+        const now = nowIso();
+        const ref = db.collection(LISTINGS).doc();
+        const show = { ...l, link: l.link || 'ok', dedupe: dedupeKey(l), status: 'draft', source: 'claude', checkedAt: null, go: makeCode(), going: 0, taps: 0, createdAt: now, createdBy: staffEmail, updatedAt: now, updatedBy: staffEmail };
+        await ref.set(show);
+        added.push({ id: ref.id, ...show });
+        // The page's own banner first, then the one Claude saw there.
+        banners.push({ ref, show: added.at(-1), from: [...new Set([pages[i].html ? readShowHtml(pages[i].html, l.ticketUrl).banner : '', raw.image])].filter(Boolean) });
+    }
+    // After the drafts are in, so a slow picture never loses a show.
+    await Promise.all(banners.map(async ({ ref, show, from }) => {
+        for (const url of from) {
+            const image = await banner(url);
+            if (image) { await ref.update({ image }); show.image = image; return; }
+        }
+    }));
+    return { added, skipped };
 };
 
 /* Taps by day and by place, newest first. */
@@ -172,7 +257,7 @@ const adminTaps = async (db, body) => {
     return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by };
 };
 
-const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 
@@ -219,7 +304,7 @@ export const reportShow = async (db, { id, what }, uid) => {
     return { reported: true };
 };
 
-export const handleShows = async (req, res, { db = getDb(), verify, staff } = {}) => {
+export const handleShows = async (req, res, { db = getDb(), verify, staff, reader, banner } = {}) => {
     const action = String(req.query?.action || '');
     try {
         if (req.method === 'GET' && !action) {
@@ -243,7 +328,7 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff } = {}
         if (ADMIN[action]) {
             const isStaff = staff || (await import('./mailing.js')).isStaffCaller;
             if (!(await isStaff(user, db))) throw new ShowError('FORBIDDEN', 'Only the Newbi team can do this.', 403);
-            return res.status(200).json({ success: true, ...(await ADMIN[action](db, body, { staffEmail: user.email || user.uid })) });
+            return res.status(200).json({ success: true, ...(await ADMIN[action](db, body, { staffEmail: user.email || user.uid, ...(reader ? { reader } : {}), ...(banner ? { banner } : {}) })) });
         }
         return res.status(400).json({ success: false, error: 'Unknown action' });
     } catch (e) {
@@ -294,11 +379,11 @@ export const checkAgainst = (l, page, now = nowIso()) => {
     }
     // Many ticket sites turn robots away. That says nothing about the show, so nothing changes.
     if (!page.html) return { triedAt: now };
-    const { found, show } = readShowHtml(page.html, l.ticketUrl);
+    const { found, show, sessions } = readShowHtml(page.html, l.ticketUrl);
     if (!found) return { link: 'ok', triedAt: now };
     const patch = { link: 'ok', checkedAt: now, triedAt: now, soldOut: show.soldOut === true };
     if (show.priceFrom && !l.free && (show.priceFrom !== l.priceFrom || (show.priceTo || null) !== (l.priceTo || null))) { patch.priceFrom = show.priceFrom; patch.priceTo = show.priceTo || null; }
-    if (show.date && show.date !== l.date) flags.add(`The ticket page now says ${show.date}`);
+    if (sessions.length && !sessions.some(s => s.date === l.date)) flags.add(`The ticket page now says ${show.date}`);
     if (show.cancelled) flags.add('The ticket page says it’s cancelled');
     return { ...patch, flags: [...flags] };
 };

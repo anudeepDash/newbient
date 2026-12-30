@@ -236,9 +236,9 @@ const ExplorePage = () => {
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-gray-700 dark:bg-white/[0.1] dark:text-zinc-200 lg:h-9 lg:w-9"><ChevronDown size={16} /></span>
                 </button>
             </h1>
-            {cityOn && local.length > 0 && !nearby.length && (
-                <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
-            )}
+            {cityOn && local.length > 0 && !nearby.length
+                ? <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
+                : !filtering && <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Find shows around you, from comedy to club nights.')}</p>}
         </header>
     );
 
@@ -361,7 +361,7 @@ const ExplorePage = () => {
                 <div className="space-y-11 lg:space-y-14">
                     {showWeekend && <PosterRow title={t('This weekend')} items={weekend} onAll={() => openList({ when: 'weekend' })} />}
                     <PosterGrid title={t('Coming up')} items={rest.slice(0, 8)} onAll={rest.length > 8 || base.length < local.length ? () => openList({ view: 'all' }) : undefined} />
-                    <CityLine title={t('Other cities')} cities={cityOn ? otherCities : []} onCity={(c) => { near.pick(c); window.scrollTo(0, 0); }} />
+                    <CityLine title={cityOn ? t('Other cities') : t('By city')} cities={cityOn || cities.length > 1 ? otherCities : []} onCity={(c) => { near.pick(c); window.scrollTo(0, 0); }} />
                 </div>
             ) : (
                 <EmptyState icon={Compass} title={t('Nothing open right now')} message={t('New shows, guestlists and giveaways show up here as soon as they open.')} />

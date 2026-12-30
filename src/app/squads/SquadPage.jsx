@@ -122,7 +122,7 @@ const SquadPage = ({ overlay = false }) => {
 
     return (
         <>
-            <ExpandedPage {...frame} hero={<ExpandedHero image={image} />} bar={bar}>
+            <ExpandedPage {...frame} hero={<ExpandedHero whole image={image} />} bar={bar}>
                 <ExpandedTitle title={squad.in ? show.title : t('{name} is going to {title}', { name: squad.startedBy || t('Your friend'), title: show.title })}>
                     <p className="text-[15px] text-gray-600 dark:text-zinc-400">{[when, place].filter(Boolean).join(' · ')}</p>
                 </ExpandedTitle>

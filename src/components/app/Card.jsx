@@ -120,6 +120,8 @@ const Card = ({
     type = 'event',
     image: imageProp,
     imageAlt,
+    /* Show a tall poster whole instead of cropping it to the hero (SmoothImage). */
+    wholeImage = false,
     /* The glow colour behind the poster (lib/ambientColor.js); blank samples the poster. */
     ambientColor,
     title,
@@ -203,6 +205,7 @@ const Card = ({
                                 placeholder={sizedImage(image, 160)}
                                 alt={imageAlt || title || ''}
                                 loading="lazy"
+                                whole={wholeImage}
                                 className={cn('relative z-10 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out', interactive && 'sm:group-hover:scale-105')}
                             />
                             <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.4)_100%)]" />

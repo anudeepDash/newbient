@@ -60,6 +60,7 @@ const PosterCard = ({ item, className, wide }) => {
                         placeholder={sizedImage(item.image, 160)}
                         alt=""
                         loading="lazy"
+                        whole
                         className={cn('h-full w-full transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-[1.03]', isBrandThumb(item.image) ? 'object-contain' : 'object-cover')}
                     />
                 ) : <PosterFallback kind={item.kind} />}
