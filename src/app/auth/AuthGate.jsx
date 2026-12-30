@@ -42,6 +42,9 @@ export const INTENTS = {
     creatorApply: 'creator-apply',
     creatorConnectInstagram: 'creator-connect-instagram',
     joinCommunity: 'join-community',
+    showGoing: 'show-going',
+    squadStart: 'squad-start',
+    squadJoin: 'squad-join',
 };
 
 const storage = () => {

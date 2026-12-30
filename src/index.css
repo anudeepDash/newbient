@@ -1656,3 +1656,56 @@ input[type="checkbox"][class*="accent-"]:indeterminate {
 }
 input[type="checkbox"][class*="accent-"]:focus-visible { outline: 2px solid var(--tick); outline-offset: 2px; }
 input[type="checkbox"][class*="accent-"]:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* ── Explore's poster deck (app/explore/PosterDeck.jsx) ──
+   A neat stack of poster cards. Each card's place in the stack comes from
+   --x --y --r --s (set by React from its depth); a finger dragging the front
+   card adds --dx and --dr on top, so the two never fight. Under a mouse the
+   inner layer leans towards the pointer (--rx --ry) with a soft glare
+   (--mx --my). Only transforms and opacity move, so it stays smooth on phones. */
+.nb-deck { display: grid; perspective: 1400px; }
+.nb-deck .nb-deck-face { background-color: #f7f7f3; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.dark .nb-deck .nb-deck-face { background-color: #101219; }
+.nb-deck-card {
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  transform: translate3d(calc(var(--x, 0px) + var(--dx, 0px)), var(--y, 0px), 0) rotate(calc(var(--r, 0deg) + var(--dr, 0deg))) scale(var(--s, 1));
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.2s ease;
+  will-change: transform;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.nb-deck-card[data-dragging], .nb-deck-card[data-snap] { transition: none; }
+/* Thrown: off at once and easing out, so it carries on from the finger. It stays solid until
+   it's mostly clear, so its words don't show through onto the next card. */
+.nb-deck-card[data-leaving] { transition: transform 0.23s cubic-bezier(0.25, 0.6, 0.45, 1), opacity 0.09s linear 0.14s; }
+/* Leaving by itself: a glide rather than a throw. */
+.nb-deck-card[data-leaving="glide"] { transition: transform 0.42s cubic-bezier(0.45, 0.05, 0.6, 0.9), opacity 0.12s linear 0.3s; }
+/* Back at the bottom of the stack: it's placed there and only fades in. */
+.nb-deck-card[data-landing] { transition: opacity 0.2s ease; }
+.nb-deck-tilt {
+  height: 100%;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.4s ease-out;
+}
+.nb-deck-card[data-live] .nb-deck-tilt { transition: transform 0.1s linear; }
+/* One small nudge to the side when the page opens, to show the front card can be dragged. */
+@keyframes nb-deck-nudge {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+  40% { transform: translate3d(-18px, 0, 0) rotate(-1.4deg); }
+}
+.nb-deck-nudge { animation: nb-deck-nudge 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 1.2s 1 both; }
+/* A soft spot of light on the front card, where the mouse is. */
+.nb-deck-glare {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.22), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.nb-deck-card[data-live] .nb-deck-glare { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-deck-card, .nb-deck-card[data-leaving] { transition: opacity 0.2s ease; }
+  .nb-deck-tilt { transform: none; }
+  .nb-deck-nudge { animation: none; }
+}

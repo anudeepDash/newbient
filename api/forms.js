@@ -4,6 +4,9 @@ import { verifyToken } from './_lib/auth.js';
 import { handleSubscribe } from './_lib/publicMail.js';
 import { handlePublicFeed, handlePublicArchive, handleAppFeed } from './_lib/publicFeed.js';
 import { handleEnquiry } from './_lib/enquiry.js';
+import { handleNearCity } from './_lib/nearCity.js';
+import { handleShows } from './_lib/showListings.js';
+import { handleSquads } from './_lib/squads.js';
 import { handlePasses } from './_lib/passes.js';
 import { handleCommunity, giveawayBoard } from './_lib/community.js';
 import { handleSharedDoc } from './_lib/sharedDocs.js';
@@ -94,6 +97,12 @@ export default async function handler(req, res) {
     // The app (app.newbi.live): community feed collections and open campaigns, cached.
     if (req.query?.type === 'app-feed') return handleAppFeed(adminDb, req, res);
     if (req.query?.type === 'enquiry') return handleEnquiry(adminDb, req, res);
+    // Explore: the visitor's rough city, from the connection. Never cached or stored.
+    if (req.query?.type === 'near-city') return handleNearCity(req, res);
+    // Shows sold on other apps: the list, "Going", and the team's screens.
+    if (req.query?.type === 'shows') return handleShows(req, res);
+    // "We're going" links for a group chat.
+    if (req.query?.type === 'squads') return handleSquads(req, res);
     if (req.query?.type === 'passes') return handlePasses(req, res);
     if (req.query?.type === 'community') return handleCommunity(req, res);
     // Shared invoice, proposal and contract links: view logs, payment claims, accept/sign.

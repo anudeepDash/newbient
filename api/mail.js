@@ -15,6 +15,7 @@ import { runTaskReminders } from './_lib/taskReminders.js';
 import { runPostsOpen } from './_lib/postsOpen.js';
 import { runWaitlists } from './_lib/waitlistSweep.js';
 import { runTripSweeps } from './_lib/trips.js';
+import { runShowChecks } from './_lib/showListings.js';
 import { runCampaignFeedback, runPendingEmails as runFeedbackEmails } from './_lib/campaignFeedback.js';
 import { STAFF_TEMPLATES, hasTemplate } from './_lib/mail/templates/index.js';
 
@@ -145,6 +146,8 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
         : null;
     // Waitlists: expired offers pass on, free places are offered.
     if (sweeps) await runWaitlists().catch(e => console.error('[MAIL] waitlists failed:', e.message));
+    // Shows sold elsewhere: is each ticket page still there, and does it still say the same?
+    if (sweeps) await runShowChecks(getDb(), { deadline: Date.now() + 6000 }).catch(e => console.error('[MAIL] show checks failed:', e.message));
     const campaigns = await runCampaignWorker({ deadline: started + budgetMs }).catch(e => { console.error('[MAIL] campaign worker failed:', e); return { campaigns: 0, sent: 0, more: false }; });
     let chained = false;
     if (campaigns.more || feedback?.waiting) chained = await chainWorker(req, depth);

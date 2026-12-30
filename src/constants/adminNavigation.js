@@ -89,6 +89,8 @@ export const ADMIN_NAV_GROUPS = [
                 id: 'tickets-hub', accent: 'orange', name: 'Ticket sales', icon: Ticket,
                 tabs: [
                     { id: 'ticketing', name: 'Ticket sales', path: '/admin/ticketing', icon: Ticket, card: 'ticketing' },
+                    // Shows sold on other apps, listed on Explore.
+                    { id: 'listed-shows', name: 'Listed shows', path: '/admin/shows', icon: Megaphone, card: 'ticketing', ...OPERATIONS },
                     { id: 'resale', name: 'Resale links', path: '/admin/ticket-resale', icon: Link2, card: 'ticketing', ...OPERATIONS },
                 ],
             },

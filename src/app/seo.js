@@ -309,6 +309,16 @@ export const PAGES = {
         title: 'Tickets',
         description: 'Book tickets for this Newbi show: pick your tickets, pay by UPI and your pass lands in the app.',
     },
+    squad: {
+        site: 'app', path: '/s/:id', noindex: true, image: 'app',
+        title: 'Join the squad',
+        description: 'See who’s going and say you’re in.',
+    },
+    show: {
+        site: 'app', path: '/shows/:id', image: 'app',
+        title: 'Show',
+        description: 'When, where, from how much, and where the tickets are.',
+    },
     pass: {
         site: 'app', path: '/p/:id', noindex: true, image: 'app',
         title: 'Your pass',

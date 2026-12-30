@@ -22,6 +22,8 @@ import StreakStrip from '../rewards/StreakCard';
 import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { campaignCard, campaignStage, campaignStageLabel, feedCard, isNewCampaign, showCard } from '../cards';
+import { listingCard } from '../tickets/ticketCard';
+import { useShowListings } from '../shows/useShowListings';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
 import PassTicket from '../passes/PassTicket';
 import { PageBody } from './PageHeader';
@@ -54,6 +56,7 @@ const useUpcomingShows = () => {
     const { events: ticketed, loaded } = useTicketedEvents();
     const feed = usePublicFeed();
     const community = useAppStore(s => s.communityFeed);
+    const { shows: listings } = useShowListings();
     return useMemo(() => {
         const byId = new Map();
         // An event card made from a guestlist is keyed by that list, so the two show once.
@@ -73,10 +76,12 @@ const useUpcomingShows = () => {
             id: e.id, title: e.title, image: e.image || e.poster || null, ambientColor: e.ambientColor, day: e.day, time: e.time, venue: e.venue || e.location,
             city: e.city, category: e.category || e.performanceType, ticketed: true, price: fromPrice(e),
         }));
+        // Shows sold on other apps, when the team has featured them.
+        listings.filter(l => l.pinned || l.promoted).forEach(l => byId.set(`listing:${l.id}`, { id: `listing:${l.id}`, title: l.title, day: l.date, listing: l }));
         const today = format(new Date(), 'yyyy-MM-dd');
         const list = [...byId.values()].filter(e => e.day && e.day >= today).sort((a, b) => String(a.day).localeCompare(String(b.day))).slice(0, 8);
         return { shows: list, loaded: loaded || Boolean(feed) };
-    }, [ticketed, loaded, feed, community]);
+    }, [ticketed, loaded, feed, community, listings]);
 };
 
 
@@ -161,7 +166,7 @@ const HomePage = () => {
             {!showsLoaded ? (
                 <Rail><CardSkeleton /><CardSkeleton /></Rail>
             ) : (
-                <Rail>{shows.map(e => <Card key={e.id} {...showCard(e, { from: location })} />)}</Rail>
+                <Rail>{shows.map(e => <Card key={e.id} {...(e.listing ? listingCard(e.listing, location) : showCard(e, { from: location }))} />)}</Rail>
             )}
         </section>
     );

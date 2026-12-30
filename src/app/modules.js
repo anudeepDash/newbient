@@ -36,6 +36,8 @@ const CreatorHome = lazy(() => import('./creator/home/CreatorHome'));
 const CreatorApplyPage = lazy(() => import('./creator/apply/CreatorApplyPage'));
 const CampaignPage = lazy(() => import('./creator/campaign/CampaignPage'));
 const EventPage = lazy(() => import('./tickets/EventPage'));
+const ShowPage = lazy(() => import('./shows/ShowPage'));
+const SquadPage = lazy(() => import('./squads/SquadPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const GuestlistPage = lazy(() => import('./community/GuestlistPage'));
 const GiveawayPage = lazy(() => import('./community/GiveawayPage'));
@@ -71,10 +73,14 @@ export const APP_MODULES = [
             { path: '', Component: ExplorePage },
             // Detail pages keep their old paths (shared links, og previews in vercel.json).
             { path: '/tickets/:id', Component: EventPage },
+            // A show whose tickets are sold on another app.
+            { path: '/shows/:id', Component: ShowPage },
+            // A squad's link, for a group chat.
+            { path: '/s/:code', Component: SquadPage },
             { path: '/community/g/:id', Component: GuestlistPage },
             { path: '/community/giveaways/:slug', Component: GiveawayPage },
         ],
-        aliases: ['/tickets', '/community'],
+        aliases: ['/tickets', '/community', '/shows', '/s'],
         onboarding: ['name'],
     },
     {

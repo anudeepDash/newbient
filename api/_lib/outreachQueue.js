@@ -307,6 +307,8 @@ const loadContext = async (db, job) => {
     const spec = KINDS[job.kind];
     if (!spec) return { skip: 'unknown_kind' };
     if (spec.custom) {
+        // Held back by the daily cap until it no longer makes sense (the weekend note, after its Sunday).
+        if (job.data?.lastDay && istDate() > job.data.lastDay) return { skip: 'too_late' };
         const contact = await db.collection('creator_contacts').doc(contactIdFor(job.data?.phone)).get();
         if (contact.exists && contact.data().whatsappOptOut?.at) return { skip: 'opted_out' };
         // A task's message to a creator shortlisted in the app (api/_lib/postsOpen.js): pointless once the task closes.
@@ -379,6 +381,7 @@ const SKIP_NOTE = {
     no_link_secret: 'LINK_SIGNING_SECRET isn’t set, so personal links can’t be made.',
     window_closed: 'More than 24 hours since their last message: WhatsApp only allows a template now.',
     opted_out: 'They asked to stop WhatsApp updates.',
+    too_late: 'It was about dates that have passed.',
     posts_in: 'Their posts came in before the reminder went out.',
     task_closed: 'The task was closed (or no longer exists) before it went out.',
     answered: 'They answered the feedback form before it went out.',
@@ -844,7 +847,7 @@ export const onOutreachInbound = async (msg, { db = getDb(), now = nowIso(), nam
         await store(await latestApplicationFor(db, from));
         await setWhatsAppOptOut(db, from, { optOut, via: payload === STOP_PAYLOAD ? '“Stop updates”' : `“${text.trim().slice(0, 30)}”`, now });
         await replyInThread(db, from, optOut
-            ? 'Done. You won’t get campaign updates from Newbi on WhatsApp any more. You’ll still see them in the Newbi app. Reply START to turn WhatsApp updates back on.'
+            ? 'Done. You won’t get campaign updates from Newbi on WhatsApp any more, or the weekend note. You’ll still see them in the Newbi app. Reply START to turn WhatsApp updates back on.'
             : 'Welcome back! You’ll get campaign updates from Newbi on WhatsApp again. Reply STOP any time.').catch(() => null);
         return optOut ? 'stopped' : 'started';
     }

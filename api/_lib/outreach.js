@@ -68,6 +68,7 @@ import {
 import { ticketRuleOf, TICKET_RULES } from '../../src/lib/outreach/deliverables.js';
 import { WA_CENTER_ACTIONS, handleWhatsAppCenterAction } from './whatsappCenter.js';
 import { EVENT_PROMO_ACTIONS, handleEventPromoAction } from './eventPromo.js';
+import { WEEKEND_NOTE_ACTIONS, handleWeekendNoteAction } from './weekendNote.js';
 import { handleWaSend } from './outreachBroadcast.js';
 import { handleTaskReminders, remindersOf } from './taskReminders.js';
 import { handleEmailDetails } from './outreachEmailDetails.js';
@@ -85,6 +86,8 @@ export const OUTREACH_ACTIONS = new Set([
     ...WA_CENTER_ACTIONS,
     // Ticketing → Promote on WhatsApp (api/_lib/eventPromo.js).
     ...EVENT_PROMO_ACTIONS,
+    // Listed shows → Weekend note (api/_lib/weekendNote.js).
+    ...WEEKEND_NOTE_ACTIONS,
 ]);
 const PUBLIC = new Set(['outreach-campaign', 'outreach-apply', 'outreach-deliverables', 'outreach-submit', 'outreach-upi', 'outreach-payout-details', 'outreach-joined', 'outreach-mine', 'outreach-payout-form', 'outreach-payout-form-submit']);
 
@@ -702,6 +705,7 @@ export const handleOutreachAction = async (action, req, res, { decodedToken, db 
         if (action === 'outreach-open-audience') return await handleOpenAudience(req, res, withActor);
         if (action === 'outreach-open-send') return await handleOpenSend(req, res, withActor);
         if (WA_CENTER_ACTIONS.has(action)) return await handleWhatsAppCenterAction(action, req, res, withActor);
+        if (WEEKEND_NOTE_ACTIONS.has(action)) return await handleWeekendNoteAction(action, req, res, withActor);
         if (EVENT_PROMO_ACTIONS.has(action)) return await handleEventPromoAction(action, req, res, withActor);
         return send(res, 400, { success: false, error: 'Unknown action.' });
     } catch (err) {

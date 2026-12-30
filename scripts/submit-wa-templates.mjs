@@ -277,6 +277,22 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'Add payout details', url: `${APP}/pay/{{1}}`, example: [`${APP}/pay/sample-token`] }],
         footer: 'Newbi Creators · app.newbi.live',
     },
+    // The Thursday "This weekend" note (Listed shows → Weekend note), for people who asked for it in the app: one, two or
+    // three shows picked for their city and taste. One template per count, because a WhatsApp variable can't be left
+    // empty or hold a line break. They switch themselves on once Meta approves them. Marketing.
+    ...[1, 2, 3].map((n) => ({
+        name: `weekend_note_${n}`,
+        category: 'MARKETING',
+        body: `*This weekend near {{2}}*\n\nHi {{1}}, ${n === 1 ? 'we picked one show for you' : `we picked ${n === 2 ? 'two' : 'three'} shows for you`}:\n\n${Array.from({ length: n }, (_, i) => `*${i + 1}.* {{${i + 3}}}`).join('\n\n')}\n\nYou get this once a week because you asked for it on Newbi.`,
+        samples: ['Riya', 'Delhi', 'Nightshift: Hip-hop Live, Sat 13 Feb, The Warehouse, from ₹799', 'Bars & Beats, Sat 13 Feb, Fandom, free entry', 'Cypher Sundays, Sun 14 Feb, The Courtyard, from ₹299'].slice(0, n + 2),
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'See these shows', url: `${APP}/explore?when=week` },
+            { type: 'URL', text: 'Change what I get', url: `${APP}/profile?picks=1` },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: MEMBER_FOOTER,
+    })),
     {
         // Ticketing → an event → Promote on WhatsApp → New show: people in the event's city (app accounts, creators,
         // earlier buyers there) and numbers the team adds. "Get tickets" opens the event in the app. An announcement,

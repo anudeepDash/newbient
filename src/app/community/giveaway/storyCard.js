@@ -4,10 +4,10 @@
  * as a file where the phone allows it, downloaded otherwise.
  */
 
-const W = 1080;
-const H = 1920;
+export const W = 1080;
+export const H = 1920;
 
-const loadImage = (src) => new Promise((resolve) => {
+export const loadImage = (src) => new Promise((resolve) => {
     if (!src) { resolve(null); return; }
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -16,7 +16,7 @@ const loadImage = (src) => new Promise((resolve) => {
     img.src = src;
 });
 
-const roundRect = (ctx, x, y, w, h, r) => {
+export const roundRect = (ctx, x, y, w, h, r) => {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -27,7 +27,7 @@ const roundRect = (ctx, x, y, w, h, r) => {
 };
 
 /* Words onto lines no wider than `max`; at most `lines` of them. */
-const wrap = (ctx, text, max, lines = 3) => {
+export const wrap = (ctx, text, max, lines = 3) => {
     const words = String(text || '').split(/\s+/).filter(Boolean);
     const out = [];
     let line = '';
@@ -44,7 +44,7 @@ const wrap = (ctx, text, max, lines = 3) => {
     return out;
 };
 
-const drawCover = (ctx, img, x, y, w, h) => {
+export const drawCover = (ctx, img, x, y, w, h) => {
     const s = Math.max(w / img.width, h / img.height);
     const dw = img.width * s;
     const dh = img.height * s;
@@ -146,14 +146,13 @@ export const drawStoryCard = async ({ name, prize, posterUrl, url, points, ctaLa
     });
 };
 
-/* Share the card as a file, or download it. Returns 'shared' | 'downloaded' | 'failed'. */
-export const shareStoryCard = async (opts) => {
-    const blob = await drawStoryCard(opts);
+/* Share a picture as a file, or download it. Returns 'shared' | 'downloaded' | 'failed'. */
+export const sharePicture = async (blob, { name = 'newbi.png', title, text } = {}) => {
     if (!blob) return 'failed';
-    const file = new File([blob], 'newbi-giveaway.png', { type: 'image/png' });
+    const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
         try {
-            await navigator.share({ files: [file], title: opts.name, text: opts.url });
+            await navigator.share({ files: [file], title, text });
             return 'shared';
         } catch (err) {
             if (err?.name === 'AbortError') return 'shared';
@@ -161,10 +160,12 @@ export const shareStoryCard = async (opts) => {
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'newbi-giveaway.png';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     return 'downloaded';
 };
+
+export const shareStoryCard = async (opts) => sharePicture(await drawStoryCard(opts), { name: 'newbi-giveaway.png', title: opts.name, text: opts.url });
