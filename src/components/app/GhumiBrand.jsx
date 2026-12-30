@@ -45,10 +45,10 @@ export const GhumiWordmark = ({ className, onDark = true, size = 'md' }) => {
 /* The same, kept for older callers. */
 export const GhumiLockup = GhumiWordmark;
 
-/* A small cobalt badge for lists and cards: the real logo (plane, wordmark and "india" sticker) on its cobalt. */
-export const GhumiBadge = ({ className, height = 20 }) => (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 shadow-md', className)} style={{ background: GHUMI.cobalt }}>
-        <img src="/brand/ghumi-logo.png" alt="Ghumi Ghumi India" width={Math.round(height * LOGO_RATIO)} height={height} style={{ height, width: 'auto' }} />
+/* A small cobalt badge for lists and cards: the real logo (plane, wordmark and "india" sticker) on its cobalt. As tall as a card's pills, and it never squashes. */
+export const GhumiBadge = ({ className, height = 16 }) => (
+    <span className={cn('inline-flex h-6 shrink-0 items-center rounded-lg px-2', className)} style={{ background: GHUMI.cobalt }}>
+        <img src="/brand/ghumi-logo.png" alt="Ghumi Ghumi India" width={Math.round(height * LOGO_RATIO)} height={height} className="max-w-none" style={{ height, width: 'auto' }} />
     </span>
 );
 
@@ -58,7 +58,7 @@ export const OnlyGenderBadge = ({ gender, className }) => {
     const label = gender === 'female' ? t('Women only') : gender === 'male' ? t('Men only') : '';
     if (!label) return null;
     return (
-        <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold leading-none shadow-md', className)}
+        <span className={cn('inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold leading-none', className)}
             style={{ background: GHUMI.bubblegum, color: GHUMI.ink }}>
             {label}
         </span>

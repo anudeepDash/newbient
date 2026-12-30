@@ -50,6 +50,15 @@ export const dayLabel = (e, long = false) => {
     return format(d, long ? 'EEEE, d MMMM yyyy' : 'EEE, d MMM');
 };
 
+/** A trip's dates for a card's pill: "8 – 11 Jan", "30 Jan – 2 Feb"; one day is "Fri 8 Jan". */
+export const datesShort = (e) => {
+    const d = dayDate(e);
+    if (!d) return '';
+    const end = endDayDate(e);
+    if (!end) return format(d, 'EEE d MMM');
+    return `${format(d, d.getMonth() === end.getMonth() ? 'd' : 'd MMM')} – ${format(end, 'd MMM')}`;
+};
+
 /** "8:00 PM – 1:00 AM" or "8:00 PM onwards". */
 export const timeRange = (e) => {
     const start = startTime(e);

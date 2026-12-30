@@ -4,14 +4,14 @@ import Clock from '../../icons/clock';
 import IndianRupee from '../../icons/indian-rupee';
 import { format } from 'date-fns';
 import { isPresent } from '../../lib/present';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import Plane from '../../icons/plane';
 import { eventSaleState, isTrip } from '../../lib/ticketing';
 import { lowestBookingAmount, onlyGenderOf } from '../../lib/trips';
 import { GhumiBadge, OnlyGenderBadge } from '../../components/app/GhumiBrand';
 import { appPath } from '../host';
 import { fromPrice } from './useTicketedEvents';
-import { clock, venueName, dayLabel as eventDayLabel } from './eventDetails';
+import { clock, datesShort, venueName } from './eventDetails';
 import { t as tNow } from '../../i18n';
 
 /*
@@ -39,12 +39,12 @@ const tripCard = (e, from, sale) => {
         eyebrow: e.category || tNow('Group trip'),
         description: e.description,
         chips: [{ icon: Plane, label: venueName(e) || e.city }],
-        // The brand's badge, and "Women only" / "Men only" on a trip for one gender.
-        badges: onlyGenderOf(e)
-            ? createElement(Fragment, null, createElement(GhumiBadge), createElement(OnlyGenderBadge, { gender: onlyGenderOf(e) }))
-            : createElement(GhumiBadge),
+        // The brand sits by the eyebrow, so the pills have room for the dates and "Women only" / "Men only".
+        brand: createElement(GhumiBadge),
+        badges: onlyGenderOf(e) ? createElement(OnlyGenderBadge, { gender: onlyGenderOf(e) }) : null,
         meta: [
-            { icon: CalendarDays, label: `${eventDayLabel(e) || dayLabel(e.day) || ''}${e.moreDates ? ` · ${tNow('+{n} more dates', { n: e.moreDates })}` : ''}` || null },
+            { icon: CalendarDays, label: datesShort(e) || dayLabel(e.day) },
+            { label: e.moreDates ? tNow('+{n} more dates', { n: e.moreDates }) : null },
             { icon: MapPin, label: e.city ? tNow('From {city}', { city: e.city }) : null },
         ],
         stats: [

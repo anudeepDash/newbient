@@ -127,6 +127,8 @@ const Card = ({
     title,
     eyebrow,
     eyebrowLogo,
+    /* A partner's badge at the start of the eyebrow line (a trip's Ghumi Ghumi logo). */
+    brand,
     description,
     chips = [],
     badges,
@@ -233,14 +235,16 @@ const Card = ({
                     {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
                     {shownMeta.length > 0 && (
                         <div className="flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-4 overflow-hidden">
-                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} />)}
+                            {/* The first (the date) shortens rather than being cut off. */}
+                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} className={i === 0 ? 'min-w-0 max-w-full shrink' : undefined} />)}
                         </div>
                     )}
                 </div>
 
                 <div className="relative z-10 mb-3.5">
-                    {(isPresent(eyebrow) || eyebrowLogo) && (
-                        <div className="mb-1.5 flex items-center gap-1.5">
+                    {(isPresent(eyebrow) || eyebrowLogo || brand) && (
+                        <div className={cn('mb-1.5 flex min-w-0 items-center', brand ? 'gap-2' : 'gap-1.5')}>
+                            {brand}
                             {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
                             {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-neon-green">{eyebrow}</span>}
                         </div>
