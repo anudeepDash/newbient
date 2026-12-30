@@ -72,7 +72,7 @@ const SavedArtistsSheet = ({ open, onClose, onShows }) => {
                     {artists.length > 6 && <SearchInput value={search} onChange={setSearch} placeholder="Search artists" />}
                     {error ? <p className="flex items-center justify-between gap-3 text-[14px] font-semibold text-red-700 dark:text-red-300"><span>{error}</span><Button variant="secondary" className="h-10" onClick={loadSavedArtists}>Try again</Button></p>
                         : !loaded ? <p className="text-[14px] text-gray-500">Loading…</p>
-                            : !shown.length ? <p className="text-[14px] text-gray-500">{artists.length ? 'No one by that name.' : 'No one saved yet. Add an artist here, or press “Save artist” while editing a show.'}</p> : (
+                            : !shown.length ? <p className="text-[14px] text-gray-500">{artists.length ? 'No one by that name.' : 'No one yet. Artists are kept here by themselves when you save a show, ticket sale or campaign.'}</p> : (
                                 <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                                     {shown.map(a => (
                                         <li key={a.key}>

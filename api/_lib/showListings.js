@@ -26,7 +26,7 @@ import { getDb, FieldValue, istDate, nowIso } from './db.js';
 import { artistKey, cleanLineup } from '../../src/lib/artists.js';
 import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from '../../src/lib/showListings.js';
 import { savePicture } from './media.js';
-import { fillFromSaved, listSaved, loadSaved, rememberSongs, removeSaved, saveArtist } from './savedArtists.js';
+import { fillFromSaved, listSaved, loadSaved, rememberArtists, removeSaved, saveArtist } from './savedArtists.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
 const LISTINGS = 'show_listings';
@@ -186,6 +186,8 @@ const withDetails = (l, read) => {
 
 /* The same listing with its artists filled from the saved ones (savedArtists.js). */
 const withSaved = (l, saved) => (l.artists?.length ? { ...l, artists: l.artists.map(a => fillFromSaved(a, saved)) } : l);
+/* Remembers the artists for their next show. Never the reason a save fails. */
+const keep = (db, artists, staffEmail, opts) => rememberArtists(db, artists, staffEmail, opts).catch((e) => { console.warn('[shows] artists not kept:', e.message); });
 const savedFor = (db, l) => loadSaved(db, (l.artists || []).map(a => a.name));
 
 /* What a ticket page says: read here, or already read on the team's computer. */
@@ -291,6 +293,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) =>
     };
     await ref.set(next);
     if (old.status === 'live' && next.status === 'live') await tellAboutChange(db, { id: ref.id, ...old }, next, send);
+    await keep(db, next.artists, staffEmail, { byHand: true });
     return { show: { id: ref.id, ...next } };
 };
 
@@ -475,22 +478,26 @@ const changeArtists = (db, id, change, extra = {}) => {
  * Spotify pages and songs the admin's browser looked up (src/components/admin/shows/fillArtists.js).
  * Fills only what's empty. unsure: found by name alone, so the page waits for "right artist".
  */
-const adminArtists = async (db, body) => {
+const adminArtists = async (db, body, { staffEmail }) => {
     const found = new Map((Array.isArray(body.artists) ? body.artists : []).slice(0, 40).map(a => [artistKey(a?.name), a]));
-    return changeArtists(db, body.id, (a) => {
+    const out = await changeArtists(db, body.id, (a) => {
         const f = found.get(artistKey(a.name));
         if (!f) return a;
         const [clean] = cleanLineup([{ ...f, name: a.name }]);
         const songs = (!a.songs?.length || (a.unsure && f.unsure !== true)) && clean.songs.length ? { songs: clean.songs, unsure: f.unsure === true } : {};
         return { ...a, ...songs, ...(!a.image && clean.image ? { image: clean.image } : {}), ...(!a.spotify && clean.spotify ? { spotify: clean.spotify } : {}) };
-    }, { songsAt: nowIso(), artistsAt: nowIso() });
+    }, { songsAt: nowIso(), ...(body.missed === true ? {} : { artistsAt: nowIso() }) });
+    await keep(db, out.show.artists, staffEmail);
+    return out;
 };
+/* A ticket sale or campaign was saved: its artists are kept too. */
+const adminSavedKeep = async (db, body, { staffEmail }) => { await rememberArtists(db, body.artists, staffEmail, { byHand: true }); return {}; };
 
 /* Songs found by name: right ones go on the page and are kept for the artist's next show, wrong ones are dropped. */
 const adminSongs = async (db, body, { staffEmail }) => {
     const key = artistKey(body.name);
     const out = await changeArtists(db, body.id, a => (artistKey(a.name) !== key ? a : body.ok === true ? { ...a, unsure: false } : { ...a, unsure: false, songs: [] }));
-    if (body.ok === true) await rememberSongs(db, out.show.artists.find(a => artistKey(a.name) === key), staffEmail);
+    if (body.ok === true) await keep(db, out.show.artists.filter(a => artistKey(a.name) === key), staffEmail);
     return out;
 };
 
@@ -533,7 +540,7 @@ const adminTaps = async (db, body) => {
     return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by, creators };
 };
 
-const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-keep': adminSavedKeep, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 

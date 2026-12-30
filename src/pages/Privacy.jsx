@@ -185,7 +185,7 @@ const sections = [
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event, show and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
-                    ['Spotify', 'The music player on some event, show and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies. Artist photos also come from Spotify, but through our servers, so opening a page tells Spotify nothing about you.'],
+                    ['Spotify', 'The music player on some event, show and campaign pages. An artist’s player loads when it comes on screen, and Spotify then sees your IP address, as any site you load something from does. We load it without lasting storage where your browser allows that, so it can’t keep cookies there. If you chose “Essential only”, it waits for your tap. Artist photos elsewhere come from Spotify through our servers.'],
                 ]} />
                 <P>
                     Some of these providers store data outside India. We use providers with recognised security practices, and we
@@ -291,7 +291,7 @@ const sections = [
                 <H3>Optional (only with your OK)</H3>
                 <UL items={[
                     'Embedded videos: videos from YouTube, Vimeo and Instagram on some pages. These services set their own cookies; without your OK you see a cover image instead. Teaser videos on event and campaign pages always wait for your tap.',
-                    'Spotify’s music player on some event and campaign pages: loads only when you tap Play, and Spotify then sets its own cookies.',
+                    'Spotify’s music player on some event, show and campaign pages: shown when it comes on screen, without lasting storage where your browser allows that, or on a tap if you chose “Essential only”.',
                 ]} />
                 <P>
                     If your browser sends a Global Privacy Control signal, we treat it as a no to everything optional. You can change

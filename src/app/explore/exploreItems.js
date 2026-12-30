@@ -265,10 +265,10 @@ export const usefulPicks = (items, now = new Date()) => PICKS
     .map(p => ({ ...p, count: items.filter(i => p.test(i, now)).length }))
     .filter(p => p.count > 0 && p.count < items.length);
 
-/* The types of show with something on, busiest first: only worth offering when there are at least two. */
+/* The types of show with something on, busiest first: only worth offering when there are at least two. "Other" says nothing, so it isn't one. */
 export const genresOf = (items) => {
     const counts = new Map();
-    items.forEach(i => { if (i.genre) counts.set(i.genre, (counts.get(i.genre) || 0) + 1); });
+    items.forEach(i => { if (i.genre && i.genre !== 'Other') counts.set(i.genre, (counts.get(i.genre) || 0) + 1); });
     return counts.size > 1 ? [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g) : [];
 };
 

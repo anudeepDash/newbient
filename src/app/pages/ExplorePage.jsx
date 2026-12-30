@@ -301,7 +301,7 @@ const ExplorePage = () => {
             {(!few || filtering) && local.length > 0 && (
                 <FilterLine
                     words={[
-                        { key: 'all', label: t('All'), on: viewAll && kind === 'all' && !pick && !genre && dateKey === 'all', onClick: () => (filtering && !viewAll ? clearAll() : openList({ view: 'all' })) },
+                        { key: 'all', label: t('All'), on: kind === 'all' && !pick && !genre && dateKey === 'all' && !query.trim(), onClick: () => (filtering && !viewAll ? clearAll() : openList({ view: 'all' })) },
                         ...picks.map(p => ({ key: p.key, label: t(p.label), on: pick?.key === p.key, onClick: () => setParam('pick', pick?.key === p.key ? '' : p.key) })),
                         ...(kindsShown.length > 1 ? kindsShown : []).map(k => ({ key: k, label: t(KIND_LABEL[k]), on: kind === k, onClick: () => pickKind(kind === k ? 'all' : k) })),
                         ...genres.map(g => ({ key: g, label: t(g), on: genre === g, onClick: () => setParam('genre', genre === g ? '' : g) })),

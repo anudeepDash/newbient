@@ -6,7 +6,6 @@ import ArrowDown from '../../../icons/arrow-down';
 import Music from '../../../icons/music';
 import X from '../../../icons/x';
 import Upload from '../../../icons/upload';
-import Star from '../../../icons/star';
 import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import SongList from '../../app/SongList';
@@ -18,12 +17,12 @@ import { MAX_ARTISTS, MAX_BIO, artistPhoto, artistRow, parseSpotify, spotifyArti
 import { lookupSpotify } from '../../../lib/spotifyLookup';
 import { findSongs } from '../../../lib/songLookup';
 import { spotifyByName } from '../../../lib/spotifyMatch';
-import { canSave, missingFrom, saveArtist, savedFor, useSavedArtists } from '../../../lib/savedArtists';
+import { isBare, missingFrom, savedFor, useSavedArtists } from '../../../lib/savedArtists';
 
 /*
  * The line-up editor, shared by ticket sales, campaigns and listed shows
- * (src/lib/artists.js). An artist can be saved with everything about them and used
- * again anywhere (src/lib/savedArtists.js). With an artist's Spotify page their photo
+ * (src/lib/artists.js). Everyone is kept as the show is saved, and fills in by
+ * themselves when their name is typed again (src/lib/savedArtists.js). With an artist's Spotify page their photo
  * and top songs show by themselves; songs from Apple Music are for those without one. single: one artist, for editing a saved one.
  * rows are editor rows (artistRow); onChange takes a function of the latest
  * list, because photos finish uploading after other edits.
@@ -37,11 +36,10 @@ const IconButton = ({ label, danger, children, ...props }) => (
     </button>
 );
 
-const ArtistRow = ({ artist, index, count, busy, locked, single, saved, onSave, onPatch, onMove, onRemove, onUpload, onSpotify, onSongs }) => {
+const ArtistRow = ({ artist, index, count, busy, locked, single, saved, onPatch, onMove, onRemove, onUpload, onSpotify, onSongs }) => {
     const [songsBy, setSongsBy] = useState('');
     const songs = artist.songs || [];
     const extra = single ? null : missingFrom(artist, saved);
-    const keep = !single && canSave(artist, saved);
     const text = (key, placeholder, label, extra) => (
         <input className={fieldCls} value={artist[key]} onChange={(e) => onPatch({ [key]: e.target.value })} placeholder={placeholder} aria-label={label} {...extra} />
     );
@@ -70,7 +68,7 @@ const ArtistRow = ({ artist, index, count, busy, locked, single, saved, onSave, 
                 </div>
             )}
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {text('name', 'Name', 'Name', { maxLength: 80 })}
+                {text('name', 'Name', 'Name', { maxLength: 80, onBlur: () => { if (extra && isBare(artist)) onPatch(extra); } })}
                 {text('role', 'DJ · Headliner · Host', 'Role', { maxLength: 40 })}
                 {text('instagram', '@instagram', 'Instagram', plain)}
             </div>
@@ -102,9 +100,6 @@ const ArtistRow = ({ artist, index, count, busy, locked, single, saved, onSave, 
                 </div>
             )}
             </>}
-            {keep && (
-                <Button variant="ghost" className="mt-2 h-11" disabled={locked} onClick={onSave}><Star size={15} /> {saved ? 'Update saved artist' : 'Save artist for next time'}</Button>
-            )}
         </div>
     );
 };
@@ -168,18 +163,11 @@ const LineupEditor = ({ rows, onChange, onBusyChange, single = false }) => {
         else if (!file && !artist.image) addToast('Spotify had no picture for this link. Upload one instead.', 'warning');
     });
 
-    const keepArtist = (artist) => run(artist.id, 'Artist not saved', async () => {
-        const res = await saveArtist(artist);
-        if (!res.ok) { addToast(res.error, 'error', { title: 'Artist not saved' }); return; }
-        const n = res.data.shows.length;
-        addToast(n ? `${artist.name} is saved, and updated on ${n} listed ${n === 1 ? 'show' : 'shows'}.` : `${artist.name} is saved for next time.`, 'success');
-    });
-
     return (
         <div className="space-y-3">
             {rows.map((a, i) => (
                 <ArtistRow key={a.id} artist={a} index={i} count={rows.length} busy={busyId === a.id} locked={Boolean(busyId)}
-                    single={single} saved={savedFor(savedArtists, a.name)} onSave={() => keepArtist(a)}
+                    single={single} saved={savedFor(savedArtists, a.name)}
                     onPatch={(values) => patch(a.id, values)}
                     onMove={(dir) => move(i, dir)}
                     onRemove={() => onChange(list => list.filter(x => x.id !== a.id))}

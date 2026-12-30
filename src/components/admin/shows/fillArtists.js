@@ -34,13 +34,15 @@ const needsSongs = (a) => !a.songs?.length || Boolean(a.unsure && a.appleId);
 
 export const artistsOf = (s) => (s.artists?.length ? s.artists : (s.lineup || []).map(name => ({ name })));
 
-/* One show. → { ok, show } or { ok: false, error }. Throws when Apple turns us away, so the caller stops there. */
+/* One show. → { ok, show, missed } or { ok: false, error }. Throws when Apple turns us away, so the caller stops there. */
 export const fillArtists = async (show) => {
     const music = !NO_SONGS.includes(show.type);
     const artists = [];
+    let missed = false; // The directory turned us away: this show is offered again later.
     for (const a of artistsOf(show)) {
-        const look = music && !a.spotify && playsMusic(a.role);
-        artists.push({ ...a, spotify: a.spotify || (look ? await spotifyByName(a.name).catch(() => '') : '') });
+        let spotify = a.spotify || '';
+        if (!spotify && !missed && music && playsMusic(a.role)) spotify = await spotifyByName(a.name).catch(() => { missed = true; return ''; });
+        artists.push({ ...a, spotify });
     }
     const left = artists.filter(a => !spotifyArtistId(a.spotify) && playsMusic(a.role));
     const ids = left.filter(a => a.appleId && needsSongs(a)).map(a => a.appleId);
@@ -55,6 +57,6 @@ export const fillArtists = async (show) => {
         }
         if (songs.length || a.spotify) found.push({ name: a.name, spotify: a.spotify, songs, unsure });
     }
-    const res = await showsApi('admin-artists', { id: show.id, artists: found }, { timeoutMs: 30000 });
-    return res.ok ? { ok: true, show: res.data.show } : res;
+    const res = await showsApi('admin-artists', { id: show.id, artists: found, missed }, { timeoutMs: 30000 });
+    return res.ok ? { ok: true, show: res.data.show, missed } : res;
 };

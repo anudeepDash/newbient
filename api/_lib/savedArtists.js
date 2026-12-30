@@ -92,12 +92,28 @@ export const removeSaved = async (db, { key }) => {
     return { removed: id };
 };
 
-/* Songs a person just said are right: kept, so the same artist isn't asked about again. Adds to what's saved, never replaces it. */
-export const rememberSongs = async (db, artist, staffEmail) => {
-    const a = readArtist(artist);
-    if (!a?.songs.length) return;
-    const ref = db.collection(SAVED).doc(artistKey(a.name));
-    const had = (await ref.get()).data();
-    if (had?.songs?.length) return;
-    await ref.set({ ...a, ...(had || {}), songs: a.songs, createdAt: had?.createdAt || nowIso(), updatedAt: nowIso(), updatedBy: staffEmail });
+/*
+ * Keeps the artists of a show, ticket sale or campaign as it's saved, so nobody has
+ * to press anything. byHand: a person just wrote these, so they replace what was
+ * kept, for the artist's next show. Shows already out aren't touched: only an edit in
+ * Saved artists (saveArtist) reaches those. Found by a lookup, they only fill gaps. Something left blank never wipes what's kept, and a role
+ * ("Headliner") belongs to one show, so it's only kept when there was none.
+ */
+export const rememberArtists = async (db, artists, staffEmail, { byHand = false } = {}) => {
+    const list = (Array.isArray(artists) ? artists : []).slice(0, 40).map(raw => ({ a: readArtist(raw), unsure: raw?.unsure === true })).filter(x => x.a)
+        // Songs only guessed at aren't kept until someone says they're right.
+        .map(({ a, unsure }) => (unsure ? { ...a, songs: [] } : a)).filter(worthSaving);
+    if (!list.length) return;
+    const saved = await loadSaved(db, list.map(a => a.name));
+    for (const a of list) {
+        const id = artistKey(a.name);
+        const had = saved.get(id) || null;
+        if (had?.appleId && a.appleId && had.appleId !== a.appleId) continue; // Same name, someone else.
+        const pick = (k) => (byHand && k !== 'role' ? a[k] || had?.[k] || '' : had?.[k] || a[k] || '');
+        const songs = (byHand ? [a.songs, had?.songs] : [had?.songs, a.songs]).find(x => x?.length) || [];
+        const next = { name: had?.name || a.name, ...Object.fromEntries(FIELDS.map(k => [k, pick(k)])), songs, appleId: had?.appleId || a.appleId };
+        if (had && [...FIELDS, 'songs', 'appleId'].every(k => same(had[k], next[k]))) continue;
+        await db.collection(SAVED).doc(id).set({ ...next, createdAt: had?.createdAt || nowIso(), updatedAt: nowIso(), updatedBy: staffEmail });
+        saved.set(id, next);
+    }
 };

@@ -41,6 +41,7 @@ import { cleanAmbient } from '../../../lib/ambientColor';
 import { cleanBriefFiles, cleanScripts } from '../../../lib/campaignBrief';
 import BriefFilesEditor from './BriefFilesEditor';
 import LineupEditor from '../events/LineupEditor';
+import { keepArtists } from '../../../lib/savedArtists';
 import MediaEditor from '../events/MediaEditor';
 import { artistRow, cleanLineup, lineupProblem } from '../../../lib/artists';
 import { cleanMedia, mediaForm, mediaProblem } from '../../../lib/showcase';
@@ -438,6 +439,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
             if (!isEdit) payload.createdBy = next.createdBy || user?.uid || '';
             const willGoLive = payload.status === 'Open' && originalStatus !== 'open';
             await onSave(payload, { notify: willGoLive ? announce : undefined });
+            keepArtists(payload.lineup);
             baseline.current = JSON.stringify(next);
         } catch (err) {
             console.error('Failed to save campaign:', err);
