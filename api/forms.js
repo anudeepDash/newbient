@@ -6,6 +6,7 @@ import { handlePublicFeed, handlePublicArchive, handleAppFeed } from './_lib/pub
 import { handleEnquiry } from './_lib/enquiry.js';
 import { handleNearCity } from './_lib/nearCity.js';
 import { handleShows } from './_lib/showListings.js';
+import { handleArtistPhoto } from './_lib/artistPhoto.js';
 import { handleSquads } from './_lib/squads.js';
 import { handlePasses } from './_lib/passes.js';
 import { handleCommunity, giveawayBoard } from './_lib/community.js';
@@ -99,6 +100,8 @@ export default async function handler(req, res) {
     if (req.query?.type === 'enquiry') return handleEnquiry(adminDb, req, res);
     // Explore: the visitor's rough city, from the connection. Never cached or stored.
     if (req.query?.type === 'near-city') return handleNearCity(req, res);
+    // An artist's photo from Spotify, passed through and never stored.
+    if (req.query?.type === 'artist-photo') return handleArtistPhoto(req, res);
     // Shows sold on other apps: the list, "Going", and the team's screens.
     if (req.query?.type === 'shows') return handleShows(req, res);
     // "We're going" links for a group chat.

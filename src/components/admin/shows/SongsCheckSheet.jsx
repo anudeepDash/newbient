@@ -4,6 +4,7 @@ import { Button } from '../ui';
 import SongList from '../../app/SongList';
 import { showsApi } from '../../../lib/showsApi';
 import { useStore } from '../../../lib/store';
+import { spotifyArtistId } from '../../../lib/artists';
 import { artistsOf } from './fillArtists';
 
 /*
@@ -13,7 +14,7 @@ import { artistsOf } from './fillArtists';
  */
 export const unsureArtists = (shows) => {
     const all = new Map();
-    shows.forEach(s => artistsOf(s).filter(a => a.unsure && a.songs?.length).forEach((a) => {
+    shows.forEach(s => artistsOf(s).filter(a => a.unsure && a.songs?.length && !spotifyArtistId(a.spotify)).forEach((a) => {
         const key = a.name.toLowerCase();
         all.set(key, { ...a, shows: [...(all.get(key)?.shows || []), s] });
     }));

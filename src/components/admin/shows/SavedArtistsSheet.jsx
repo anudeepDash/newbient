@@ -5,7 +5,7 @@ import Sheet from '../Sheet';
 import { Button, SearchInput } from '../ui';
 import LineupEditor from '../events/LineupEditor';
 import { askConfirm } from '../../ui/askConfirm';
-import { artistRow, lineupProblem } from '../../../lib/artists';
+import { artistPhoto, artistRow, lineupProblem, spotifyArtistId } from '../../../lib/artists';
 import { loadSavedArtists, removeSavedArtist, saveArtist, useSavedArtists } from '../../../lib/savedArtists';
 import { sizedImage } from '../../../lib/image';
 import { useStore } from '../../../lib/store';
@@ -78,11 +78,11 @@ const SavedArtistsSheet = ({ open, onClose, onShows }) => {
                                         <li key={a.key}>
                                             <button type="button" onClick={() => edit(a)} className="flex w-full items-center gap-3 py-2.5 text-left">
                                                 <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black/5 text-[16px] font-black text-gray-600 dark:bg-white/10 dark:text-zinc-300">
-                                                    {a.image ? <img src={sizedImage(a.image, 160)} alt="" className="h-full w-full object-cover" /> : a.name.slice(0, 1).toUpperCase()}
+                                                    {artistPhoto(a) ? <img src={sizedImage(artistPhoto(a), 160)} alt="" className="h-full w-full object-cover" /> : a.name.slice(0, 1).toUpperCase()}
                                                 </span>
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-[15px] font-bold">{a.name}</span>
-                                                    <span className="block truncate text-[13px] text-gray-500">{[a.role, a.songs?.length ? `${a.songs.length} ${a.songs.length === 1 ? 'song' : 'songs'}` : 'No songs', !a.image && 'no photo', !a.bio && 'no description'].filter(Boolean).join(' · ')}</span>
+                                                    <span className="block truncate text-[13px] text-gray-500">{[a.role, spotifyArtistId(a.spotify) ? 'Songs from Spotify' : a.songs?.length ? `${a.songs.length} ${a.songs.length === 1 ? 'song' : 'songs'}` : 'No songs', !artistPhoto(a) && 'no photo', !a.bio && 'no description'].filter(Boolean).join(' · ')}</span>
                                                 </span>
                                                 <ChevronRight size={17} className="shrink-0 text-gray-400" />
                                             </button>

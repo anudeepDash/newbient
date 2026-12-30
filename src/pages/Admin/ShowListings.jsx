@@ -113,7 +113,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
     };
     const missing = form ? missingToPublish({ ...form, priceFrom: Number(form.priceFrom), platform: form.platform || platformOf(form.ticketUrl) }) : [];
     const live = show?.status === 'live';
-    const guessed = (show?.artists || []).filter(a => a.unsure && a.songs?.length).map(a => a.name);
+    const guessed = unsureArtists(show ? [show] : []).map(a => a.name);
 
     return (
         <Sheet
@@ -417,7 +417,7 @@ const ShowListings = () => {
     const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl && !REFUSES_US.includes(s.platform));
     // Sites that turn our server away: their details come in with a list made on the team's computer.
     const closed = current.filter(s => REFUSES_US.includes(s.platform) && !s.address && !s.know?.length && !s.ticketTypes?.length);
-    const thin = current.filter(s => !s.detailsAt || !s.songsAt);
+    const thin = current.filter(s => !s.detailsAt || !s.artistsAt);
     const guessed = unsureArtists(current).length;
     const q = search.trim().toLowerCase();
     const shown = (parts[filter] || []).filter(s => !q || [s.title, s.venue, s.city, s.platform, s.type].some(v => String(v || '').toLowerCase().includes(q)));
@@ -508,7 +508,7 @@ const ShowListings = () => {
                     </>
                 )}
             </div>
-            <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); if (!s.songsAt) fillPages([s]); }} />
+            <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); if (!s.artistsAt) fillPages([s]); }} />
             <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter('check'); fillPages(list); }} />
             <SongsCheckSheet open={songs} onClose={() => { setSongs(false); loadSavedArtists(); }} shows={current} onSaved={replace} />
             <SavedArtistsSheet open={artists} onClose={() => setArtists(false)} onShows={list => list.forEach(replace)} />

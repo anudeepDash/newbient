@@ -1,3 +1,4 @@
+import { artistKey, cleanSpotify } from './artists.js';
 import { SHOW_TYPES, isTicketLink, platformOf } from './showListings.js';
 
 /*
@@ -95,6 +96,9 @@ export const readShowList = (reply, today) => {
             ...(o.page && typeof o.page === 'object' ? { page: o.page } : {}),
             ...(o.detailsOnly === true ? { detailsOnly: true } : {}),
         };
+        // Spotify pages Claude found for the line-up: [{ name, spotify }].
+        const links = new Map((Array.isArray(o.artists) ? o.artists : []).map(a => [artistKey(a?.name), cleanSpotify(a?.spotify)]).filter(([k, v]) => k && v));
+        if (links.size) show.artists = show.lineup.map(name => ({ name, spotify: links.get(artistKey(name)) || '' }));
         show.platform = platformOf(show.ticketUrl);
         const skip = (why) => skipped.push({ title: show.title || 'A show with no name', why });
         if (!show.title) return skip('it has no name');
