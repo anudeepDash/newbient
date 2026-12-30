@@ -18,7 +18,6 @@ const LINKS = [
     { label: 'What we do', to: '/what-we-do' },
     { label: 'Creators', to: '/creator' },
     { label: 'Community', to: '/community' },
-    { label: 'ConcertZone', href: '/concertzone' }, // its own brand and app, so a full page load
     { label: 'Contact', to: '/contact' },
 ];
 

@@ -213,7 +213,7 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <label className="block">
                             <LabelRow label="Link" optional />
-                            <input className={fieldCls} value={form.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://… or /concertzone" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+                            <input className={fieldCls} value={form.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://… or /community" inputMode="url" autoCapitalize="off" autoCorrect="off" />
                             {err('link')}
                         </label>
                         <Field label="Button text">

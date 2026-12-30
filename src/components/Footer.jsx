@@ -73,7 +73,6 @@ const Footer = () => {
                                 <Link to="/community" className="hover:text-neon-green transition-colors flex items-center lg:justify-end min-h-[44px] lg:min-h-0">COMMUNITY</Link>
                                 <a href="https://artistant.in" className="hover:text-neon-pink transition-colors flex items-center lg:justify-end min-h-[44px] lg:min-h-0">ARTISTANT</a>
                                 <Link to="/creator" className="hover:text-neon-green transition-colors flex items-center lg:justify-end min-h-[44px] lg:min-h-0">CREATORS</Link>
-                                <Link to="/concertzone" className="hover:text-neon-green transition-colors flex items-center lg:justify-end min-h-[44px] lg:min-h-0">CONCERT ZONE</Link>
                             </div>
                         </div>
 

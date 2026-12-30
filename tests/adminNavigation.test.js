@@ -30,7 +30,6 @@ describe('admin navigation', () => {
         expect(at('/admin/giveaways/g1/participants')).toEqual(['community-hub', 'giveaways']);
         expect(at('/admin/spends')).toEqual(['finance-hub', 'spends']);
         expect(at('/admin/concertzone')).toEqual(['site-hub', 'portfolio']);
-        expect(at('/admin/concertzone/studio')).toEqual(['blog', undefined]);
         expect(at('/admin/edit-invoice/1')).toEqual(['invoices', undefined]);
     });
 

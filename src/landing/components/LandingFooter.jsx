@@ -57,7 +57,6 @@ export default function LandingFooter() {
                     <p className={heading}>{t('Join in')}</p>
                     <Link to="/creator" className={item}>{t('Creators')}</Link>
                     <Link to="/community" className={item}>{t('Community')}</Link>
-                    <a href="/concertzone" className={item}>ConcertZone</a>
                     <a href="https://artistant.in" target="_blank" rel="noopener noreferrer" className={item}>Artistant</a>
                 </nav>
 

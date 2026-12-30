@@ -13,13 +13,10 @@ import { withHandoff, hasHandoffCode, redeemHandoff } from './app/adminHandoff';
 
 
 // Lazy-loaded Public Pages
-const ConcertZone = lazy(() => import('./pages/ConcertZone'));
 const Invoice = lazy(() => import('./pages/Invoice'));
 const Proposal = lazy(() => import('./pages/Proposal'));
 const Agreement = lazy(() => import('./pages/Agreement'));
 const ActionHandler = lazy(() => import('./pages/Auth/ActionHandler'));
-const ConcertZoneBlog = lazy(() => import('./pages/ConcertZoneBlog'));
-const BlogPostDetail = lazy(() => import('./pages/BlogPostDetail'));
 const ArtistAnt = lazy(() => import('./pages/ArtistAnt'));
 const ToApp = lazy(() => import('./app/ToApp'));
 const PayeeRegistration = lazy(() => import('./pages/PayeeRegistration'));
@@ -58,8 +55,6 @@ const GiveawayManager = lazy(() => import('./pages/Admin/GiveawayManager'));
 const GiveawayParticipants = lazy(() => import('./pages/Admin/GiveawayParticipants'));
 const DevSettings = lazy(() => import('./pages/Admin/DevSettings'));
 const MailingManager = lazy(() => import('./pages/Admin/MailingManager'));
-const ConcertZoneStudio = lazy(() => import('./pages/Admin/ConcertZoneStudio'));
-const BlogPostEditor = lazy(() => import('./pages/Admin/BlogPostEditor'));
 const AgreementManagement = lazy(() => import('./pages/Admin/AgreementManagement'));
 const EventScanner = lazy(() => import('./pages/Admin/EventScanner'));
 const TicketingManagement = lazy(() => import('./pages/Admin/TicketingManagement'));
@@ -69,7 +64,6 @@ const GuestlistManager = lazy(() => import('./pages/Admin/GuestlistManager'));
 const CreatorSettingsPage = lazy(() => import('./pages/Admin/CreatorSettingsPage'));
 const CreatorGroupsPage = lazy(() => import('./pages/Admin/CreatorGroupsPage'));
 const SiteContentManager = lazy(() => import('./pages/Admin/SiteContentManager'));
-const NewsletterStudio = lazy(() => import('./pages/Admin/NewsletterStudio'));
 const AdminShell = lazy(() => import('./components/admin/shell/AdminShell'));
 // A client's dashboard (src/lib/clientDashboard.js), also shown to the team as a preview. Not staff, so no AdminGuard on /client.
 const ClientDashboard = lazy(() => import('./pages/Client/ClientDashboard'));
@@ -338,11 +332,10 @@ function AppContent() {
       <Route path="admin/site-content" element={<Navigate to="/admin/site" replace />} />
       <Route path="admin/giveaways" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayManager /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/giveaways/:giveawayId/participants" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayParticipants /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/blog" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><ConcertZoneStudio /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/concertzone/studio" element={<RedirectKeepQuery to="/admin/blog" />} />
-      <Route path="admin/blog/create" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/blog/edit/:id" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/newsletter/studio" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><NewsletterStudio /></MaintenanceGuard></AdminGuard>} />
+      {/* ConcertZone (the blog) is off for now: its pages are kept in src/pages, old links go elsewhere. */}
+      <Route path="admin/blog/*" element={<Navigate to="/admin" replace />} />
+      <Route path="admin/concertzone/studio" element={<Navigate to="/admin" replace />} />
+      <Route path="admin/newsletter/studio" element={<Navigate to="/admin" replace />} />
       <Route path="admin/scanner" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><EventScanner /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ticketing" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketingManagement /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ghumi" element={<AdminGuard><GhumiAdmin /></AdminGuard>} />
@@ -416,9 +409,8 @@ function AppContent() {
             <Route path="invoice/:id" element={<Invoice />} />
             <Route path="proposal/:id" element={<MaintenanceGuard isPage featureId="docs"><Proposal /></MaintenanceGuard>} />
             <Route path="agreement/:id" element={<MaintenanceGuard isPage featureId="docs"><Agreement /></MaintenanceGuard>} />
-            <Route path="concertzone" element={<MaintenanceGuard isPage featureId="concerts"><ConcertZoneBlog /></MaintenanceGuard>} />
-            <Route path="concertzone/:category" element={<MaintenanceGuard isPage featureId="concerts"><ConcertZoneBlog /></MaintenanceGuard>} />
-            <Route path="concertzone/:category/:slug" element={<MaintenanceGuard isPage featureId="concerts"><BlogPostDetail /></MaintenanceGuard>} />
+            {/* ConcertZone is off for now; its old links go home (vercel.json does the same on the live site). */}
+            <Route path="concertzone/*" element={<Navigate to="/" replace />} />
             <Route path="artistant" element={<MaintenanceGuard isPage featureId="artistant_public"><ArtistAnt /></MaintenanceGuard>} />
             <Route path="register-payment" element={<PayeeRegistration />} />
             <Route path="verify-payout" element={<VerifyPayout />} />

@@ -17,7 +17,6 @@ import ScanLine from '../../icons/scan-line';
 import BookOpen from '../../icons/book-open';
 import Gift from '../../icons/gift';
 import Star from '../../icons/star';
-import Mic2 from '../../icons/mic-2';
 import Megaphone from '../../icons/megaphone';
 import ListChecks from '../../icons/list-checks';
 import ClipboardList from '../../icons/clipboard-list';
@@ -61,7 +60,6 @@ const SWITCH_GROUPS = [
         tone: 'blue',
         items: [
             { cat: 'pages', id: 'home', label: 'Home page', icon: Home, hint: 'newbi.live itself' },
-            { cat: 'pages', id: 'concerts', label: 'Concert Zone', icon: Mic2, hint: 'The blog and its articles' },
             { cat: 'pages', id: 'community', label: 'Community', icon: Users, hint: 'Community and join pages' },
             { cat: 'pages', id: 'influencer_public', label: 'Creator pages', icon: Star, hint: 'Creator landing, sign-up and creator dashboard' },
             { cat: 'pages', id: 'giveaways_public', label: 'Giveaways', icon: Gift, hint: 'Public giveaway pages' },
@@ -89,7 +87,7 @@ const SWITCH_GROUPS = [
             { cat: 'features', id: 'mailing', label: 'Mailing', icon: Megaphone },
             { cat: 'features', id: 'ticketing', label: 'Events, tickets and gate scanner', icon: ScanLine },
             { cat: 'features', id: 'guestlists', label: 'Guestlists', icon: ListChecks },
-            { cat: 'features', id: 'blog_announcements', label: 'Blog and announcements', icon: BookOpen },
+            { cat: 'features', id: 'blog_announcements', label: 'Announcements', icon: BookOpen },
             { cat: 'features', id: 'concerts', label: 'Portfolio', icon: Image },
             { cat: 'features', id: 'messages', label: 'Inbox', icon: Mail },
             { cat: 'features', id: 'admins', label: 'Members', icon: Shield, hint: 'Team, access requests and member list' },
@@ -107,7 +105,6 @@ const SWITCH_GROUPS = [
             { cat: 'sections', id: 'home_creators', label: 'Creators', icon: Star },
             { cat: 'sections', id: 'home_upcoming', label: 'Upcoming events', icon: Calendar },
             { cat: 'sections', id: 'home_portfolio', label: 'Portfolio', icon: Image },
-            { cat: 'sections', id: 'blog_featured', label: 'Featured blog posts', icon: BookOpen },
             { cat: 'sections', id: 'home_clients', label: 'Client logos', icon: Building2 },
         ],
     },

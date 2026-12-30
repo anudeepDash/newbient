@@ -175,7 +175,7 @@ const sections = [
                     ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
-                    ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and ConcertZone pages. On ConcertZone they load only if you allow embedded videos; teaser videos on event and campaign pages load only when you tap play. These services may then set their own cookies.'],
+                    ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
                     ['Spotify', 'The music player on some event and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
                 ]} />

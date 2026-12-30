@@ -282,25 +282,8 @@
             "permanent": false
         },
         {
-            "source": "/concertzone",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "^app\\.newbi\\.live$"
-                }
-            ],
-            "destination": "https://www.newbi.live/concertzone",
-            "permanent": false
-        },
-        {
             "source": "/concertzone/:path*",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "^app\\.newbi\\.live$"
-                }
-            ],
-            "destination": "https://www.newbi.live/concertzone/:path*",
+            "destination": "https://www.newbi.live/",
             "permanent": false
         },
         {
@@ -519,18 +502,6 @@
         {
             "source": "/creator",
             "destination": "/api/og?route=creator"
-        },
-        {
-            "source": "/concertzone",
-            "destination": "/api/og?route=concertzone"
-        },
-        {
-            "source": "/concertzone/:category",
-            "destination": "/api/og?route=concertzone-category&category=:category"
-        },
-        {
-            "source": "/concertzone/:category/:slug",
-            "destination": "/api/og?route=post&id=:slug&category=:category"
         },
         {
             "source": "/:page(forms|form)",

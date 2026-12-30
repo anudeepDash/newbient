@@ -10,7 +10,6 @@ import Users from '../icons/users';
 import LogOut from '../icons/log-out';
 import Settings from '../icons/settings';
 import Home from '../icons/house';
-import Music from '../icons/music';
 import ImageIcon from '../icons/image';
 import UserIcon from '../icons/user';
 import PlusCircle from '../icons/circle-plus';
@@ -68,7 +67,6 @@ const Navbar = () => {
             featureId: 'influencer_public', 
             icon: Zap 
         },
-        { name: 'CONCERT ZONE', path: '/concertzone', featureId: 'concerts', icon: Music },
         { name: 'CONTACT', path: '/contact', featureId: 'contact', icon: LayoutGrid },
     ];
 

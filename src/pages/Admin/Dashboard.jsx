@@ -216,7 +216,6 @@ const buildRegistry = (s, members) => {
         inbox_messages: { category: 'Community', label: 'Inbox', value: len('messages'), icon: MessageSquare, tone: 'pink', detail: unread ? `${unread} unread` : 'All caught up', link: '/admin/messages', needs: ['messages'] },
 
         announcements_count: { category: 'Content', label: 'Announcements', value: len('announcements'), icon: Radio, tone: 'pink', detail: 'Site broadcasts', link: '/admin/announcements', needs: ['announcements'] },
-        blog_posts: { category: 'Content', label: 'Blog posts', value: len('posts'), icon: FileText, tone: 'blue', detail: 'Articles', link: '/admin/blog', needs: ['posts'] },
         portfolio_count: { category: 'Content', label: 'Portfolio', value: len('portfolio'), icon: Music, tone: 'purple', detail: 'Past events', link: '/admin/concertzone', needs: ['portfolio'] },
 
         proposals_count: { category: 'Documents', label: 'Proposals', value: len('proposals'), icon: FileSpreadsheet, tone: 'blue', detail: `${(s.proposals || []).filter(p => p.status === 'Accepted').length} accepted`, link: '/admin/proposals', needs: ['proposals'] },

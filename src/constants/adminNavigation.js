@@ -11,7 +11,6 @@ import FileText from '../icons/file-text';
 import FileSpreadsheet from '../icons/file-spreadsheet';
 import Scale from '../icons/scale';
 import Radio from '../icons/radio';
-import PenSquare from '../icons/pen-square';
 import Music from '../icons/music';
 import Ticket from '../icons/ticket';
 import Link2 from '../icons/link-2';
@@ -159,7 +158,6 @@ export const ADMIN_NAV_GROUPS = [
                     { id: 'brands', name: 'Brands & quotes', path: '/admin/brands', icon: Quote, ...NOT_SCANNER },
                 ],
             },
-            { id: 'blog', accent: 'cyan', name: 'ConcertZone', path: '/admin/blog', icon: PenSquare, card: 'blog_announcements', ...NOT_SCANNER, match: ['/admin/concertzone/studio', '/admin/newsletter'] },
         ],
     },
     {
@@ -189,7 +187,6 @@ export const ADMIN_QUICK_ACTIONS = [
     { id: 'new-event', name: 'New event without tickets', path: '/admin/ticketing?new=event', icon: Plus, requires: 'resale' },
     { id: 'new-campaign', name: 'New campaign', path: '/admin/campaigns/create', icon: Plus, requires: 'campaigns' },
     { id: 'scan', name: 'Scan tickets', path: '/admin/scanner', icon: ScanLine, requires: 'scanner' },
-    { id: 'new-post', name: 'New blog post', path: '/admin/blog/create', icon: Plus, requires: 'blog' },
     { id: 'send-notification', name: 'Send notification', path: '/admin/announcements?compose=notification', icon: Bell, requires: 'announcements' },
 ];
 
