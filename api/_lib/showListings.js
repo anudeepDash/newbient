@@ -187,6 +187,38 @@ const withDetails = (l, read) => {
 const withSaved = (l, saved) => (l.artists?.length ? { ...l, artists: l.artists.map(a => fillFromSaved(a, saved)) } : l);
 const savedFor = (db, l) => loadSaved(db, (l.artists || []).map(a => a.name));
 
+/* What a ticket page says: read here, or already read on the team's computer. */
+const readPage = (page, url) => page.read || (page.html ? readShowHtml(page.html, url) : { found: false, sessions: [], banner: '' });
+
+/*
+ * A page read on the team's computer (scripts/read-show-pages.mjs), cleaned like
+ * anything typed in. null when there's none, or it's more than 3 days old.
+ */
+const givenPage = (p, ticketUrl) => {
+    const age = Date.parse(istDate()) - Date.parse(day(p?.readOn) || 0);
+    if (!p || !(age >= -86_400_000 && age <= 3 * 86_400_000)) return null;
+    if (p.missing === true) return { status: 404, html: '' };
+    if (!p.show?.title) return null;
+    const { title, type, date, endDate, time, gates, venue, city, priceFrom, priceTo, free } = readListing({ ...p.show, ticketUrl });
+    const apple = new Map((Array.isArray(p.more?.artists) ? p.more.artists : []).map(a => [artistKey(a?.name), String(a?.appleId || '')]));
+    const more = readListing({ artists: p.more?.artists, info: p.more?.info, know: p.more?.know, address: p.more?.address, age: p.more?.age, gates: p.more?.gates });
+    const show = { title, type, date, endDate, time, gates, venue, city, priceFrom, priceTo, free, soldOut: typeof p.show.soldOut === 'boolean' ? p.show.soldOut : null, cancelled: p.show.cancelled === true };
+    return {
+        status: 200,
+        html: '',
+        read: {
+            found: true,
+            show: Object.fromEntries(Object.entries(show).filter(([, v]) => v !== '' && v !== null && v !== false || typeof v === 'boolean')),
+            sessions: (Array.isArray(p.sessions) ? p.sessions : []).slice(0, 60).map(s => ({ date: day(s?.date), time: clock(s?.time), end: clock(s?.end) })).filter(s => s.date),
+            banner: https(p.banner),
+            more: {
+                artists: more.artists.map(a => ({ ...a, appleId: /^\d+$/.test(apple.get(artistKey(a.name))) ? apple.get(artistKey(a.name)) : '' })),
+                info: more.info, know: more.know, address: more.address, age: more.age, gates: more.gates, ticketTypes: ticketTypes(p.more?.ticketTypes),
+            },
+        },
+    };
+};
+
 const adminRead = async (db, body, { reader = fetchPage } = {}) => {
     const url = https(body.url);
     if (!url) throw new ShowError('LINK', 'Paste the full https link of the ticket page.');
@@ -285,7 +317,7 @@ const sharesAWord = (a, b) => { const other = words(b); return [...words(a)].som
  */
 export const compareWithPage = (l, page) => {
     if (page.status === 404 || page.status === 410) return { ...l, link: 'broken', check: 'differs', flags: ['The ticket link doesn’t open'] };
-    const read = page.html ? readShowHtml(page.html, l.ticketUrl) : { found: false };
+    const read = readPage(page, l.ticketUrl);
     const { found, show, sessions } = read;
     if (!found) return { ...l, check: 'unread', flags: [] };
     const flags = [];
@@ -302,17 +334,39 @@ export const compareWithPage = (l, page) => {
     return { ...withDetails({ ...l, ...filled }, read), ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
 };
 
+/*
+ * A show that's already here, from a list whose ticket pages were read on the
+ * team's computer: its page fills in, and price, sold out and changes follow as in
+ * the daily check. A draft is compared again. Its status never changes.
+ */
+const refreshListing = async (db, ref, page, { staffEmail, banner }) => {
+    const first = (await ref.get()).data();
+    const read = readPage(page, first.ticketUrl);
+    const image = !first.image && read.banner ? await banner(read.banner) : '';
+    const saved = await savedFor(db, withDetails(first, read));
+    return db.runTransaction(async (tx) => {
+        const l = (await tx.get(ref)).data();
+        if (!l) return null;
+        const seen = l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
+        const next = { ...withSaved(seen, saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+        tx.set(ref, next);
+        return { id: ref.id, ...next };
+    });
+};
+
 /* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
 const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
-    const list = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(readListing).filter(l => l.title && l.ticketUrl);
+    const sent = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(b => ({ l: readListing(b), given: givenPage(b?.page, https(b?.ticketUrl)), only: b?.detailsOnly === true })).filter(x => x.l.title && x.l.ticketUrl);
+    const list = sent.map(x => x.l);
     if (!list.length) throw new ShowError('VALIDATION', 'There’s nothing to add.');
     const today = istDate();
     const added = [];
+    const updated = [];
     const skipped = [];
     const banners = [];
     const ours = new Set((await db.collection('upcoming_events').where('isTicketed', '==', true).get()).docs
         .map(d => dedupeKey({ title: str(d.data().title, 140), date: String(d.data().date?.toDate?.().toISOString() || d.data().date || '').slice(0, 10) })));
-    const pages = await Promise.all(list.map(l => reader(l.ticketUrl).catch(() => ({ status: 0, html: '' }))));
+    const pages = await Promise.all(sent.map(x => x.given || reader(x.l.ticketUrl).catch(() => ({ status: 0, html: '' }))));
     // One at a time, so two of the same show in one group can't both get in.
     for (const [i, raw] of list.entries()) {
         // Never featured, paid or coded from an import: those are the team's to decide.
@@ -325,14 +379,21 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
             l.date ? db.collection(LISTINGS).where('dedupe', '==', dedupeKey(l)).limit(1).get() : { empty: true },
             db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(1).get(),
         ]);
-        if (!byKey.empty || !byLink.empty) { skip('it’s already here'); continue; }
+        const here = byLink.empty ? null : byLink.docs[0];
+        if (here && sent[i].given && here.data().status !== 'hidden') {
+            const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner });
+            if (show) updated.push(show);
+            continue;
+        }
+        if (!byKey.empty || here) { skip(here?.data().status === 'hidden' ? 'you’ve hidden it' : 'it’s already here'); continue; }
+        if (sent[i].only) { skip('it isn’t listed any more'); continue; }
         const now = nowIso();
         const ref = db.collection(LISTINGS).doc();
         const show = { ...l, link: l.link || 'ok', dedupe: dedupeKey(l), status: 'draft', source: 'claude', checkedAt: null, go: makeCode(), going: 0, taps: 0, createdAt: now, createdBy: staffEmail, updatedAt: now, updatedBy: staffEmail };
         await ref.set(show);
         added.push({ id: ref.id, ...show });
         // The page's own banner first, then the one Claude saw there.
-        banners.push({ ref, show: added.at(-1), from: [...new Set([pages[i].html ? readShowHtml(pages[i].html, l.ticketUrl).banner : '', raw.image])].filter(Boolean) });
+        banners.push({ ref, show: added.at(-1), from: [...new Set([readPage(pages[i], l.ticketUrl).banner, raw.image])].filter(Boolean) });
     }
     // After the drafts are in, so a slow picture never loses a show.
     await Promise.all(banners.map(async ({ ref, show, from }) => {
@@ -341,7 +402,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
             if (image) { await ref.update({ image }); show.image = image; return; }
         }
     }));
-    return { added, skipped };
+    return { added, updated, skipped };
 };
 
 /* Looks at the ticket pages of a few drafts again: for ones we couldn't read before, or after a page changed. */
@@ -352,7 +413,7 @@ const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = c
         const first = (await ref.get()).data();
         if (first?.status !== 'draft' || !first.ticketUrl) return null;
         const page = await reader(first.ticketUrl).catch(() => ({ status: 0, html: '' }));
-        const from = !first.image && page.html ? readShowHtml(page.html, first.ticketUrl).banner : '';
+        const from = first.image ? '' : readPage(page, first.ticketUrl).banner;
         const image = from ? await banner(from) : '';
         const saved = await savedFor(db, compareWithPage(first, page));
         // Read again: someone may have edited or published it while the page loaded.
@@ -415,7 +476,7 @@ const adminArtists = async (db, body) => {
         const f = found.get(artistKey(a.name));
         if (!f) return a;
         const [clean] = cleanLineup([{ ...f, name: a.name }]);
-        const songs = !a.songs?.length && clean.songs.length ? { songs: clean.songs, unsure: f.unsure === true } : {};
+        const songs = (!a.songs?.length || (a.unsure && f.unsure !== true)) && clean.songs.length ? { songs: clean.songs, unsure: f.unsure === true } : {};
         return { ...a, ...songs, ...(!a.image && clean.image ? { image: clean.image } : {}) };
     }, { songsAt: nowIso() });
 };
@@ -657,8 +718,8 @@ export const checkAgainst = (l, page, now = nowIso()) => {
         return { link: 'broken', flags: [...flags], triedAt: now };
     }
     // Many ticket sites turn robots away. That says nothing about the show, so nothing changes.
-    if (!page.html) return { triedAt: now };
-    const { found, show, sessions, more } = readShowHtml(page.html, l.ticketUrl);
+    if (!page.html && !page.read) return { triedAt: now };
+    const { found, show, sessions, more } = readPage(page, l.ticketUrl);
     if (!found) return { link: 'ok', triedAt: now };
     const patch = { link: 'ok', checkedAt: now, triedAt: now, ...(show.soldOut === undefined ? {} : { soldOut: show.soldOut }) };
     if (show.priceFrom && !l.free && (show.priceFrom !== l.priceFrom || (show.priceTo || null) !== (l.priceTo || null))) { patch.priceFrom = show.priceFrom; patch.priceTo = show.priceTo || null; }

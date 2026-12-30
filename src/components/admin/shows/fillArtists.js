@@ -35,16 +35,19 @@ const photoOf = async (link) => {
     } catch { return ''; }
 };
 
+/* No songs yet, or only a guess by name for someone whose Apple Music page we now know. */
+const needsSongs = (a) => !a.songs?.length || Boolean(a.unsure && a.appleId);
+
 export const artistsOf = (s) => (s.artists?.length ? s.artists : (s.lineup || []).map(name => ({ name })));
 
 /* One show. → { ok, show } or { ok: false, error }. Throws when Apple turns us away, so the caller stops there. */
 export const fillArtists = async (show) => {
     const artists = artistsOf(show);
-    const ids = artists.filter(a => a.appleId && !a.songs?.length).map(a => a.appleId);
+    const ids = artists.filter(a => a.appleId && needsSongs(a)).map(a => a.appleId);
     const known = ids.length ? await songsByIds(ids) : new Map();
     const found = [];
     for (const a of artists) {
-        let songs = a.songs?.length ? [] : known.get(a.appleId) || [];
+        let songs = needsSongs(a) ? known.get(a.appleId) || [] : [];
         let unsure = false;
         if (!songs.length && !a.songs?.length && !a.appleId && !NO_SONGS.includes(show.type)) {
             songs = await searchName(a.name);

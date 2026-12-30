@@ -9,6 +9,15 @@ const show = (n, extra = {}) => ({ title: `Show ${n}`, type: 'Comedy', date: '20
 const page = (o = {}) => ({ status: 200, html: `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Show 1', startDate: '2099-02-13T20:00', location: { name: 'Fandom' }, offers: { price: 599 }, ...o })}</script>` });
 
 describe('Shows found by Claude', () => {
+    it('keeps curly quotes inside a name, and what was read from the ticket page', () => {
+        const entry = { title: 'Kenji “Nabe” Live', date: '2099-01-02', ticketUrl: 'https://www.district.in/events/k', page: { readOn: '2099-01-01' }, detailsOnly: true };
+        for (const reply of [JSON.stringify([entry]), `Here it is:\n\`\`\`json\n${JSON.stringify({ shows: [entry] })}\n\`\`\``]) {
+            const { shows, skipped } = readShowList(reply, '2098-12-01');
+            expect(skipped).toEqual([]);
+            expect(shows[0]).toMatchObject({ title: 'Kenji “Nabe” Live', page: { readOn: '2099-01-01' }, detailsOnly: true });
+        }
+    });
+
     it('asks for real ticket pages, the dates and city chosen, and not what’s already here', () => {
         const p = showListPrompt({ city: 'Pune', from: '2027-01-01', to: '2027-01-31', have: ['Nightshift'] });
         ['Pune', '2027-01-01 to 2027-01-31', 'Nightshift', 'Never guess', 'opened its ticket page', ...SHOW_TYPES].forEach(x => expect(p).toContain(x));

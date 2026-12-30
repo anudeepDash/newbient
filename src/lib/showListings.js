@@ -18,6 +18,9 @@ export const isTicketLink = (url) => Boolean(hostOf(url));
 /* Who sells it, from the link; blank when we don't know the site. */
 export const platformOf = (url) => { const host = hostOf(url); return PLATFORMS.find(([re]) => re.test(host))?.[1] || ''; };
 
+/* These turn our server away (403), so their pages are read on the team's own computer and come in with the list (scripts/read-show-pages.mjs). */
+export const REFUSES_US = ['District', 'BookMyShow'];
+
 /* What still has to be filled in before a show can go live. */
 export const missingToPublish = (l) => [
     !l.title && 'the name',

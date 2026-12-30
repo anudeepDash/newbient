@@ -29,7 +29,7 @@ const LeftOut = ({ list }) => (list.length > 0 && (
     </div>
 ));
 
-const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded }) => {
+const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed = [], onAdded }) => {
     const today = todayProp || new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const [ask, setAsk] = useState({ city: '', from: today, to: plus(today, 30) });
     const [reply, setReply] = useState('');
@@ -50,19 +50,23 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded 
         useStore.getState().addToast(ok ? 'Prompt copied. Paste it into Claude.' : 'Couldn’t copy. Try again.', ok ? 'success' : 'error');
     };
     const add = async () => {
-        const out = { added: [], skipped: [...read.skipped], error: '' };
+        const out = { added: [], updated: [], skipped: [...read.skipped], error: '' };
         for (let i = 0; i < picked.length; i += GROUP) {
             setProgress({ done: i, of: picked.length });
             const r = await showsApi('admin-import', { shows: picked.slice(i, i + GROUP) }, { timeoutMs: 60000 });
             // What's already added stays: the same list can be pasted again, and those are skipped.
             if (!r.ok) { out.error = r.error; break; }
             out.added.push(...r.data.added);
+            out.updated.push(...(r.data.updated || []));
             out.skipped.push(...r.data.skipped);
         }
         setProgress(null);
-        if (out.added.length) onAdded(out.added);
+        if (out.added.length || out.updated.length) onAdded([...out.added, ...out.updated], out.added.length > 0);
         setResult(out);
     };
+    const fills = picked.filter(s => s.page && listed.includes(s.ticketUrl)).length;
+    const fresh = picked.length - fills;
+    const addLabel = [fresh > 0 || !fills ? `Add ${fresh} as ${fresh === 1 ? 'a draft' : 'drafts'}` : '', fills > 0 ? `${fresh > 0 ? 'fill' : 'Fill'} in ${fills} already listed` : ''].filter(Boolean).join(', ');
     const matched = result?.added.filter(s => s.check === 'match').length || 0;
 
     return (
@@ -73,7 +77,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded 
             title="Add shows with Claude"
             subtitle="Claude finds them, you check and publish"
             footer={result ? <Button variant="accent" className="h-12 w-full" onClick={onClose}>{result.added.length ? 'Check them' : 'Close'}</Button>
-                : read && <Button variant="accent" className="h-12 w-full" onClick={add} disabled={!picked.length || Boolean(progress)}>{progress ? `Checking ticket pages… ${progress.done} of ${progress.of}` : `Add ${picked.length} as ${picked.length === 1 ? 'a draft' : 'drafts'}`}</Button>}
+                : read && <Button variant="accent" className="h-12 w-full" onClick={add} disabled={!picked.length || Boolean(progress)}>{progress ? `Checking ticket pages… ${progress.done} of ${progress.of}` : addLabel}</Button>}
         >
             {result ? (
                 <div className="space-y-5">
@@ -84,7 +88,13 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded 
                         </p>
                     )}
                     {result.error && <p role="alert" className="text-[14px] font-semibold text-red-700 dark:text-red-300">It stopped early: {result.error} Paste the same list again to add the rest.</p>}
-                    {!result.added.length && !result.error && <p className="text-[14px]">Nothing new to add.</p>}
+                    {result.updated.length > 0 && (
+                        <p role="status" className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-[14px] font-bold text-emerald-800 dark:text-emerald-300">
+                            <Check size={17} className="mt-0.5 shrink-0" />
+                            <span>{result.updated.length === 1 ? '1 show you already had is' : `${result.updated.length} shows you already had are`} filled in from {result.updated.length === 1 ? 'its ticket page' : 'their ticket pages'}. Songs are being found now, so keep this page open.</span>
+                        </p>
+                    )}
+                    {!result.added.length && !result.updated.length && !result.error && <p className="text-[14px]">Nothing new to add.</p>}
                     <LeftOut list={result.skipped} />
                     {result.added.length > 0 && <p className="text-[13px] text-gray-500">Nobody sees these until you publish them.</p>}
                 </div>
@@ -106,6 +116,10 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded 
                     <section className="space-y-3">
                         <h3 className="text-[15px] font-bold">2. Paste its answer</h3>
                         <textarea rows={reply ? 4 : 8} value={reply} onChange={e => { setReply(e.target.value); setOff([]); }} className={`${areaCls} font-mono text-[13px]`} aria-label="Claude’s answer" placeholder="Paste everything Claude replied" />
+                        <label className="inline-flex h-11 cursor-pointer items-center gap-2 text-[14px] font-bold text-emerald-700 focus-within:underline dark:text-emerald-300">
+                            Or choose the list file
+                            <input type="file" accept=".json,.txt,application/json,text/plain" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setReply(await f.text()); setOff([]); } }} />
+                        </label>
                     </section>
                     {read && (read.shows.length ? (
                         <section className="space-y-1">
@@ -118,6 +132,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], onAdded 
                                             <span className="min-w-0">
                                                 <span className="block text-[14px] font-bold">{s.title}</span>
                                                 <span className="block text-[13px] text-gray-500">{[nice(s.date), s.venue, s.city, s.free ? 'Free' : s.priceFrom ? `from ₹${s.priceFrom.toLocaleString('en-IN')}` : 'No price', s.platform].filter(Boolean).join(' · ')}</span>
+                                                {listed.includes(s.ticketUrl) && <span className="block text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">{s.page ? 'Already listed. Its page gets filled in.' : 'Already listed'}</span>}
                                             </span>
                                         </label>
                                     </li>
