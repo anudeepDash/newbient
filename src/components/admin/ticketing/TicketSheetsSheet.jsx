@@ -180,7 +180,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                     {totalNum > 0 && <span>{mismatch ? `${totalNum - people > 0 ? `${totalNum - people} left to assign` : `${people - totalNum} over the total`}` : 'Matches the total'}</span>}
                 </div>
                 <p className="text-[12px] leading-relaxed text-gray-500 dark:text-zinc-400">
-                    Each QR gets its own link that opens straight to the QR code, good for the tickets on it. The sheet downloads as soon as they're made, one line per QR. Nothing is sent to anyone, and these tickets don't count against the sale's capacity.
+                    Each QR gets its own link that opens straight to the QR code, good for the tickets on it. The sheet downloads as soon as they're made, one line per QR. Nothing is sent to anyone. These tickets take the sale's seats and show under its issued tickets.
                 </p>
                 {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
                 {error && full && <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => submit(true)}>Make them anyway, over the limit</Button>}

@@ -15,11 +15,11 @@ import ChevronRight from '../../../icons/chevron-right';
 import { Button, StatTile } from '../ui';
 import { accent } from '../theme';
 import { cn } from '../../../lib/utils';
-import { computeAvailability, SOLD_STATUSES, orderTicketCount } from '../../../lib/ticketing';
+import { computeAvailability, isIssuedOrder, SOLD_STATUSES, orderTicketCount } from '../../../lib/ticketing';
 import { groupLines } from '../../../lib/eventTickets';
 import { buildCheckInRows, checkInSummary, eventCheckInDays, dayLabel, SOURCE_LABELS } from './checkins';
 
-const ARRIVAL_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
+const ARRIVAL_TONES = { order: 'orange', free: 'amber', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
 import { Panel, PanelTitle, Meter } from './kit';
 import { inr, toDate, dayKey, guestStatus, guestCount } from './format';
 
@@ -37,7 +37,7 @@ const SalesChart = ({ orders }) => {
         }
         const index = Object.fromEntries(out.map((d, i) => [d.key, i]));
         orders.forEach(o => {
-            if (!SOLD_STATUSES.includes(o.status)) return;
+            if (!SOLD_STATUSES.includes(o.status) || isIssuedOrder(o)) return;
             const d = toDate(o.createdAt);
             if (!d) return;
             const i = index[dayKey(d)];
@@ -114,6 +114,8 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
     const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
     // Tickets without an order: what each campaign and ticket sheet took.
     const issuedGroups = useMemo(() => groupLines(issued), [issued]);
+    // Free bookings and coupons over 99% off count with them, not with the sales.
+    const free = useMemo(() => orders.filter(o => SOLD_STATUSES.includes(o.status) && isIssuedOrder(o)).reduce((a, o) => a + orderTicketCount(o), 0), [orders]);
     const tiers = Object.values(availability.tiers);
 
     // Everyone who came in on any day: bought tickets, guestlist, ticket sheets and creator tickets.
@@ -134,7 +136,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
             if (s === 'approved' && e.attended) guests.in += guestCount(e);
         });
         return {
-            soldOrders: sold.length,
+            soldOrders: sold.filter(o => !isIssuedOrder(o)).length,
             pendingOrders: pending.length,
             heldTickets: availability.total.held - availability.total.sold - availability.total.issued,
             revenue: sold.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
@@ -173,7 +175,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                             detail={canSeeMoney && stats.expected ? `${inr(stats.expected)} waiting · match each UTR with your bank` : 'Match each UTR with your bank, then verify'} />
                     )}
                     {stats.flagged.length > 0 && (
-                        <AttentionRow tone="red" icon={AlertTriangle} onClick={() => onJump('orders', 'flagged')}
+                        <AttentionRow tone="red" icon={AlertTriangle} onClick={() => (stats.flagged.every(isIssuedOrder) ? onJump('issued', 'free') : onJump('orders', 'flagged'))}
                             title={`${stats.flagged.length} ${stats.flagged.length === 1 ? 'order needs' : 'orders need'} a look`}
                             detail="Paid after selling out, or their coupon ran out" />
                     )}
@@ -188,7 +190,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {hasTickets && (
                     <StatTile icon={Ticket} tone="orange" label={availability.total.issued ? 'Tickets out' : 'Tickets sold'} value={cap ? `${ticketsOut} / ${cap}` : ticketsOut}
-                        hint={availability.total.issued ? `${availability.total.sold} sold · ${availability.total.issued} sent by the team${availability.total.remaining !== null ? ` · ${availability.total.remaining} left` : ''}` : availability.total.remaining !== null ? (availability.total.remaining === 0 ? 'Sold out' : `${availability.total.remaining} left`) : `${stats.soldOrders} orders`}
+                        hint={availability.total.issued ? `${availability.total.sold} sold · ${availability.total.issued} issued${availability.total.remaining !== null ? ` · ${availability.total.remaining} left` : ''}` : availability.total.remaining !== null ? (availability.total.remaining === 0 ? 'Sold out' : `${availability.total.remaining} left`) : `${stats.soldOrders} orders`}
                         onClick={() => onJump('orders', 'sold')} />
                 )}
                 {hasTickets && canSeeMoney && (
@@ -214,7 +216,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
                 {hasTickets && (
                     <Panel className="p-4 sm:p-5 xl:col-span-3">
-                        <PanelTitle icon={Layers} tone="orange" title="Ticket types" hint="Sold, sent by the team, held while payment is checked, and left" />
+                        <PanelTitle icon={Layers} tone="orange" title="Ticket types" hint="Sold, issued, held while payment is checked, and left" />
                         <div className="space-y-4">
                             {tiers.map((tier, i) => (
                                 <div key={tier.id}>
@@ -227,7 +229,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                                         <div className="shrink-0 text-right text-[12px] tabular-nums text-gray-500">
                                             <span className="font-bold text-gray-900 dark:text-white">{tier.sold}</span>
                                             {tier.capacity !== null ? ` / ${tier.capacity}` : ' sold'}
-                                            {tier.issued > 0 && <span className={accent('violet').text}> · {tier.issued} sent</span>}
+                                            {tier.issued > 0 && <span className={accent('violet').text}> · {tier.issued} issued</span>}
                                             {tier.held > tier.sold + tier.issued && <span className={accent('amber').text}> · {tier.held - tier.sold - tier.issued} held</span>}
                                         </div>
                                     </div>
@@ -272,10 +274,21 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                 )}
             </div>
 
-            {hasTickets && issuedGroups.length > 0 && (
+            {hasTickets && (issuedGroups.length > 0 || free > 0) && (
                 <Panel className="p-4 sm:p-5">
-                    <PanelTitle icon={Target} tone="violet" title="Sent by the team" hint="From campaigns and ticket sheets. They take seats, with no payment." />
+                    <PanelTitle icon={Target} tone="violet" title="Issued tickets" hint="Ticket sheets, creator tickets and free bookings. They take seats, but aren't sales."
+                        action={<Button size="sm" variant="ghost" onClick={() => onJump('issued')}>See all</Button>} />
                     <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
+                        {free > 0 && (
+                            <li className="flex min-h-14 items-center gap-3 py-2">
+                                <Ticket size={16} className="shrink-0 text-gray-500" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-[14px] font-bold">Free and coupon</span>
+                                    <span className="block text-[12px] text-gray-500">Free bookings, and coupons over 99% off</span>
+                                </span>
+                                <span className="text-[14px] font-bold tabular-nums">{free}</span>
+                            </li>
+                        )}
                         {issuedGroups.map(g => {
                             const Icon = g.source === 'sheet' ? Table2 : Target;
                             const row = (

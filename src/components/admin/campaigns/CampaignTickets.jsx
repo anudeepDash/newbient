@@ -27,6 +27,7 @@ import { Avatar, Badge, Button, Card, EmptyState, Menu, MenuItem } from '../ui';
 import { ConfirmSheet } from './parts';
 import { creatorHandle, creatorPhotoOf, formatDay } from './campaignModel';
 import { channelState, hasFailure, passCategoryOptions, isInPersonOnly, remainingDue } from './ticketModel';
+import { ticketUrl } from '../ticketing/issued';
 import Sheet from '../Sheet';
 import ReentrySheet from '../ticketing/ReentrySheet';
 import CalendarPlus from '../../../icons/calendar-plus';
@@ -176,7 +177,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 { header: 'Email', key: 'email' }, { header: 'Type', key: 'type' }, { header: 'Category', key: 'tier' },
                 { header: 'Tickets', key: 'qty', type: 'number' }, { header: 'Tickets due', key: 'qtyDue', type: 'number' }, { header: 'Given in person', key: 'inPerson', type: 'number' },
                 { header: 'Reference', key: 'ref' }, { header: 'Issued', key: 'issued' }, { header: 'Email delivery', key: 'emailStatus' },
-                { header: 'WhatsApp delivery', key: 'waStatus' }, { header: 'Opened in app', key: 'seen' }, { header: 'Checked in', key: 'checkedIn' },
+                { header: 'WhatsApp delivery', key: 'waStatus' }, { header: 'Opened in app', key: 'seen' }, { header: 'Checked in', key: 'checkedIn' }, { header: 'Ticket link', key: 'url', width: 44 },
             ],
             rows: live.map(p => {
                 const entry = byKey.get(p.creatorId) || byKey.get(p.holderUid);
@@ -197,6 +198,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     waStatus: deliveryOf(p.delivery, 'whatsapp'),
                     seen: p.delivery?.inApp?.seenAt ? 'Yes' : '',
                     checkedIn: inLabel(p),
+                    url: isInPersonOnly(p) ? '' : ticketUrl(p.qrCode || p.ref),
                 };
             }),
         };

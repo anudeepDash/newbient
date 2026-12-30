@@ -104,7 +104,9 @@ const Timeline = ({ o }) => {
 };
 
 // Amounts always show here: whoever verifies payments needs them.
-const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = true, canReview = true }) => {
+// `orders` is what's listed; `allOrders` is every order of the event, for the seats left.
+// issuedOnly: the free bookings, shown under Issued tickets.
+const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFilter, initialOpenId = null, issuedOnly = false, canSeeMoney = true, canReview = true }) => {
     const addToast = useStore(s => s.addToast);
     const updateTicketOrderStatus = useStore(s => s.updateTicketOrderStatus);
     const resendTicketWhatsApp = useStore(s => s.resendTicketWhatsApp);
@@ -113,7 +115,7 @@ const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = 
     const [search, setSearch] = useState('');
     const [selected, setSelected] = useState(() => new Set());
     const [waPeople, setWaPeople] = useState(null); // [{ name, phone }] for Send on WhatsApp
-    const [openId, setOpenId] = useState(null);
+    const [openId, setOpenId] = useState(initialOpenId);
     const [bulk, setBulk] = useState(null); // { label, done, total }
     const [matching, setMatching] = useState(false);
     const [issuing, setIssuing] = useState(false);
@@ -139,7 +141,7 @@ const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = 
     const toggleSelect = (id, on) => setSelected(prev => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
     const allVisibleSelected = visible.length > 0 && visible.every(o => selected.has(o.id));
 
-    const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
+    const availability = useMemo(() => computeAvailability(event, allOrders, new Date(), issued), [event, allOrders, issued]);
 
     // ── single actions ──
     const verify = (o) => {
@@ -415,12 +417,12 @@ const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = 
                     onChange={(v) => { setFilter(v); setSelected(new Set()); }}
                     items={FILTERS
                         .filter(f => f.value === 'all' || f.value === filter || counts[f.value] > 0)
-                        .map(f => ({ ...f, count: counts[f.value], highlight: (f.value === 'pending' || f.value === 'flagged') && counts[f.value] > 0 }))}
+                        .map(f => ({ ...f, label: issuedOnly && f.value === 'sold' ? 'Issued' : f.label, count: counts[f.value], highlight: (f.value === 'pending' || f.value === 'flagged') && counts[f.value] > 0 }))}
                 />
             </div>
 
             <WhatsAppSendSheet open={Boolean(waPeople)} onClose={() => setWaPeople(null)} people={waPeople || []} />
-            <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={orders} issued={issued} />
+            <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={allOrders} issued={issued} />
             <StatementMatchSheet open={matching} onClose={() => setMatching(false)} orders={orders} onVerify={verifyMatched} />
             {canReview && (selected.size > 0 || bulk) && (
                 <div className={cn('sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 backdrop-blur lg:top-2', accent('orange').border, 'bg-white/95 dark:bg-[#0d0f15]/95')}>
@@ -443,7 +445,7 @@ const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = 
             {visible.length === 0 ? (
                 <Panel>
                     <EmptyState icon={Inbox} title={orders.length ? (filter === 'pending' ? 'Nothing to verify' : 'No matching orders') : 'No orders yet'}
-                        description={orders.length ? (filter === 'pending' ? 'Every payment has been checked.' : 'Try a different filter or search.') : 'Orders appear here as soon as someone books.'} />
+                        description={orders.length ? (filter === 'pending' ? 'Every payment has been checked.' : 'Try a different filter or search.') : issuedOnly ? 'Free bookings and coupons over 99% off appear here.' : 'Orders appear here as soon as someone books. Free ones are under Issued.'} />
                 </Panel>
             ) : (
                 <Panel className="overflow-hidden">

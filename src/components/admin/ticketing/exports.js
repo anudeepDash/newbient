@@ -1,7 +1,8 @@
-import { orderItems, orderTicketCount, isOrderCheckedIn, SOLD_STATUSES, isGuestAdmissible } from '../../../lib/ticketing';
+import { isIssuedOrder, orderItems, orderTicketCount, isOrderCheckedIn, SOLD_STATUSES, isGuestAdmissible } from '../../../lib/ticketing';
 import { downloadXlsx, downloadCsv, exportSubtitle } from '../../../lib/xlsx';
 import { safeFileName, toDate } from './format';
 import { buildCheckInRows, dayLabel } from './checkins';
+import { ticketUrl } from './issued';
 
 const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const guestNames = (e) => (Array.isArray(e.plusOneNames) ? e.plusOneNames.filter(Boolean).join(', ') : '');
@@ -46,6 +47,7 @@ const passRow = (p, sheetTitles, scan) => ({
     // The code on its QR now (a new one after "new QR passes" for another day).
     ref: p.qrCode || p.ref,
     type: passKind(p),
+    url: p.mode === 'inperson' && p.qr === false && !p.externalTicket ? '' : ticketUrl(p.qrCode || p.ref),
     name: p.holderName || '',
     email: p.holderEmail || '',
     phone: p.holderPhone || '',
@@ -72,9 +74,10 @@ const attendeeRows = (event, orders, guestEntries, passes = [], sheetTitles = {}
     const scans = new Map(buildCheckInRows({ orders, guestEntries, passes }).map(r => [r.key, r]));
     return [
     ...orders.map(o => ({
-        tab: o.source === 'manual' ? 'Issued by team' : 'Sold',
+        tab: isIssuedOrder(o) ? 'Issued free' : 'Sold',
         ref: o.bookingRef || o.id,
-        type: o.source === 'manual' ? 'Issued ticket' : 'Ticket',
+        type: isIssuedOrder(o) ? 'Issued ticket' : 'Ticket',
+        url: SOLD_STATUSES.includes(o.status) ? ticketUrl(o.bookingRef) : '',
         name: o.customerName || o.name || '',
         email: o.customerEmail || o.email || '',
         phone: o.customerPhone || o.phone || '',
@@ -132,17 +135,18 @@ const COLUMNS = [
     { header: 'UTR / Payment Ref', key: 'paymentRef' },
     { header: 'Task Material', key: 'task', width: 40 },
     { header: 'Booked', key: 'date', type: 'datetime' },
+    { header: 'Ticket Link', key: 'url', width: 44 },
 ];
 
 // The columns each kind of tab needs: no payment columns where nothing was paid.
 const TAB_DROPS = {
     Sold: ['guests', 'task'],
-    'Issued by team': ['guests', 'task', 'coupon'],
+    'Issued free': ['guests', 'task'],
     Guestlist: ['amount', 'coupon', 'paymentRef'],
     RSVPs: ['amount', 'coupon', 'paymentRef'],
 };
 const PASS_DROPS = ['amount', 'coupon', 'paymentRef', 'task'];
-const TAB_ORDER = ['Sold', 'Issued by team', 'Guestlist', 'RSVPs'];
+const TAB_ORDER = ['Sold', 'Issued free', 'Guestlist', 'RSVPs'];
 
 /** One tab per kind of ticket (and per campaign), after the tab that has them all. Only when there's more than one kind. */
 export const ticketTabs = (rows) => {

@@ -17,7 +17,7 @@
  * Browsers never read or write these (firestore.rules has no rule for them, so they
  * are denied): every call goes through the server, which checks the person each time.
  */
-import { computeAvailability, orderItems, SOLD_STATUSES } from './ticketing.js';
+import { computeAvailability, isIssuedOrder, isTrip, orderItems, SOLD_STATUSES } from './ticketing.js';
 
 export const CLIENT_MAX_PEOPLE = 20;
 
@@ -338,9 +338,10 @@ export const ticketSummary = (event, orders, now = new Date()) => {
     (orders || []).filter(o => SOLD_STATUSES.includes(o.status)).forEach(o => {
         const count = orderItems(o).reduce((a, it) => a + it.count, 0) || 1;
         const amount = Number(o.totalAmount) || 0;
-        bookings += 1;
         revenue += amount;
-        if (!amount) free += count;
+        // Free tickets and coupons over 99% off are issued, not sold.
+        if (!isTrip(event) && isIssuedOrder(o)) { free += count; return; }
+        bookings += 1;
         const day = istDay(o.createdAt);
         if (!day) return;
         const cur = days.get(day) || { date: day, tickets: 0, amount: 0 };
@@ -358,7 +359,7 @@ export const ticketSummary = (event, orders, now = new Date()) => {
         image: String(event?.image || event?.poster || ''),
         capacity,
         sold: availability.total.sold,
-        waiting: Math.max(0, availability.total.held - availability.total.sold),
+        waiting: Math.max(0, availability.total.held - availability.total.sold - availability.total.issued),
         free,
         bookings,
         revenue: round2(revenue),

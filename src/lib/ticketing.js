@@ -73,6 +73,22 @@ export const orderTicketCount = (order) => {
     return n > 0 ? n : 1;
 };
 
+/**
+ * A booking that counts as issued, not sold: it was free, or a coupon took more than 99% off.
+ * It takes seats like any ticket and gets a pass, but stays out of the sales numbers. One still
+ * waiting for payment stays with the orders until it's checked, and trips are always bookings.
+ */
+export const isIssuedOrder = (order) => {
+    if (!order || order.saleKind === 'trip' || ['pending', AWAITING_PAYMENT].includes(order.status)) return false;
+    // Orders saved without an amount: we can't say they were free.
+    if (order.totalAmount === undefined || order.totalAmount === null || order.totalAmount === '') return false;
+    const paid = Number(order.totalAmount) || 0;
+    if (paid <= 0) return true;
+    if (!order.appliedCoupon) return false;
+    const gross = Math.max(orderItems(order).reduce((a, it) => a + it.count * it.price, 0), paid + (Number(order.discount) || 0));
+    return paid < gross * 0.01;
+};
+
 /** The scanner sets isScanned, the desk sets attended, older code set status 'attended'. */
 export const isOrderCheckedIn = (order) => Boolean(order?.attended || order?.isScanned || order?.status === 'attended');
 
@@ -200,7 +216,8 @@ const capacityOrNull = numOrNull;
 /**
  * Capacity per tier and overall, from the event and every order for it.
  * `remaining` is null when there is no limit. `issued` is the event's tickets
- * without an order (eventTickets.js): they take seats, but aren't sales.
+ * without an order (eventTickets.js): they take seats, but aren't sales. Free
+ * orders (isIssuedOrder) are counted with them.
  */
 export const computeAvailability = (event, orders, now = new Date(), issued = []) => {
     const tiers = eventTiers(event);
@@ -209,9 +226,11 @@ export const computeAvailability = (event, orders, now = new Date(), issued = []
 
     let totalHeld = 0;
     let totalSold = 0;
+    let totalIssued = 0;
     (orders || []).forEach(order => {
         if (!orderHoldsSeats(order, now)) return;
         const sold = SOLD_STATUSES.includes(order.status);
+        const free = sold && !isTrip(event) && isIssuedOrder(order);
         const items = orderItems(order);
         const lines = items.length ? items : [{ id: BASE_TIER_ID, count: 1, price: 0 }];
         // Orders from before categories existed fall under the first tier.
@@ -219,12 +238,14 @@ export const computeAvailability = (event, orders, now = new Date(), issued = []
         lines.forEach(it => {
             const tier = tierOf(it);
             tier.held += it.count;
-            if (sold) tier.sold += it.count;
+            if (free) tier.issued += it.count;
+            else if (sold) tier.sold += it.count;
             if (sold && isOrderCheckedIn(order)) tier.checkedIn += it.count;
         });
         const count = lines.reduce((a, it) => a + it.count, 0);
         totalHeld += count;
-        if (sold) totalSold += count;
+        if (free) totalIssued += count;
+        else if (sold) totalSold += count;
         if (sold) {
             // Spread the order total across its lines so coupons are reflected per tier.
             const gross = lines.reduce((a, it) => a + it.count * (Number(it.price) || 0), 0);
@@ -237,7 +258,6 @@ export const computeAvailability = (event, orders, now = new Date(), issued = []
         }
     });
 
-    let totalIssued = 0;
     issued.forEach(line => {
         const name = String(line.tier || '').toLowerCase();
         // A category of the campaign's own (like Creator Pass) takes a seat of the event, but of no ticket type.
