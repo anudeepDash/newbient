@@ -10,7 +10,7 @@ import { eventTiers, isTrip } from './ticketing.js';
  *   ticketCategories[].bookingAmount   what one person pays now to hold a spot on that package (blank: the full price)
  *
  * On the booking (ticket_orders):
- *   saleKind 'trip', paymentPlan 'part' | 'full', totalAmount (the whole price), amountPaid, balanceDue,
+ *   saleKind 'trip', paymentPlan 'part' | 'full', totalAmount (the whole price, platformFee included), platformFee, amountPaid, balanceDue,
  *   balanceDueDate, payments[{ id, amount, at, kind: 'booking' | 'balance' | 'manual' }],
  *   detailsSubmittedAt (every traveller's ID and the emergency contact are in), cancelledAt, cancelReason
  *
@@ -97,15 +97,30 @@ export const balanceDueDay = (event) => {
     return isTrip(event) && DAY.test(d) ? d : '';
 };
 
+/*
+ * Newbi's platform fee on a Ghumi Ghumi trip: a flat amount per traveller, on
+ * top of the package price and after any coupon. Charged once per booking, with the
+ * first payment: on top of the booking amount when they pay part now, else with
+ * the full price. The balance never has it. A booking that costs nothing has no fee.
+ * Fixed on the booking (platformFee, and inside totalAmount) when it's made,
+ * so changing it here never changes bookings already taken.
+ */
+export const TRIP_PLATFORM_FEE = 129;
+/** The fee on a booking. people: travellers on it, total: the packages after any coupon. */
+export const tripPlatformFee = (event, people, total) => (isTrip(event) && Number(total) > 0
+    ? money(TRIP_PLATFORM_FEE * Math.max(0, Math.floor(Number(people) || 0)))
+    : 0);
+
 /**
- * What a cart costs now and later. lines: [{ id, count, price }] (priceCart), total: after any coupon.
+ * What a cart costs now and later. lines: [{ id, count, price }] (priceCart), total: after any coupon,
+ * without the platform fee. fee: the platform fee (tripPlatformFee), which is paid now, never with the balance.
  * { available, payNow, balance, dueDate }: available is false when the trip takes no part payment, the
  * due date has passed, or the booking amounts add up to the whole price anyway.
  */
-export const tripDeposit = (event, lines = [], total = 0, now = new Date()) => {
+export const tripDeposit = (event, lines = [], total = 0, now = new Date(), fee = 0) => {
     const dueDate = balanceDueDay(event);
     const whole = money(total);
-    const none = { available: false, payNow: whole, balance: 0, dueDate: '' };
+    const none = { available: false, payNow: money(whole + money(fee)), balance: 0, dueDate: '' };
     if (!dueDate || dueDate <= istDay(now) || event?.payments?.free === true) return none;
     const tiers = new Map(eventTiers(event).map(t => [t.id, t]));
     let now_ = 0;
@@ -117,7 +132,7 @@ export const tripDeposit = (event, lines = [], total = 0, now = new Date()) => {
     }
     const payNow = Math.min(money(now_), whole);
     if (!(payNow > 0) || payNow >= whole) return none;
-    return { available: true, payNow, balance: money(whole - payNow), dueDate };
+    return { available: true, payNow: money(payNow + money(fee)), balance: money(whole - payNow), dueDate };
 };
 
 /** The lowest booking amount among a trip's packages on sale (for "Book with ₹2,000"), or null. */

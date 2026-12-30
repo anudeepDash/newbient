@@ -33,7 +33,7 @@ const tripEmail = (data, { noQr, paid }) => {
                 ['Paid now', data.balance > 0 ? rupee(data.amountPaid) : ''], ['Balance', data.balance > 0 ? `${rupee(data.balance)}${data.dueLabel ? `, due by ${data.dueLabel}` : ''}` : '']] },
             data.balance > 0 || data.needsDetails ? { note: `${data.balance > 0 ? `Pay the balance of ${rupee(data.balance)}` : 'Add every traveller’s ID and an emergency contact'}${data.balance > 0 && data.needsDetails ? ' and add every traveller’s ID and an emergency contact' : ''}${data.dueLabel ? ` by ${data.dueLabel}` : ' before the trip'}. Open your booking to do it. Bookings that aren’t complete by then can be cancelled.` } : null,
             data.mapUrl ? { button: { label: 'Directions to the pickup point', url: data.mapUrl } } : null,
-            data.items && data.items.length ? { items: data.items, total: paid ? data.totalAmount : null, totalLabel: data.balance > 0 ? 'Trip total' : 'Total paid' } : null,
+            data.items && data.items.length ? { items: Number(data.platformFee) > 0 ? [...data.items, { name: 'Platform fee', count: 1, price: Number(data.platformFee) }] : data.items, total: paid ? data.totalAmount : null, totalLabel: data.balance > 0 ? 'Trip total' : 'Total paid' } : null,
             !noQr ? { qr: { value: data.ref, caption: 'Show this at the pickup point.' } } : null,
             { code: data.ref, label: 'Booking reference' },
             { note: "We'll let you know if anything about the trip changes." },

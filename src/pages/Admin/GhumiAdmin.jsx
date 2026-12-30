@@ -131,6 +131,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             {b.coupon && <Badge tone="gray">Coupon {b.coupon}</Badge>}
                         </div>
                         <Line label="Packages">{b.items.map(i => `${i.count}× ${i.name}`).join(', ')}</Line>
+                        {b.platformFee > 0 && <Line label="Platform fee">{inr(b.platformFee)}</Line>}
                         <Line label="Trip total">{inr(b.total)}</Line>
                         <Line label="Paid">{inr(b.paid)}</Line>
                         <Line label="Balance">{b.balance > 0 ? inr(b.balance) : 'Nothing left'}</Line>
@@ -306,11 +307,11 @@ const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
                 b.ref, t.name || b.names?.[i] || (i === 0 ? b.name : ''), t.age || '', genderLabel(t.gender || b.genders?.[i]), idTypeLabel(t.idType), t.idNumber || '',
                 b.items.map(x => `${x.count}x ${x.name}`).join(', '), b.name, b.phone, b.email,
                 b.emergency?.name || '', b.emergency?.phone || '', b.emergency?.relation || '', b.notes || '',
-                b.total, b.paid, b.balance, BOOKING_STATE_LABEL[b.state],
+                b.platformFee || 0, b.total, b.paid, b.balance, BOOKING_STATE_LABEL[b.state],
             ]));
         });
         if (!out.length) { addToast('There are no bookings to export yet.', 'warning'); return; }
-        const csv = toCsv(['Booking', 'Traveller', 'Age', 'Gender', 'ID', 'ID number', 'Package', 'Booked by', 'Phone', 'Email', 'Emergency contact', 'Emergency phone', 'Relation', 'Note', 'Trip total', 'Paid', 'Balance', 'Status'], out);
+        const csv = toCsv(['Booking', 'Traveller', 'Age', 'Gender', 'ID', 'ID number', 'Package', 'Booked by', 'Phone', 'Email', 'Emergency contact', 'Emergency phone', 'Relation', 'Note', 'Platform fee', 'Trip total', 'Paid', 'Balance', 'Status'], out);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
         a.download = `${(event.title || 'trip').replace(/[^\w]+/g, '-').toLowerCase()}-travellers.csv`;

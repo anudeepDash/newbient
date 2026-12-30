@@ -89,6 +89,8 @@ export const bookingSummary = (order, id) => {
         // Booked on a trip for one gender only ('female' | 'male'), or ''.
         onlyGender: order.onlyGender === 'female' || order.onlyGender === 'male' ? order.onlyGender : '',
         items: (order.items || []).map(i => ({ name: i.name, count: Number(i.count) || 1, price: Number(i.price) || 0 })),
+        // Newbi's platform fee, already inside total (0 on bookings from before there was one).
+        platformFee: money(order.platformFee),
         total: money(order.totalAmount),
         paid: money(order.amountPaid ?? (SOLD_STATUSES.includes(order.status) ? order.totalAmount : 0)),
         balance: st.balance,

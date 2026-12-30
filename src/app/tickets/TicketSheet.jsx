@@ -122,7 +122,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                 </p>
                 <p className="flex items-baseline gap-2 text-[22px] font-black leading-tight tabular-nums">
                     {free ? t('Free') : rupees(co.total)}
-                    {co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal)}</span>}
+                    {co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal + co.platformFee)}</span>}
                 </p>
             </div>
         ) : (

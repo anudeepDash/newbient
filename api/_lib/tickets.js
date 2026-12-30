@@ -31,7 +31,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
+import { tripDeposit, tripPlatformFee, TRIP_PLATFORM_FEE, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
@@ -226,12 +226,15 @@ const checkAction = async (db, body) => {
         const problem = couponProblem(coupon, event.id);
         if (problem) throw new TicketError('COUPON_INVALID', problem);
     }
-    const { discount, total } = applyCoupon(subtotal, coupon);
+    const { discount, total: ticketsTotal } = applyCoupon(subtotal, coupon);
+    // A Ghumi Ghumi trip adds a platform fee per traveller.
+    const platformFee = tripPlatformFee(event, linesAdmit(lines), ticketsTotal);
+    const total = Math.round((ticketsTotal + platformFee) * 100) / 100;
     const keep = typeof body.bookingRef === 'string' ? body.bookingRef.toUpperCase() : null;
     const bookingRef = await freeBookingRef(db, keep);
     // A trip that takes part payment: what's paid now and what's left, so the buyer can choose.
-    const part = tripDeposit(event, lines, total);
-    return { success: true, subtotal, discount, total, bookingRef, availability: publicAvailability(event, availability), part: part.available ? part : null };
+    const part = tripDeposit(event, lines, ticketsTotal, new Date(), platformFee);
+    return { success: true, subtotal, discount, platformFee, total, bookingRef, availability: publicAvailability(event, availability), part: part.available ? part : null };
 };
 
 /**
@@ -273,7 +276,10 @@ const placeOrder = async (db, body, decodedToken, method) => {
         const availability = computeAvailability(freshEvent, orders);
         const coupon = couponSnap?.exists ? { id: couponSnap.id, ...couponSnap.data() } : null;
         const couponIssue = couponCandidate ? couponProblem(coupon, event.id) : null;
-        const { discount, total } = applyCoupon(subtotal, couponIssue ? null : coupon);
+        const { discount, total: ticketsTotal } = applyCoupon(subtotal, couponIssue ? null : coupon);
+        // A Ghumi Ghumi trip adds a platform fee per traveller, never on a booking that costs nothing.
+        const platformFee = tripPlatformFee(freshEvent, linesAdmit(lines), ticketsTotal);
+        const total = Math.round((ticketsTotal + platformFee) * 100) / 100;
         const isPaid = total > 0;
 
         if (method === 'gateway' && !isPaid) throw new TicketError('VALIDATION', 'These tickets are free. No payment needed.');
@@ -290,7 +296,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
         const status = !isPaid ? 'confirmed' : AWAITING_PAYMENT;
         // A Ghumi Ghumi India trip: pay part now when the buyer chose to and the trip allows it.
         const trip = isTrip(freshEvent);
-        const part = trip && body.payPlan === 'part' && method === 'gateway' ? tripDeposit(freshEvent, lines, total, now) : null;
+        const part = trip && body.payPlan === 'part' && method === 'gateway' ? tripDeposit(freshEvent, lines, ticketsTotal, now, platformFee) : null;
         if (body.payPlan === 'part' && method === 'gateway' && !part?.available) throw new TicketError('PLAN', 'Paying part now isn’t available for this booking any more. Pay in full to book.', 409);
         const payNow = part?.available ? part.payNow : total;
         // Every traveller's name, one per spot. A page opened before names were asked sends none: then it's the booker's.
@@ -326,6 +332,9 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 paymentPlan: part?.available ? 'part' : 'full',
                 amountPaid: 0,
                 payNow,
+                // Part of totalAmount. Fixed at booking time, so a later change of fee leaves this booking alone.
+                platformFee,
+                platformFeePerPerson: platformFee > 0 ? TRIP_PLATFORM_FEE : 0,
                 balanceDue: 0,
                 // Traveller details are due by this day too, even on a booking paid in full.
                 balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,

@@ -195,6 +195,7 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
         ref,
         items: orderItems(order),
         totalAmount: Number(order.totalAmount || 0),
+        platformFee: trip ? Number(order.platformFee || 0) : undefined,
         paymentRef: order.paymentRef && order.paymentRef !== 'FREE' ? order.paymentRef : '',
         // QR ticket, confirmation (no QR) or guestlist (name at the door): fixed on the order, else the event's setting.
         mode: getsWhat,

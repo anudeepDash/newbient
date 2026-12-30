@@ -5,7 +5,7 @@ import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
     isTrip, normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
 } from '../../lib/ticketing';
-import { cleanTravellerGenders, cleanTravellerNames, onlyGenderOf } from '../../lib/trips';
+import { cleanTravellerGenders, cleanTravellerNames, onlyGenderOf, tripPlatformFee } from '../../lib/trips';
 
 /*
  * The ticket checkout for one event, without any UI.
@@ -124,9 +124,12 @@ export function useTicketCheckout(event, { open }) {
     const tierState = useCallback((tier) => tierSaleState(tier, { left: tierLeft(tier.id), now }), [tierLeft, now]);
 
     const { lines, subtotal } = event ? priceCart(event, cart) : { lines: [], subtotal: 0 };
-    const { discount, total } = applyCoupon(subtotal, coupon);
     const count = lines.reduce((a, l) => a + l.count, 0);
     const people = linesAdmit(lines);
+    const { discount, total: ticketsTotal } = applyCoupon(subtotal, coupon);
+    // A Ghumi Ghumi trip adds a platform fee per traveller (the server works out the same one).
+    const platformFee = tripPlatformFee(event, people, ticketsTotal);
+    const total = Math.round((ticketsTotal + platformFee) * 100) / 100;
     const orderMax = event ? eventMaxPerOrder(event) : 10;
 
     // A trip asks every traveller's name: one box per spot, kept as the count changes.
@@ -425,7 +428,7 @@ export function useTicketCheckout(event, { open }) {
         tiers, visibleTiers, hasCategories,
         cart, changeTier, canAdd, tierLeft, tierState, tierCap,
         availability, soldOut, sale, now,
-        lines, subtotal, discount, total, count, people, orderMax,
+        lines, subtotal, discount, platformFee, total, count, people, orderMax,
         travellerNames: names, setTravellerName,
         travellerGenders: genders, setTravellerGender, onlyGender, bookerGenderConfirmed, setBookerGenderConfirmed,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
