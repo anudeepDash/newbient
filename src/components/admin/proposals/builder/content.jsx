@@ -42,7 +42,7 @@ export const renderFormatted = (text, baseClass = '') => {
                 ? "text-[18px] font-black text-black border-b border-black/10 pb-1 mt-6 mb-2 block"
                 : level === 2
                 ? "text-[15px] font-bold text-black border-b border-black/10 pb-1 mt-5 mb-2 block"
-                : "text-[13.5px] font-bold text-gray-800 mt-4 mb-1 block";
+                : "text-[14px] font-bold text-gray-800 mt-4 mb-1 block";
             const headingTag = level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4';
             const Tag = headingTag;
             elements.push(<Tag key={i} className={headingClass} dangerouslySetInnerHTML={{ __html: inlineFmt(headingText) }} />);

@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ScanLine from 'lucide-react/dist/esm/icons/scan-line';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Search from 'lucide-react/dist/esm/icons/search';
+import ScanLine from '../../../icons/scan-line';
+import UserCheck from '../../../icons/user-check';
+import Undo2 from '../../../icons/undo-2';
+import Ticket from '../../../icons/ticket';
+import Users from '../../../icons/users';
+import Search from '../../../icons/search';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { Button, Badge, SearchInput, SegmentedTabs, EmptyState } from '../ui';

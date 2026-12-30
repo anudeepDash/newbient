@@ -50,6 +50,14 @@ export const FINANCE_ROLES = ['developer', 'founder'];
 export const POC_MANAGER_ROLES = ['founder', 'super_admin', 'developer'];
 export const canManagePocs = (role) => POC_MANAGER_ROLES.includes(String(role || '').toLowerCase());
 
+/*
+ * Client dashboards (src/lib/clientDashboard.js), checked by the server (api/_lib/clientDashboard.js).
+ * The work roles post creatives, ad reports, files and messages; managers also create dashboards,
+ * share things and give people access. Invoices and payouts on them stay with FINANCE_ROLES.
+ */
+export const CLIENT_WORK_ROLES = ['founder', 'super_admin', 'developer', 'admin', 'editor', 'content_admin'];
+export const CLIENT_MANAGER_ROLES = ['founder', 'super_admin', 'developer'];
+
 // Roles that can bypass maintenance mode
 export const MAINTENANCE_BYPASS_ROLES = ['developer', 'super_admin', 'founder'];
 

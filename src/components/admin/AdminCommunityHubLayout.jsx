@@ -1,26 +1,26 @@
-import React, { useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
-import Users from 'lucide-react/dist/esm/icons/users';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
 import { cn } from '../../lib/utils';
+import { useStore } from '../../lib/store';
 import { accent, useAccent } from './theme';
-import { ADMIN_NAV_GROUPS, findActiveNavItem } from '../../constants/adminNavigation';
+import { getAdminNav, findActiveNavItem, findActiveTab } from '../../constants/adminNavigation';
 import { sizedImage } from '../../lib/image';
 
-const NAV_PATHS = new Set(ADMIN_NAV_GROUPS.flatMap(g => g.items.map(i => i.path)));
-
 /*
- * Page frame for admin screens. Navigation (sidebar, mobile tabs, quick jump)
- * lives in AdminShell; this renders the page header, section tabs and content.
- * The props are unchanged from the old layout so every page keeps working.
+ * Page frame for admin screens: title row (with the page's buttons on the right),
+ * then the tabs of the sidebar entry the page belongs to, then the content.
+ * Tabs come from constants/adminNavigation.js, never from the page. A page showing
+ * one record or an editor passes `hideTabs`; `tabBadges` puts counts on tabs by id.
  */
 
-const DEFAULT_TABS = [
-    { name: 'Gigs', path: '/admin/volunteer-gigs', icon: Users },
-    { name: 'Forms', path: '/admin/forms', icon: ClipboardList },
-];
+const ActionSlot = createContext(null);
+
+/** Puts a page's buttons in the title row when the page sits inside a shared layout. */
+export const HeaderActions = ({ children }) => {
+    const slot = useContext(ActionSlot);
+    return slot ? createPortal(children, slot) : null;
+};
 
 // Older pages pass titles in capitals ("CREATOR", "PORTAL"); show them as words.
 const humanize = (text) => {
@@ -35,15 +35,7 @@ const sentence = (text) => {
     return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
-const isTabActive = (tab, tabs, location) => {
-    if (tab.path.includes('?')) return location.pathname + location.search === tab.path;
-    if (location.pathname === tab.path) return true;
-    if (tab.path === '/admin' || !location.pathname.startsWith(tab.path + '/')) return false;
-    // A deeper tab owns its own sub-paths.
-    return !tabs.some(t => t.path !== tab.path && t.path.startsWith(tab.path) && (location.pathname === t.path || location.pathname.startsWith(t.path + '/')));
-};
-
-const SectionTabs = ({ tabs }) => {
+const SectionTabs = ({ tabs, activeTab, badges }) => {
     const location = useLocation();
     const a = useAccent();
     const scrollerRef = useRef(null);
@@ -62,26 +54,25 @@ const SectionTabs = ({ tabs }) => {
             >
                 {tabs.map(tab => {
                     const Icon = tab.icon;
-                    const active = isTabActive(tab, tabs, location);
+                    const active = tab === activeTab;
+                    const badge = badges?.[tab.id];
                     return (
                         <Link
-                            key={tab.name}
-                            to={tab.comingSoon ? '#' : tab.path}
+                            key={tab.id}
+                            to={tab.path}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
                                 'relative flex h-11 shrink-0 items-center gap-2 px-3 text-[13px] font-semibold transition-colors',
-                                active ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-500 dark:hover:text-white',
-                                tab.comingSoon && 'pointer-events-none opacity-40'
+                                active ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-500 dark:hover:text-white'
                             )}
                         >
                             {Icon && <Icon size={15} className={active ? a.text : ''} />}
-                            <span className="whitespace-nowrap">{humanize(tab.name)}</span>
-                            {tab.badge !== undefined && tab.badge !== null && (
+                            <span className="whitespace-nowrap">{tab.name}</span>
+                            {badge > 0 && (
                                 <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums', accent('amber').chip)}>
-                                    {tab.badge}
+                                    {badge}
                                 </span>
                             )}
-                            {tab.comingSoon && <span className="rounded-full bg-black/5 px-1.5 py-0.5 text-[11px] font-semibold text-gray-500 dark:bg-white/5">Soon</span>}
                             {active && <span className={cn('absolute inset-x-2 -bottom-px h-0.5 rounded-full', a.dot)} />}
                         </Link>
                     );
@@ -91,61 +82,60 @@ const SectionTabs = ({ tabs }) => {
     );
 };
 
-const AdminCommunityHubLayout = ({ children, title, description, action, studioHeader, hideTabs = false, tabs: customTabs }) => {
+const AdminCommunityHubLayout = ({ children, title, description, action, studioHeader, hideTabs = false, tabBadges }) => {
     const moduleAccent = useAccent();
     const location = useLocation();
-    // Tabs that only repeat another sidebar entry (Invoices on the Proposals page, Blog on
-    // the Events page…) are dropped; real sub-pages (Spends under Finance) stay.
-    const currentItem = findActiveNavItem(ADMIN_NAV_GROUPS, location.pathname);
-    const tabs = (customTabs || DEFAULT_TABS).filter(tab => {
-        const tabPath = tab.path.split('?')[0];
-        return !NAV_PATHS.has(tabPath) || tabPath === currentItem?.path;
-    });
-    const header = studioHeader || { title: 'Community', subtitle: 'Hub', icon: LayoutGrid };
+    const role = useStore(s => s.user?.role);
+    const cards = useStore(s => s.maintenanceState?.features);
+    const [slot, setSlot] = useState(null);
+    const entry = useMemo(() => findActiveNavItem(getAdminNav(role, cards || {}), location.pathname), [role, cards, location.pathname]);
+    const tabs = entry?.tabs || [];
+    const header = studioHeader || { title: entry?.name || 'Admin', icon: entry?.icon };
     const HeaderIcon = header.icon;
     const heading = [humanize(header.title), humanize(header.subtitle)].filter(Boolean).join(' ');
 
     return (
-        <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-5 font-heading sm:px-6 lg:px-10 lg:pt-8">
-            <header className="mb-5 flex items-center gap-3 sm:gap-3.5 lg:mb-6">
-                {header.logo ? (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/[0.06] bg-black p-0.5 dark:border-white/[0.08] dark:bg-white/5">
-                        <img src={sizedImage(header.logo, 160)} alt="" className="h-full w-full object-contain" />
-                    </div>
-                ) : HeaderIcon ? (
-                    // The module colour, so every page header matches its sidebar entry.
-                    <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:h-12 sm:w-12', header.tone ? accent(header.tone).chip : moduleAccent.chip)}>
-                        <HeaderIcon size={21} />
-                    </div>
-                ) : null}
-                <div className="min-w-0">
-                    <h1 className="truncate text-xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-2xl lg:text-[28px] lg:leading-tight">{heading}</h1>
-                    {/* Phones wrap the line rather than cut it off mid-word. */}
-                    {header.description && <p className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-gray-500 dark:text-zinc-400 sm:line-clamp-1 sm:text-sm">{header.description}</p>}
-                </div>
-            </header>
-
-            {!hideTabs && tabs.length > 1 && (
-                <div className="mb-6">
-                    <SectionTabs tabs={tabs} />
-                </div>
-            )}
-
-            <div className="relative min-h-[50dvh]">
-                {(title || description || action) && (
-                    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                        {(title || description) && (
-                            <div className="min-w-0 flex-1">
-                                {title && <h2 className="text-lg font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-xl">{humanize(title)}</h2>}
-                                {description && <p className="mt-1 text-[13px] font-medium text-gray-500 dark:text-zinc-400">{sentence(description)}</p>}
+        <ActionSlot.Provider value={slot}>
+            <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-5 font-heading sm:px-6 lg:px-10 lg:pt-8">
+                <header className="mb-5 flex flex-col gap-4 lg:mb-6 xl:flex-row xl:items-center xl:justify-between">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
+                        {header.logo ? (
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/[0.06] bg-black p-0.5 dark:border-white/[0.08] dark:bg-white/5">
+                                <img src={sizedImage(header.logo, 160)} alt="" className="h-full w-full object-contain" />
                             </div>
-                        )}
-                        {action && <div className="relative z-20 w-full shrink-0 sm:w-auto">{action}</div>}
+                        ) : HeaderIcon ? (
+                            // The section colour, so every page header matches its sidebar entry.
+                            <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:h-12 sm:w-12', moduleAccent.chip)}>
+                                <HeaderIcon size={21} />
+                            </div>
+                        ) : null}
+                        <div className="min-w-0">
+                            <h1 className="truncate text-xl font-extrabold tracking-tight text-gray-950 dark:text-white sm:text-2xl lg:text-[28px] lg:leading-tight">{heading}</h1>
+                            {/* Phones wrap the line rather than cut it off mid-word. */}
+                            {header.description && <p className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-gray-500 dark:text-zinc-400 sm:line-clamp-1 sm:text-sm">{header.description}</p>}
+                        </div>
+                    </div>
+                    {/* The page's buttons: right of the title on wide screens, under it on smaller ones. */}
+                    <div ref={setSlot} className="relative z-20 w-full shrink-0 empty:hidden sm:w-auto">{action || null}</div>
+                </header>
+
+                {!hideTabs && tabs.length > 1 && (
+                    <div className="mb-6">
+                        <SectionTabs tabs={tabs} activeTab={findActiveTab(entry, location.pathname)} badges={tabBadges} />
                     </div>
                 )}
-                {children}
+
+                <div className="relative min-h-[50dvh]">
+                    {(title || description) && (
+                        <div className="mb-6 min-w-0">
+                            {title && <h2 className="text-lg font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-xl">{humanize(title)}</h2>}
+                            {description && <p className="mt-1 text-[13px] font-medium text-gray-500 dark:text-zinc-400">{sentence(description)}</p>}
+                        </div>
+                    )}
+                    {children}
+                </div>
             </div>
-        </div>
+        </ActionSlot.Provider>
     );
 };
 

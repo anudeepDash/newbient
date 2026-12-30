@@ -1,8 +1,8 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import SearchX from 'lucide-react/dist/esm/icons/search-x';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import SearchX from '../../icons/search-x';
+import ArrowLeft from '../../icons/arrow-left';
+import Share2 from '../../icons/share-2';
 import { BrandLayers, BRAND_GLASS, Button, GlassChip, MetaPill, PosterGlow, Sheet, SmoothImage } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';

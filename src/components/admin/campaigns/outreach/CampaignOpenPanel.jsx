@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Send from 'lucide-react/dist/esm/icons/send';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
+import Send from '../../../../icons/send';
+import RefreshCw from '../../../../icons/refresh-cw';
+import TriangleAlert from '../../../../icons/triangle-alert';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card, Badge, SearchInput } from '../../ui';
@@ -302,7 +302,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                                         <label className={cn('flex items-center gap-3 px-4 py-2.5', canPick(c) ? 'cursor-pointer' : 'cursor-not-allowed opacity-60')} title={canPick(c) ? undefined : hasMessage(c.status) ? 'Already sent this campaign’s message. Tick “Send again to people already sent” to include them.' : c.status === 'queued' ? 'Their message is waiting to go out.' : c.status === 'applied' ? 'Already applied to this campaign.' : 'Can’t be messaged on WhatsApp.'}>
                                             <input type="checkbox" checked={picked.has(c.id) && canPick(c)} disabled={!canPick(c)} onChange={() => setPicked(s => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} className="h-4 w-4 accent-emerald-600" />
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-[13.5px] font-semibold">{c.name}</span>
+                                                <span className="block truncate text-[14px] font-semibold">{c.name}</span>
                                                 <span className="block truncate text-[12px] text-gray-500">{c.handle ? <><Handle handle={c.handle} /> · </> : null}{toAdded ? [c.followers != null && followers(c.followers), c.city, c.phone].filter(Boolean).join(' · ') : `${followers(c.followers)} · ${c.city || 'No city'}`}</span>
                                             </span>
                                             {!c.verified && <Badge tone="amber">Not verified</Badge>}
@@ -322,7 +322,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                             <p className="px-4 py-6 text-center text-[13px] text-gray-500">{audience.length ? (query ? 'Nobody matches that search.' : 'Nobody with this status.') : toAdded ? 'Nobody added yet. Use Add people on the People tab.' : 'Nobody matches. Try more cities, a lower follower count, or include unverified numbers.'}</p>
                         )}
                     </div>
-                    {shown.length > 500 && <p className="text-[11.5px] text-gray-500">Showing 500 of {shown.length.toLocaleString('en-IN')}; everyone picked is sent to.</p>}
+                    {shown.length > 500 && <p className="text-[12px] text-gray-500">Showing 500 of {shown.length.toLocaleString('en-IN')}; everyone picked is sent to.</p>}
                 </div>
             </Card>
 

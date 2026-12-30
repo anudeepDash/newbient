@@ -1,23 +1,24 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
-import Bold from 'lucide-react/dist/esm/icons/bold';
-import Italic from 'lucide-react/dist/esm/icons/italic';
-import List from 'lucide-react/dist/esm/icons/list';
-import ListOrdered from 'lucide-react/dist/esm/icons/list-ordered';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import Redo2 from 'lucide-react/dist/esm/icons/redo-2';
-import Type from 'lucide-react/dist/esm/icons/type';
-import AlignLeft from 'lucide-react/dist/esm/icons/text-align-start';
-import AlignCenter from 'lucide-react/dist/esm/icons/text-align-center';
-import AlignRight from 'lucide-react/dist/esm/icons/text-align-end';
-import LinkIcon from 'lucide-react/dist/esm/icons/link';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
-import Heading1 from 'lucide-react/dist/esm/icons/heading-1';
-import Heading2 from 'lucide-react/dist/esm/icons/heading-2';
-import Table from 'lucide-react/dist/esm/icons/table';
-import Split from 'lucide-react/dist/esm/icons/split';
-import Tag from 'lucide-react/dist/esm/icons/tag';
+import Bold from '../../icons/bold';
+import Italic from '../../icons/italic';
+import List from '../../icons/list';
+import ListOrdered from '../../icons/list-ordered';
+import Undo2 from '../../icons/undo-2';
+import Redo2 from '../../icons/redo-2';
+import Type from '../../icons/type';
+import AlignLeft from '../../icons/text-align-start';
+import AlignCenter from '../../icons/text-align-center';
+import AlignRight from '../../icons/text-align-end';
+import LinkIcon from '../../icons/link';
+import ImageIcon from '../../icons/image';
+import Loader2 from '../../icons/loader-circle';
+import Heading1 from '../../icons/heading-1';
+import Heading2 from '../../icons/heading-2';
+import Table from '../../icons/table';
+import Split from '../../icons/split';
+import Tag from '../../icons/tag';
 import { cn } from '../../lib/utils';
+import { askConfirm } from './askConfirm';
 import { useEditorHistory } from '../../hooks/useEditorHistory';
 import { useStore } from '../../lib/store';
 
@@ -615,9 +616,14 @@ const StudioRichEditor = ({
 
                         {/* Inserts Group */}
                         <div className="flex items-center bg-gray-100 dark:bg-zinc-950/40 border border-black/10 dark:border-white/5 rounded-xl p-0.5 table-selector-container">
-                            <ToolbarButton icon={LinkIcon} onClick={() => {
-                                const url = prompt("Enter link URL:");
-                                if (url) execCommand('createLink', url);
+                            <ToolbarButton icon={LinkIcon} onClick={async () => {
+                                // The pop-up takes the focus, so the selected words are kept and selected again for the link.
+                                const sel = window.getSelection();
+                                const range = sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+                                const url = await askConfirm({ title: 'Add a link', input: { type: 'url', placeholder: 'https://' }, confirmLabel: 'Add link', icon: LinkIcon });
+                                if (!url) return;
+                                if (range) { sel.removeAllRanges(); sel.addRange(range); }
+                                execCommand('createLink', url);
                             }} title="Insert Link" />
                             <div className="w-[1px] h-4 bg-black/5 dark:bg-white/5" />
                             <ToolbarButton 

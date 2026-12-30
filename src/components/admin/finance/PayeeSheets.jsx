@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import Merge from 'lucide-react/dist/esm/icons/merge';
-import LinkIcon from 'lucide-react/dist/esm/icons/link';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Check from 'lucide-react/dist/esm/icons/check';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Copy from '../../../icons/copy';
+import Edit from '../../../icons/edit';
+import Trash2 from '../../../icons/trash-2';
+import Mail from '../../../icons/mail';
+import Phone from '../../../icons/phone';
+import Merge from '../../../icons/merge';
+import LinkIcon from '../../../icons/link';
+import MessageCircle from '../../../icons/message-circle';
+import Share2 from '../../../icons/share-2';
+import AlertTriangle from '../../../icons/alert-triangle';
+import Check from '../../../icons/check';
+import ChevronRight from '../../../icons/chevron-right';
 import Sheet from '../Sheet';
 import ConfirmDialog from './ConfirmDialog';
 import { Avatar, Badge, Button } from '../ui';
@@ -166,7 +166,7 @@ export const PayeeEditorSheet = ({ open, onClose, payee, payees, onSaved, onOpen
                                     form.type === value ? cn(accent(t.tone).border, accent(t.tone).soft) : 'border-black/10 hover:border-black/20 dark:border-white/10 dark:hover:border-white/20')}
                             >
                                 <span className="flex items-center gap-2 text-[13px] font-bold"><span className={cn('h-2 w-2 rounded-full', accent(t.tone).dot)} />{t.label}</span>
-                                <span className="block text-[11.5px] text-gray-500">{t.hint}</span>
+                                <span className="block text-[12px] text-gray-500">{t.hint}</span>
                             </button>
                         ))}
                     </div>
@@ -250,7 +250,7 @@ const Row = ({ label, children, onCopy, mono }) => (
     <div className="flex items-center justify-between gap-4 py-2.5">
         <span className="shrink-0 text-[13px] text-gray-500">{label}</span>
         <span className="flex min-w-0 items-center gap-1">
-            <span className={cn('min-w-0 break-words text-right text-[13.5px] font-semibold', mono && 'break-all font-mono text-[13px]')}>{children}</span>
+            <span className={cn('min-w-0 break-words text-right text-[14px] font-semibold', mono && 'break-all font-mono text-[13px]')}>{children}</span>
             {onCopy && (
                 <button type="button" onClick={onCopy} aria-label={`Copy ${label}`} className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-400 hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white">
                     <Copy size={14} />
@@ -403,7 +403,7 @@ export const PayeeDetailSheet = ({ payee, open, onClose, payees, spends, canDele
 
                     {payee.notes && (
                         <Section title="Notes">
-                            <p className="whitespace-pre-wrap rounded-2xl bg-black/[0.03] p-4 text-[13.5px] leading-relaxed dark:bg-white/[0.03]">{payee.notes}</p>
+                            <p className="whitespace-pre-wrap rounded-2xl bg-black/[0.03] p-4 text-[14px] leading-relaxed dark:bg-white/[0.03]">{payee.notes}</p>
                         </Section>
                     )}
 
@@ -418,11 +418,11 @@ export const PayeeDetailSheet = ({ payee, open, onClose, payees, spends, canDele
                                         <li key={sp.id} className="flex items-center gap-3 px-4 py-3">
                                             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', accent(st.tone).dot)} />
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-[13.5px] font-semibold">{sp.title || st.label}</span>
+                                                <span className="block truncate text-[14px] font-semibold">{sp.title || st.label}</span>
                                                 <span className="block truncate text-[12px] text-gray-500">{formatDay(spendDay(sp)) || 'No date'} · {sp.paymentMode || '—'}</span>
                                             </span>
                                             <span className="shrink-0 text-right">
-                                                <span className="block text-[13.5px] font-bold tabular-nums">{inr(amountOf(sp.amount))}</span>
+                                                <span className="block text-[14px] font-bold tabular-nums">{inr(amountOf(sp.amount))}</span>
                                                 {isSpendPaid(sp) ? <Badge tone="green">Paid</Badge> : <Badge tone="amber">To pay</Badge>}
                                             </span>
                                         </li>
@@ -532,7 +532,7 @@ export const RegistrationLinkSheet = ({ open, onClose, events = [] }) => {
                                 className={cn('min-h-[56px] rounded-xl border px-3 py-2 text-left transition-colors',
                                     type === value ? cn(accent(t.tone).border, accent(t.tone).soft) : 'border-black/10 hover:border-black/20 dark:border-white/10 dark:hover:border-white/20')}>
                                 <span className="flex items-center gap-2 text-[13px] font-bold"><span className={cn('h-2 w-2 rounded-full', accent(t.tone).dot)} />{t.label}</span>
-                                <span className="block text-[11.5px] text-gray-500">{t.hint}</span>
+                                <span className="block text-[12px] text-gray-500">{t.hint}</span>
                             </button>
                         ))}
                     </div>
@@ -558,7 +558,7 @@ export const RegistrationLinkSheet = ({ open, onClose, events = [] }) => {
                 {link && (
                     <div className={cn('space-y-3 rounded-2xl border p-4', accent('teal').border, accent('teal').soft)}>
                         <p className="flex items-center gap-2 text-[13px] font-bold"><Check size={15} className={accent('teal').text} /> Copied to your clipboard</p>
-                        <p className="break-all rounded-xl bg-white p-3 font-mono text-[12.5px] dark:bg-black/30">{link}</p>
+                        <p className="break-all rounded-xl bg-white p-3 font-mono text-[13px] dark:bg-black/30">{link}</p>
                         <div className="grid grid-cols-3 gap-2">
                             <Button variant="secondary" className="h-11" onClick={() => copyText(link, 'Link')}><Copy size={14} /> Copy</Button>
                             <Button as="a" variant="secondary" className="h-11" href={`https://wa.me/?text=${encodeURIComponent(`Please add your payment details for Newbi${gig ? ` (${gig})` : ''}: ${link}`)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</Button>

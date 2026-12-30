@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import Info from 'lucide-react/dist/esm/icons/info';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
+import Info from '../../icons/info';
+import CircleCheck from '../../icons/circle-check';
+import TriangleAlert from '../../icons/triangle-alert';
 import { cn } from '../../lib/utils';
 import { INPUT } from '../../components/app/controls';
 import { isPresent } from '../../lib/present';

@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import Tag from 'lucide-react/dist/esm/icons/tag';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Pause from 'lucide-react/dist/esm/icons/pause';
-import Play from 'lucide-react/dist/esm/icons/play';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Percent from 'lucide-react/dist/esm/icons/percent';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
+import ThemedDate from '../ThemedDate';
+import Tag from '../../../icons/tag';
+import Trash2 from '../../../icons/trash-2';
+import Copy from '../../../icons/copy';
+import Pause from '../../../icons/pause';
+import Play from '../../../icons/play';
+import Plus from '../../../icons/plus';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import Percent from '../../../icons/percent';
+import IndianRupee from '../../../icons/indian-rupee';
 import { useStore } from '../../../lib/store';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { cn } from '../../../lib/utils';
@@ -15,8 +16,8 @@ import { normalizeCouponCode, couponExpiryMoment, SOLD_STATUSES } from '../../..
 import Sheet from '../Sheet';
 import { Button, Badge, EmptyState, Menu, MenuItem, StatTile, SegmentedTabs } from '../ui';
 import { accent } from '../theme';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
+import Eye from '../../../icons/eye';
+import EyeOff from '../../../icons/eye-off';
 import { Field, Choice, Toggle, fieldCls } from '../uploads/UploadKit';
 import { Panel, Meter, useConfirm, useBusy } from './kit';
 import { inr } from './format';
@@ -120,7 +121,7 @@ const CouponSheet = ({ open, onClose, eventId, coupons }) => {
                         <input className={fieldCls} type="number" inputMode="numeric" min="1" value={form.limit} onChange={e => setForm({ ...form, limit: e.target.value })} placeholder="No limit" />
                     </Field>
                     <Field label="Last day" optional>
-                        <input className={fieldCls} type="date" value={form.expiry} onChange={e => setForm({ ...form, expiry: e.target.value })} />
+                        <ThemedDate className={fieldCls} type="date" value={form.expiry} onChange={e => setForm({ ...form, expiry: e.target.value })} />
                     </Field>
                 </div>
                 <Toggle

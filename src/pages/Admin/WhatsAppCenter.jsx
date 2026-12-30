@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import SquarePen from 'lucide-react/dist/esm/icons/square-pen';
-import MoreVertical from 'lucide-react/dist/esm/icons/more-vertical';
-import History from 'lucide-react/dist/esm/icons/history';
-import LayoutTemplate from 'lucide-react/dist/esm/icons/layout-template';
-import Activity from 'lucide-react/dist/esm/icons/activity';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import SquarePen from '../../icons/square-pen';
+import MoreVertical from '../../icons/more-vertical';
+import History from '../../icons/history';
+import LayoutTemplate from '../../icons/layout-template';
+import Activity from '../../icons/activity';
+import RefreshCw from '../../icons/refresh-cw';
+import ChevronRight from '../../icons/chevron-right';
 import { cn } from '../../lib/utils';
 import { Card, Menu, MenuItem } from '../../components/admin/ui';
 import WhatsAppLogo from '../../components/app/WhatsAppLogo';
@@ -62,17 +62,17 @@ const Welcome = ({ status, counts, unread, onPane }) => {
             </div>
             <div className="grid w-full max-w-xl gap-2.5 sm:grid-cols-3">
                 {tiles.map(t => (
-                    <button key={t.pane} type="button" onClick={() => onPane(t.pane)} className={cn('rounded-3xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-neon-green/40', LINE)}>
+                    <button key={t.pane} type="button" onClick={() => onPane(t.pane)} className={cn('rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-neon-green/40', LINE)}>
                         <span className={cn('mb-3 flex h-10 w-10 items-center justify-center rounded-xl', t.solid ? G.solid : G.chip)}><t.icon size={18} /></span>
                         <span className="block font-heading text-[14.5px] font-bold text-gray-900 dark:text-white">{t.title}</span>
-                        <span className={cn('block text-[12.5px]', MUTED)}>{t.hint}</span>
+                        <span className={cn('block text-[13px]', MUTED)}>{t.hint}</span>
                     </button>
                 ))}
             </div>
             <button type="button" onClick={() => onPane('number')} className={cn('inline-flex items-center gap-2.5 rounded-full border px-4 py-2 text-[13px] font-semibold hover:bg-black/[0.02] dark:hover:bg-white/[0.03]', LINE)}>
                 <StatusDot status={status} />
                 <span className="text-gray-800 dark:text-zinc-100">{status.verdict?.title || status.label}</span>
-                {status.waiting > 0 && <span className="rounded-full bg-amber-500/15 px-1.5 text-[11.5px] text-amber-700 dark:text-amber-300">{status.waiting} waiting</span>}
+                {status.waiting > 0 && <span className="rounded-full bg-amber-500/15 px-1.5 text-[12px] text-amber-700 dark:text-amber-300">{status.waiting} waiting</span>}
                 <ChevronRight size={14} className="text-gray-400" />
             </button>
         </div>
@@ -121,7 +121,7 @@ const WhatsAppCenter = () => {
     return (
         <div className="p-2 sm:p-4 lg:p-5">
             <div className={cn(
-                'grid h-[calc(100dvh-9.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[480px] overflow-hidden rounded-3xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] sm:h-[calc(100dvh-10.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
+                'grid h-[calc(100dvh-9.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[480px] overflow-hidden rounded-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] sm:h-[calc(100dvh-10.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
                 LINE, SURFACE,
             )}>
                 <aside className={cn('flex min-h-0 flex-col border-r', LINE, showRight && 'hidden lg:flex')}>

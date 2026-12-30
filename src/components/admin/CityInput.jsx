@@ -1,4 +1,5 @@
 import React from 'react';
+import SuggestInput from '../ui/SuggestInput';
 import { PREDEFINED_CITIES } from '../../lib/constants';
 
 /*
@@ -11,20 +12,14 @@ import { PREDEFINED_CITIES } from '../../lib/constants';
 export const cleanCity = (v) => String(v || '').trim().replace(/\s+/g, ' ');
 
 const CityInput = ({ value, onChange, className, placeholder = 'e.g. Mumbai' }) => (
-    <>
-        <input
-            className={className}
-            list="nb-city-options"
-            value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            autoComplete="off"
-            autoCapitalize="words"
-        />
-        <datalist id="nb-city-options">
-            {PREDEFINED_CITIES.map(c => <option key={c} value={c} />)}
-        </datalist>
-    </>
+    <SuggestInput
+        options={PREDEFINED_CITIES}
+        className={className}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoCapitalize="words"
+    />
 );
 
 export default CityInput;

@@ -1,10 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import X from 'lucide-react/dist/esm/icons/x';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Sparkles from '../../icons/sparkles';
+import Paperclip from '../../icons/paperclip';
+import FileText from '../../icons/file-text';
+import X from '../../icons/x';
+import Loader2 from '../../icons/loader-2';
+import AlertTriangle from '../../icons/alert-triangle';
 import { cn } from '../../lib/utils';
 import { accent as accentFor, useAccent } from './theme';
 import { Button } from './ui';
@@ -224,7 +224,7 @@ const AIPromptBox = ({
                     <ul className="flex flex-wrap gap-2 px-3 pb-2">
                         {files.map(f => (
                             <li key={f.id} className={cn(
-                                'flex min-w-0 max-w-full items-center gap-2 rounded-xl border py-1.5 pl-2.5 pr-1 text-[12.5px]',
+                                'flex min-w-0 max-w-full items-center gap-2 rounded-xl border py-1.5 pl-2.5 pr-1 text-[13px]',
                                 f.status === 'error' ? 'border-red-500/30 bg-red-500/[0.06]' : 'border-black/10 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.04]'
                             )}>
                                 {f.status === 'reading' ? <Loader2 size={14} className="shrink-0 animate-spin text-gray-400" />
@@ -265,7 +265,7 @@ const AIPromptBox = ({
                         </>
                     )}
                     {tones && onToneChange && (
-                        <label htmlFor={toneId} className="flex h-10 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-semibold text-gray-500">
+                        <label htmlFor={toneId} className="flex h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-gray-500">
                             Tone
                             <ThemedSelect
                                 id={toneId}
@@ -296,7 +296,7 @@ const AIPromptBox = ({
             </div>
 
             {tooLong && (
-                <p className="text-[12.5px] font-semibold text-red-500">
+                <p className="text-[13px] font-semibold text-red-500">
                     The brief is too long ({total.toLocaleString('en-IN')} characters). Trim the text or remove an attachment to stay under {maxChars.toLocaleString('en-IN')}.
                 </p>
             )}

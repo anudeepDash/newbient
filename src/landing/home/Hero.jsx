@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Sticker from '../components/Sticker';
 import { Link } from 'react-router-dom';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
@@ -5,23 +6,17 @@ import Building2 from 'lucide-react/dist/esm/icons/building-2';
 import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
 import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import Music2 from 'lucide-react/dist/esm/icons/music-2';
-import { APP_LINKS } from '../links';
+import { PATHS } from './paths';
+import useThrow from './useThrow';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
 import { useT } from '../../i18n';
 
 /*
- * Right-hand visual: the brand mark as a big sticker, with tags for what we do
- * floating around it. No photos, so it always looks finished, whatever's in
- * the feed. The tags drift gently (CSS, off for reduced motion).
+ * The brand mark as a big sticker, with a page's tags floating around it (the
+ * creator and community pages; the home hero has its own, which are buttons).
+ * The tags drift gently (CSS, off for reduced motion).
  */
-const TAGS = [
-    { label: 'Campus activations', icon: Building2, pos: 'left-[2%] top-[10%]', tilt: '-rotate-[6deg]', delay: '0s' },
-    { label: 'Creator campaigns', icon: Megaphone, pos: 'right-[0%] top-[24%]', tilt: 'rotate-[5deg]', delay: '-2s', accent: true },
-    { label: 'Artist shows', icon: Music2, pos: 'left-[0%] bottom-[26%]', tilt: 'rotate-[4deg]', delay: '-4s' },
-    { label: 'Guestlists & passes', icon: Ticket, pos: 'right-[4%] bottom-[8%]', tilt: '-rotate-[4deg]', delay: '-1s' },
-];
-
-export function BrandArt({ tags = TAGS }) {
+export function BrandArt({ tags }) {
     const t = useT();
     return (
         // Phones: a small mark at the top of the hero. Desktop: the big visual on the right.
@@ -43,53 +38,158 @@ export function BrandArt({ tags = TAGS }) {
 }
 
 /*
- * Home hero, for everyone. Desktop: the headline, what we do and the two actions
- * (join free, or the brand section further down) on the left,
- * the brand mark with what we do around it on the right.
- * Phones: the mark first (small), then the headline and actions. The headline
- * lines still slide apart as you scroll away (CSS, off for reduced motion).
+ * One of the hero's stickers: a button that picks a path, and can be thrown
+ * about. It stands off the page like the main button; the picked one stays
+ * pressed in and green.
  */
-export default function Hero({ onChooseAudience }) {
+function PathSticker({ path, order, active, nudge, onPick }) {
     const t = useT();
+    const { ref, ...drag } = useThrow();
+    const Icon = path.icon;
     return (
-        // Fills the screen under the sticky nav (h-16 + 1px border), content centred.
-        <section className="relative flex min-h-[calc(100svh-65px)] flex-col overflow-hidden">
-            {/* A soft colour wash instead of the grid: neon from the top right, a cool tint bottom left. */}
+        <span className={`absolute z-10 ${path.pos} ${nudge && !active ? 'nb-nudge' : ''}`} style={{ '--n': order }}>
+            <button
+                ref={ref}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onPick(path.id)}
+                {...drag}
+                className={`nb-path inline-flex select-none items-center gap-1.5 whitespace-nowrap rounded-full border-[2.5px] border-black font-heading font-extrabold text-black min-h-[44px] cursor-pointer touch-pan-y px-3.5 text-[13px] sm:text-[14px] lg:px-4 lg:text-[15px] ${active
+                    ? 'nb-path-on bg-neon-green'
+                    : 'bg-white shadow-[3px_3px_0_#000] dark:shadow-[3px_3px_0_#39FF14]'}`}
+                style={{ rotate: `${path.tilt}deg` }}
+            >
+                <Icon className="h-4 w-4" aria-hidden="true" /> {t(path.label)}
+            </button>
+        </span>
+    );
+}
+
+// What the picked sticker leads to. It slides in when the pick changes.
+function PathCard({ path, animate, onChooseAudience }) {
+    const t = useT();
+    const body = useRef(null);
+    useEffect(() => {
+        if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        body.current?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+    }, [animate, path.id]);
+    const cta = 'group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-7 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]';
+    const more = 'inline-flex min-h-[44px] items-center px-2 font-semibold text-gray-950 underline decoration-neon-green decoration-2 underline-offset-[6px] dark:text-white';
+    const arrow = <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />;
+    return (
+        <div className="relative rounded-[1.75rem] bg-white/70 p-5 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-black/[0.08] dark:bg-white/[0.06] dark:ring-white/[0.14] sm:p-7">
+            <div ref={body}>
+                <div aria-live="polite">
+                    <h2 className="font-heading text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-gray-950 dark:text-white sm:text-4xl">{t(path.title)}</h2>
+                    <p className="mt-2 text-[16px] leading-snug text-gray-700 dark:text-zinc-300 sm:text-lg">{t(path.text)}</p>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {path.cta.href
+                        ? <a href={path.cta.href} className={cta}>{t(path.cta.label)} {arrow}</a>
+                        : <Link to={path.cta.to} onClick={() => onChooseAudience?.(path.cta.audience)} className={cta}>{t(path.cta.label)} {arrow}</Link>}
+                    {path.more.href
+                        ? <a href={path.more.href} className={more}>{t(path.more.label)}</a>
+                        : <Link to={path.more.to} className={more}>{t(path.more.label)}</Link>}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/*
+ * Hidden: tap the green dot of the N. five times and the lights go out, with a
+ * torch at your finger or cursor. Tap or press Escape to turn them back on.
+ */
+function Torch({ start, onDone }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const move = (e) => { ref.current?.style.setProperty('--x', `${e.clientX}px`); ref.current?.style.setProperty('--y', `${e.clientY}px`); };
+        const key = (e) => { if (e.key === 'Escape') onDone(); };
+        const armed = setTimeout(() => window.addEventListener('click', onDone), 400);
+        const end = setTimeout(onDone, 15000);
+        window.addEventListener('pointermove', move);
+        window.addEventListener('keydown', key);
+        return () => {
+            clearTimeout(armed);
+            clearTimeout(end);
+            window.removeEventListener('click', onDone);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('keydown', key);
+        };
+    }, [onDone]);
+    return <div ref={ref} aria-hidden="true" className="nb-torch pointer-events-none fixed inset-0 z-[70]" style={{ '--x': `${start.x}px`, '--y': `${start.y}px` }} />;
+}
+
+/*
+ * Home hero. The stickers around the N. are the way in: pick what you are here
+ * for and the card shows that one thing, with one main button.
+ */
+export default function Hero({ onChooseAudience, hide = '' }) {
+    const t = useT();
+    const [picked, setPicked] = useState(PATHS[0].id);
+    const [touched, setTouched] = useState(false); // stops the stickers wiggling for attention
+    const [late, setLate] = useState(false);
+    const [torch, setTorch] = useState(null);
+    const card = useRef(null);
+    const dots = useRef({ n: 0, at: 0 });
+    const paths = PATHS.filter((p) => p.id !== hide);
+    const path = paths.find((p) => p.id === picked) || paths[0];
+
+    // After hydration, so the prerendered page is the same for everyone.
+    useEffect(() => {
+        const want = new URLSearchParams(window.location.search).get('for');
+        if (PATHS.some((p) => p.id === want)) setPicked(want);
+        setLate(new Date().getHours() < 5);
+    }, []);
+
+    const pick = (id) => {
+        setTouched(true);
+        if (id === path.id) return;
+        setPicked(id);
+        // On a small phone the card can sit below the fold: bring it into view.
+        requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    };
+    const tapDot = (e) => {
+        const now = Date.now();
+        dots.current = { n: now - dots.current.at < 700 ? dots.current.n + 1 : 1, at: now };
+        if (dots.current.n === 5) setTorch({ x: e.clientX, y: e.clientY });
+    };
+    const lightsOn = useCallback(() => setTorch(null), []);
+
+    return (
+        <section aria-label={t('What are you here for?')} className="relative overflow-hidden lg:flex lg:min-h-[calc(100svh-65px)] lg:flex-col">
+            {/* A soft colour wash: neon from the top right, a cool tint bottom left. */}
             <div aria-hidden="true" className="absolute inset-0">
                 <div className="absolute inset-0 dark:hidden" style={{ background: 'radial-gradient(55% 55% at 88% 8%, rgba(57,255,20,0.32), transparent 70%), radial-gradient(45% 50% at 0% 85%, rgba(56,189,248,0.16), transparent 70%), radial-gradient(40% 40% at 45% 40%, rgba(255,255,255,0.7), transparent 70%)' }} />
                 <div className="absolute inset-0 hidden dark:block" style={{ background: 'radial-gradient(55% 55% at 88% 8%, rgba(57,255,20,0.20), transparent 70%), radial-gradient(45% 50% at 0% 85%, rgba(56,189,248,0.10), transparent 70%)' }} />
-                <div className="absolute inset-0 opacity-[0.035] text-black dark:text-white" style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '22px 22px', maskImage: 'linear-gradient(to bottom, #000 30%, transparent 80%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 30%, transparent 80%)' }} />
             </div>
 
-            <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-4 pb-12 pt-4 sm:px-6 sm:pt-10 md:pt-16 lg:px-10 lg:pb-16">
-                {/* Phones: the N. mark (small), then the headline and actions.
-                    Desktop: headline | brand art. */}
-                <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-10">
-                    <div className="order-2 lg:order-1">
-                        <h1 className="font-heading font-extrabold leading-[0.92] tracking-[-0.045em] text-gray-950 dark:text-white text-[15vw] sm:text-[11vw] lg:text-[6.6vw] 2xl:text-[7.6rem]">
-                            <span className="nb-exit-l block">{t('We make')}</span>{' '}
-                            <span className="nb-exit-r block">{t('young India')}</span>{' '}
-                            <span className="nb-exit-l block"><Sticker tilt="-rotate-[2deg]">{t('show up.')}</Sticker></span>
-                        </h1>
-                        <p className="nb-exit-fade mt-6 max-w-md text-lg leading-snug text-gray-700 dark:text-zinc-300 md:text-xl">
-                            {t('Live shows, guestlists and paid creator campaigns across India. One free account gets you in.')}
-                        </p>
-                        <div className="nb-exit-fade mt-8 flex flex-col gap-3 sm:flex-row">
-                            <a href={APP_LINKS.community} className="group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-8 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]">
-                                {t('Join free')} <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                            </a>
-                            <Link to="/#brands" onClick={() => onChooseAudience?.('brand')} className="inline-flex h-14 items-center justify-center rounded-full bg-white/60 px-8 font-heading text-base font-bold text-gray-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-12px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-black/[0.08] backdrop-blur-xl transition hover:bg-white/80 dark:bg-white/[0.08] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] dark:ring-white/15 dark:hover:bg-white/[0.14]">
-                                {t('For brands & colleges')}
-                            </Link>
-                        </div>
-                    </div>
+            <div className="relative mx-auto grid w-full max-w-[1600px] flex-1 content-center items-center gap-x-10 px-4 pb-14 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto] lg:gap-y-8 lg:px-10 lg:py-12">
+                <div className="lg:self-end">
+                    <h1 className="font-heading text-[14.6vw] font-extrabold leading-[0.92] tracking-[-0.045em] text-gray-950 dark:text-white sm:text-[11vw] lg:text-[min(6.4vw,13svh)] 2xl:text-[7.2rem]">
+                        <span className="nb-exit-l block">{t('We make')}</span>{' '}
+                        <span className="nb-exit-r block">{t('young India')}</span>{' '}
+                        <span className="nb-exit-l block"><Sticker tilt="-rotate-[2deg]">{t('show up.')}</Sticker></span>
+                    </h1>
+                    <p className="mt-4 font-heading text-[19px] font-bold leading-snug tracking-[-0.02em] text-gray-950 dark:text-white md:text-2xl lg:mt-6">
+                        {late && <>{t('Still up? Same.')} </>}{t('What are you here for? Pick one.')}
+                    </p>
+                </div>
 
-                    <div className="order-1 -mb-2 lg:order-2 lg:mb-0">
-                        <BrandArt />
+                <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-4 h-[212px] w-full max-w-[290px] sm:h-[270px] sm:max-w-[340px] lg:row-span-2 lg:mt-0 lg:h-[calc(min(36svh,300px)+136px)] lg:max-w-[430px]">
+                    <div aria-hidden="true" className="absolute inset-[12%] rounded-full bg-neon-green/25 blur-3xl dark:bg-neon-green/15" />
+                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-1/2 lg:top-[46%] aspect-[579/476] h-[96px] -translate-x-1/2 -translate-y-1/2 sm:h-[146px] lg:h-[min(36svh,300px)] nb-mark-${path.id}`}>
+                        <img src={newbiIcon} alt="" width="579" height="476" draggable="false" className="h-full w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.25)]" />
+                        <span onClick={tapDot} className="absolute bottom-0 right-0 h-[46%] w-[38%] rounded-full" />
                     </div>
+                    {paths.map((p, i) => <PathSticker key={p.id} path={p} order={i} nudge={!touched} active={p.id === path.id} onPick={pick} />)}
+                </div>
 
+                <div ref={card} className="mt-6 scroll-mb-4 scroll-mt-24 lg:mt-0 lg:max-w-[34rem] lg:self-start">
+                    <PathCard path={path} animate={touched} onChooseAudience={onChooseAudience} />
                 </div>
             </div>
+            {torch && <Torch start={torch} onDone={lightsOn} />}
         </section>
     );
 }

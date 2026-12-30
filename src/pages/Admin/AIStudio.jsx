@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import History from 'lucide-react/dist/esm/icons/history';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import Wand2 from 'lucide-react/dist/esm/icons/wand-2';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import ArrowLeft from '../../icons/arrow-left';
+import History from '../../icons/history';
+import Save from '../../icons/save';
+import Sparkles from '../../icons/sparkles';
+import Pencil from '../../icons/pencil';
+import RotateCcw from '../../icons/rotate-ccw';
+import Undo2 from '../../icons/undo-2';
+import Download from '../../icons/download';
+import Plus from '../../icons/plus';
+import ExternalLink from '../../icons/external-link';
+import AlertTriangle from '../../icons/alert-triangle';
+import CheckCircle2 from '../../icons/check-circle-2';
+import Loader2 from '../../icons/loader-2';
+import Wand2 from '../../icons/wand-2';
+import ChevronDown from '../../icons/chevron-down';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
@@ -421,7 +421,7 @@ const AIStudio = () => {
                     <p className="truncate text-[15px] font-bold leading-tight">
                         {phase === 'result' ? documentTitle(resultKind, doc) : 'AI studio'}
                     </p>
-                    <p className={cn('truncate text-[11.5px] font-medium', dirty ? 'text-amber-600 dark:text-amber-300' : 'text-gray-500')}>
+                    <p className={cn('truncate text-[12px] font-medium', dirty ? 'text-amber-600 dark:text-amber-300' : 'text-gray-500')}>
                         {phase !== 'result' && 'Draft proposals and contracts from a short brief'}
                         {phase === 'result' && !saved && 'Not saved yet · kept on this device'}
                         {phase === 'result' && saved && !dirty && `Saved to ${links.name.toLowerCase()} · ${timeAgo(saved.at) || 'earlier'}`}
@@ -487,8 +487,8 @@ const AIStudio = () => {
                                 >
                                     <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', a.chip)}><Icon size={18} /></span>
                                     <span className="min-w-0">
-                                        <span className={cn('block text-[13.5px] font-bold leading-snug sm:text-[14px]', active && a.text)}>{c.label}</span>
-                                        <span className="hidden text-[12.5px] leading-snug text-gray-500 sm:block">{c.hint}</span>
+                                        <span className={cn('block text-[14px] font-bold leading-snug sm:text-[14px]', active && a.text)}>{c.label}</span>
+                                        <span className="hidden text-[13px] leading-snug text-gray-500 sm:block">{c.hint}</span>
                                     </span>
                                 </button>
                             );
@@ -563,7 +563,7 @@ const AIStudio = () => {
                 <div className="mt-4 grid grid-cols-3 gap-2">
                     {stats.map(s => (
                         <div key={s.label} className={cn('min-w-0 rounded-xl px-3 py-2', accent(s.tone).soft)}>
-                            <p className="truncate text-[11.5px] font-semibold text-gray-500">{s.label}</p>
+                            <p className="truncate text-[12px] font-semibold text-gray-500">{s.label}</p>
                             <p className={cn('truncate text-[16px] font-extrabold tabular-nums', accent(s.tone).text)}>{s.value}</p>
                         </div>
                     ))}
@@ -579,7 +579,7 @@ const AIStudio = () => {
                         </Button>
                     </div>
                 ) : (
-                    <p className="mt-4 text-[12.5px] text-gray-500">
+                    <p className="mt-4 text-[13px] text-gray-500">
                         Check it over, then <span className="font-semibold text-gray-700 dark:text-zinc-300">Save as draft</span> to add it to {links.name}. For custom pages, attachments and sending, open it in the full editor after saving.
                     </p>
                 )}
@@ -631,7 +631,7 @@ const AIStudio = () => {
                         />
                         <div className="mt-2 flex flex-wrap gap-1.5">
                             {REVISION_IDEAS[module].map(idea => (
-                                <button key={idea} type="button" onClick={() => setInstruction(idea)} className="min-h-10 rounded-lg bg-black/[0.04] px-2.5 py-1.5 text-left text-[12.5px] font-medium text-gray-600 hover:bg-black/[0.07] hover:text-gray-900 dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white">
+                                <button key={idea} type="button" onClick={() => setInstruction(idea)} className="min-h-10 rounded-lg bg-black/[0.04] px-2.5 py-1.5 text-left text-[13px] font-medium text-gray-600 hover:bg-black/[0.07] hover:text-gray-900 dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white">
                                     {idea}
                                 </button>
                             ))}
@@ -649,7 +649,7 @@ const AIStudio = () => {
                             <li key={c.id} className="flex items-start gap-2 text-[13px]">
                                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-500" />
                                 <span className="min-w-0 flex-1 break-words text-gray-700 dark:text-zinc-300">{c.text}</span>
-                                <span className="shrink-0 text-[11.5px] text-gray-400">{timeAgo(c.at)}</span>
+                                <span className="shrink-0 text-[12px] text-gray-400">{timeAgo(c.at)}</span>
                             </li>
                         ))}
                     </ul>
@@ -694,7 +694,7 @@ const AIStudio = () => {
             </aside>
             <main className={cn('min-h-0 flex-1 flex-col bg-[#eceef2] dark:bg-black/40 lg:flex', mobileTab === 'preview' ? 'flex' : 'hidden')}>
                 {busy && (
-                    <div className={cn('mx-4 mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold lg:hidden', ra.soft, ra.text)}>
+                    <div className={cn('mx-4 mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold lg:hidden', ra.soft, ra.text)}>
                         <Loader2 size={14} className="animate-spin" /> {busy === 'revise' ? 'Applying your change…' : 'Regenerating…'}
                         <button type="button" onClick={cancel} className="ml-auto h-8 rounded-lg px-2 underline">Cancel</button>
                     </div>

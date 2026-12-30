@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import { askConfirm } from '../../../ui/askConfirm';
+import Plus from '../../../../icons/plus';
+import RotateCcw from '../../../../icons/rotate-ccw';
 import { cn } from '../../../../lib/utils';
 import { BuilderCard } from '../../events/EditorParts';
 import { Toggle, fieldCls, areaCls } from '../../uploads/UploadKit';
@@ -143,8 +144,8 @@ export const LegacyPricingEditor = ({ formData, setFormData, items, setItems }) 
         setCols(c => [...c, { key, label, type: 'text' }]);
         setNewCol('');
     };
-    const removeColumn = (key) => {
-        if (!window.confirm('Remove this column and its values from every row?')) return;
+    const removeColumn = async (key) => {
+        if (!(await askConfirm({ title: 'Remove this column?', body: 'Its values go from every row.', confirmLabel: 'Remove', danger: true }))) return;
         setCols(c => c.filter(x => x.key !== key));
         setItems(prev => prev.map(it => { const copy = { ...it }; delete copy[key]; return copy; }));
         if (formData.totalSourceColumn === key) set({ totalSourceColumn: 'price' });

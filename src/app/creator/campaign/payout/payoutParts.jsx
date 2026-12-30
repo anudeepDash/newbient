@@ -1,7 +1,7 @@
 import React from 'react';
-import Landmark from 'lucide-react/dist/esm/icons/landmark';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
+import Landmark from '../../../../icons/landmark';
+import Smartphone from '../../../../icons/smartphone';
+import ShieldCheck from '../../../../icons/shield-check';
 import { TextInput } from '../../../../components/app';
 import { cn } from '../../../../lib/utils';
 import { isPresent } from '../../../../lib/present';

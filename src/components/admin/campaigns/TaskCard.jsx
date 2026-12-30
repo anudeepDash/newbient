@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import X from 'lucide-react/dist/esm/icons/x';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import ThemedDate from '../ThemedDate';
+import ChevronDown from '../../../icons/chevron-down';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Trash2 from '../../../icons/trash-2';
+import Copy from '../../../icons/copy';
+import Link2 from '../../../icons/link-2';
+import Plus from '../../../icons/plus';
+import X from '../../../icons/x';
+import FileText from '../../../icons/file-text';
+import Ticket from '../../../icons/ticket';
+import ImageIcon from '../../../icons/image';
+import ExternalLink from '../../../icons/external-link';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import Share2 from '../../../icons/share-2';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 import { Badge, Button, Menu, MenuItem } from '../ui';
@@ -54,7 +55,7 @@ const CityDetails = ({ task, cities, set }) => {
                         role="tab"
                         aria-selected={c === current}
                         onClick={() => setCity(c)}
-                        className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                        className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors',
                             c === current ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                     >
                         {c}
@@ -64,7 +65,7 @@ const CityDetails = ({ task, cities, set }) => {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={`Deadline in ${current}`} optional hint={task.deadline ? `Above: ${formatDay(task.deadline)}` : undefined}>
-                    <input className={fieldCls} type="date" value={toDayInput(mine.deadline)} onChange={(e) => setField({ deadline: e.target.value })} />
+                    <ThemedDate className={fieldCls} type="date" value={toDayInput(mine.deadline)} onChange={(e) => setField({ deadline: e.target.value })} />
                 </Field>
                 {taskWindow(task) === 'upcoming' && (
                     (task.openCities || []).includes(current) ? (
@@ -73,7 +74,7 @@ const CityDetails = ({ task, cities, set }) => {
                         </Field>
                     ) : (
                         <Field label={`Opens in ${current}`} optional hint={task.opensOn ? `Above: ${formatDay(task.opensOn)}` : 'Opens by itself at 9 AM that day'}>
-                            <input className={fieldCls} type="date" value={toDayInput(mine.opensOn)} onChange={(e) => setField({ opensOn: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={toDayInput(mine.opensOn)} onChange={(e) => setField({ opensOn: e.target.value })} />
                         </Field>
                     )
                 )}
@@ -220,7 +221,7 @@ const TaskCard = ({
                             />
                         </div>
                         <Field label="Deadline" optional>
-                            <input className={fieldCls} type="date" value={toDayInput(task.deadline)} onChange={(e) => set({ deadline: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={toDayInput(task.deadline)} onChange={(e) => set({ deadline: e.target.value })} />
                         </Field>
                     </div>
                     <div>
@@ -238,7 +239,7 @@ const TaskCard = ({
                     </div>
                     {taskWindow(task) === 'upcoming' && (
                         <Field label="Opens on" optional>
-                            <input className={fieldCls} type="date" value={toDayInput(task.opensOn)} onChange={(e) => set({ opensOn: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={toDayInput(task.opensOn)} onChange={(e) => set({ opensOn: e.target.value })} />
                             <span className="mt-1 block text-[11px] leading-snug text-gray-500">Creators get a WhatsApp the day before (“your post can go up from tomorrow”), and it opens by itself at 9 AM that day.</span>
                         </Field>
                     )}

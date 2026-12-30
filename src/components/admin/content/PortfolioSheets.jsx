@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import ThemedDate from '../ThemedDate';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import Sheet from '../Sheet';
@@ -117,7 +118,7 @@ export const PortfolioEditorSheet = ({ open, onClose, item, categories, onManage
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <Field label="Date" optional>
-                                    <input type="date" className={fieldCls} value={form.date} onChange={(e) => set({ date: e.target.value, year: e.target.value ? Number(e.target.value.slice(0, 4)) : form.year })} />
+                                    <ThemedDate type="date" className={fieldCls} value={form.date} onChange={(e) => set({ date: e.target.value, year: e.target.value ? Number(e.target.value.slice(0, 4)) : form.year })} />
                                 </Field>
                                 <label className="block">
                                     <LabelRow label="Year" />

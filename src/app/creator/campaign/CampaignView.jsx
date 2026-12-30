@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import Award from 'lucide-react/dist/esm/icons/award';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Users from 'lucide-react/dist/esm/icons/users';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Flame from 'lucide-react/dist/esm/icons/flame';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
+import Award from '../../../icons/award';
+import MapPin from '../../../icons/map-pin';
+import Users from '../../../icons/users';
+import ListChecks from '../../../icons/list-checks';
+import Flame from '../../../icons/flame';
+import CalendarClock from '../../../icons/calendar-clock';
+import GraduationCap from '../../../icons/graduation-cap';
+import CircleCheck from '../../../icons/circle-check';
+import Hourglass from '../../../icons/hourglass';
+import ChevronDown from '../../../icons/chevron-down';
+import Lock from '../../../icons/lock';
+import Megaphone from '../../../icons/megaphone';
 import { Button, CARD_TYPES, MetaPill, Stat, StatRow, WhatsAppLogo } from '../../../components/app';
 import ExpandedCard, { ExpandedHero } from '../../pages/ExpandedCard';
 import { useAppStore } from '../../../lib/store/appStore';
@@ -39,7 +39,6 @@ import ApplyPanel from './ApplyPanel';
 import GoogleFormSheet from './GoogleFormSheet';
 import { applyMethodOf, formValuesFor, googleFormUrl } from './applyMethod';
 import { useT, t as translateNow } from '../../../i18n';
-import { useLocalizedCampaign } from '../../../i18n/useHinglish';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
@@ -117,11 +116,9 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     const t = useT();
     const profile = useAppStore(s => s.profile);
     const creator = useAppStore(s => s.creatorProfile);
-    // Hinglish title, brief and task text when the site is in Hinglish (English until it's ready),
-    // and each deliverable as your city has it (a campaign in several cities can differ by city).
-    const localized = useLocalizedCampaign(source);
+    // Each deliverable as your city has it (a campaign in several cities can differ by city).
     const myCity = creatorCity(creator, profile);
-    const campaign = useMemo(() => campaignForCity(localized, myCity), [localized, myCity]);
+    const campaign = useMemo(() => campaignForCity(source, myCity), [source, myCity]);
     const location = useLocation();
     const navigate = useNavigate();
     const gate = useAuthGate();

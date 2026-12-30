@@ -1,22 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import LinkIcon from 'lucide-react/dist/esm/icons/link';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import HandHeart from 'lucide-react/dist/esm/icons/hand-heart';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import Music from 'lucide-react/dist/esm/icons/music';
+import Users from '../../icons/users';
+import UserPlus from '../../icons/user-plus';
+import LinkIcon from '../../icons/link';
+import Copy from '../../icons/copy';
+import Edit from '../../icons/edit';
+import Eye from '../../icons/eye';
+import Trash2 from '../../icons/trash-2';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Mail from '../../icons/mail';
+import Phone from '../../icons/phone';
+import CreditCard from '../../icons/credit-card';
+import AlertTriangle from '../../icons/alert-triangle';
+import Inbox from '../../icons/inbox';
+import HandHeart from '../../icons/hand-heart';
+import Building2 from '../../icons/building-2';
+import Briefcase from '../../icons/briefcase';
+import Music from '../../icons/music';
 
 import { useStore } from '../../lib/store';
 import { withoutTrips } from '../../lib/ticketing';
@@ -30,7 +30,7 @@ import {
 } from '../../components/admin/ui';
 import { inr } from '../../components/admin/ticketing/format';
 import {
-    FINANCE_TABS, PAYEE_TYPES, payeeType, findDuplicatePayees, spendsForPayee, isSpendPaid, isSpendPending, amountOf, formatDay, dayOf,
+    PAYEE_TYPES, payeeType, findDuplicatePayees, spendsForPayee, isSpendPaid, isSpendPending, amountOf, formatDay, dayOf,
 } from '../../components/admin/finance/money';
 import { PayeeEditorSheet, PayeeDetailSheet, RegistrationLinkSheet, ConfirmDialog, copyText, payeeAccount } from '../../components/admin/finance/PayeeSheets';
 
@@ -196,7 +196,6 @@ const PayeeRegistry = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Payees', icon: Users, description: 'Everyone you pay, with their UPI and bank details' }}
-            tabs={FINANCE_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setLinkOpen(true)} className="h-11 flex-1 sm:flex-none"><LinkIcon size={14} /> Registration link</Button>
@@ -273,14 +272,14 @@ const PayeeRegistry = () => {
                                         </button>
                                         <div className="relative z-10 -mr-1 -mt-1">{actionsMenu(p)}</div>
                                     </div>
-                                    <div className="mt-3 space-y-1 text-[12.5px] text-gray-500 dark:text-zinc-400">
+                                    <div className="mt-3 space-y-1 text-[13px] text-gray-500 dark:text-zinc-400">
                                         {p.linkedGig && <p className="truncate">Gig: <span className="font-semibold text-gray-700 dark:text-zinc-200">{p.linkedGig}</span></p>}
                                         {(p.phone || p.email) && <p className="truncate">{[p.phone, p.email].filter(Boolean).join(' · ')}</p>}
                                     </div>
                                     <div className={cn('relative z-10 mt-3 flex items-center gap-2 rounded-xl px-3 py-2', m.missing ? 'bg-amber-500/[0.07] dark:bg-amber-400/[0.07]' : 'bg-black/[0.03] dark:bg-white/[0.04]')}>
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-[11.5px] font-bold text-gray-500">{m.label}</p>
-                                            <p className={cn('truncate font-mono text-[12.5px]', m.missing && 'font-sans text-amber-700 dark:text-amber-300')}>{m.value}</p>
+                                            <p className="text-[12px] font-bold text-gray-500">{m.label}</p>
+                                            <p className={cn('truncate font-mono text-[13px]', m.missing && 'font-sans text-amber-700 dark:text-amber-300')}>{m.value}</p>
                                         </div>
                                         {!m.missing && (
                                             <button type="button" onClick={() => copyText(p.destinationDetails, 'Payment details')} aria-label="Copy payment details" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white">
@@ -290,7 +289,7 @@ const PayeeRegistry = () => {
                                     </div>
                                     <div className="mt-3 flex items-end justify-between gap-3 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
                                         <div>
-                                            <p className="text-[11.5px] font-bold text-gray-500">Paid so far</p>
+                                            <p className="text-[12px] font-bold text-gray-500">Paid so far</p>
                                             <p className="text-[17px] font-extrabold tabular-nums">{inr(paid)}</p>
                                         </div>
                                         <div className="text-right text-[12px] text-gray-500">
@@ -335,8 +334,8 @@ const PayeeRegistry = () => {
                                             </div>
                                             <div className="hidden min-w-0 items-center gap-1 xl:flex">
                                                 <div className="min-w-0">
-                                                    <p className="text-[11.5px] font-bold text-gray-500">{m.label}</p>
-                                                    <p className={cn('truncate font-mono text-[12.5px]', m.missing && 'font-sans text-amber-700 dark:text-amber-300')}>{m.value}</p>
+                                                    <p className="text-[12px] font-bold text-gray-500">{m.label}</p>
+                                                    <p className={cn('truncate font-mono text-[13px]', m.missing && 'font-sans text-amber-700 dark:text-amber-300')}>{m.value}</p>
                                                 </div>
                                                 {!m.missing && (
                                                     <button type="button" onClick={() => copyText(p.destinationDetails, 'Payment details')} aria-label="Copy payment details" className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white">
@@ -344,13 +343,13 @@ const PayeeRegistry = () => {
                                                     </button>
                                                 )}
                                             </div>
-                                            <div className="hidden min-w-0 text-[12.5px] text-gray-500 xl:block">
+                                            <div className="hidden min-w-0 text-[13px] text-gray-500 xl:block">
                                                 <p className="truncate">{p.phone || '—'}</p>
                                                 <p className="truncate">{p.email || ''}</p>
                                             </div>
                                             <div className="hidden text-right xl:block">
                                                 <p className="text-[14px] font-extrabold tabular-nums">{inr(paid)}</p>
-                                                {pending > 0 && <p className="text-[11.5px] font-semibold text-orange-600 dark:text-orange-300">{inr(pending)} to pay</p>}
+                                                {pending > 0 && <p className="text-[12px] font-semibold text-orange-600 dark:text-orange-300">{inr(pending)} to pay</p>}
                                             </div>
                                             <div className="relative z-10 hidden xl:block">{actionsMenu(p)}</div>
                                         </div>

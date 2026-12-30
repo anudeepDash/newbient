@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import Users from 'lucide-react/dist/esm/icons/users';
-import ZoomIn from 'lucide-react/dist/esm/icons/zoom-in';
-import ZoomOut from 'lucide-react/dist/esm/icons/zoom-out';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import Users from '../../icons/users';
+import ZoomIn from '../../icons/zoom-in';
+import ZoomOut from '../../icons/zoom-out';
+import Clock from '../../icons/clock';
+import ChevronDown from '../../icons/chevron-down';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { eventVenueMap, mapHasPickableZones, tierColor } from '../../lib/venueMap';

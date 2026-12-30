@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import X from 'lucide-react/dist/esm/icons/x';
+import ThemedDate from '../ThemedDate';
+import Megaphone from '../../../icons/megaphone';
+import Bell from '../../../icons/bell';
+import ArrowRight from '../../../icons/arrow-right';
+import X from '../../../icons/x';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { notifyAllUsers } from '../../../lib/notificationTriggers';
@@ -212,7 +213,7 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <label className="block">
                             <LabelRow label="Link" optional />
-                            <input className={fieldCls} value={form.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://… or /concertzone" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+                            <input className={fieldCls} value={form.link} onChange={(e) => set({ link: e.target.value })} placeholder="https://… or /community" inputMode="url" autoCapitalize="off" autoCorrect="off" />
                             {err('link')}
                         </label>
                         <Field label="Button text">
@@ -236,8 +237,8 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                             <Choice value={form.startMode} onChange={(v) => set({ startMode: v })} options={[{ value: 'now', label: 'Right away' }, { value: 'later', label: 'Schedule', hint: 'Pick a date and time' }]} />
                             {form.startMode === 'later' && (
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    <input type="date" className={fieldCls} value={form.startDate} min={todayInput()} onChange={(e) => set({ startDate: e.target.value })} aria-label="Start date" />
-                                    <input type="time" className={fieldCls} value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} aria-label="Start time" />
+                                    <ThemedDate type="date" className={fieldCls} value={form.startDate} min={todayInput()} onChange={(e) => set({ startDate: e.target.value })} aria-label="Start date" />
+                                    <ThemedDate type="time" className={fieldCls} value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} aria-label="Start time" />
                                 </div>
                             )}
                             {err('start')}
@@ -247,8 +248,8 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                             <Choice value={form.endMode} onChange={(v) => set({ endMode: v })} options={[{ value: 'never', label: 'Keep showing' }, { value: 'until', label: 'On a date', hint: 'Hides it after that' }]} />
                             {form.endMode === 'until' && (
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    <input type="date" className={fieldCls} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} aria-label="End date" />
-                                    <input type="time" className={fieldCls} value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} aria-label="End time" />
+                                    <ThemedDate type="date" className={fieldCls} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} aria-label="End date" />
+                                    <ThemedDate type="time" className={fieldCls} value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} aria-label="End time" />
                                 </div>
                             )}
                             {err('end')}
@@ -296,7 +297,7 @@ export const AnnouncementPreview = ({ data }) => (
         <div>
             <p className="mb-1.5 text-[12px] font-bold text-gray-500">Website banner {!data.isPinned && <Badge tone="gray" className="ml-1">Not pinned</Badge>}</p>
             <div className={cn('flex h-11 items-center gap-2 overflow-hidden rounded-xl border border-black/[0.06] bg-white px-3 dark:border-white/[0.08] dark:bg-[#0b0d12]', !data.isPinned && 'opacity-50')}>
-                <p className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[12.5px]">
+                <p className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[13px]">
                     <Megaphone size={14} className="shrink-0 text-emerald-600 dark:text-neon-green" />
                     <span className="min-w-0 truncate">
                         <span className="font-semibold text-gray-900 dark:text-white">{data.title || 'Your headline'}</span>

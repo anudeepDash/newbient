@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import Download from '../../icons/download';
+import Share2 from '../../icons/share-2';
 import { Button } from '../../components/app';
 import { useT } from '../../i18n';
 import { cn } from '../../lib/utils';

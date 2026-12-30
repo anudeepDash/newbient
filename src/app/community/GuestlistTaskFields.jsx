@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { cn } from '../../lib/utils';
 import { INPUT } from '../../components/app/controls';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import X from 'lucide-react/dist/esm/icons/x';
+import Paperclip from '../../icons/paperclip';
+import X from '../../icons/x';
 import { TextInput } from '../../components/app';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { isPresent } from '../../lib/present';

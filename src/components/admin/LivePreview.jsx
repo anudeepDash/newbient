@@ -1,9 +1,9 @@
 import React from 'react';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Play from 'lucide-react/dist/esm/icons/play';
+import Pin from '../../icons/pin';
+import ArrowRight from '../../icons/arrow-right';
+import ClipboardList from '../../icons/clipboard-list';
+import Clock from '../../icons/clock';
+import Play from '../../icons/play';
 import { cn } from '../../lib/utils';
 import AppCard from '../app/Card';
 import { campaignCard, feedCard, showCard } from '../../app/cards';

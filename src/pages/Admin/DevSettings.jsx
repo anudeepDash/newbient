@@ -1,40 +1,39 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Settings from 'lucide-react/dist/esm/icons/settings';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import Users from 'lucide-react/dist/esm/icons/users';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
-import Image from 'lucide-react/dist/esm/icons/image';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ScanLine from 'lucide-react/dist/esm/icons/scan-line';
-import BookOpen from 'lucide-react/dist/esm/icons/book-open';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Mic2 from 'lucide-react/dist/esm/icons/mic-2';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Shield from 'lucide-react/dist/esm/icons/shield';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Home from 'lucide-react/dist/esm/icons/home';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Info from 'lucide-react/dist/esm/icons/info';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import ShoppingCart from 'lucide-react/dist/esm/icons/shopping-cart';
-import Power from 'lucide-react/dist/esm/icons/power';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Terminal from 'lucide-react/dist/esm/icons/terminal';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
+import Settings from '../../icons/settings';
+import Globe from '../../icons/globe';
+import LayoutGrid from '../../icons/layout-grid';
+import LayoutDashboard from '../../icons/layout-dashboard';
+import Briefcase from '../../icons/briefcase';
+import Users from '../../icons/users';
+import FileText from '../../icons/file-text';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Calendar from '../../icons/calendar';
+import Mail from '../../icons/mail';
+import MessageSquare from '../../icons/message-square';
+import Image from '../../icons/image';
+import Ticket from '../../icons/ticket';
+import ScanLine from '../../icons/scan-line';
+import BookOpen from '../../icons/book-open';
+import Gift from '../../icons/gift';
+import Star from '../../icons/star';
+import Megaphone from '../../icons/megaphone';
+import ListChecks from '../../icons/list-checks';
+import ClipboardList from '../../icons/clipboard-list';
+import Shield from '../../icons/shield';
+import IndianRupee from '../../icons/indian-rupee';
+import Home from '../../icons/home';
+import Sparkles from '../../icons/sparkles';
+import Info from '../../icons/info';
+import Building2 from '../../icons/building-2';
+import ShoppingCart from '../../icons/shopping-cart';
+import Power from '../../icons/power';
+import AlertTriangle from '../../icons/alert-triangle';
+import Save from '../../icons/save';
+import Lock from '../../icons/lock';
+import Terminal from '../../icons/terminal';
+import ChevronDown from '../../icons/chevron-down';
+import EyeOff from '../../icons/eye-off';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { useStore } from '../../lib/store';
 import { cn } from '../../lib/utils';
@@ -61,7 +60,6 @@ const SWITCH_GROUPS = [
         tone: 'blue',
         items: [
             { cat: 'pages', id: 'home', label: 'Home page', icon: Home, hint: 'newbi.live itself' },
-            { cat: 'pages', id: 'concerts', label: 'Concert Zone', icon: Mic2, hint: 'The blog and its articles' },
             { cat: 'pages', id: 'community', label: 'Community', icon: Users, hint: 'Community and join pages' },
             { cat: 'pages', id: 'influencer_public', label: 'Creator pages', icon: Star, hint: 'Creator landing, sign-up and creator dashboard' },
             { cat: 'pages', id: 'giveaways_public', label: 'Giveaways', icon: Gift, hint: 'Public giveaway pages' },
@@ -87,10 +85,9 @@ const SWITCH_GROUPS = [
             { cat: 'features', id: 'forms_public', label: 'Forms', icon: ClipboardList, hint: 'Form builder and responses' },
             { cat: 'features', id: 'giveaways', label: 'Giveaways', icon: Gift },
             { cat: 'features', id: 'mailing', label: 'Mailing', icon: Megaphone },
-            { cat: 'features', id: 'upcoming_events', label: 'Events', icon: Calendar },
-            { cat: 'features', id: 'ticketing', label: 'Ticketing and gate scanner', icon: ScanLine },
+            { cat: 'features', id: 'ticketing', label: 'Events, tickets and gate scanner', icon: ScanLine },
             { cat: 'features', id: 'guestlists', label: 'Guestlists', icon: ListChecks },
-            { cat: 'features', id: 'blog_announcements', label: 'Blog and announcements', icon: BookOpen },
+            { cat: 'features', id: 'blog_announcements', label: 'Announcements', icon: BookOpen },
             { cat: 'features', id: 'concerts', label: 'Portfolio', icon: Image },
             { cat: 'features', id: 'messages', label: 'Inbox', icon: Mail },
             { cat: 'features', id: 'admins', label: 'Members', icon: Shield, hint: 'Team, access requests and member list' },
@@ -108,7 +105,6 @@ const SWITCH_GROUPS = [
             { cat: 'sections', id: 'home_creators', label: 'Creators', icon: Star },
             { cat: 'sections', id: 'home_upcoming', label: 'Upcoming events', icon: Calendar },
             { cat: 'sections', id: 'home_portfolio', label: 'Portfolio', icon: Image },
-            { cat: 'sections', id: 'blog_featured', label: 'Featured blog posts', icon: BookOpen },
             { cat: 'sections', id: 'home_clients', label: 'Client logos', icon: Building2 },
         ],
     },
@@ -150,7 +146,7 @@ const SectionHeader = ({ icon: Icon, tone, title, hint, right }) => (
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
         <div className="min-w-0 flex-1">
             <h2 className="text-[15px] font-bold">{title}</h2>
-            {hint && <p className="text-[12.5px] leading-snug text-gray-500 dark:text-zinc-400">{hint}</p>}
+            {hint && <p className="text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{hint}</p>}
         </div>
         {right}
     </div>
@@ -321,7 +317,6 @@ const SystemControlCenter = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'System', icon: Settings, description: 'Maintenance switches, site features and contact details' }}
-            hideTabs
             action={(
                 <Badge tone={isLocal ? 'amber' : 'green'} className="h-8 px-3 text-[12px]">
                     <span className={cn('h-1.5 w-1.5 rounded-full', accent(isLocal ? 'amber' : 'green').dot)} />
@@ -452,7 +447,7 @@ const SystemControlCenter = () => {
                             ))}
                         </ul>
                     )}
-                    <div className="grid grid-cols-1 gap-x-6 gap-y-1 border-t border-black/[0.05] px-4 py-3 text-[12.5px] text-gray-500 dark:border-white/[0.05] sm:grid-cols-3 sm:px-5">
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-1 border-t border-black/[0.05] px-4 py-3 text-[13px] text-gray-500 dark:border-white/[0.05] sm:grid-cols-3 sm:px-5">
                         <p>Host <span className="font-mono font-semibold text-gray-700 dark:text-zinc-300">{window.location.hostname}</span></p>
                         <p>Switch record <span className="font-mono font-semibold text-gray-700 dark:text-zinc-300">app_state/{isLocal ? 'maintenance_local' : 'maintenance'}</span></p>
                         <p>Signed in as <span className="font-semibold text-gray-700 dark:text-zinc-300">{String(user.role).replace(/_/g, ' ')}</span></p>
@@ -465,7 +460,7 @@ const SystemControlCenter = () => {
                         <div className="flex flex-col gap-3 border-t border-red-500/20 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                             <div className="min-w-0 flex-1">
                                 <p className="text-[14px] font-bold">Maintenance mode for the whole site</p>
-                                <p className="text-[12.5px] leading-snug text-gray-500 dark:text-zinc-400">
+                                <p className="text-[13px] leading-snug text-gray-500 dark:text-zinc-400">
                                     {global ? 'On now. Visitors see the maintenance page everywhere.' : 'Takes every public page offline at once. Use it for big updates or emergencies.'}
                                 </p>
                             </div>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Send from 'lucide-react/dist/esm/icons/send';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Users from '../../../icons/users';
+import Send from '../../../icons/send';
+import AlertTriangle from '../../../icons/alert-triangle';
 import { useStore } from '../../../lib/store';
 import { sendTemplateEmail } from '../../../lib/mailApi';
 import { previewEmailHtml } from '../../../lib/emailTemplates';

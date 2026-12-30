@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
+import LogIn from '../../icons/log-in';
 import { missingFields } from '../profile/requirements';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -173,6 +173,22 @@ export function AuthResumer() {
         // Only react to sign-in changes.
         // eslint-disable-next-line
     }, [authUser]);
+
+    // "Join free" on newbi.live opens the app with ?join=1: show the sign-in sheet to anyone signed out.
+    const authReady = useAppStore(s => s.authReady);
+    const { requestSignIn } = useAuthGate();
+    // Once per visit: the sheet re-renders the page before the cleaned address lands, and would ask again forever.
+    const joinAsked = useRef(false);
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (!authReady || joinAsked.current || !params.has('join')) return;
+        joinAsked.current = true;
+        params.delete('join');
+        const rest = params.toString();
+        const returnTo = `${location.pathname}${rest ? `?${rest}` : ''}`;
+        navigate(returnTo, { replace: true });
+        if (!authUser) requestSignIn({ type: 'sign-in', returnTo });
+    }, [authReady, authUser, location.pathname, location.search, navigate, requestSignIn]);
 
     // Closing the sign-in sheet without signing in abandons the intent.
     const wasOpen = useRef(isAuthOpen);

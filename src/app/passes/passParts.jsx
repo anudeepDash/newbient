@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Navigation from 'lucide-react/dist/esm/icons/navigation';
+import FileText from '../../icons/file-text';
+import ExternalLink from '../../icons/external-link';
+import MapPin from '../../icons/map-pin';
+import Navigation from '../../icons/navigation';
 import { Button, Field } from '../../components/app';
 import { passesPost } from '../../lib/passesApi';
 import { isPresent } from '../../lib/present';

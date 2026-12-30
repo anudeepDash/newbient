@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Sparkles from '../../../icons/sparkles';
 import { Button } from '../../../components/app';
 import { cn } from '../../../lib/utils';
 import { useT } from '../../../i18n';

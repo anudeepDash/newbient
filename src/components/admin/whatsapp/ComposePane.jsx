@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import SquarePen from 'lucide-react/dist/esm/icons/square-pen';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Search from 'lucide-react/dist/esm/icons/search';
-import LayoutTemplate from 'lucide-react/dist/esm/icons/layout-template';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Hash from 'lucide-react/dist/esm/icons/hash';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
+import SquarePen from '../../../icons/square-pen';
+import Send from '../../../icons/send';
+import Search from '../../../icons/search';
+import LayoutTemplate from '../../../icons/layout-template';
+import Users from '../../../icons/users';
+import Megaphone from '../../../icons/megaphone';
+import Hash from '../../../icons/hash';
+import CircleCheck from '../../../icons/circle-check';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { Badge, Button, EmptyState, Select } from '../ui';
@@ -39,12 +39,12 @@ const autofill = (fields, aud, current = null) => fields.map((k, i) => {
 });
 
 const Step = ({ n, title, hint, done, children, action }) => (
-    <section className={cn('rounded-3xl border p-4 sm:p-5', LINE)}>
+    <section className={cn('rounded-2xl border p-4 sm:p-5', LINE)}>
         <div className="mb-3.5 flex items-center gap-3">
             <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-heading text-[13px] font-bold', done ? G.solid : G.chip)}>{done ? <CircleCheck size={15} /> : n}</span>
             <div className="min-w-0 flex-1">
                 <p className="font-heading text-[15px] font-bold text-gray-900 dark:text-white">{title}</p>
-                {hint && <p className={cn('text-[12.5px]', MUTED)}>{hint}</p>}
+                {hint && <p className={cn('text-[13px]', MUTED)}>{hint}</p>}
             </div>
             {action}
         </div>
@@ -219,7 +219,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
             <div className="grid gap-5 p-4 sm:p-6 min-[1500px]:grid-cols-[minmax(0,1fr)_300px]">
                 <div className="min-w-0 space-y-4">
                     {results && (
-                        <section className={cn('space-y-2 rounded-3xl border p-4', LINE)}>
+                        <section className={cn('space-y-2 rounded-2xl border p-4', LINE)}>
                             <p className="font-heading text-[15px] font-bold">Sent: {results.filter(r => r.status === 'sent').length} of {results.length}</p>
                             {rest.length > 0 && (
                                 <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-amber-500/10 px-3 py-2 text-[13px]">
@@ -265,7 +265,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                                 <span className="truncate font-heading text-[14px] font-bold text-gray-900 dark:text-white">{templateTitle(t.name)}</span>
                                                 <span className={cn('shrink-0 text-[11px] font-semibold', MUTED)}>{t.language}</span>
                                             </span>
-                                            <span className={cn('mt-1 line-clamp-2 block text-[12.5px]', MUTED)}>{t.body}</span>
+                                            <span className={cn('mt-1 line-clamp-2 block text-[13px]', MUTED)}>{t.body}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -300,7 +300,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                     return (
                                         <div key={i} className="space-y-1.5">
                                             <label className="block space-y-1.5">
-                                                <span className="text-[13px] font-bold">{k && FIELDS[k] ? FIELDS[k].label : `Field ${i + 1}`} <span className={cn('font-mono text-[11.5px] font-normal', MUTED)}>{`{{${i + 1}}}`}</span></span>
+                                                <span className="text-[13px] font-bold">{k && FIELDS[k] ? FIELDS[k].label : `Field ${i + 1}`} <span className={cn('font-mono text-[12px] font-normal', MUTED)}>{`{{${i + 1}}}`}</span></span>
                                                 <input className={fieldCls} value={v} onChange={e => set(e.target.value)} placeholder={tpl.examples[i] ? `e.g. ${tpl.examples[i]}` : (k && FIELDS[k] ? `e.g. ${FIELDS[k].example}` : '')} maxLength={900} />
                                             </label>
                                             {fieldHint(k, v, set)}
@@ -338,7 +338,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                 <div className="space-y-2">
                                     {team.loading && <p className={cn('text-[13px]', MUTED)}>Loading the team…</p>}
                                     {reachable.length > 0 && (
-                                        <button type="button" className={cn('text-[12.5px] font-bold', G.text)} onClick={() => setPicked(picked.size === reachable.length ? new Set() : new Set(reachable.map(m => m.id)))}>
+                                        <button type="button" className={cn('text-[13px] font-bold', G.text)} onClick={() => setPicked(picked.size === reachable.length ? new Set() : new Set(reachable.map(m => m.id)))}>
                                             <Users size={13} className="mr-1 inline -translate-y-px" />{picked.size === reachable.length ? 'Clear' : 'Select everyone with WhatsApp'}
                                         </button>
                                     )}
@@ -361,12 +361,12 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                         />
                                         {campaignId && <Select label="Who" className="w-full sm:w-56" value={audienceFilter} onChange={setAudienceFilter} options={AUDIENCE_FILTERS} />}
                                     </div>
-                                    {!campaignId && <p className={cn('text-[12.5px]', MUTED)}><Megaphone size={13} className="mr-1 inline -translate-y-px" />A campaign fills in its own details and lets you message its applicants.</p>}
+                                    {!campaignId && <p className={cn('text-[13px]', MUTED)}><Megaphone size={13} className="mr-1 inline -translate-y-px" />A campaign fills in its own details and lets you message its applicants.</p>}
                                     {campaignId && applicants.loading && <p className={cn('text-[13px]', MUTED)}>Loading applicants…</p>}
                                     {campaignId && applicants.error && <p className="text-[13px] text-rose-600">{applicants.error}</p>}
                                     {campaignId && !applicants.loading && !applicants.error && (shownApplicants.length ? (
                                         <>
-                                            <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                                            <div className="flex items-center justify-between gap-2 text-[13px]">
                                                 <span className={MUTED}>{appPicked.size} of {applicants.list.length} applicants picked</span>
                                                 <button type="button" className={cn('font-bold', G.text)} onClick={() => setAppPicked(p => {
                                                     const n = new Set(p);
@@ -387,7 +387,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                             )}
                             {who === 'numbers' && (
                                 <label className="block space-y-1.5">
-                                    <span className={cn('text-[12.5px]', MUTED)}><Hash size={13} className="mr-1 inline -translate-y-px" />One per line, or separated by commas</span>
+                                    <span className={cn('text-[13px]', MUTED)}><Hash size={13} className="mr-1 inline -translate-y-px" />One per line, or separated by commas</span>
                                     <textarea className={cn(fieldCls, 'min-h-[96px] py-2.5')} value={others} onChange={e => setOthers(e.target.value)} placeholder="98765 43210" />
                                 </label>
                             )}
@@ -401,7 +401,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                         <div className="flex items-center gap-2.5 bg-white px-3 py-2.5 dark:bg-[#0c0e13]">
                             <span className={cn('flex h-8 w-8 items-center justify-center rounded-full font-heading text-[12px] font-black', G.solid)}>N</span>
                             <span className="min-w-0">
-                                <span className="block font-heading text-[13.5px] font-bold text-gray-900 dark:text-white">Newbi</span>
+                                <span className="block font-heading text-[14px] font-bold text-gray-900 dark:text-white">Newbi</span>
                                 <span className={cn('block text-[11px]', MUTED)}>Business account</span>
                             </span>
                         </div>
@@ -421,7 +421,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
             <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
             {approved.length > 0 && (
                 <footer className={cn('flex shrink-0 flex-wrap items-center gap-3 border-t px-4 py-3 sm:px-6', LINE)}>
-                    <p className={cn('min-w-0 flex-1 text-[12.5px]', tooMany ? 'font-semibold text-rose-600' : MUTED)}>
+                    <p className={cn('min-w-0 flex-1 text-[13px]', tooMany ? 'font-semibold text-rose-600' : MUTED)}>
                         {tooMany ? `Up to ${MAX_RECIPIENTS} people at a time: pick fewer.` : !tpl ? 'Pick a template to start.' : !fieldsReady ? 'Fill in every field.' : !recipients.length ? 'Pick who gets it.' : 'Each message is billed by Meta.'}
                     </p>
                     <Button variant="primary" disabled={!ready || sending} onClick={() => setConfirming(true)}>

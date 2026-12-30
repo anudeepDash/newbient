@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import X from 'lucide-react/dist/esm/icons/x';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Compass from 'lucide-react/dist/esm/icons/compass';
-import Mic from 'lucide-react/dist/esm/icons/mic';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
+import MapPin from '../../icons/map-pin';
+import ChevronDown from '../../icons/chevron-down';
+import X from '../../icons/x';
+import Check from '../../icons/check';
+import Compass from '../../icons/compass';
+import Mic from '../../icons/mic';
+import Sparkles from '../../icons/sparkles';
+import ArrowUp from '../../icons/arrow-up';
 import { Card, GlassChip, Sheet } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { isPresent } from '../../lib/present';
@@ -21,7 +21,6 @@ import { feedCard } from '../cards';
 import { ticketCard } from '../tickets/ticketCard';
 import { appPath } from '../host';
 import { useT, t as tNow } from '../../i18n';
-import { useLocalizedFeed } from '../../i18n/useHinglish';
 import FeaturedCarousel from '../explore/FeaturedCarousel';
 import { KIND_ICON } from '../explore/exploreParts';
 import { askNewbi } from '../explore/aiSearch';
@@ -124,7 +123,7 @@ const ExplorePage = () => {
     const profileCity = useAppStore(s => s.profile?.city || '');
 
     const { events: ticketed, loaded: showsLoaded } = useTicketedEvents();
-    const feed = useLocalizedFeed(useAppStore(s => s.communityFeed));
+    const feed = useAppStore(s => s.communityFeed);
     const feedLoaded = useAppStore(s => s.communityFeedLoaded);
     const loaded = showsLoaded && feedLoaded;
 

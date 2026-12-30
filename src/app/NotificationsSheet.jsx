@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
-import Bell from 'lucide-react/dist/esm/icons/bell';
+import CheckCheck from '../icons/check-check';
+import Bell from '../icons/bell';
 import { cn } from '../lib/utils';
 import { isPresent } from '../lib/present';
 import { isNotificationForViewer } from '../lib/store/notifications';

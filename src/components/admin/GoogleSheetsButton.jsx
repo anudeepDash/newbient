@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import SheetIcon from 'lucide-react/dist/esm/icons/sheet';
-import LoaderCircle from 'lucide-react/dist/esm/icons/loader-circle';
+import SheetIcon from '../../icons/sheet';
+import LoaderCircle from '../../icons/loader-circle';
 import { Button } from './ui';
 import { googleSheetsEnabled, loadGoogleSheets, openInGoogleSheets } from '../../lib/googleSheets';
 

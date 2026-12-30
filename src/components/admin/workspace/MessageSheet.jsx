@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import Reply from 'lucide-react/dist/esm/icons/reply';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Archive from 'lucide-react/dist/esm/icons/archive';
-import ArchiveRestore from 'lucide-react/dist/esm/icons/archive-restore';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import Reply from '../../../icons/reply';
+import Mail from '../../../icons/mail';
+import MessageCircle from '../../../icons/message-circle';
+import Copy from '../../../icons/copy';
+import Archive from '../../../icons/archive';
+import ArchiveRestore from '../../../icons/archive-restore';
+import Trash2 from '../../../icons/trash-2';
+import CheckCircle2 from '../../../icons/check-circle-2';
 import { cn } from '../../../lib/utils';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';
@@ -72,7 +72,7 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
                 </div>
             )}
         >
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-gray-500">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-500">
                 <span>{formatDateTime(message.createdAt) || 'Date unknown'}</span>
                 <span aria-hidden="true">·</span>
                 <span>{relativeTime(message.createdAt)}</span>
@@ -85,7 +85,7 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
             </div>
 
             {message.repliedAt && (
-                <p className="text-[12.5px] text-gray-500">
+                <p className="text-[13px] text-gray-500">
                     Last reply {formatDateTime(message.repliedAt)}{message.repliedBy ? ` by ${message.repliedBy}` : ''}{message.lastReplySubject ? ` · "${message.lastReplySubject}"` : ''}
                 </p>
             )}

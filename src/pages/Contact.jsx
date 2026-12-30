@@ -1,11 +1,10 @@
-import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Newspaper from 'lucide-react/dist/esm/icons/newspaper';
+import ArrowUpRight from '../icons/arrow-up-right';
+import Instagram from '../icons/instagram';
+import Mail from '../icons/mail';
+import MapPin from '../icons/map-pin';
+import MessageCircle from '../icons/message-circle';
+import Sparkles from '../icons/sparkles';
+import Ticket from '../icons/ticket';
 import EnquiryForm from '../landing/components/EnquiryForm';
 import SectionLabel from '../landing/components/SectionLabel';
 import Sticker from '../landing/components/Sticker';
@@ -46,7 +45,6 @@ function Direct({ icon: Icon, label, value, href, external }) {
 const OTHER_WAYS = [
     { icon: Sparkles, title: "I'm a creator", text: 'Apply to the Newbi creator network for paid brand campaigns.', href: APP_LINKS.creatorApply },
     { icon: Ticket, title: 'Guestlists and passes', text: 'Your passes, guestlists and giveaways are in the Newbi app.', href: APP_LINKS.community },
-    { icon: Newspaper, title: 'A story for ConcertZone', text: 'Pitch an artist, a scene or a night to our music magazine.', href: '/concertzone' },
 ];
 
 export default function Contact() {

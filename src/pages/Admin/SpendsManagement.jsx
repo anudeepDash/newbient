@@ -1,95 +1,68 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { useSearchParams } from 'react-router-dom';
 
-import Printer from 'lucide-react/dist/esm/icons/printer';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import X from 'lucide-react/dist/esm/icons/x';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Download from 'lucide-react/dist/esm/icons/download';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import User from 'lucide-react/dist/esm/icons/user';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Award from 'lucide-react/dist/esm/icons/award';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import Info from 'lucide-react/dist/esm/icons/info';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Send from 'lucide-react/dist/esm/icons/send';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import Printer from '../../icons/printer';
+import Share2 from '../../icons/share-2';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Plus from '../../icons/plus';
+import FileText from '../../icons/file-text';
+import IndianRupee from '../../icons/indian-rupee';
+import Eye from '../../icons/eye';
+import X from '../../icons/x';
+import Upload from '../../icons/upload';
+import CheckCircle from '../../icons/check-circle';
+import Clock from '../../icons/clock';
+import Download from '../../icons/download';
+import AlertTriangle from '../../icons/alert-triangle';
+import Copy from '../../icons/copy';
+import Award from '../../icons/award';
+import ListChecks from '../../icons/list-checks';
+import MissingPayoutsSheet from '../../components/admin/finance/MissingPayoutsSheet';
+import Layers from '../../icons/layers';
+import Check from '../../icons/check';
+import Smartphone from '../../icons/smartphone';
+import Mail from '../../icons/mail';
+import Send from '../../icons/send';
+import MessageCircle from '../../icons/message-circle';
+import ExternalLink from '../../icons/external-link';
+import RefreshCw from '../../icons/refresh-cw';
+import Loader2 from '../../icons/loader-2';
+import QrCode from '../../icons/qr-code';
+import ArrowLeft from '../../icons/arrow-left';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Wallet from '../../icons/wallet';
+import Inbox from '../../icons/inbox';
 import ReceiptEmailModal from '../../components/admin/ReceiptEmailModal';
 
 import ExportMenu from '../../components/admin/ExportMenu';
 import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import { useStore } from '../../lib/store';
+import { linksOf } from '../../lib/links';
 import { withoutTrips } from '../../lib/ticketing';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import Sheet from '../../components/admin/Sheet';
-import { Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
+import { ChipGroup, Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import { inr } from '../../components/admin/ticketing/format';
 import { Field, Section, Choice, fieldCls, areaCls } from '../../components/admin/uploads/UploadKit';
 import ConfirmDialog from '../../components/admin/finance/ConfirmDialog';
-import { FINANCE_TABS, spendDay, todayIST, monthLabel, formatDay, isSpendPaid, isSpendPending, spendPayee } from '../../components/admin/finance/money';
+import { spendDay, todayIST, monthLabel, formatDay, isSpendPaid, isSpendPending, spendPayee } from '../../components/admin/finance/money';
 import ThemedSelect from '../../components/admin/ThemedSelect';
 
 const PAYOUT_TYPES = ['Salary', 'Volunteer Payout', 'Vendor Payout', 'Artist Fee', 'General Expense'];
-const TYPE_LABEL = { 'Salary': 'Salary', 'Volunteer Payout': 'Volunteer payout', 'Vendor Payout': 'Vendor payout', 'Artist Fee': 'Artist fee', 'General Expense': 'General expense' };
-const TYPE_TONE = { 'Salary': 'violet', 'Volunteer Payout': 'blue', 'Vendor Payout': 'orange', 'Artist Fee': 'pink', 'General Expense': 'gray' };
+// Written when a creator is marked paid in a campaign, so it's a filter but not something to log by hand.
+const CREATOR_PAYOUT = 'Creator Payout';
+const TYPE_LABEL = { 'Salary': 'Salary', 'Volunteer Payout': 'Volunteer payout', 'Vendor Payout': 'Vendor payout', 'Artist Fee': 'Artist fee', 'Creator Payout': 'Creator payout', 'General Expense': 'General expense' };
+const TYPE_TONE = { 'Salary': 'violet', 'Volunteer Payout': 'blue', 'Vendor Payout': 'orange', 'Artist Fee': 'pink', 'Creator Payout': 'teal', 'General Expense': 'gray' };
 const PAGE = 30;
 const KPI_CLS = 'w-[78%] shrink-0 snap-start sm:w-auto';
 
 // ---------- Small form pieces used by the sheets below ----------
-
-// Pill buttons for short lists (payout type, payment method).
-const Chips = ({ value, onChange, options, label }) => (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-        {options.map(opt => (
-            <button
-                key={opt}
-                type="button"
-                role="radio"
-                aria-checked={value === opt}
-                onClick={() => onChange(opt)}
-                className={cn(
-                    'h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
-                    value === opt
-                        ? 'border-emerald-500/60 bg-neon-green/[0.08] text-gray-900 dark:border-neon-green/50 dark:text-white'
-                        : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/20'
-                )}
-            >
-                {opt}
-            </button>
-        ))}
-    </div>
-);
 
 const GroupLabel = ({ children, optional }) => (
     <span className="mb-1.5 block text-[12px] font-bold text-gray-500">
@@ -217,8 +190,8 @@ const SpendsManagement = () => {
     const [params, setParams] = useSearchParams();
     const currentMonth = todayIST().slice(0, 7);
     const [searchTerm, setSearchTerm] = useState(() => params.get('q') || '');
-    const monthFilter = params.get('month') === 'all' ? 'all' : (/^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : currentMonth);
-    const payoutTypeFilter = PAYOUT_TYPES.includes(params.get('type')) ? params.get('type') : 'All';
+    const monthFilter = params.get('month') === 'all' ? 'all' : (/^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : (params.get('campaign') || params.get('event')) ? 'all' : currentMonth);
+    const payoutTypeFilter = [...PAYOUT_TYPES, CREATOR_PAYOUT].includes(params.get('type')) ? params.get('type') : 'All';
     const statusFilter = ['Paid', 'Pending'].includes(params.get('status')) ? params.get('status') : 'All';
     const accountFilter = ['newbi', 'personal'].includes(params.get('account')) ? params.get('account') : 'All';
     const [view, setView] = useViewMode('spends', 'cards');
@@ -230,19 +203,24 @@ const SpendsManagement = () => {
         setParams(next, { replace: true });
         setLimit(PAGE);
     };
-    const setMonth = (value) => setFilter('month', value === currentMonth ? null : value);
+    const setMonth = (value) => setFilter('month', value === currentMonth && !linkedCampaign && !linkedEvent ? null : value);
     const setStatusFilter = (value) => setFilter('status', value === 'All' ? null : value);
-    const filtersActive = Boolean(searchTerm || params.get('month') || payoutTypeFilter !== 'All' || statusFilter !== 'All' || accountFilter !== 'All');
+    // Opened from a campaign's or an event's Connected list: just its spends, for all time.
+    const linkedCampaign = params.get('campaign');
+    const linkedEvent = params.get('event');
+    const linkedName = useStore(s => (linkedCampaign ? s.campaigns : linkedEvent ? s.upcomingEvents : [])?.find(x => x.id === (linkedCampaign || linkedEvent))?.title);
+    const filtersActive = Boolean(searchTerm || linkedCampaign || linkedEvent || params.get('month') || payoutTypeFilter !== 'All' || statusFilter !== 'All' || accountFilter !== 'All');
     const clearFilters = () => {
         setSearchTerm('');
         const next = new URLSearchParams(params);
-        ['q', 'month', 'type', 'status', 'account'].forEach(k => next.delete(k));
+        ['q', 'month', 'type', 'status', 'account', 'campaign', 'event'].forEach(k => next.delete(k));
         setParams(next, { replace: true });
         setLimit(PAGE);
     };
 
     // Modals
     const [showAddModal, setShowAddModal] = useState(false);
+    const [checkingPayouts, setCheckingPayouts] = useState(false);
     const [showEditModal, setShowEditModal] = useState(null);
     const [uploadingReceipt, setUploadingReceipt] = useState(false);
     const [savingSpend, setSavingSpend] = useState(false);
@@ -571,7 +549,7 @@ const SpendsManagement = () => {
                         </div>
                     </div>
 
-                    <p className="mt-4 text-center text-[10px] text-white/30">Newbi Entertainment & Marketing LLP</p>
+                    <p className="mt-4 text-center text-[11px] text-white/30">Newbi Entertainment & Marketing LLP</p>
                 </div>
 
                 {/* Torn bottom edge */}
@@ -669,8 +647,6 @@ const SpendsManagement = () => {
             throw err;
         }
     };
-
-    const financeTabs = FINANCE_TABS;
     const payoutTypes = PAYOUT_TYPES;
     const paymentModes = ['UPI', 'Bank Transfer', 'Cash', 'Card', 'Other'];
 
@@ -694,6 +670,8 @@ const SpendsManagement = () => {
             sp.paidBy?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             sp.linkedInvoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase());
 
+        if (linkedCampaign && linksOf('spend', sp).campaignId !== linkedCampaign) return false;
+        if (linkedEvent && linksOf('spend', sp).eventId !== linkedEvent) return false;
         const matchesMonth = monthFilter === 'all' ? true : spendDay(sp).slice(0, 7) === monthFilter;
         
         const matchesPayoutType = payoutTypeFilter === 'All' ? true : (sp.payoutType || 'General Expense') === payoutTypeFilter;
@@ -793,7 +771,7 @@ const SpendsManagement = () => {
                 status,
                 notes,
                 receiptUrl,
-                receiverName: payoutType === 'Salary' || payoutType === 'Volunteer Payout' || payoutType === 'Artist Fee' || payoutType === 'General Expense' ? receiverName : paidTo,
+                receiverName: payoutType === 'Salary' || payoutType === 'Volunteer Payout' || payoutType === 'Artist Fee' || payoutType === 'Creator Payout' || payoutType === 'General Expense' ? receiverName : paidTo,
                 paidTo: payoutType === 'Vendor Payout' || payoutType === 'General Expense' ? paidTo : receiverName,
                 paidBy: accountType === 'personal' ? (paidByName.trim() || 'Team Member') : 'Newbi Core',
                 designation: payoutType === 'Salary' || payoutType === 'General Expense' ? designation : '',
@@ -947,7 +925,7 @@ const SpendsManagement = () => {
                 status,
                 notes,
                 receiptUrl,
-                receiverName: payoutType === 'Salary' || payoutType === 'Volunteer Payout' || payoutType === 'Artist Fee' || payoutType === 'General Expense' ? receiverName : paidTo,
+                receiverName: payoutType === 'Salary' || payoutType === 'Volunteer Payout' || payoutType === 'Artist Fee' || payoutType === 'Creator Payout' || payoutType === 'General Expense' ? receiverName : paidTo,
                 paidTo: payoutType === 'Vendor Payout' || payoutType === 'General Expense' ? paidTo : receiverName,
                 paidBy: accountType === 'personal' ? (paidByName.trim() || 'Team Member') : 'Newbi Core',
                 designation: payoutType === 'Salary' || payoutType === 'General Expense' ? designation : '',
@@ -1232,7 +1210,7 @@ const SpendsManagement = () => {
             <Section title="What it's for">
                 <div>
                     <GroupLabel>Type</GroupLabel>
-                    <Chips label="Payout type" value={payoutType} onChange={(v) => changePayoutType(v, isEdit)} options={payoutTypes} />
+                    <ChipGroup label="Payout type" value={payoutType} onChange={(v) => changePayoutType(v, isEdit)} options={payoutTypes} />
                 </div>
                 <Field label="Title">
                     <input className={fieldCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isEdit ? 'e.g. Monthly salary retainer' : 'e.g. Graphic design monthly retainer'} required />
@@ -1245,7 +1223,7 @@ const SpendsManagement = () => {
                         <input className={fieldCls} type="number" inputMode="decimal" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" required />
                     </Field>
                     <Field label="Date">
-                        <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                        <ThemedDate className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                     </Field>
                 </div>
             </Section>
@@ -1273,7 +1251,7 @@ const SpendsManagement = () => {
                 )}
                 <div>
                     <GroupLabel>Method</GroupLabel>
-                    <Chips label="Payment method" value={paymentMode} onChange={setPaymentMode} options={paymentModes} />
+                    <ChipGroup label="Payment method" value={paymentMode} onChange={setPaymentMode} options={paymentModes} />
                 </div>
                 <div>
                     <GroupLabel>Status</GroupLabel>
@@ -1523,7 +1501,7 @@ const SpendsManagement = () => {
             <Section title="Payment details">
                 <div>
                     <GroupLabel>Method</GroupLabel>
-                    <Chips label="Payment method" value={bulkPaymentMode} onChange={setBulkPaymentMode} options={paymentModes} />
+                    <ChipGroup label="Payment method" value={bulkPaymentMode} onChange={setBulkPaymentMode} options={paymentModes} />
                 </div>
                 <div>
                     <GroupLabel>Paid from</GroupLabel>
@@ -1537,7 +1515,7 @@ const SpendsManagement = () => {
                     />
                 </div>
                 <Field label="Date">
-                    <input className={fieldCls} type="date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} required />
+                    <ThemedDate className={fieldCls} type="date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} required />
                 </Field>
                 {invoices && invoices.length > 0 && (
                     <Field label="Client invoice these are paid from" optional>
@@ -1948,9 +1926,9 @@ const SpendsManagement = () => {
         <>
             <AdminCommunityHubLayout
                 studioHeader={{ title: 'Spends', icon: IndianRupee, description: 'Salaries, volunteer, vendor and artist payouts' }}
-                tabs={financeTabs}
                 action={(
-                    <div className="flex w-full gap-2 sm:w-auto">
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <Button variant="secondary" onClick={() => setCheckingPayouts(true)} className="flex-1 sm:flex-none"><ListChecks size={14} /> Check creator payouts</Button>
                         <Button variant="secondary" onClick={() => { resetBulkForm(); setShowBulkModal(true); }} className="flex-1 sm:flex-none"><Layers size={14} /> Pay volunteers</Button>
                         <Button variant="primary" onClick={() => { resetForm(); setShowAddModal(true); }} className="flex-1 sm:flex-none"><Plus size={14} /> Log payout</Button>
                     </div>
@@ -1964,11 +1942,18 @@ const SpendsManagement = () => {
                         <StatTile className={KPI_CLS} icon={Award} tone={TYPE_TONE[stats.topCat] || 'gray'} label="Biggest category" value={stats.topCat === 'None' ? '—' : (TYPE_LABEL[stats.topCat] || stats.topCat)} hint={stats.maxCatVal ? `${inr(stats.maxCatVal)} spent` : 'No payouts yet'} active={stats.topCat !== 'None' && payoutTypeFilter === stats.topCat} onClick={stats.topCat !== 'None' ? () => setFilter('type', payoutTypeFilter === stats.topCat ? null : stats.topCat) : undefined} />
                     </div>
 
+                    {(linkedCampaign || linkedEvent) && (
+                        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.06] bg-black/[0.02] px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                            <p className="min-w-0 flex-1 text-[13px] font-semibold">Only spends for {linkedName || (linkedCampaign ? 'one campaign' : 'one event')}</p>
+                            <Button variant="secondary" onClick={clearFilters}>Show all spends</Button>
+                        </div>
+                    )}
+
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                         <SearchInput value={searchTerm} onChange={(v) => { setSearchTerm(v); setLimit(PAGE); }} placeholder="Title, recipient, vendor or invoice" className="lg:w-72" />
                         <div className="grid flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                             <Select label="Month" value={monthFilter} onChange={setMonth} className="sm:w-36" options={[{ value: 'all', label: 'All time' }, ...monthOptions.map(m => ({ value: m, label: monthLabel(m) }))]} />
-                            <Select label="Payout type" value={payoutTypeFilter} onChange={(v) => setFilter('type', v === 'All' ? null : v)} className="sm:w-44" options={[{ value: 'All', label: 'All types' }, ...payoutTypes.map(t => ({ value: t, label: TYPE_LABEL[t] || t }))]} />
+                            <Select label="Payout type" value={payoutTypeFilter} onChange={(v) => setFilter('type', v === 'All' ? null : v)} className="sm:w-44" options={[{ value: 'All', label: 'All types' }, ...[...payoutTypes, CREATOR_PAYOUT].map(t => ({ value: t, label: TYPE_LABEL[t] || t }))]} />
                             <Select label="Paid from" value={accountFilter} onChange={(v) => setFilter('account', v === 'All' ? null : v)} className="sm:w-44" options={[{ value: 'All', label: 'Any account' }, { value: 'newbi', label: 'Newbi account' }, { value: 'personal', label: 'Personal account' }]} />
                             <div className="sm:ml-auto">
                                 <ExportMenu getSpec={spendsExportSpec} className="w-full [&>button]:w-full" />
@@ -2122,6 +2107,7 @@ const SpendsManagement = () => {
                         </div>
                     )}
                 </div>
+                <MissingPayoutsSheet open={checkingPayouts} onClose={() => setCheckingPayouts(false)} />
             </AdminCommunityHubLayout>
 
             {/* Log a payout */}

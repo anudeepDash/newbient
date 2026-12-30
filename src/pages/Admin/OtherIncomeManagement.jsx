@@ -1,31 +1,25 @@
 import React, { useState, useMemo, useRef } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useSearchParams } from 'react-router-dom';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import X from 'lucide-react/dist/esm/icons/x';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Download from 'lucide-react/dist/esm/icons/download';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import User from 'lucide-react/dist/esm/icons/user';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Award from 'lucide-react/dist/esm/icons/award';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Plus from '../../icons/plus';
+import FileText from '../../icons/file-text';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Eye from '../../icons/eye';
+import X from '../../icons/x';
+import Upload from '../../icons/upload';
+import CheckCircle from '../../icons/check-circle';
+import Clock from '../../icons/clock';
+import AlertTriangle from '../../icons/alert-triangle';
+import User from '../../icons/user';
+import Copy from '../../icons/copy';
+import ExternalLink from '../../icons/external-link';
+import RefreshCw from '../../icons/refresh-cw';
+import Loader2 from '../../icons/loader-2';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Award from '../../icons/award';
+import Inbox from '../../icons/inbox';
 
 import ExportMenu from '../../components/admin/ExportMenu';
 import { exportSubtitle, fileDate } from '../../lib/xlsx';
@@ -34,11 +28,11 @@ import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import Sheet from '../../components/admin/Sheet';
-import { Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
+import { ChipGroup, Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import { inr } from '../../components/admin/ticketing/format';
 import { Field, Section, Choice, fieldCls, areaCls } from '../../components/admin/uploads/UploadKit';
 import ConfirmDialog from '../../components/admin/finance/ConfirmDialog';
-import { FINANCE_TABS, incomeDay, todayIST, monthLabel, formatDay, isIncomeReceived, isIncomePending } from '../../components/admin/finance/money';
+import { incomeDay, todayIST, monthLabel, formatDay, isIncomeReceived, isIncomePending } from '../../components/admin/finance/money';
 
 const INCOME_CATEGORIES = ['Sponsorship', 'Ticket Sales', 'Client Work', 'Booking Fee', 'Other'];
 const CATEGORY_TONE = { 'Sponsorship': 'violet', 'Ticket Sales': 'blue', 'Client Work': 'teal', 'Booking Fee': 'orange', 'Other': 'gray' };
@@ -46,29 +40,6 @@ const PAGE = 30;
 const KPI_CLS = 'w-[78%] shrink-0 snap-start sm:w-auto';
 
 const formatINR = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
-
-// Pill buttons for short lists (category, payment method).
-const Chips = ({ value, onChange, options, label }) => (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-        {options.map(opt => (
-            <button
-                key={opt}
-                type="button"
-                role="radio"
-                aria-checked={value === opt}
-                onClick={() => onChange(opt)}
-                className={cn(
-                    'h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
-                    value === opt
-                        ? 'border-emerald-500/60 bg-neon-green/[0.08] text-gray-900 dark:border-neon-green/50 dark:text-white'
-                        : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/20'
-                )}
-            >
-                {opt}
-            </button>
-        ))}
-    </div>
-);
 
 const GroupLabel = ({ children, optional }) => (
     <span className="mb-1.5 block text-[12px] font-bold text-gray-500">
@@ -194,8 +165,6 @@ const OtherIncomeManagement = () => {
     const [notes, setNotes] = useState('');
     const [attachmentUrl, setAttachmentUrl] = useState('');
     const [transactionRef, setTransactionRef] = useState('');
-
-    const financeTabs = FINANCE_TABS;
     const incomeCategories = INCOME_CATEGORIES;
 
     const paymentModes = ['UPI', 'Bank Transfer', 'Cash', 'Card', 'Other'];
@@ -434,7 +403,7 @@ const OtherIncomeManagement = () => {
                 </Field>
                 <div>
                     <GroupLabel>Category</GroupLabel>
-                    <Chips label="Category" value={category} onChange={setCategory} options={incomeCategories} />
+                    <ChipGroup label="Category" value={category} onChange={setCategory} options={incomeCategories} />
                 </div>
             </Section>
 
@@ -444,7 +413,7 @@ const OtherIncomeManagement = () => {
                         <input className={fieldCls} type="number" inputMode="decimal" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" required />
                     </Field>
                     <Field label="Date">
-                        <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                        <ThemedDate className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                     </Field>
                 </div>
             </Section>
@@ -468,7 +437,7 @@ const OtherIncomeManagement = () => {
             <Section title="Payment details">
                 <div>
                     <GroupLabel>Method</GroupLabel>
-                    <Chips label="Payment method" value={paymentMode} onChange={setPaymentMode} options={paymentModes} />
+                    <ChipGroup label="Payment method" value={paymentMode} onChange={setPaymentMode} options={paymentModes} />
                 </div>
                 <div>
                     <GroupLabel>Status</GroupLabel>
@@ -533,7 +502,6 @@ const OtherIncomeManagement = () => {
         <>
             <AdminCommunityHubLayout
                 studioHeader={{ title: 'Other income', icon: FileSpreadsheet, description: 'Sponsorships, door sales and money outside invoices' }}
-                tabs={financeTabs}
                 action={(
                     <div className="flex w-full gap-2 sm:w-auto">
                         <Button variant="primary" onClick={() => { resetForm(); setShowAddModal(true); }} className="flex-1 sm:flex-none"><Plus size={14} /> Log income</Button>
@@ -554,7 +522,7 @@ const OtherIncomeManagement = () => {
                             <Select label="Month" value={monthFilter} onChange={setMonth} className="sm:w-36" options={[{ value: 'all', label: 'All time' }, ...monthOptions.map(m => ({ value: m, label: monthLabel(m) }))]} />
                             <label className="relative">
                                 <span className="sr-only">Exact day</span>
-                                <input
+                                <ThemedDate
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setFilter('date', e.target.value || null)}

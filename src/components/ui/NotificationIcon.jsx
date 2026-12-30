@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Heart from 'lucide-react/dist/esm/icons/heart';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Star from 'lucide-react/dist/esm/icons/star';
+import Bell from '../../icons/bell';
+import Megaphone from '../../icons/megaphone';
+import Ticket from '../../icons/ticket';
+import MessageSquare from '../../icons/message-square';
+import Gift from '../../icons/gift';
+import FileText from '../../icons/file-text';
+import Users from '../../icons/users';
+import Heart from '../../icons/heart';
+import CalendarDays from '../../icons/calendar-days';
+import ClipboardList from '../../icons/clipboard-list';
+import Star from '../../icons/star';
 import { cn } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';
 

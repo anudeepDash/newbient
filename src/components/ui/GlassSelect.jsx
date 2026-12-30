@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ChevronDown from '../../icons/chevron-down';
+import Check from '../../icons/check';
 import { cn } from '../../lib/utils';
 import GlassSheet, { isPhone } from './GlassSheet';
 

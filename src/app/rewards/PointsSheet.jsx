@@ -1,11 +1,11 @@
 import React from 'react';
 import { format } from 'date-fns';
-import Coins from 'lucide-react/dist/esm/icons/coins';
-import Flame from 'lucide-react/dist/esm/icons/flame';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
+import Coins from '../../icons/coins';
+import Flame from '../../icons/flame';
+import Gift from '../../icons/gift';
+import Zap from '../../icons/zap';
+import Sparkles from '../../icons/sparkles';
+import ShieldCheck from '../../icons/shield-check';
 import { Sheet } from '../../components/app';
 import { useT } from '../../i18n';
 import { DAILY_POINTS, WEEK_BONUS, streakState } from './useNbPoints';

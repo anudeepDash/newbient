@@ -206,7 +206,7 @@ export default defineConfig(({ mode }) => {
         // prerendered (scripts/prerender.mjs) and routed by vercel.json.
         name: 'landing-dev-routes',
         configureServer(server) {
-          const LANDING = new Set(['/', '/work', '/creator', '/community', '/contact', '/services', '/refund-policy', '/terms', '/privacy']);
+          const LANDING = new Set(['/', '/work', '/creator', '/community', '/contact', '/services', '/what-we-do', '/refund-policy', '/terms', '/privacy']);
           server.middlewares.use((req, res, next) => {
             const [pathname] = (req.url || '').split('?');
             const clean = pathname.replace(/\/+$/, '') || '/';
@@ -602,7 +602,8 @@ export default defineConfig(({ mode }) => {
             // parts of the site reach them: icons-core (what the app loads up front), icons-landing (anything
             // the landing site can reach), icons-app (the app's pages), icons-admin (the admin's alone). The landing site never
             // downloads the app's or the admin's icons (one shared chunk once made it download them all).
-            if (id.includes('/node_modules/lucide-react/dist/esm/icons/')) {
+            // Newbi's own set (src/icons) goes the same way; a few of its icons still wrap a lucide one.
+            if (id.includes('/node_modules/lucide-react/dist/esm/icons/') || /\/src\/icons\/[\w-]+\.js$/.test(id)) {
               // Loaded up front by an entry page: the landing site's go with its icons; the app's first-load
               // icons get their own small file (so a visitor never downloads the admin's or the lazy pages' icons early).
               const upFront = staticEntries(id, getModuleInfo);

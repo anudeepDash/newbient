@@ -1,22 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Trophy from 'lucide-react/dist/esm/icons/trophy';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Unlock from 'lucide-react/dist/esm/icons/unlock';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Shuffle from 'lucide-react/dist/esm/icons/shuffle';
-import Radio from 'lucide-react/dist/esm/icons/radio';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Gift from '../../icons/gift';
+import Plus from '../../icons/plus';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Users from '../../icons/users';
+import Trophy from '../../icons/trophy';
+import Lock from '../../icons/lock';
+import Unlock from '../../icons/unlock';
+import Bell from '../../icons/bell';
+import Clock from '../../icons/clock';
+import ExternalLink from '../../icons/external-link';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Link2 from '../../icons/link-2';
+import CopyPlus from '../../icons/copy-plus';
+import Shuffle from '../../icons/shuffle';
+import Radio from '../../icons/radio';
+import AlertTriangle from '../../icons/alert-triangle';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
@@ -26,6 +26,7 @@ import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput, SegmentedTabs, Select, StatTile, ViewToggle, useViewMode } from '../../components/admin/ui';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import GiveawayEditor from '../../components/admin/giveaways/GiveawayEditor';
 import WinnerDrawSheet from '../../components/admin/giveaways/WinnerDrawSheet';
 import { GIVEAWAY_STATE, entryPoints, giveawayEndsAt, giveawayState } from '../../components/admin/giveaways/giveawayUtils';
@@ -219,7 +220,7 @@ const GiveawayManager = () => {
     const editing = editId ? giveaways.find(g => g.id === editId) : null;
     if (isNew || editing) {
         return (
-            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New giveaway' : 'Edit giveaway', icon: Gift, description: 'Entries, tasks and the winner draw' }} hideTabs>
+            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New giveaway' : 'Edit giveaway', icon: Gift, description: 'Entries, tasks and the winner draw' }} hideTabs action={editing ? <ConnectedMenu kind="giveaway" item={editing} /> : null}>
                 <GiveawayEditor key={editId || 'new'} giveaway={editing} giveaways={giveaways} onDone={() => setParam({ edit: null, new: null })} />
             </AdminCommunityHubLayout>
         );
@@ -248,7 +249,6 @@ const GiveawayManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Giveaways', icon: Gift, description: 'Entries, tasks and fair winner draws' }}
-            hideTabs
             action={<Button variant="primary" onClick={() => setParam({ new: '1' })} className="h-11 w-full sm:w-auto"><Plus size={15} /> New giveaway</Button>}
         >
             <div className="space-y-5">

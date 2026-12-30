@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { HeaderActions } from '../../components/admin/AdminCommunityHubLayout';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useStore } from '../../lib/store';
@@ -15,30 +16,30 @@ import MultiSelectFilter from '../../components/admin/filters/MultiSelectFilter'
 import RangeFilter from '../../components/admin/filters/RangeFilter';
 import { downloadXlsx, exportSubtitle, fileDate } from '../../lib/xlsx';
 import { googleSheetsEnabled, openInGoogleSheets } from '../../lib/googleSheets';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Search from 'lucide-react/dist/esm/icons/search';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Send from 'lucide-react/dist/esm/icons/send';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import SheetIcon from 'lucide-react/dist/esm/icons/sheet';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import SlidersHorizontal from 'lucide-react/dist/esm/icons/sliders-horizontal';
-import UserRound from 'lucide-react/dist/esm/icons/user-round';
+import Users from '../../icons/users';
+import Search from '../../icons/search';
+import MapPin from '../../icons/map-pin';
+import Mail from '../../icons/mail';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Send from '../../icons/send';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Check from '../../icons/check';
+import X from '../../icons/x';
+import Clock from '../../icons/clock';
+import Ban from '../../icons/ban';
+import Trash2 from '../../icons/trash-2';
+import AlertTriangle from '../../icons/alert-triangle';
+import ShieldCheck from '../../icons/shield-check';
+import Sparkles from '../../icons/sparkles';
+import GraduationCap from '../../icons/graduation-cap';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import SheetIcon from '../../icons/sheet';
+import MessageCircle from '../../icons/message-circle';
+import Megaphone from '../../icons/megaphone';
+import Loader2 from '../../icons/loader-2';
+import SlidersHorizontal from '../../icons/sliders-horizontal';
+import UserRound from '../../icons/user-round';
 import BroadcastGroupsModal from '../../components/admin/BroadcastGroupsModal';
 import AddCityCreatorsModal from '../../components/admin/AddCityCreatorsModal';
 import AddCreatorModal from '../../components/admin/AddCreatorModal';
@@ -598,6 +599,9 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
 
     return (
         <div className={cn('space-y-5', showBulkBar && 'pb-32 lg:pb-24')}>
+            <HeaderActions>
+                <Button variant="primary" onClick={() => setIsAddModalOpen(true)} className="w-full sm:w-auto"><Plus size={15} /> Add creator</Button>
+            </HeaderActions>
             {detailNotFound && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 sm:flex-row sm:items-center">
                     <AlertTriangle size={18} className="shrink-0 text-amber-600 dark:text-amber-300" />
@@ -664,9 +668,6 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
                             </MenuItem>
                         )}
                     </Menu>
-                    <Button variant="primary" onClick={() => setIsAddModalOpen(true)} className="h-11 flex-1 sm:flex-none">
-                        <Plus size={16} /> Add creator
-                    </Button>
                 </div>
             </div>
 

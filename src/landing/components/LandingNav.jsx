@@ -10,16 +10,14 @@ import Logo from './Logo';
 import { useTheme } from '../../hooks/useTheme';
 import { APP_LINKS } from '../links';
 import { readSessionHint } from '../../lib/sessionHint';
-import LangToggle from '../../i18n/LangToggle';
 import { useT } from '../../i18n';
 import { sizedImage } from '../../lib/image';
 
 const LINKS = [
     { label: 'Work', to: '/work' },
-    { label: 'About', to: '/#about' },
+    { label: 'What we do', to: '/what-we-do' },
     { label: 'Creators', to: '/creator' },
     { label: 'Community', to: '/community' },
-    { label: 'ConcertZone', href: '/concertzone' }, // its own brand and app, so a full page load
     { label: 'Contact', to: '/contact' },
 ];
 
@@ -75,7 +73,7 @@ export default function LandingNav() {
         return () => window.removeEventListener('keydown', onKey);
     }, [open]);
 
-    const linkCls = 'px-2 xl:px-3 h-11 inline-flex items-center rounded-lg font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400 hover:text-gray-950 dark:hover:text-white transition-colors';
+    const linkCls = 'px-2 xl:px-3 h-11 whitespace-nowrap inline-flex items-center rounded-lg font-mono text-[11px] font-bold uppercase tracking-[0.06em] xl:tracking-[0.2em] text-gray-600 dark:text-zinc-400 hover:text-gray-950 dark:hover:text-white transition-colors';
 
     return (
         <header
@@ -92,7 +90,6 @@ export default function LandingNav() {
                 </nav>
 
                 <div className="flex items-center gap-1 sm:gap-1.5">
-                    <LangToggle className="hidden md:block" />
                     <ThemeToggle className="hidden sm:flex" />
                     {/* Into the app: sign in, passes, campaigns. Signed in already: their photo and Open app, straight in. */}
                     {signedIn ? (
@@ -137,7 +134,6 @@ export default function LandingNav() {
                         <a href={APP_LINKS.home} className="flex-1 h-12 inline-flex items-center justify-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-sm font-semibold text-gray-900 dark:text-white">
                             {signedIn ? t('Open the app') : t('Sign in')} <ArrowUpRight size={15} aria-hidden="true" />
                         </a>
-                        <LangToggle className="shrink-0" />
                         <ThemeToggle className="bg-black/5 dark:bg-white/10 h-12 w-12" />
                     </div>
                 </nav>

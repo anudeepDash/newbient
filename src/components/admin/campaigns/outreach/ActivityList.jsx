@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import History from 'lucide-react/dist/esm/icons/history';
+import History from '../../../../icons/history';
 import { EmptyState } from '../../ui';
 import { statusLabel } from '../../../../lib/outreach/status';
 import { Spinner } from '../parts';

@@ -2,9 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { onePerTrip } from '../../lib/ticketing';
 import { useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
-import UserRoundPen from 'lucide-react/dist/esm/icons/user-round-pen';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import UserRoundPen from '../../icons/user-round-pen';
+import Megaphone from '../../icons/megaphone';
+import ChevronRight from '../../icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
 import { usePublicFeed } from '../usePublicFeed';
 import { fromPrice, isListed, useTicketedEvents } from '../tickets/useTicketedEvents';
@@ -29,7 +29,6 @@ import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel, GLASS } from 
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { useT } from '../../i18n';
-import { useLocalizedCampaigns, useLocalizedFeed } from '../../i18n/useHinglish';
 import { creatorCity, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
 
 /*
@@ -89,10 +88,9 @@ const HomePage = () => {
     const authUser = useAppStore(s => s.authUser);
     const profile = useAppStore(s => s.profile);
     const profileLoaded = useAppStore(s => s.profileLoaded);
-    const openCampaigns = useAppStore(s => s.openCampaigns);
-    const allCampaigns = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
+    const allCampaigns = useAppStore(s => s.openCampaigns);
     const campaignsLoaded = useAppStore(s => s.campaignsLoaded);
-    const feed = useLocalizedFeed(useAppStore(s => s.communityFeed));
+    const feed = useAppStore(s => s.communityFeed);
     const feedLoaded = useAppStore(s => s.communityFeedLoaded);
     const creator = useAppStore(s => s.creatorProfile);
     const { requestSignIn } = useAuthGate();
@@ -109,11 +107,9 @@ const HomePage = () => {
     const campaigns = useMemo(() => allCampaigns.filter(c => showsInCity(c, city)), [allCampaigns, city]);
     // Campaigns you're in, wherever they are and open or not, until every required task is approved.
     const mineAll = useMyCampaigns(creator);
-    const mineCampaigns = useLocalizedCampaigns(mineAll.map(m => m.campaign), { fields: ['title', 'reward', 'description'] });
     const creatorCampaigns = useMemo(() => {
         const order = { active: 0, applied: 1 };
         const mine = mineAll
-            .map((m, i) => ({ ...m, campaign: mineCampaigns[i] || m.campaign }))
             .filter(m => campaignStage(m) !== 'done')
             .sort((a, b) => (order[campaignStage(a)] - order[campaignStage(b)]) || (b.progress.todo - a.progress.todo))
             .map(m => ({ campaign: m.campaign, status: campaignStageLabel(m), progress: m.shortlisted ? m.progress : null }));
@@ -124,7 +120,7 @@ const HomePage = () => {
             .map(c => ({ campaign: c, isNew: isNewCampaign(c) }))
             .sort((a, b) => Number(b.isNew) - Number(a.isNew));
         return [...mine, ...open].slice(0, 8);
-    }, [mineAll, mineCampaigns, campaigns]);
+    }, [mineAll, campaigns]);
     const { shows, loaded: showsLoaded } = useUpcomingShows();
     // Guestlists live in Upcoming; the community rail is for gigs, giveaways and forms.
     // Giveaways only: guestlists are in Upcoming; gigs and forms are shared as links, never listed.

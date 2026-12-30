@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ShieldX from 'lucide-react/dist/esm/icons/shield-x';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import XCircle from 'lucide-react/dist/esm/icons/x-circle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
+import ShieldCheck from '../../icons/shield-check';
+import ShieldX from '../../icons/shield-x';
+import Clock from '../../icons/clock';
+import CheckCircle from '../../icons/check-circle';
+import XCircle from '../../icons/x-circle';
+import Copy from '../../icons/copy';
 import { cn } from '../../lib/utils';
 import { useStore } from '../../lib/store';
 import { Badge, Button } from './ui';
@@ -80,7 +80,7 @@ export default function PaymentClaimReview({ invoice, onApprove, onDecline }) {
                     </span>
                     <div className="min-w-0">
                         <h3 className="text-[15px] font-bold">Client says they paid</h3>
-                        <p className="text-[12.5px] text-gray-500 dark:text-zinc-400">{when(claim.claimedAt) || 'Date not recorded'}</p>
+                        <p className="text-[13px] text-gray-500 dark:text-zinc-400">{when(claim.claimedAt) || 'Date not recorded'}</p>
                     </div>
                 </div>
                 <Badge tone={cfg.tone}>{cfg.label}</Badge>
@@ -104,7 +104,7 @@ export default function PaymentClaimReview({ invoice, onApprove, onDecline }) {
                 </p>
             ) : (
                 <>
-                    <p className="mt-3 text-[12.5px] text-gray-600 dark:text-zinc-400">
+                    <p className="mt-3 text-[13px] text-gray-600 dark:text-zinc-400">
                         {alreadyPaid
                             ? 'This invoice is already paid. Confirming just closes the claim.'
                             : `Check your bank for ${inr(balance)} before confirming. Confirming records it as paid.`}

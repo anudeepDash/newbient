@@ -1,27 +1,26 @@
 import React, { useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Scale from 'lucide-react/dist/esm/icons/scale';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import PenLine from 'lucide-react/dist/esm/icons/pen-line';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import FileText from '../../icons/file-text';
+import Scale from '../../icons/scale';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Sparkles from '../../icons/sparkles';
+import Send from '../../icons/send';
+import Eye from '../../icons/eye';
+import CheckCircle2 from '../../icons/check-circle-2';
+import PenLine from '../../icons/pen-line';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ExternalLink from '../../icons/external-link';
+import Edit from '../../icons/edit';
+import Mail from '../../icons/mail';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import CopyPlus from '../../icons/copy-plus';
+import Trash2 from '../../icons/trash-2';
+import Share2 from '../../icons/share-2';
+import Inbox from '../../icons/inbox';
 import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -32,7 +31,7 @@ import ExportMenu from '../../components/admin/ExportMenu';
 import { FINANCE_ROLES } from '../../constants/roles';
 import { contractState, CONTRACT_STATE_LABEL, contractValue, contractViews, contractLastViewed, contractParty, contractTitle } from '../../lib/contracts';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
-import { Card, Button, Badge, SearchInput, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
+import { Card, Button, Badge, SearchInput, StatTile, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import AgreementEmailModal from '../../components/admin/AgreementEmailModal';
 import UploadAgreementModal from '../../components/admin/UploadAgreementModal';
 import ContractDetailPanel from '../../components/admin/contracts/ContractDetailPanel';
@@ -51,25 +50,6 @@ const relative = (d) => {
     if (hours < 24) return `${hours}h ago`;
     const days = Math.round(hours / 24);
     return days < 30 ? `${days}d ago` : formatDay(d);
-};
-
-const Kpi = ({ icon: Icon, label, value, hint, tone, active, onClick }) => {
-    const tones = {
-        gray: 'bg-black/5 text-gray-700 dark:bg-white/5 dark:text-zinc-300',
-        blue: 'bg-neon-blue/10 text-sky-700 dark:text-neon-blue',
-        green: 'bg-neon-green/10 text-emerald-700 dark:text-neon-green',
-        violet: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
-    };
-    return (
-        <button type="button" onClick={onClick} className="text-left">
-            <Card className={cn('h-full rounded-2xl p-4 transition-colors hover:border-black/15 dark:hover:border-white/15', active && 'border-gray-900 dark:border-white/60')}>
-                <span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', tones[tone])}><Icon size={17} /></span>
-                <p className="mt-3 truncate text-[20px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[24px]">{value}</p>
-                <p className="mt-1.5 truncate text-[12px] font-bold text-gray-700 dark:text-zinc-300">{label}</p>
-                <p className="line-clamp-2 text-[11px] text-gray-500 sm:line-clamp-1">{hint}</p>
-            </Card>
-        </button>
-    );
 };
 
 const AgreementManagement = () => {
@@ -100,7 +80,6 @@ const AgreementManagement = () => {
 
     const isEditor = user?.role === 'editor' || user?.role === 'content_admin';
     const canManage = !isEditor;
-    const canInvoice = FINANCE_ROLES.includes(user?.role);
 
     const visible = useMemo(() => (isEditor ? agreements.filter(a => a.createdBy === user?.uid) : agreements), [agreements, isEditor, user?.uid]);
 
@@ -182,7 +161,7 @@ const AgreementManagement = () => {
         else navigate(`/admin/agreements/edit/${a.id}`);
     };
     const duplicate = async (a) => {
-        if (!window.confirm(`Make a new draft copy of ${a.agreementNumber || 'this contract'}?`)) return;
+        if (!(await askConfirm({ title: `Make a copy of ${a.agreementNumber || 'this contract'}?`, body: 'It’s saved as a new draft.', confirmLabel: 'Make a copy' }))) return;
         try {
             const newId = await useStore.getState().duplicateAgreement(a.id);
             addToast('Copied as a new draft.', 'success');
@@ -196,7 +175,7 @@ const AgreementManagement = () => {
     const remove = async (a) => {
         if (!canManage) { addToast("Editors can't delete contracts.", 'info'); return; }
         const signed = a.status === 'Executed';
-        if (!window.confirm(`Delete ${a.agreementNumber || 'this contract'} with ${contractParty(a) || 'this party'}?${signed ? ' It has been SIGNED — the signed record will be lost.' : ''} The link will stop working. This can't be undone.`)) return;
+        if (!(await askConfirm({ title: `Delete ${a.agreementNumber || 'this contract'} with ${contractParty(a) || 'this party'}?`, body: `${signed ? 'It has been signed, and that signed record will be lost. ' : ''}The link will stop working. This can’t be undone.`, confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteAgreement(a.id);
             if (openId === a.id) setParam('contract', null);
@@ -253,12 +232,7 @@ const AgreementManagement = () => {
 
     return (
         <AdminCommunityHubLayout
-            studioHeader={{ title: 'Contracts', icon: Scale, accentClass: 'text-purple-600 dark:text-purple-400', description: 'Agreements, signatures and who has opened what' }}
-            tabs={[
-                ...(canInvoice ? [{ name: 'Invoices', path: '/admin/invoices', icon: FileText }] : []),
-                { name: 'Proposals', path: '/admin/proposals', icon: FileSpreadsheet },
-                { name: 'Contracts', path: '/admin/agreements', icon: ShieldCheck },
-            ]}
+            studioHeader={{ title: 'Contracts', icon: Scale, description: 'Agreements, signatures and who has opened what' }}
             action={(
                 // Phones: the main action gets its own full-width row, the other two share one.
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
@@ -270,10 +244,10 @@ const AgreementManagement = () => {
         >
             <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Kpi icon={PenLine} tone="gray" label="Drafts" value={counts.draft} hint={counts.draft ? 'Still being written' : 'No drafts'} active={filter === 'draft'} onClick={() => setParam('filter', filter === 'draft' ? null : 'draft')} />
-                    <Kpi icon={Send} tone="blue" label="Ready to sign" value={counts.ready} hint={kpis.awaitingValue ? `${inr(kpis.awaitingValue)} awaiting signature` : 'Not opened yet'} active={filter === 'ready'} onClick={() => setParam('filter', filter === 'ready' ? null : 'ready')} />
-                    <Kpi icon={Eye} tone="violet" label="Viewed, not signed" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
-                    <Kpi icon={CheckCircle2} tone="green" label="Signed this month" value={kpis.signedMonth} hint={kpis.signedMonthValue ? inr(kpis.signedMonthValue) : `${counts.signed} signed in total`} active={filter === 'signed'} onClick={() => setParam('filter', filter === 'signed' ? null : 'signed')} />
+                    <StatTile icon={PenLine} tone="gray" label="Drafts" value={counts.draft} hint={counts.draft ? 'Still being written' : 'No drafts'} active={filter === 'draft'} onClick={() => setParam('filter', filter === 'draft' ? null : 'draft')} />
+                    <StatTile icon={Send} tone="blue" label="Ready to sign" value={counts.ready} hint={kpis.awaitingValue ? `${inr(kpis.awaitingValue)} awaiting signature` : 'Not opened yet'} active={filter === 'ready'} onClick={() => setParam('filter', filter === 'ready' ? null : 'ready')} />
+                    <StatTile icon={Eye} tone="violet" label="Viewed, not signed" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
+                    <StatTile icon={CheckCircle2} tone="green" label="Signed this month" value={kpis.signedMonth} hint={kpis.signedMonthValue ? inr(kpis.signedMonthValue) : `${counts.signed} signed in total`} active={filter === 'signed'} onClick={() => setParam('filter', filter === 'signed' ? null : 'signed')} />
                 </div>
 
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

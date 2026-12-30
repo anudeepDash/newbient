@@ -1,26 +1,27 @@
 import React, { useMemo } from 'react';
+import { HeaderActions } from '../AdminCommunityHubLayout';
 import { Link, useSearchParams } from 'react-router-dom';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Target from 'lucide-react/dist/esm/icons/target';
-import Search from 'lucide-react/dist/esm/icons/search';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Unlock from 'lucide-react/dist/esm/icons/unlock';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Send from 'lucide-react/dist/esm/icons/send';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Plus from '../../../icons/plus';
+import Target from '../../../icons/target';
+import Search from '../../../icons/search';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import Pencil from '../../../icons/pencil';
+import Link2 from '../../../icons/link-2';
+import ExternalLink from '../../../icons/external-link';
+import Lock from '../../../icons/lock';
+import Unlock from '../../../icons/unlock';
+import Pin from '../../../icons/pin';
+import Trash2 from '../../../icons/trash-2';
+import Copy from '../../../icons/copy';
+import Users from '../../../icons/users';
+import UserCheck from '../../../icons/user-check';
+import Inbox from '../../../icons/inbox';
+import Wallet from '../../../icons/wallet';
+import Zap from '../../../icons/zap';
+import MapPin from '../../../icons/map-pin';
+import Gift from '../../../icons/gift';
+import Send from '../../../icons/send';
+import ChevronRight from '../../../icons/chevron-right';
 import { cn, getCampaignSpotsInfo } from '../../../lib/utils';
 import {
     Card, Button, Badge, SearchInput, SegmentedTabs, EmptyState, Pagination, Menu, MenuItem, StatTile, Select, ViewToggle, useViewMode,
@@ -199,6 +200,9 @@ const CampaignList = ({
 
     return (
         <div className="space-y-5">
+            <HeaderActions>
+                <Button variant="primary" onClick={onCreate} className="w-full sm:w-auto"><Plus size={15} /> New campaign</Button>
+            </HeaderActions>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile icon={Zap} tone="pink" label="Open campaigns" value={counts.open} hint={`${counts.all} in total${counts.draft ? ` · ${counts.draft} draft${counts.draft === 1 ? '' : 's'}` : ''}`} active={filter === 'open'} onClick={() => setParam('status', filter === 'open' ? null : 'open')} />
                 <StatTile icon={Users} tone={kpis.undecided ? 'blue' : 'gray'} label="Applications to decide" value={kpis.undecided} hint={kpis.undecided ? `In ${counts.decide} open campaign${counts.decide === 1 ? '' : 's'}` : 'Nobody waiting'} active={filter === 'decide'} onClick={() => setParam('status', filter === 'decide' ? null : 'decide')} />
@@ -212,7 +216,6 @@ const CampaignList = ({
                     <Select value={sort} onChange={(v) => setParam('sort', v)} label="Sort" options={SORTS} className="min-w-0 flex-1 xl:w-56 xl:flex-none" />
                     <ExportMenu getSpec={exportSpec} />
                     <ViewToggle value={view} onChange={setView} />
-                    <Button variant="primary" onClick={onCreate} className="hidden h-11 xl:ml-auto xl:inline-flex"><Plus size={15} /> New campaign</Button>
                 </div>
             </div>
 
@@ -231,7 +234,6 @@ const CampaignList = ({
                         ]}
                     />
                 </div>
-                <Button variant="primary" onClick={onCreate} className="h-11 xl:hidden" aria-label="New campaign"><Plus size={16} /><span className="hidden sm:inline">New campaign</span></Button>
             </div>
 
             {!loaded && rows.length === 0 ? (

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Images from 'lucide-react/dist/esm/icons/images';
+import SuggestInput from '../../ui/SuggestInput';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Upload from '../../../icons/upload';
+import Images from '../../../icons/images';
 import { Button } from '../ui';
 import { fieldCls } from '../uploads/UploadKit';
 import { ImageSlot } from './EditorParts';
@@ -194,11 +195,10 @@ const MediaEditor = ({ value, onChange, onBusyChange }) => {
             </Group>
 
             <Group title="Other credits" hint="Designers, sound, venue or media partners. Listed at the end of the page.">
-                <datalist id="media-credit-roles">{ROLES.map(r => <option key={r} value={r} />)}</datalist>
                 {value.credits.map((c, i) => (
                     <div key={c.id} className="flex items-center gap-2">
                         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-                            <input className={fieldCls} value={c.role} maxLength={40} list="media-credit-roles" onChange={(e) => patch('credits', c.id, { role: e.target.value })} placeholder="Poster design" aria-label="What they did" />
+                            <SuggestInput className={fieldCls} value={c.role} maxLength={40} options={ROLES} onChange={(e) => patch('credits', c.id, { role: e.target.value })} placeholder="Poster design" aria-label="What they did" />
                             <input className={fieldCls} value={c.name} maxLength={80} onChange={(e) => patch('credits', c.id, { name: e.target.value })} placeholder="Name" aria-label="Name" />
                             <input className={fieldCls} value={c.link} onChange={(e) => patch('credits', c.id, { link: e.target.value })} placeholder="@instagram or link" aria-label="Link" {...plain} />
                         </div>

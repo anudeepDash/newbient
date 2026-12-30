@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Tag from 'lucide-react/dist/esm/icons/tag';
-import Users from 'lucide-react/dist/esm/icons/users';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import { Link } from 'react-router-dom';
+import Target from '../../../icons/target';
+import Table2 from '../../../icons/table-2';
+import Ticket from '../../../icons/ticket';
+import IndianRupee from '../../../icons/indian-rupee';
+import Clock from '../../../icons/clock';
+import UserCheck from '../../../icons/user-check';
+import Tag from '../../../icons/tag';
+import Users from '../../../icons/users';
+import AlertTriangle from '../../../icons/alert-triangle';
+import BarChart3 from '../../../icons/bar-chart-3';
+import Layers from '../../../icons/layers';
+import ChevronRight from '../../../icons/chevron-right';
 import { Button, StatTile } from '../ui';
 import { accent } from '../theme';
 import { cn } from '../../../lib/utils';
 import { computeAvailability, SOLD_STATUSES, orderTicketCount } from '../../../lib/ticketing';
+import { groupLines } from '../../../lib/eventTickets';
 import { buildCheckInRows, checkInSummary, eventCheckInDays, dayLabel, SOURCE_LABELS } from './checkins';
 
 const ARRIVAL_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
@@ -104,10 +108,12 @@ const AttentionRow = ({ tone, icon: Icon, title, detail, onClick }) => (
     </button>
 );
 
-const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canSeeMoney, onJump }) => {
+const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], coupons, canSeeMoney, canOpenCampaigns = false, onJump }) => {
     const hasTickets = Boolean(event?.isTicketed);
     const hasGuestlist = Boolean(event?.isGuestlistEnabled || event?.guestlistEnabled);
-    const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
+    const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
+    // Tickets without an order: what each campaign and ticket sheet took.
+    const issuedGroups = useMemo(() => groupLines(issued), [issued]);
     const tiers = Object.values(availability.tiers);
 
     // Everyone who came in on any day: bought tickets, guestlist, ticket sheets and creator tickets.
@@ -130,7 +136,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
         return {
             soldOrders: sold.length,
             pendingOrders: pending.length,
-            heldTickets: availability.total.held - availability.total.sold,
+            heldTickets: availability.total.held - availability.total.sold - availability.total.issued,
             revenue: sold.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
             expected: pending.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
             guests,
@@ -153,6 +159,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
     }, [orders]);
 
     const cap = availability.total.capacity;
+    const ticketsOut = availability.total.sold + availability.total.issued;
     const maxSpots = Number(event?.maxSpots) || 0;
     const arrivalPct = stats.peopleExpected ? Math.round((stats.peopleIn / stats.peopleExpected) * 100) : 0;
 
@@ -180,8 +187,8 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {hasTickets && (
-                    <StatTile icon={Ticket} tone="orange" label="Tickets sold" value={cap ? `${availability.total.sold} / ${cap}` : availability.total.sold}
-                        hint={availability.total.remaining !== null ? (availability.total.remaining === 0 ? 'Sold out' : `${availability.total.remaining} left`) : `${stats.soldOrders} orders`}
+                    <StatTile icon={Ticket} tone="orange" label={availability.total.issued ? 'Tickets out' : 'Tickets sold'} value={cap ? `${ticketsOut} / ${cap}` : ticketsOut}
+                        hint={availability.total.issued ? `${availability.total.sold} sold · ${availability.total.issued} sent by the team${availability.total.remaining !== null ? ` · ${availability.total.remaining} left` : ''}` : availability.total.remaining !== null ? (availability.total.remaining === 0 ? 'Sold out' : `${availability.total.remaining} left`) : `${stats.soldOrders} orders`}
                         onClick={() => onJump('orders', 'sold')} />
                 )}
                 {hasTickets && canSeeMoney && (
@@ -207,7 +214,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
                 {hasTickets && (
                     <Panel className="p-4 sm:p-5 xl:col-span-3">
-                        <PanelTitle icon={Layers} tone="orange" title="Ticket types" hint="Sold, held while payment is checked, and left" />
+                        <PanelTitle icon={Layers} tone="orange" title="Ticket types" hint="Sold, sent by the team, held while payment is checked, and left" />
                         <div className="space-y-4">
                             {tiers.map((tier, i) => (
                                 <div key={tier.id}>
@@ -220,12 +227,14 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
                                         <div className="shrink-0 text-right text-[12px] tabular-nums text-gray-500">
                                             <span className="font-bold text-gray-900 dark:text-white">{tier.sold}</span>
                                             {tier.capacity !== null ? ` / ${tier.capacity}` : ' sold'}
-                                            {tier.held > tier.sold && <span className={accent('amber').text}> · {tier.held - tier.sold} held</span>}
+                                            {tier.issued > 0 && <span className={accent('violet').text}> · {tier.issued} sent</span>}
+                                            {tier.held > tier.sold + tier.issued && <span className={accent('amber').text}> · {tier.held - tier.sold - tier.issued} held</span>}
                                         </div>
                                     </div>
                                     <Meter max={tier.capacity || Math.max(tier.held, 1)} label={`${tier.name}: ${tier.sold} sold`} segments={[
                                         { value: tier.sold, tone: TIER_TONES[i % TIER_TONES.length] },
-                                        { value: tier.held - tier.sold, tone: 'amber' },
+                                        { value: tier.issued, tone: 'violet' },
+                                        { value: tier.held - tier.sold - tier.issued, tone: 'amber' },
                                     ]} />
                                     <div className="mt-1 flex justify-between text-[11px] text-gray-500">
                                         <span>{tier.remaining === null ? 'No limit set' : tier.remaining === 0 ? 'Sold out' : `${tier.remaining} left`}</span>
@@ -242,13 +251,14 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
                                 </div>
                                 <Meter max={cap} label="Whole event" segments={[
                                     { value: availability.total.sold, tone: 'orange' },
-                                    { value: availability.total.held - availability.total.sold, tone: 'amber' },
+                                    { value: availability.total.issued, tone: 'violet' },
+                                    { value: stats.heldTickets, tone: 'amber' },
                                 ]} />
                             </div>
                         )}
                         {tiers.every(t => t.capacity === null) && cap === null && (
                             <p className="mt-4 rounded-xl bg-black/[0.03] px-3 py-2 text-[12px] text-gray-600 dark:bg-white/[0.04] dark:text-zinc-400">
-                                No capacity is set, so tickets never sell out. Add limits when you edit the event in Events.
+                                No capacity is set, so tickets never sell out. Add limits in Edit sale.
                             </p>
                         )}
                     </Panel>
@@ -261,6 +271,34 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], coupons, canS
                     </Panel>
                 )}
             </div>
+
+            {hasTickets && issuedGroups.length > 0 && (
+                <Panel className="p-4 sm:p-5">
+                    <PanelTitle icon={Target} tone="violet" title="Sent by the team" hint="From campaigns and ticket sheets. They take seats, with no payment." />
+                    <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
+                        {issuedGroups.map(g => {
+                            const Icon = g.source === 'sheet' ? Table2 : Target;
+                            const row = (
+                                <>
+                                    <Icon size={16} className="shrink-0 text-gray-500" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[14px] font-bold">{g.label}</span>
+                                        <span className="block text-[12px] text-gray-500">{g.source === 'sheet' ? 'Ticket sheet' : 'Campaign'}{g.checkedIn ? ` · ${g.checkedIn} checked in` : ''}</span>
+                                    </span>
+                                    <span className="text-[14px] font-bold tabular-nums">{g.count}</span>
+                                </>
+                            );
+                            return (
+                                <li key={`${g.source}:${g.sourceId}`}>
+                                    {g.campaignId && canOpenCampaigns
+                                        ? <Link to={`/admin/campaigns/manage/${encodeURIComponent(g.campaignId)}?tab=tickets`} className="flex min-h-14 items-center gap-3 py-2">{row}<ChevronRight size={15} className="shrink-0 text-gray-400" /></Link>
+                                        : <div className="flex min-h-14 items-center gap-3 py-2">{row}</div>}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </Panel>
+            )}
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Panel className="p-4 sm:p-5">

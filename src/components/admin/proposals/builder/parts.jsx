@@ -1,10 +1,10 @@
 import React, { useId } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import ChevronUp from 'lucide-react/dist/esm/icons/chevron-up';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import Sparkles from '../../../../icons/sparkles';
+import ChevronUp from '../../../../icons/chevron-up';
+import ChevronDown from '../../../../icons/chevron-down';
+import Trash2 from '../../../../icons/trash-2';
+import Copy from '../../../../icons/copy';
+import Plus from '../../../../icons/plus';
 import { cn } from '../../../../lib/utils';
 import { useAccent } from '../../theme';
 import { fieldCls, areaCls } from '../../uploads/UploadKit';
@@ -40,7 +40,7 @@ export const FieldHead = ({ htmlFor, label, optional, onRefine, extra }) => (
     </div>
 );
 
-const Hint = ({ children }) => (children ? <p className="mt-1 text-[11.5px] leading-snug text-gray-500">{children}</p> : null);
+const Hint = ({ children }) => (children ? <p className="mt-1 text-[12px] leading-snug text-gray-500">{children}</p> : null);
 
 /** One-line text field. `onChange` receives the value. */
 export const TextInput = ({ label, value, onChange, optional, hint, onRefine, className, inputClassName, ...rest }) => {

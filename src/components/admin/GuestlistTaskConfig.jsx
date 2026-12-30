@@ -1,10 +1,10 @@
 import React from 'react';
-import FileUp from 'lucide-react/dist/esm/icons/file-up';
-import LinkIcon from 'lucide-react/dist/esm/icons/link';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Layers from 'lucide-react/dist/esm/icons/layers';
+import FileUp from '../../icons/file-up';
+import LinkIcon from '../../icons/link';
+import FileText from '../../icons/file-text';
+import Sparkles from '../../icons/sparkles';
+import Check from '../../icons/check';
+import Layers from '../../icons/layers';
 import { cn } from '../../lib/utils';
 import { Field, Toggle, Choice, fieldCls, areaCls } from './uploads/UploadKit';
 

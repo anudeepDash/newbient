@@ -120,6 +120,7 @@ export class FakeFirestore {
         const writes = [];
         return {
             set: (ref, data, opts) => { writes.push(() => this._write(ref.path, data, opts)); },
+            create: (ref, data) => { writes.push(() => { if (this.store.has(ref.path)) throw new Error(`Already exists: ${ref.path}`); this._write(ref.path, data); }); },
             update: (ref, data) => { writes.push(() => this._update(ref.path, data)); },
             delete: (ref) => { writes.push(() => this.store.delete(ref.path)); },
             commit: async () => { writes.forEach(w => w()); },

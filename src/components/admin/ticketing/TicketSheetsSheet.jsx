@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/ellipsis';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import TableIcon from 'lucide-react/dist/esm/icons/table-2';
+import SuggestInput from '../../ui/SuggestInput';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import Copy from '../../../icons/copy';
+import Send from '../../../icons/send';
+import Download from '../../../icons/download';
+import Ban from '../../../icons/ban';
+import ChevronDown from '../../../icons/chevron-down';
+import ExternalLink from '../../../icons/external-link';
+import MoreHorizontal from '../../../icons/ellipsis';
+import ArrowLeft from '../../../icons/arrow-left';
+import TableIcon from '../../../icons/table-2';
 import Sheet from '../Sheet';
 import { Badge, Button, EmptyState, Menu, MenuItem, Select } from '../ui';
 import { Field, fieldCls } from '../uploads/UploadKit';
@@ -76,6 +77,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
     const [rows, setRows] = useState(() => [newRow(firstCat)]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [full, setFull] = useState(false); // the event's ticket sale has no room for them
 
     const catOf = (row) => (freeCategory
         ? categories.find(c => c.name.toLowerCase() === row.category.trim().toLowerCase()) || null
@@ -106,7 +108,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
         return '';
     })();
 
-    const submit = async () => {
+    const submit = async (allowOver = false) => {
         if (busy) return;
         if (problem) { setError(problem); return; }
         setBusy(true);
@@ -115,6 +117,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
             ...(campaignId ? { campaignId } : { eventId }),
             title: title.trim(),
             total: totalNum || undefined,
+            allowOver,
             rows: filled.map(r => ({
                 name: r.name.trim(),
                 count: Math.floor(Number(r.count)),
@@ -123,6 +126,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
             })),
         }, { timeoutMs: 60000 });
         setBusy(false);
+        setFull(res.code === 'SOLD_OUT');
         if (!res.ok) { setError(res.error || "Couldn't make the tickets."); return; }
         toast(`${plural(res.data.ticketCount, 'ticket')} on ${plural(res.data.qrCount, 'QR code')}. The sheet is downloading.`);
         onCreated(res.data.sheetId);
@@ -152,7 +156,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                             <input className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.name} onChange={e => set(r.key, { name: e.target.value })} placeholder={i === 0 ? 'Name on the tickets, e.g. Red Bull' : 'Name on the tickets'} maxLength={120} aria-label={`Row ${i + 1} name`} />
                             {freeCategory ? (
                                 <>
-                                    <input className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.category} onChange={e => set(r.key, { category: e.target.value })} placeholder="Category, e.g. VIP" maxLength={60} list="ticket-sheet-categories" aria-label={`Row ${i + 1} category`} />
+                                    <SuggestInput className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.category} onChange={e => set(r.key, { category: e.target.value })} placeholder="Category, e.g. VIP" maxLength={60} options={categories.map(c => c.name)} aria-label={`Row ${i + 1} category`} />
                                 </>
                             ) : (
                                 <Select value={r.category} onChange={v => set(r.key, { category: v })} options={catOptions} label={`Row ${i + 1} ticket type`} className="col-span-3 w-full sm:col-span-1 [&_select]:h-12" />
@@ -168,7 +172,6 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                             <Button variant="ghost" className="h-12 w-10 px-0" onClick={() => setRows(list => (list.length > 1 ? list.filter(x => x.key !== r.key) : [newRow(firstCat)]))} aria-label={`Remove row ${i + 1}`} disabled={busy}><Trash2 size={15} /></Button>
                         </div>
                     ))}
-                    {freeCategory && <datalist id="ticket-sheet-categories">{categories.map(c => <option key={c.name} value={c.name} />)}</datalist>}
                     <Button variant="secondary" className="h-11 w-full" onClick={() => setRows(list => [...list, newRow(list[list.length - 1]?.category ?? firstCat, list[list.length - 1]?.perQr || '1')])} disabled={busy || rows.length >= 100}><Plus size={15} /> Add a row</Button>
                 </div>
 
@@ -180,9 +183,10 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                     Each QR gets its own link that opens straight to the QR code, good for the tickets on it. The sheet downloads as soon as they're made, one line per QR. Nothing is sent to anyone, and these tickets don't count against the sale's capacity.
                 </p>
                 {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && full && <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => submit(true)}>Make them anyway, over the limit</Button>}
             </div>
         ),
-        footer: <Button variant="accent" className="h-12 w-full" onClick={submit} disabled={busy || !tickets}>{busy ? 'Making tickets…' : qrs ? `Make ${plural(qrs, 'QR code')} and download` : 'Make tickets'}</Button>,
+        footer: <Button variant="accent" className="h-12 w-full" onClick={() => submit()} disabled={busy || !tickets}>{busy ? 'Making tickets…' : qrs ? `Make ${plural(qrs, 'QR code')} and download` : 'Make tickets'}</Button>,
     };
 };
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import ThemedDate from '../ThemedDate';
 import { useStore } from '../../../lib/store';
 import { nextInvoiceNumber, todayKey } from '../../../lib/invoicing';
 import { guessFields, nameFromFileName, isPdfFile } from '../../../lib/pdfInspect';
@@ -158,10 +159,10 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
                     {duplicate && <p className="text-[12px] font-semibold text-amber-600">{form.invoiceNumber} already exists. Use the number printed on this PDF.</p>}
                     <div className="grid grid-cols-2 gap-3">
                         <Field label="Issued" auto={auto.issueDate}>
-                            <input className={fieldCls} type="date" value={form.issueDate} onChange={e => set({ issueDate: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={form.issueDate} onChange={e => set({ issueDate: e.target.value })} />
                         </Field>
                         <Field label="Due" optional auto={auto.dueDate}>
-                            <input className={fieldCls} type="date" min={form.issueDate} value={form.dueDate} onChange={e => set({ dueDate: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" min={form.issueDate} value={form.dueDate} onChange={e => set({ dueDate: e.target.value })} />
                         </Field>
                     </div>
                 </Section>
@@ -171,7 +172,7 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
                         <Toggle label="Already paid" hint="Counts it as collected instead of outstanding" checked={form.paid} onChange={(v) => set({ paid: v })} />
                         {form.paid && (
                             <Field label="Paid on" className="mt-3">
-                                <input className={fieldCls} type="date" max={todayKey()} value={form.paidOn} onChange={e => set({ paidOn: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="date" max={todayKey()} value={form.paidOn} onChange={e => set({ paidOn: e.target.value })} />
                             </Field>
                         )}
                     </div>

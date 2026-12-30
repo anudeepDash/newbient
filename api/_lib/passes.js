@@ -40,6 +40,7 @@
  *   POST staff-list               {campaignId} | {ids}   a campaign's or event's passes      staff
  *                                 (+ the campaign's send log). The browser reads these through
  *                                 here when Firestore rules don't let it read passes directly.
+ *   POST event-issued             {eventIds}         tickets without an order, per event           staff
  *   POST retier                   {ref, tier?, qty?} change a campaign pass's category and/or count  staff
  *                                 (an upgrade); the creator is told on every channel
  *   POST upload-start / upload-finish / upload-pdf                                       staff
@@ -56,6 +57,8 @@ import { verifyToken } from './auth.js';
 import { notify } from './notify.js';
 import { isStaffCaller, normalizeEmail } from './mailing.js';
 import { makeSignedToken, readSignedToken } from './linkSign.js';
+import { reserveSeats, issuedLines } from './eventSeats.js';
+import { passTickets } from '../../src/lib/eventTickets.js';
 import { toE164 } from './whatsapp.js';
 import { cleanAmbient, firstAmbient } from '../../src/lib/ambientColor.js';
 import { ticketDeliveryOf, eventTiers, SOLD_STATUSES } from '../../src/lib/ticketing.js';
@@ -1050,9 +1053,11 @@ const ticketSignature = (t) => (t ? [t.kind, t.kind === 'pdf' ? `${t.filename ||
  * mode 'inperson': a record that `qty` passes were handed over in person.
  * A QR pass sent later upgrades a confirmation or a partner ticket in place; for
  * someone who got passes in person it is for `qty` minus those (and takes the send's tier and note).
+ * The tickets come out of the linked event's ticket sale: when it's full the send is refused
+ * (SOLD_OUT) unless allowOver. Partner tickets and passes already handed over never are.
  * Returns { ref, outcome: 'issued' | 'updated' | 'unchanged' | 'exists', inPerson? }.
  */
-const upsertCampaignPass = async (db, { campaign, event, creator, holder: holderIn = null, keyId = null, mode, ticket = null, qty, due = null, tier, note, staffEmail, uploadId }) => {
+const upsertCampaignPass = async (db, { campaign, event, creator, holder: holderIn = null, keyId = null, mode, ticket = null, qty, due = null, tier, note, staffEmail, uploadId, allowOver = false }) => {
     // Outreach passes come with their own holder (from the application) and key.
     const holder = holderIn || holderOf(creator);
     const keyRef = db.collection('pass_keys').doc(`campaign_${campaign.id}_${keyId || holder.holderUid}`);
@@ -1064,6 +1069,18 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
             if (p.exists && p.data().status !== 'revoked') existing = { ...p.data(), ref: p.id };
         }
         const now = nowIso();
+        // Before any write: is there room for `next` at the event? Returns the lock write that goes with it.
+        const takeSeats = async (next) => {
+            const count = passTickets(next);
+            if (count <= passTickets(existing)) return () => {};
+            const seats = await reserveSeats(db, tx, {
+                eventId: existing?.eventId || (idOk(campaign.eventId) ? campaign.eventId : null),
+                lines: [{ name: next.tier || null, count }],
+                ignoreRef: existing?.ref || null,
+            });
+            if (seats.shortage && mode !== IN_PERSON && !allowOver) throw new PassError('SOLD_OUT', seats.shortage, 409);
+            return seats.commit;
+        };
         if (existing) {
             if (NO_QR_MODES.has(mode)) return { ref: existing.ref, outcome: 'exists' };
             if (mode === 'qr') {
@@ -1072,9 +1089,13 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
                 if (inHand) {
                     const more = Math.max(1, Number(qty) || 1) - inHand;
                     if (more < 1) return { ref: existing.ref, outcome: 'exists', inPerson: inHand };
+                    const take = await takeSeats({ ...existing, qr: true, mode: 'qr', qty: more, tier: tier || existing.tier });
+                    take();
                     tx.update(db.collection('passes').doc(existing.ref), compact({ qr: true, mode: 'qr', qty: more, tier: tier || undefined, note: note || undefined, qrIssuedAt: now, updatedAt: now }));
                     return { ref: existing.ref, outcome: 'updated', inPerson: inHand };
                 }
+                const take = await takeSeats({ ...existing, qr: true, mode: 'qr' });
+                take();
                 tx.update(db.collection('passes').doc(existing.ref), { qr: true, mode: 'qr', qrIssuedAt: now, updatedAt: now });
                 return { ref: existing.ref, outcome: 'updated' };
             }
@@ -1090,7 +1111,7 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
         }
         let ref = makePassRef();
         if ((await tx.get(db.collection('passes').doc(ref))).exists) ref = makePassRef();
-        tx.set(db.collection('passes').doc(ref), compact({
+        const pass = compact({
             ref,
             eventId: idOk(campaign.eventId) ? campaign.eventId : null,
             ...holder,
@@ -1110,7 +1131,10 @@ const upsertCampaignPass = async (db, { campaign, event, creator, holder: holder
             campaignTitle: str(campaign.title, 200),
             issuedAt: now,
             issuedBy: staffEmail || 'staff',
-        }));
+        });
+        const take = await takeSeats(pass);
+        take();
+        tx.set(db.collection('passes').doc(ref), pass);
         tx.set(keyRef, compact({ ref, source: 'campaign', sourceId: campaign.id, uid: holder.holderUid, creatorId: holder.creatorId || creator?.id, at: now }));
         return { ref, outcome: 'issued' };
     });
@@ -1241,7 +1265,7 @@ const issueCampaignAction = async (db, body, caller) => {
             const creator = await loadCreator(db, creatorId);
             if (!creator) return { creatorId, outcome: 'failed', error: 'Creator not found' };
             if (!isTicketEligible(campaign, creator)) return { creatorId, outcome: 'skipped', error: 'Not selected for this campaign' };
-            const { ref, outcome, inPerson } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, due: intIn(body.due, 1, 20, null), tier, note, staffEmail: caller.email, uploadId: body.uploadId });
+            const { ref, outcome, inPerson } = await upsertCampaignPass(db, { campaign, event, creator, mode, qty, due: intIn(body.due, 1, 20, null), tier, note, staffEmail: caller.email, uploadId: body.uploadId, allowOver: body.allowOver === true });
             if (outcome === 'exists') return { creatorId, ref, outcome: 'skipped', error: inPerson ? `Already got ${inPerson} in person, nothing more to send` : mode === 'qr' ? 'Already has a QR pass' : 'Already has a pass' };
             // Handed over in person: it's on record and in their campaign; there's nothing to send.
             if (mode === IN_PERSON) return { creatorId, ref, outcome, inPerson: qty };
@@ -1249,7 +1273,7 @@ const issueCampaignAction = async (db, body, caller) => {
             return { creatorId, ref, outcome, channels: channelSummary(delivery) };
         } catch (err) {
             console.warn('[PASSES] issue-campaign:', creatorId, err.message);
-            return { creatorId, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not issue' };
+            return { creatorId, outcome: 'failed', error: err instanceof PassError ? err.message : 'Could not issue', ...(err.code === 'SOLD_OUT' ? { code: 'SOLD_OUT' } : {}) };
         }
     });
     await bumpUpload(db, body.uploadId, results);
@@ -1424,6 +1448,15 @@ const retierAction = async (db, body, caller) => {
         tier = tierIn || pass.tier || '';
         moved = (pass.tier || '') !== tier;
         if (!moved && (!qty || Number(pass.qty) === qty)) return null;
+        // More tickets, or another type: the event needs room for it.
+        let seats = null;
+        const next = { ...pass, tier, ...(qty ? (isInPersonOnly(pass) ? { qty, inPerson: qty } : { qty }) : {}) };
+        if (moved || passTickets(next) > passTickets(pass)) {
+            const eventId = pass.eventId || (await tx.get(db.collection('campaigns').doc(pass.sourceId))).data()?.eventId;
+            seats = await reserveSeats(db, tx, { eventId: idOk(eventId) ? eventId : null, lines: [{ name: tier || null, count: passTickets(next) }], ignoreRef: ref });
+            if (seats.shortage && !isInPersonOnly(pass) && body.allowOver !== true) throw new PassError('SOLD_OUT', seats.shortage, 409);
+        }
+        seats?.commit();
         tx.update(passRef, {
             ...(moved ? { tier, previousTier: pass.tier || '', tierChangedAt: nowIso(), tierChangedBy: caller.email || caller.uid || 'staff' } : {}),
             ...(qty ? { qty } : {}),
@@ -1495,7 +1528,12 @@ const checkinAction = async (db, body, caller) => {
             ...(Array.isArray(pass.plusOneNames) && pass.plusOneNames.length ? { plusOneNames: pass.plusOneNames } : {}),
             ...(pass.tier ? { items: [{ name: pass.tier, count: Math.max(1, Number(pass.qty) || 1) }] } : {}),
         };
-        const forThisEvent = lists.has(pass.eventId) || lists.has(pass.sourceId);
+        let forThisEvent = lists.has(pass.eventId) || lists.has(pass.sourceId);
+        // Sent before its campaign was linked to this event: the campaign says which event it's for.
+        if (!forThisEvent && !pass.eventId && ['campaign', 'sheet'].includes(pass.source) && idOk(pass.sourceId)) {
+            const linkedTo = (await tx.get(db.collection('campaigns').doc(pass.sourceId))).data()?.eventId;
+            forThisEvent = Boolean(linkedTo) && linkedTo === eventId;
+        }
         if (!forThisEvent) return { success: true, found: true, valid: false, reason: 'wrong_event', message: `This pass is for ${pass.event?.title || 'another event'}.`, data };
         if (pass.status === 'revoked') return { success: true, found: true, valid: false, reason: 'rejected', message: 'This pass was cancelled.', data };
         // Its pass for another day was sent by mistake and cancelled (reentry-void): not valid at the gate.
@@ -2153,7 +2191,16 @@ const reentryVoidAction = async (db, body, caller) => {
     return { success: true, results };
 };
 
+/** Tickets without an order (campaigns, ticket sheets) for several events at once, for the Ticket sales list. */
+const eventIssuedAction = async (db, body, caller) => {
+    requireStaff(caller);
+    const ids = [...new Set((Array.isArray(body.eventIds) ? body.eventIds : []).map(v => str(v, 128)).filter(idOk))].slice(0, 60);
+    const found = await runLimited(ids, 6, async id => [id, await issuedLines(db, id)]);
+    return { success: true, events: Object.fromEntries(found) };
+};
+
 const ACTIONS = {
+    'event-issued': eventIssuedAction,
     guestlist: guestlistAction,
     'register-guestlist': registerGuestlist,
     'register-guestlist-guest': registerGuestlistGuest,
@@ -2186,7 +2233,7 @@ const ACTIONS = {
 ['sheet-list', 'sheet-create', 'sheet-cancel'].forEach((name) => {
     ACTIONS[name] = async (...args) => (await import('./ticketSheets.js')).SHEET_ACTIONS[name](...args);
 });
-const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'reentry-state', 'reentry', 'reentry-void', 'sheet-list', 'sheet-create', 'sheet-cancel']);
+const POST_ONLY = new Set(['register-guestlist', 'register-guestlist-guest', 'confirm-waitlist', 'file', 'issue-campaign', 'issue-campaign-external', 'upload-start', 'upload-finish', 'upload-pdf', 'resend', 'retier', 'revoke', 'checkin', 'staff-list', 'order-passes-state', 'order-passes-qr', 'order-passes-sheet', 'order-passes-resend', 'order-upload-pdf', 'reentry-state', 'reentry', 'reentry-void', 'event-issued', 'sheet-list', 'sheet-create', 'sheet-cancel']);
 
 export const handlePasses = async (req, res) => {
     const action = str(req.query?.action, 40);

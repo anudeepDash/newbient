@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Send from 'lucide-react/dist/esm/icons/send';
-import MailPlus from 'lucide-react/dist/esm/icons/mail-plus';
-import FlaskConical from 'lucide-react/dist/esm/icons/flask-conical';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import PenLine from 'lucide-react/dist/esm/icons/pen-line';
-import History from 'lucide-react/dist/esm/icons/history';
-import LayoutTemplate from 'lucide-react/dist/esm/icons/layout-template';
-import UserX from 'lucide-react/dist/esm/icons/user-x';
-import Users from 'lucide-react/dist/esm/icons/users';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import Megaphone from '../../icons/megaphone';
+import Send from '../../icons/send';
+import MailPlus from '../../icons/mail-plus';
+import FlaskConical from '../../icons/flask-conical';
+import Save from '../../icons/save';
+import Eye from '../../icons/eye';
+import PenLine from '../../icons/pen-line';
+import History from '../../icons/history';
+import LayoutTemplate from '../../icons/layout-template';
+import UserX from '../../icons/user-x';
+import Users from '../../icons/users';
+import AlertTriangle from '../../icons/alert-triangle';
+import Check from '../../icons/check';
+import Plus from '../../icons/plus';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { PREDEFINED_CITIES, CREATOR_NICHES } from '../../lib/constants';
@@ -742,7 +742,6 @@ const MailingManager = () => {
 
     return (
         <AdminCommunityHubLayout
-            hideTabs
             studioHeader={{ title: 'Mailing', icon: Megaphone, description: 'Write, test and send campaign emails, and see who opened them' }}
             action={tab !== 'compose' && (
                 <Button variant="accent" onClick={() => setParams({ tab: null, campaign: null })} className="w-full sm:w-auto"><MailPlus size={15} /> Write an email</Button>

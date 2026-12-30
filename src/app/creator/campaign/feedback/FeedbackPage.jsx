@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Quote from 'lucide-react/dist/esm/icons/quote';
-import MessageSquareQuote from 'lucide-react/dist/esm/icons/message-square-quote';
+import Star from '../../../../icons/star';
+import Send from '../../../../icons/send';
+import Pencil from '../../../../icons/pencil';
+import Quote from '../../../../icons/quote';
+import MessageSquareQuote from '../../../../icons/message-square-quote';
 import { Button, INPUT, ERROR_RING } from '../../../../components/app';
 import { cn } from '../../../../lib/utils';
 import { isPresent } from '../../../../lib/present';

@@ -1,28 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Send from 'lucide-react/dist/esm/icons/send';
-import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import Percent from 'lucide-react/dist/esm/icons/percent';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import FileText from '../../icons/file-text';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Sparkles from '../../icons/sparkles';
+import Send from '../../icons/send';
+import TrendingUp from '../../icons/trending-up';
+import Percent from '../../icons/percent';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ExternalLink from '../../icons/external-link';
+import Edit from '../../icons/edit';
+import Mail from '../../icons/mail';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import CopyPlus from '../../icons/copy-plus';
+import Trash2 from '../../icons/trash-2';
+import Share2 from '../../icons/share-2';
+import Receipt from '../../icons/receipt';
+import Eye from '../../icons/eye';
+import Inbox from '../../icons/inbox';
 import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -35,7 +34,7 @@ import ExportMenu from '../../components/admin/ExportMenu';
 import { FINANCE_ROLES } from '../../constants/roles';
 import { proposalState, PROPOSAL_STATE_LABEL, proposalValue, proposalViews, lastViewedAt, proposalExpiry } from '../../lib/proposals';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
-import { Card, Button, Badge, SearchInput, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
+import { Card, Button, Badge, SearchInput, StatTile, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ProposalEmailModal from '../../components/admin/ProposalEmailModal';
 import UploadProposalModal from '../../components/admin/UploadProposalModal';
 import ProposalDetailPanel from '../../components/admin/proposals/ProposalDetailPanel';
@@ -54,26 +53,6 @@ const relative = (d) => {
     if (hours < 24) return `${hours}h ago`;
     const days = Math.round(hours / 24);
     return days < 30 ? `${days}d ago` : formatDay(d);
-};
-
-const Kpi = ({ icon: Icon, label, value, hint, tone, active, onClick }) => {
-    const tones = {
-        gray: 'bg-black/5 text-gray-700 dark:bg-white/5 dark:text-zinc-300',
-        blue: 'bg-neon-blue/10 text-sky-700 dark:text-neon-blue',
-        green: 'bg-neon-green/10 text-emerald-700 dark:text-neon-green',
-        violet: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
-    };
-    const Comp = onClick ? 'button' : 'div';
-    return (
-        <Comp type={onClick ? 'button' : undefined} onClick={onClick} className="text-left">
-            <Card className={cn('h-full rounded-2xl p-4', onClick && 'transition-colors hover:border-black/15 dark:hover:border-white/15', active && 'border-gray-900 dark:border-white/60')}>
-                <span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', tones[tone])}><Icon size={17} /></span>
-                <p className="mt-3 truncate text-[20px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[24px]">{value}</p>
-                <p className="mt-1.5 truncate text-[12px] font-bold text-gray-700 dark:text-zinc-300">{label}</p>
-                <p className="line-clamp-2 text-[11px] text-gray-500 sm:line-clamp-1">{hint}</p>
-            </Card>
-        </Comp>
-    );
 };
 
 const ProposalManagement = () => {
@@ -217,7 +196,7 @@ const ProposalManagement = () => {
         else navigate(`/admin/edit-proposal/${p.id}`);
     };
     const duplicate = async (p) => {
-        if (!window.confirm(`Make a new draft copy of ${p.proposalNumber || 'this proposal'}?`)) return;
+        if (!(await askConfirm({ title: `Make a copy of ${p.proposalNumber || 'this proposal'}?`, body: 'It’s saved as a new draft.', confirmLabel: 'Make a copy' }))) return;
         try {
             const newId = await useStore.getState().duplicateProposal(p.id);
             addToast('Copied as a new draft.', 'success');
@@ -230,7 +209,7 @@ const ProposalManagement = () => {
     const remove = async (p) => {
         if (!canManage) { addToast('Only admins can delete proposals.', 'info'); return; }
         const signed = p.status === 'Accepted';
-        if (!window.confirm(`Delete ${p.proposalNumber || 'this proposal'} for ${p.clientName || 'this client'}?${signed ? ' It was signed by the client — the signed record will be lost.' : ''} The client's link will stop working. This can't be undone.`)) return;
+        if (!(await askConfirm({ title: `Delete ${p.proposalNumber || 'this proposal'} for ${p.clientName || 'this client'}?`, body: `${signed ? 'The client signed it, and that signed record will be lost. ' : ''}The client’s link will stop working. This can’t be undone.`, confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteProposal(p.id);
             if (openId === p.id) setParam('proposal', null);
@@ -242,7 +221,7 @@ const ProposalManagement = () => {
     };
     const convert = async (p) => {
         if (p.convertedInvoiceId) { navigate(`/admin/edit-invoice/${p.convertedInvoiceId}`); return; }
-        if (!window.confirm(`Create an invoice for ${p.clientName || 'this client'} from ${p.proposalNumber || 'this proposal'}? You can edit it before sending.`)) return;
+        if (!(await askConfirm({ title: `Create an invoice for ${p.clientName || 'this client'}?`, body: `It’s filled in from ${p.proposalNumber || 'this proposal'}. You can edit it before sending.`, confirmLabel: 'Create invoice' }))) return;
         try {
             const invoiceId = await useStore.getState().convertProposalToInvoice(p.id);
             addToast('Invoice drafted from the proposal.', 'success');
@@ -301,12 +280,7 @@ const ProposalManagement = () => {
 
     return (
         <AdminCommunityHubLayout
-            studioHeader={{ title: 'Proposals', icon: FileSpreadsheet, accentClass: 'text-emerald-600 dark:text-neon-green', description: 'Quotes, client responses and who has opened what' }}
-            tabs={[
-                ...(canInvoice ? [{ name: 'Invoices', path: '/admin/invoices', icon: FileText }] : []),
-                { name: 'Proposals', path: '/admin/proposals', icon: FileSpreadsheet },
-                { name: 'Contracts', path: '/admin/agreements', icon: ShieldCheck },
-            ]}
+            studioHeader={{ title: 'Proposals', icon: FileSpreadsheet, description: 'Quotes, client responses and who has opened what' }}
             action={(
                 // Phones: the main action gets its own full-width row, the other two share one.
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
@@ -318,10 +292,10 @@ const ProposalManagement = () => {
         >
             <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Kpi icon={Send} tone="blue" label="Sent, not opened" value={counts.sent} hint={kpis.waiting ? `${inr(kpis.pipeline)} awaiting replies` : 'Nothing waiting'} active={filter === 'sent'} onClick={() => setParam('filter', filter === 'sent' ? null : 'sent')} />
-                    <Kpi icon={Eye} tone="violet" label="Viewed, no reply" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
-                    <Kpi icon={TrendingUp} tone="green" label="Won this month" value={inr(kpis.wonMonth)} hint={`${counts.accepted} accepted in total`} active={filter === 'accepted'} onClick={() => setParam('filter', filter === 'accepted' ? null : 'accepted')} />
-                    <Kpi icon={Percent} tone="gray" label="Win rate" value={kpis.winRate === null ? '—' : `${kpis.winRate}%`} hint={kpis.decided ? `Of ${kpis.decided} answered` : 'No answers yet'} />
+                    <StatTile icon={Send} tone="blue" label="Sent, not opened" value={counts.sent} hint={kpis.waiting ? `${inr(kpis.pipeline)} awaiting replies` : 'Nothing waiting'} active={filter === 'sent'} onClick={() => setParam('filter', filter === 'sent' ? null : 'sent')} />
+                    <StatTile icon={Eye} tone="violet" label="Viewed, no reply" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
+                    <StatTile icon={TrendingUp} tone="green" label="Won this month" value={inr(kpis.wonMonth)} hint={`${counts.accepted} accepted in total`} active={filter === 'accepted'} onClick={() => setParam('filter', filter === 'accepted' ? null : 'accepted')} />
+                    <StatTile icon={Percent} tone="gray" label="Win rate" value={kpis.winRate === null ? '—' : `${kpis.winRate}%`} hint={kpis.decided ? `Of ${kpis.decided} answered` : 'No answers yet'} />
                 </div>
 
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

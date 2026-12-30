@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ChevronRight from '../../../icons/chevron-right';
+import Lock from '../../../icons/lock';
+import Check from '../../../icons/check';
 import { cn } from '../../../lib/utils';
 import { BADGE_FAMILIES, BADGE_TIERS, byRarity } from '../../../lib/creator/achievements';
 import { Button, Sheet } from '../../../components/app';

@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import Search from 'lucide-react/dist/esm/icons/search';
-import CornerDownLeft from 'lucide-react/dist/esm/icons/corner-down-left';
+import Search from '../../../icons/search';
+import CornerDownLeft from '../../../icons/corner-down-left';
 import { cn } from '../../../lib/utils';
+import { getNavPages } from '../../../constants/adminNavigation';
 import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
 
 /*
@@ -21,7 +22,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
 
     const entries = useMemo(() => [
         ...actions.map(a => ({ ...a, section: 'Create', keywords: a.name })),
-        ...nav.flatMap(g => g.items.map(i => ({ ...i, section: g.title, keywords: `${i.name} ${g.title}` }))),
+        ...getNavPages(nav, { views: true }).map(p => ({ ...p, keywords: `${p.name} ${p.section}` })),
     ], [nav, actions]);
 
     const results = useMemo(() => {
@@ -101,7 +102,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="shrink-0 rounded-lg border border-black/10 px-2 py-1 text-[10px] font-bold text-gray-500 dark:border-white/10"
+                                className="shrink-0 rounded-lg border border-black/10 px-2 py-1 text-[11px] font-bold text-gray-500 dark:border-white/10"
                             >
                                 Esc
                             </button>

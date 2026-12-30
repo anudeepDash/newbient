@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import Phone from 'lucide-react/dist/esm/icons/smartphone';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
+import Phone from '../../icons/smartphone';
+import Mail from '../../icons/mail';
+import ChevronLeft from '../../icons/chevron-left';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { useAppStore } from '../../lib/store/appStore';
 import { signInWithGoogle } from '../../lib/googleSignIn';

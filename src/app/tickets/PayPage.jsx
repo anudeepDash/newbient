@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import CircleAlert from 'lucide-react/dist/esm/icons/circle-alert';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Clock from 'lucide-react/dist/esm/icons/clock';
+import IndianRupee from '../../icons/indian-rupee';
+import Lock from '../../icons/lock';
+import ShieldCheck from '../../icons/shield-check';
+import CircleAlert from '../../icons/circle-alert';
+import RefreshCw from '../../icons/refresh-cw';
+import Clock from '../../icons/clock';
 import { Button, TextInput, Sheet, INPUT, ERROR_RING } from '../../components/app';
 import PayReceipt from './PayReceipt';
 import useDynamicMeta from '../../hooks/useDynamicMeta';

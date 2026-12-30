@@ -1,10 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Upload from '../../../icons/upload';
+import FileText from '../../../icons/file-text';
+import RefreshCw from '../../../icons/refresh-cw';
+import Sparkles from '../../../icons/sparkles';
+import PenTool from '../../../icons/pen-tool';
+import ExternalLink from '../../../icons/external-link';
 import { cn } from '../../../lib/utils';
 import { inspectPdf, isPdfFile } from '../../../lib/pdfInspect';
 import SignatureModal from '../../ui/SignatureModal';
@@ -15,7 +15,7 @@ import SignatureModal from '../../ui/SignatureModal';
  * fields that show what was read from the PDF, and the signature box.
  */
 
-export const fieldCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-400 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
+export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-400 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
 export const areaCls = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
 
 export const formatBytes = (bytes) => {
@@ -44,7 +44,7 @@ export const Field = ({ label, optional, hint, auto, children, className }) => (
             {label}
             {optional && <span className="font-medium">(optional)</span>}
             {auto && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-neon-green/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-neon-green">
+                <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-neon-green/10 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-neon-green">
                     <Sparkles size={10} /> From PDF
                 </span>
             )}

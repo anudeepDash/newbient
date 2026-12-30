@@ -1,16 +1,16 @@
 import React, { useId } from 'react';
-import DoorOpen from 'lucide-react/dist/esm/icons/door-open';
-import LogOut from 'lucide-react/dist/esm/icons/log-out';
-import Wine from 'lucide-react/dist/esm/icons/wine';
-import UtensilsCrossed from 'lucide-react/dist/esm/icons/utensils-crossed';
-import Toilet from 'lucide-react/dist/esm/icons/toilet';
-import Shirt from 'lucide-react/dist/esm/icons/shirt';
-import SlidersHorizontal from 'lucide-react/dist/esm/icons/sliders-horizontal';
-import Cross from 'lucide-react/dist/esm/icons/cross';
-import Cigarette from 'lucide-react/dist/esm/icons/cigarette';
-import Sofa from 'lucide-react/dist/esm/icons/sofa';
-import Backpack from 'lucide-react/dist/esm/icons/backpack';
-import CircleParking from 'lucide-react/dist/esm/icons/circle-parking';
+import DoorOpen from '../../icons/door-open';
+import LogOut from '../../icons/log-out';
+import Wine from '../../icons/wine';
+import UtensilsCrossed from '../../icons/utensils-crossed';
+import Toilet from '../../icons/toilet';
+import Shirt from '../../icons/shirt';
+import SlidersHorizontal from '../../icons/sliders-horizontal';
+import Cross from '../../icons/cross';
+import Cigarette from '../../icons/cigarette';
+import Sofa from '../../icons/sofa';
+import Backpack from '../../icons/backpack';
+import CircleParking from '../../icons/circle-parking';
 import { cn } from '../../lib/utils';
 import { tierColor } from '../../lib/venueMap';
 

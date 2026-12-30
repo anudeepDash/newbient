@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import FileStack from 'lucide-react/dist/esm/icons/files';
-import RotateCw from 'lucide-react/dist/esm/icons/rotate-cw';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import QrCode from '../../../icons/qr-code';
+import FileStack from '../../../icons/files';
+import RotateCw from '../../../icons/rotate-cw';
+import Send from '../../../icons/send';
+import Upload from '../../../icons/upload';
+import Trash2 from '../../../icons/trash-2';
+import AlertTriangle from '../../../icons/alert-triangle';
 import Sheet from '../Sheet';
 import ThemedSelect from '../ThemedSelect';
 import { Button, Badge, SegmentedTabs } from '../ui';

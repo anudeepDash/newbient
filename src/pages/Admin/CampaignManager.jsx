@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store';
+import { useLinkSources } from '../../hooks/useLinkSources';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { buildCampaignUrl, findCampaignById } from '../../lib/campaignLinks';
 import { copyToClipboard } from '../../lib/clipboard';
@@ -33,6 +34,8 @@ const CampaignManager = () => {
     const isCreating = location.pathname.endsWith('/create') || isEditing;
     const editingId = isEditing ? params.id : null;
     const manageId = location.pathname.includes('/manage/') ? params.id : null;
+    const startEventId = isCreating && !isEditing ? searchParams.get('event') : null;
+    const sourcesReady = useLinkSources(Boolean(startEventId));
     const duplicateFrom = !isEditing && isCreating ? searchParams.get('from') : null;
 
     const [busyId, setBusyId] = useState(null);
@@ -177,13 +180,16 @@ const CampaignManager = () => {
     };
 
     let body;
-    if (isCreating) {
+    if (isCreating && !sourcesReady) {
+        body = <p role="status" className="p-10 text-center text-[14px] text-gray-500">Getting the event’s details…</p>;
+    } else if (isCreating) {
         body = (
             <CampaignEditor
                 key={editingId || (duplicateFrom ? `copy-${duplicateFrom}` : 'new')}
                 isEdit={Boolean(editingId)}
                 campaign={editing}
                 source={source}
+                startEventId={startEventId}
                 loaded={campaignsLoaded}
                 creators={creators}
                 onSave={save}

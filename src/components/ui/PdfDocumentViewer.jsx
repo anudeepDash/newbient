@@ -2,18 +2,18 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { cn } from '../../lib/utils';
-import ZoomIn from 'lucide-react/dist/esm/icons/zoom-in';
-import ZoomOut from 'lucide-react/dist/esm/icons/zoom-out';
-import Maximize2 from 'lucide-react/dist/esm/icons/maximize-2';
-import Minimize2 from 'lucide-react/dist/esm/icons/minimize-2';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Printer from 'lucide-react/dist/esm/icons/printer';
-import Expand from 'lucide-react/dist/esm/icons/expand';
-import X from 'lucide-react/dist/esm/icons/x';
+import ZoomIn from '../../icons/zoom-in';
+import ZoomOut from '../../icons/zoom-out';
+import Maximize2 from '../../icons/maximize-2';
+import Minimize2 from '../../icons/minimize-2';
+import ChevronLeft from '../../icons/chevron-left';
+import ChevronRight from '../../icons/chevron-right';
+import LayoutGrid from '../../icons/layout-grid';
+import AlertTriangle from '../../icons/alert-triangle';
+import Download from '../../icons/download';
+import Printer from '../../icons/printer';
+import Expand from '../../icons/expand';
+import X from '../../icons/x';
 
 // Set up PDF.js worker
 if (typeof window !== 'undefined') {

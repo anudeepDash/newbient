@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Monitor from 'lucide-react/dist/esm/icons/monitor';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import Sun from 'lucide-react/dist/esm/icons/sun';
-import Moon from 'lucide-react/dist/esm/icons/moon';
+import Monitor from '../../../icons/monitor';
+import Smartphone from '../../../icons/smartphone';
+import Sun from '../../../icons/sun';
+import Moon from '../../../icons/moon';
 import { cn } from '../../../lib/utils';
 import { Avatar } from '../ui';
 

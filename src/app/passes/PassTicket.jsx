@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import Ban from 'lucide-react/dist/esm/icons/ban';
+import CalendarDays from '../../icons/calendar-days';
+import MapPin from '../../icons/map-pin';
+import CircleCheck from '../../icons/circle-check';
+import Ban from '../../icons/ban';
 import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';

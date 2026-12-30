@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
+import ChevronLeft from '../../icons/chevron-left';
+import Share2 from '../../icons/share-2';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { PageBody } from './PageHeader';

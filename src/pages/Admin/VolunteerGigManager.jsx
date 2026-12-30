@@ -1,29 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Unlock from 'lucide-react/dist/esm/icons/unlock';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Timer from 'lucide-react/dist/esm/icons/timer';
-import Radio from 'lucide-react/dist/esm/icons/radio';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import Wand2 from 'lucide-react/dist/esm/icons/wand-2';
+import Briefcase from '../../icons/briefcase';
+import Plus from '../../icons/plus';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Users from '../../icons/users';
+import Lock from '../../icons/lock';
+import Unlock from '../../icons/unlock';
+import Megaphone from '../../icons/megaphone';
+import Bell from '../../icons/bell';
+import Star from '../../icons/star';
+import Calendar from '../../icons/calendar';
+import CalendarDays from '../../icons/calendar-days';
+import MapPin from '../../icons/map-pin';
+import Clock from '../../icons/clock';
+import ExternalLink from '../../icons/external-link';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Link2 from '../../icons/link-2';
+import CopyPlus from '../../icons/copy-plus';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import Timer from '../../icons/timer';
+import Radio from '../../icons/radio';
+import Zap from '../../icons/zap';
+import Wand2 from '../../icons/wand-2';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
@@ -33,6 +33,7 @@ import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput, SegmentedTabs, Select, StatTile, ViewToggle, useViewMode } from '../../components/admin/ui';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import GigEditor, { gigDates, syncGigForm } from '../../components/admin/gigs/GigEditor';
 import { ensureGigForm } from '../../components/admin/gigs/gigForm';
 import ResponsesSheet from '../../components/admin/forms/ResponsesSheet';
@@ -298,7 +299,7 @@ const VolunteerGigManager = () => {
     const editingGig = editId ? gigs.find(g => g.id === editId) : null;
     if (isNew || editingGig) {
         return (
-            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New gig' : 'Edit gig', icon: Briefcase, description: 'Volunteer roles on the community page' }} hideTabs>
+            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New gig' : 'Edit gig', icon: Briefcase, description: 'Volunteer roles on the community page' }} hideTabs action={editingGig ? <ConnectedMenu kind="gig" item={editingGig} /> : null}>
                 <GigEditor key={editId || 'new'} gig={editingGig} forms={forms} onDone={() => setParam({ edit: null, new: null })} />
             </AdminCommunityHubLayout>
         );

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Lock from 'lucide-react/dist/esm/icons/lock';
+import ChevronLeft from '../../icons/chevron-left';
+import Ticket from '../../icons/ticket';
+import Lock from '../../icons/lock';
 import { Button, Sheet } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { isPresent } from '../../lib/present';

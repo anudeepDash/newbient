@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Download from 'lucide-react/dist/esm/icons/download';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import X from 'lucide-react/dist/esm/icons/x';
+import Upload from '../../../icons/upload';
+import Download from '../../../icons/download';
+import UserCheck from '../../../icons/user-check';
+import X from '../../../icons/x';
 import { cn } from '../../../lib/utils';
 import { downloadCsv, exportSubtitle, fileDate } from '../../../lib/xlsx';
 import GoogleSheetsButton from '../GoogleSheetsButton';

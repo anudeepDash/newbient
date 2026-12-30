@@ -1,11 +1,11 @@
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
+import MapPin from '../../icons/map-pin';
+import CalendarDays from '../../icons/calendar-days';
+import Clock from '../../icons/clock';
+import IndianRupee from '../../icons/indian-rupee';
 import { format } from 'date-fns';
 import { isPresent } from '../../lib/present';
 import { createElement, Fragment } from 'react';
-import Plane from 'lucide-react/dist/esm/icons/plane';
+import Plane from '../../icons/plane';
 import { eventSaleState, isTrip } from '../../lib/ticketing';
 import { lowestBookingAmount, onlyGenderOf } from '../../lib/trips';
 import { GhumiBadge, OnlyGenderBadge } from '../../components/app/GhumiBrand';

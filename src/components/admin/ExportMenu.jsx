@@ -1,8 +1,8 @@
 import React from 'react';
-import Download from 'lucide-react/dist/esm/icons/download';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import SheetIcon from 'lucide-react/dist/esm/icons/sheet';
+import Download from '../../icons/download';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import FileText from '../../icons/file-text';
+import SheetIcon from '../../icons/sheet';
 import { Button, Menu, MenuItem } from './ui';
 import { downloadXlsx, downloadCsv } from '../../lib/xlsx';
 import { googleSheetsEnabled, loadGoogleSheets, openInGoogleSheets } from '../../lib/googleSheets';

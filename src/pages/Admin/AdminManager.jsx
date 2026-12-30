@@ -1,26 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Shield from 'lucide-react/dist/esm/icons/shield';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import UserMinus from 'lucide-react/dist/esm/icons/user-minus';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Activity from 'lucide-react/dist/esm/icons/activity';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import KeyRound from 'lucide-react/dist/esm/icons/key-round';
-import LogOut from 'lucide-react/dist/esm/icons/log-out';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import Shield from '../../icons/shield';
+import Users from '../../icons/users';
+import UserPlus from '../../icons/user-plus';
+import UserCheck from '../../icons/user-check';
+import UserMinus from '../../icons/user-minus';
+import Clock from '../../icons/clock';
+import Activity from '../../icons/activity';
+import RefreshCw from '../../icons/refresh-cw';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ShieldCheck from '../../icons/shield-check';
+import ShieldAlert from '../../icons/shield-alert';
+import Pencil from '../../icons/pencil';
+import KeyRound from '../../icons/key-round';
+import LogOut from '../../icons/log-out';
+import Mail from '../../icons/mail';
+import Eye from '../../icons/eye';
+import Check from '../../icons/check';
+import X from '../../icons/x';
+import ArrowRight from '../../icons/arrow-right';
+import Lock from '../../icons/lock';
+import LayoutDashboard from '../../icons/layout-dashboard';
 import { collection, deleteDoc, doc, updateDoc, query, where, getDocs, setDoc } from 'firebase/firestore';
 import { adminKey } from '../../constants/roles';
 import { db } from '../../lib/firebase';
@@ -598,7 +598,7 @@ const AdminManager = ({ view = 'team' }) => {
                                     <span className="truncate text-[15px] font-bold">{m.displayName || 'No name'}</span>
                                     <MemberTags member={m} max={3} />
                                 </span>
-                                <span className="mt-0.5 block truncate text-[12.5px] text-gray-500">
+                                <span className="mt-0.5 block truncate text-[13px] text-gray-500">
                                     {m.email || m.phone || '—'}
                                     {!showSeen && m.createdAt ? <span className="hidden sm:inline"> · joined {formatDay(m.createdAt)}</span> : null}
                                 </span>
@@ -632,7 +632,7 @@ const AdminManager = ({ view = 'team' }) => {
                             <Avatar src={m.photoURL} name={m.displayName || m.email} size={44} />
                             <button type="button" onClick={() => setMemberSheet({ open: true, key: m.key })} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
                                 <span className="block truncate text-[15px] font-bold">{m.displayName || 'No name'}</span>
-                                <span className="block truncate text-[12.5px] text-gray-500">{m.email || m.phone || '—'}</span>
+                                <span className="block truncate text-[13px] text-gray-500">{m.email || m.phone || '—'}</span>
                             </button>
                             <div className="relative z-10 -mr-1 -mt-1">{memberMenu(m)}</div>
                         </div>
@@ -688,7 +688,7 @@ const AdminManager = ({ view = 'team' }) => {
                                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('amber').chip)}><Clock size={18} /></span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-[14px] font-bold">{pendingRequests.length} {pendingRequests.length === 1 ? 'person is' : 'people are'} waiting for access</span>
-                                    <span className="block truncate text-[12.5px] text-gray-600 dark:text-zinc-400">{pendingRequests.slice(0, 3).map(a => a.displayName || a.email).join(', ')}</span>
+                                    <span className="block truncate text-[13px] text-gray-600 dark:text-zinc-400">{pendingRequests.slice(0, 3).map(a => a.displayName || a.email).join(', ')}</span>
                                 </span>
                                 <span className={cn('flex items-center gap-1 text-[13px] font-bold', accent('amber').text)}>Review <ArrowRight size={14} /></span>
                             </button>
@@ -731,7 +731,7 @@ const AdminManager = ({ view = 'team' }) => {
                                                 <Avatar name={a.displayName || a.email} size={44} />
                                                 <button type="button" onClick={() => setTeamSheet({ open: true, admin: a })} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
                                                     <span className="block truncate text-[15px] font-bold">{a.displayName || a.email.split('@')[0]}</span>
-                                                    <span className="block truncate text-[12.5px] text-gray-500">{a.email}</span>
+                                                    <span className="block truncate text-[13px] text-gray-500">{a.email}</span>
                                                 </button>
                                                 <div className="relative z-10 -mr-1 -mt-1">{teamMenu(a)}</div>
                                             </div>
@@ -739,7 +739,7 @@ const AdminManager = ({ view = 'team' }) => {
                                                 <RoleBadge role={a.role} />
                                                 {isSelf(a) && <Badge tone="gray">You</Badge>}
                                             </div>
-                                            <p className="mt-2 line-clamp-2 text-[12.5px] leading-snug text-gray-500 dark:text-zinc-400">{info.summary}</p>
+                                            <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{info.summary}</p>
                                             <p className="mt-3 border-t border-black/[0.06] pt-3 text-[12px] text-gray-500 dark:border-white/[0.06]">
                                                 {a.createdAt ? `Added ${formatDay(a.createdAt)}` : 'Added before records began'}{a.addedBy ? ` by ${a.addedBy.split('@')[0]}` : ''}
                                             </p>
@@ -760,9 +760,9 @@ const AdminManager = ({ view = 'team' }) => {
                                                         <RoleBadge role={a.role} />
                                                         {isSelf(a) && <Badge tone="gray">You</Badge>}
                                                     </span>
-                                                    <span className="mt-0.5 block truncate text-[12.5px] text-gray-500">{a.email}</span>
+                                                    <span className="mt-0.5 block truncate text-[13px] text-gray-500">{a.email}</span>
                                                 </button>
-                                                <span className="hidden shrink-0 text-[12.5px] text-gray-500 md:block">{a.createdAt ? `Added ${formatDay(a.createdAt)}` : ''}</span>
+                                                <span className="hidden shrink-0 text-[13px] text-gray-500 md:block">{a.createdAt ? `Added ${formatDay(a.createdAt)}` : ''}</span>
                                                 <div className="relative z-10 shrink-0">{teamMenu(a)}</div>
                                             </div>
                                         </li>
@@ -789,7 +789,7 @@ const AdminManager = ({ view = 'team' }) => {
                                             <Avatar name={a.displayName || a.email} size={44} />
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate text-[15px] font-bold">{a.displayName || a.email.split('@')[0]}</p>
-                                                <p className="truncate text-[12.5px] text-gray-500">{a.email}</p>
+                                                <p className="truncate text-[13px] text-gray-500">{a.email}</p>
                                                 <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-amber-700 dark:text-amber-300">
                                                     <Clock size={12} /> Asked {a.createdAt ? relativeTime(a.createdAt) : 'a while ago'}
                                                 </p>
@@ -928,7 +928,7 @@ const AdminManager = ({ view = 'team' }) => {
                         <input type="checkbox" checked={signOutToo} onChange={(e) => setSignOutToo(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" />
                         <span>
                             <span className="block text-[14px] font-semibold text-gray-900 dark:text-white">Also sign them out of every device now</span>
-                            <span className="block text-[12.5px] text-gray-500">Otherwise an open admin tab keeps working until they reload it.</span>
+                            <span className="block text-[13px] text-gray-500">Otherwise an open admin tab keeps working until they reload it.</span>
                         </span>
                     </label>
                 )}

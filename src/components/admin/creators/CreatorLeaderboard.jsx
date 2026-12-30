@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import Trophy from 'lucide-react/dist/esm/icons/trophy';
-import Crown from 'lucide-react/dist/esm/icons/crown';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Users from 'lucide-react/dist/esm/icons/users';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Info from 'lucide-react/dist/esm/icons/info';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
+import Trophy from '../../../icons/trophy';
+import Crown from '../../../icons/crown';
+import UserPlus from '../../../icons/user-plus';
+import Users from '../../../icons/users';
+import ShieldCheck from '../../../icons/shield-check';
+import ChevronDown from '../../../icons/chevron-down';
+import AlertTriangle from '../../../icons/alert-triangle';
+import Info from '../../../icons/info';
+import Ban from '../../../icons/ban';
+import Undo2 from '../../../icons/undo-2';
 import { useStore } from '../../../lib/store';
 import { REFERRAL_TIERS } from '../../../lib/creator/referralTiers';
 import { cn } from '../../../lib/utils';
@@ -61,7 +61,7 @@ const PodiumCard = ({ row, leader, onOpen, tall }) => {
         <button
             type="button"
             onClick={() => onOpen(c)}
-            className={cn('relative flex w-full flex-col items-center rounded-3xl border p-5 text-center transition-transform hover:-translate-y-0.5',
+            className={cn('relative flex w-full flex-col items-center rounded-2xl border p-5 text-center transition-transform hover:-translate-y-0.5',
                 medal.card.border, medal.card.soft, tall ? 'sm:pb-8 sm:pt-7' : 'sm:mt-8')}
         >
             {row.rank === 1 && <Crown size={22} className="absolute -top-3 rounded-full bg-white p-0.5 text-amber-500 dark:bg-[#0d0f15]" />}

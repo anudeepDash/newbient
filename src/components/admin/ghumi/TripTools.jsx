@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Tag from 'lucide-react/dist/esm/icons/tag';
-import ScanLine from 'lucide-react/dist/esm/icons/scan-line';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
+import Megaphone from '../../../icons/megaphone';
+import Tag from '../../../icons/tag';
+import ScanLine from '../../../icons/scan-line';
+import QrCode from '../../../icons/qr-code';
 import { Button } from '../ui';
 import Sheet from '../Sheet';
 import CouponsPanel from '../ticketing/CouponsPanel';

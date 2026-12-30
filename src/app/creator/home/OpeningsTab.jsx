@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
+import Search from '../../../icons/search';
+import Megaphone from '../../../icons/megaphone';
 import { useAppStore } from '../../../lib/store/appStore';
 import { isCampaignCityMatch } from '../../../lib/constants';
 import { Card } from '../../../components/app';
@@ -11,15 +11,13 @@ import { ChoiceChip } from '../ui';
 import { isInCampaign, matchesCollege, creatorCity, showsInCity } from '../useCreatorData';
 import { isTesterRole } from '../../../constants/roles';
 import { useT } from '../../../i18n';
-import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
 
 /* Openings: open campaigns for your city and for everywhere. Campaigns for another college, or
  * for another city (unless the team set them to show in every city), are left out. */
 const OpeningsTab = ({ creator }) => {
     const t = useT();
     const location = useLocation();
-    const openCampaigns = useAppStore(s => s.openCampaigns);
-    const campaigns = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
+    const campaigns = useAppStore(s => s.openCampaigns);
     const loaded = useAppStore(s => s.campaignsLoaded);
     const profile = useAppStore(s => s.profile);
     const [query, setQuery] = useState('');

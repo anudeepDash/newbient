@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import X from 'lucide-react/dist/esm/icons/x';
+import Send from '../../../icons/send';
+import X from '../../../icons/x';
 import { useStore } from '../../../lib/store';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
@@ -81,7 +81,7 @@ const WhatsAppSendSheet = ({ open, onClose, people = [], campaign = null, title 
                     </p>
                     <ul className="flex flex-wrap gap-1.5">
                         {shown.map(p => (
-                            <li key={p.key} className="flex items-center gap-1 rounded-full bg-black/[0.04] py-1 pl-2.5 pr-1 text-[12.5px] dark:bg-white/[0.06]">
+                            <li key={p.key} className="flex items-center gap-1 rounded-full bg-black/[0.04] py-1 pl-2.5 pr-1 text-[13px] dark:bg-white/[0.06]">
                                 <span className="max-w-[160px] truncate">{p.name || p.phone}</span>
                                 <button type="button" aria-label={`Take ${p.name || p.phone} off`} className="flex h-6 w-6 items-center justify-center rounded-full text-gray-500 hover:bg-black/[0.06] dark:hover:bg-white/[0.08]" onClick={() => setRemoved(s => new Set(s).add(p.key))}>
                                     <X size={12} />
@@ -89,7 +89,7 @@ const WhatsAppSendSheet = ({ open, onClose, people = [], campaign = null, title 
                             </li>
                         ))}
                         {reachable.length > shown.length && (
-                            <li><button type="button" className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-emerald-700 dark:text-neon-green" onClick={() => setShowAll(true)}>+{reachable.length - shown.length} more</button></li>
+                            <li><button type="button" className="rounded-full px-2.5 py-1 text-[13px] font-semibold text-emerald-700 dark:text-neon-green" onClick={() => setShowAll(true)}>+{reachable.length - shown.length} more</button></li>
                         )}
                     </ul>
                     {removed.size > 0 && <button type="button" className="text-[12px] font-semibold text-gray-500 underline" onClick={() => setRemoved(new Set())}>Put everyone back</button>}

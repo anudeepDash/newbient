@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import CheckCircle2 from '../icons/check-circle-2';
+import AlertTriangle from '../icons/alert-triangle';
+import ShieldCheck from '../icons/shield-check';
+import ArrowRight from '../icons/arrow-right';
+import Sparkles from '../icons/sparkles';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import confetti from 'canvas-confetti';
 import useDynamicMeta from '../hooks/useDynamicMeta';

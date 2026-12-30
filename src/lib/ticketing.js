@@ -199,12 +199,13 @@ const capacityOrNull = numOrNull;
 
 /**
  * Capacity per tier and overall, from the event and every order for it.
- * `remaining` is null when there is no limit.
+ * `remaining` is null when there is no limit. `issued` is the event's tickets
+ * without an order (eventTickets.js): they take seats, but aren't sales.
  */
-export const computeAvailability = (event, orders, now = new Date()) => {
+export const computeAvailability = (event, orders, now = new Date(), issued = []) => {
     const tiers = eventTiers(event);
     const byTier = {};
-    tiers.forEach(t => { byTier[t.id] = { ...t, held: 0, sold: 0, checkedIn: 0, revenue: 0 }; });
+    tiers.forEach(t => { byTier[t.id] = { ...t, held: 0, sold: 0, issued: 0, checkedIn: 0, revenue: 0 }; });
 
     let totalHeld = 0;
     let totalSold = 0;
@@ -213,9 +214,10 @@ export const computeAvailability = (event, orders, now = new Date()) => {
         const sold = SOLD_STATUSES.includes(order.status);
         const items = orderItems(order);
         const lines = items.length ? items : [{ id: BASE_TIER_ID, count: 1, price: 0 }];
+        // Orders from before categories existed fall under the first tier.
+        const tierOf = (it) => byTier[it.id] || byTier[tiers.find(t => t.name === it.name)?.id] || byTier[tiers[0].id];
         lines.forEach(it => {
-            // Orders from before categories existed fall under the first tier.
-            const tier = byTier[it.id] || byTier[tiers.find(t => t.name === it.name)?.id] || byTier[tiers[0].id];
+            const tier = tierOf(it);
             tier.held += it.count;
             if (sold) tier.sold += it.count;
             if (sold && isOrderCheckedIn(order)) tier.checkedIn += it.count;
@@ -229,11 +231,22 @@ export const computeAvailability = (event, orders, now = new Date()) => {
             // A trip's platform fee is Newbi's, not package revenue.
             const paid = Math.max(0, (Number(order.totalAmount) || 0) - (Number(order.platformFee) || 0));
             lines.forEach(it => {
-                const tier = byTier[it.id] || byTier[tiers[0].id];
+                const tier = tierOf(it);
                 const share = gross > 0 ? (it.count * (Number(it.price) || 0)) / gross : 1 / lines.length;
                 tier.revenue += paid * share;
             });
         }
+    });
+
+    let totalIssued = 0;
+    issued.forEach(line => {
+        const name = String(line.tier || '').toLowerCase();
+        // A category of the campaign's own (like Creator Pass) takes a seat of the event, but of no ticket type.
+        const tier = byTier[line.tierId] || Object.values(byTier).find(t => String(t.name).toLowerCase() === name)
+            || (!name && tiers.length === 1 ? byTier[tiers[0].id] : null);
+        if (tier) { tier.issued += line.count; tier.held += line.count; }
+        totalIssued += line.count;
+        totalHeld += line.count;
     });
 
     Object.values(byTier).forEach(t => {
@@ -248,6 +261,7 @@ export const computeAvailability = (event, orders, now = new Date()) => {
             capacity: totalCapacity,
             held: totalHeld,
             sold: totalSold,
+            issued: totalIssued,
             remaining: totalCapacity === null ? null : Math.max(0, totalCapacity - totalHeld),
         },
     };

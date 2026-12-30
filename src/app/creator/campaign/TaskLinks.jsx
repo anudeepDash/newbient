@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ArrowUpRight from '../../../icons/arrow-up-right';
+import Copy from '../../../icons/copy';
+import Check from '../../../icons/check';
 import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { useT } from '../../../i18n';

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Search from 'lucide-react/dist/esm/icons/search';
+import Check from '../../../icons/check';
+import Search from '../../../icons/search';
 import { cn } from '../../../lib/utils';
 import { useAccent } from '../theme';
 import FilterPopover from './FilterPopover';

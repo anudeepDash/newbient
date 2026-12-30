@@ -1,10 +1,10 @@
 import React from 'react';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import LogOut from 'lucide-react/dist/esm/icons/log-out';
+import Mail from '../../../icons/mail';
+import Phone from '../../../icons/phone';
+import MessageCircle from '../../../icons/message-circle';
+import ShieldAlert from '../../../icons/shield-alert';
+import ShieldCheck from '../../../icons/shield-check';
+import LogOut from '../../../icons/log-out';
 import { cn } from '../../../lib/utils';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';

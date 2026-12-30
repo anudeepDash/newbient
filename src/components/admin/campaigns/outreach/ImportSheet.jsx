@@ -1,9 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
+import FileSpreadsheet from '../../../../icons/file-spreadsheet';
+import ClipboardPaste from '../../../../icons/clipboard-paste';
+import Upload from '../../../../icons/upload';
+import ShieldCheck from '../../../../icons/shield-check';
+import TriangleAlert from '../../../../icons/triangle-alert';
 import Sheet from '../../Sheet';
 import { Button, Badge, Select } from '../../ui';
 import { Choice, Field, fieldCls, areaCls } from '../../uploads/UploadKit';
@@ -123,7 +123,7 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
 
     const footer = (
         <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[12.5px] text-gray-500">{rows.length ? (forPayout
+            <p className="text-[13px] text-gray-500">{rows.length ? (forPayout
                 ? `${fresh.length} new${already.length ? ` · ${already.length} already here` : ''}${broken.length ? ` · ${broken.length} with problems` : ''}`
                 : `${ready.length} ready${already.length ? ` · ${already.length} already here` : ''}${broken.length ? ` · ${broken.length} with problems` : ''}`) : 'Nothing loaded yet'}</p>
             <div className="flex gap-2">
@@ -184,8 +184,8 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                 {Array.from({ length: width }, (_, i) => (
                                     <div key={i} className="flex items-center gap-2 rounded-xl border border-black/[0.06] px-3 py-2 dark:border-white/[0.08]">
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-[12.5px] font-bold">{hasHeader && table[0][i] ? table[0][i] : `Column ${colName(i)}`}</span>
-                                            <span className="block truncate text-[11.5px] text-gray-500">{table[hasHeader ? 1 : 0]?.[i] || '—'}</span>
+                                            <span className="block truncate text-[13px] font-bold">{hasHeader && table[0][i] ? table[0][i] : `Column ${colName(i)}`}</span>
+                                            <span className="block truncate text-[12px] text-gray-500">{table[hasHeader ? 1 : 0]?.[i] || '—'}</span>
                                         </span>
                                         <Select
                                             label={`Column ${colName(i)}`}
@@ -200,8 +200,8 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                     </div>
                                 ))}
                             </div>
-                            {!hasPhoneCol && <p className="flex items-center gap-2 text-[12.5px] font-semibold text-amber-600 dark:text-amber-300"><TriangleAlert size={14} /> Pick which column has the phone numbers.</p>}
-                            {tooMany && <p className="flex items-center gap-2 text-[12.5px] font-semibold text-rose-600"><TriangleAlert size={14} /> Up to {MAX_IMPORT_ROWS.toLocaleString('en-IN')} rows at a time. Split the sheet and import it in parts.</p>}
+                            {!hasPhoneCol && <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-600 dark:text-amber-300"><TriangleAlert size={14} /> Pick which column has the phone numbers.</p>}
+                            {tooMany && <p className="flex items-center gap-2 text-[13px] font-semibold text-rose-600"><TriangleAlert size={14} /> Up to {MAX_IMPORT_ROWS.toLocaleString('en-IN')} rows at a time. Split the sheet and import it in parts.</p>}
                         </section>
 
                         <section className="space-y-2">
@@ -212,8 +212,8 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                 {broken.length > 0 && <Badge tone="rose">{broken.length} with problems</Badge>}
                             </div>
                             <div className="max-h-72 overflow-auto rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
-                                <table className="w-full min-w-[560px] text-left text-[12.5px]">
-                                    <thead className="sticky top-0 bg-white text-[11.5px] text-gray-500 dark:bg-[#14161d]">
+                                <table className="w-full min-w-[560px] text-left text-[13px]">
+                                    <thead className="sticky top-0 bg-white text-[12px] text-gray-500 dark:bg-[#14161d]">
                                         <tr>{['Row', 'Name', 'Phone', 'Instagram', forPayout ? 'Amount' : 'Followers', 'City', ''].map(h => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
                                     </thead>
                                     <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -238,7 +238,7 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                     </tbody>
                                 </table>
                             </div>
-                            {rows.length > 200 && <p className="text-[11.5px] text-gray-500">Showing the first 200 of {rows.length.toLocaleString('en-IN')} rows; all of them are imported.</p>}
+                            {rows.length > 200 && <p className="text-[12px] text-gray-500">Showing the first 200 of {rows.length.toLocaleString('en-IN')} rows; all of them are imported.</p>}
                         </section>
 
                         {forPayout ? (
@@ -285,7 +285,7 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                 )}
 
                 {!table.length && (
-                    <p className="flex items-start gap-2 rounded-xl bg-black/[0.02] p-3 text-[12.5px] leading-snug text-gray-500 dark:bg-white/[0.03]">
+                    <p className="flex items-start gap-2 rounded-xl bg-black/[0.02] p-3 text-[13px] leading-snug text-gray-500 dark:bg-white/[0.03]">
                         <ClipboardPaste size={14} className="mt-0.5 shrink-0" />
                         {forPayout
                             ? 'Columns are matched by their names (Name, Phone or WhatsApp, Instagram, Amount, Email). Only a phone number is needed.'

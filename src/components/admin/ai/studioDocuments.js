@@ -1,6 +1,6 @@
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Scale from 'lucide-react/dist/esm/icons/scale';
+import FileSpreadsheet from '../../../icons/file-spreadsheet';
+import ClipboardPaste from '../../../icons/clipboard-paste';
+import Scale from '../../../icons/scale';
 import { DEFAULT_V2_PROPOSAL_DATA } from '../../../lib/proposalTemplateV2';
 
 /*

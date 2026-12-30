@@ -7,7 +7,6 @@ import { handleEnquiry } from './_lib/enquiry.js';
 import { handlePasses } from './_lib/passes.js';
 import { handleCommunity, giveawayBoard } from './_lib/community.js';
 import { handleSharedDoc } from './_lib/sharedDocs.js';
-import { handleHinglish } from './_lib/hinglish.js';
 
 // Ticket sends (several creators per call) need more than the default time.
 export const maxDuration = 60;
@@ -95,8 +94,6 @@ export default async function handler(req, res) {
     // The app (app.newbi.live): community feed collections and open campaigns, cached.
     if (req.query?.type === 'app-feed') return handleAppFeed(adminDb, req, res);
     if (req.query?.type === 'enquiry') return handleEnquiry(adminDb, req, res);
-    // Hinglish for uploaded content (campaign briefs), written by Gemini on first view and cached.
-    if (req.query?.type === 'hinglish') return handleHinglish(adminDb, req, res);
     if (req.query?.type === 'passes') return handlePasses(req, res);
     if (req.query?.type === 'community') return handleCommunity(req, res);
     // Shared invoice, proposal and contract links: view logs, payment claims, accept/sign.

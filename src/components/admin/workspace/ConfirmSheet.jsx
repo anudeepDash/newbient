@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import AlertTriangle from '../../../icons/alert-triangle';
 import { cn } from '../../../lib/utils';
 import Sheet from '../Sheet';
 import { Button } from '../ui';

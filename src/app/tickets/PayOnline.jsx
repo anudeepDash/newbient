@@ -1,10 +1,10 @@
 import React from 'react';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import CalendarDays from '../../icons/calendar-days';
+import MapPin from '../../icons/map-pin';
+import ShieldCheck from '../../icons/shield-check';
+import Lock from '../../icons/lock';
+import Zap from '../../icons/zap';
+import Ticket from '../../icons/ticket';
 import { Notice } from '../creator/ui';
 import PayMethodButtons from '../../components/PayMethodButtons';
 import { cn } from '../../lib/utils';

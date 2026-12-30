@@ -253,3 +253,65 @@ details[open] > summary .nb-plus { transform: rotate(45deg); }
 /* Section titles: the same idea, quieter. */
 .nb-sticker-sm { -webkit-text-stroke-width: 0.03em; text-shadow: 0.03em 0.04em 0 #000; }
 .dark .nb-sticker-sm::before { -webkit-text-stroke-width: 0.05em; text-shadow: 0.03em 0.04em 0 rgba(255, 255, 255, 0.9); }
+
+/* ── What we do (/what-we-do): the stage that gets built as you scroll ───────── */
+.nb-build-part, .nb-build-fan, .nb-build-cone, .nb-build-heart, .nb-build-artist { transform-box: fill-box; transform-origin: 50% 100%; }
+.nb-build-cone, .nb-build-heart { transform-origin: 50% 50%; }
+.nb-build-part, .nb-build-fan { opacity: 0; }
+.nb-build-part[data-on], .nb-build-fan[data-on] { opacity: 1; }
+.nb-build-plan[data-off] { opacity: 0; }
+.nb-build-torch { opacity: 0; }
+/* The encore: lights out, phones up. */
+.nb-build[data-encore] .nb-build-part { opacity: 0.12; }
+.nb-build[data-encore] .nb-build-fan, .nb-build[data-encore] .nb-build-torch { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-build-part { transform: translateY(26px) scale(0.86); transition: opacity 0.25s ease, transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .nb-build-fan { transform: translateY(70px); transition: opacity 0.2s ease, transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); transition-delay: var(--d); }
+  .nb-build-part[data-on], .nb-build-fan[data-on], .nb-build[data-encore] .nb-build-fan { transform: none; }
+  .nb-build-plan, .nb-build-torch { transition: opacity 0.4s ease; }
+  .nb-build-step h2, .nb-build-step p { transition: opacity 0.35s ease; }
+  @media (min-width: 1024px) { .nb-build-step:not([data-now]) > * { opacity: 0.35; } }
+  @keyframes nb-build-bob { 50% { transform: translateY(-9px); } }
+  @keyframes nb-build-sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+  @keyframes nb-build-beat { 50% { transform: scale(1.16); } }
+  @keyframes nb-build-blink { 50% { opacity: 0.2; } }
+  /* One bounce is a beat of the loop in whatwedo/beat.js (112 bpm). */
+  .nb-build[data-sound] .nb-build-fan[data-on] { animation: nb-build-bob 0.5357s ease-in-out infinite; animation-delay: var(--d); }
+  .nb-build[data-sound] .nb-build-artist { animation: nb-build-bob 1.0714s ease-in-out infinite; }
+  .nb-build-torch { transform-box: fill-box; transform-origin: 50% 100%; }
+  .nb-build[data-encore] .nb-build-torch { animation: nb-build-sway 2.2s ease-in-out infinite; }
+  .nb-build-part[data-on] .nb-build-heart { animation: nb-build-beat 1.0714s ease-in-out infinite; animation-delay: var(--d); }
+  .nb-build-part[data-on] .nb-build-rec { animation: nb-build-blink 1.2s steps(1) infinite; }
+}
+
+/* ── Home hero: the stickers that pick what the card shows (Hero.jsx) ───── */
+.nb-mark { rotate: -4deg; }
+.nb-torch { background: radial-gradient(circle 130px at var(--x) var(--y), transparent 55%, rgba(0, 0, 0, 0.97)); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The N. leans towards the sticker you picked. */
+  .nb-mark { transition: rotate 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  .nb-mark-go { rotate: -4deg; }
+  .nb-mark-create { rotate: 3deg; }
+  .nb-mark-campus { rotate: -5deg; }
+  .nb-mark-brand { rotate: 4deg; }
+  .nb-path { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  /* A wiggle, one sticker after another, until someone picks: three rounds, then still. */
+  @keyframes nb-nudge { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(-5deg) scale(1.05); } 7% { transform: rotate(4deg) scale(1.05); } 11% { transform: rotate(-2deg); } }
+  .nb-nudge { animation: nb-nudge 4s ease-in-out calc(1s + var(--n) * 0.28s) 3; }
+}
+.nb-path-on { transform: translate(3px, 3px); }
+.nb-path:not(.nb-path-on):hover { transform: translate(-1px, -1px); }
+.nb-path:not(.nb-path-on):active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+
+/* Nights we built: posters lean while they come in from the side. */
+.nb-posters { scrollbar-width: none; scroll-padding-inline: 1rem; }
+.nb-posters::-webkit-scrollbar { display: none; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes nb-lean { from { transform: rotate(5deg) translateY(16px); } 50% { transform: none; } to { transform: rotate(-5deg) translateY(16px); } }
+    .nb-poster { animation: nb-lean linear both; animation-timeline: view(inline); }
+    /* Coming up: the date tile turns over once it is on screen. */
+    @keyframes nb-flip { from { transform: perspective(300px) rotateX(-92deg); } 70% { transform: perspective(300px) rotateX(16deg); } to { transform: perspective(300px) rotateX(0); } }
+    .nb-flip { transform-origin: 50% 0; animation: nb-flip linear both; animation-timeline: view(); animation-range: entry 90% cover 38%; }
+  }
+}

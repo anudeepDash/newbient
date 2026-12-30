@@ -487,6 +487,11 @@ export const handlePayout = async (req, res, { db, actor, now = nowIso() }) => {
         if (!snap.exists) return { error: 'Application not found.' };
         const app = snap.data();
         if (app.payout?.status === 'paid') return { error: 'Already marked paid. Cancel that payout first to change it.' };
+        // Paid from the Applicants tab, which added its own Spend (creatorPayouts.js): a second one would count it twice.
+        if (app.creatorId) {
+            const paid = (await tx.get(db.collection('creators').doc(String(app.creatorId)))).data()?.campaignPayouts?.[campaignId];
+            if (paid?.status === 'paid' && paid.spendId) return { error: 'Already marked paid in Applicants. Undo it there first to pay from here.' };
+        }
         const summary = deliverableSummary(campaign, app);
         if (summary.requiredCount > 0 && !summary.allRequiredApproved && !override) {
             return { code: 'deliverables', error: `Approve their deliverables first (${summary.requiredApproved} of ${summary.requiredCount} approved), or pay with a reason.` };

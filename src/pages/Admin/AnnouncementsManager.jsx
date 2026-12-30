@@ -1,29 +1,29 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Radio from 'lucide-react/dist/esm/icons/radio';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import PinOff from 'lucide-react/dist/esm/icons/pin-off';
-import Edit from 'lucide-react/dist/esm/icons/edit-3';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import CircleOff from 'lucide-react/dist/esm/icons/circle-off';
-import Play from 'lucide-react/dist/esm/icons/play';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Archive from 'lucide-react/dist/esm/icons/archive';
+import Plus from '../../icons/plus';
+import Radio from '../../icons/radio';
+import Pin from '../../icons/pin';
+import PinOff from '../../icons/pin-off';
+import Edit from '../../icons/edit-3';
+import Trash2 from '../../icons/trash-2';
+import Copy from '../../icons/copy';
+import Bell from '../../icons/bell';
+import Mail from '../../icons/mail';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import CalendarClock from '../../icons/calendar-clock';
+import CircleOff from '../../icons/circle-off';
+import Play from '../../icons/play';
+import Megaphone from '../../icons/megaphone';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Archive from '../../icons/archive';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Card, Button, Badge, StatTile, SearchInput, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
-import { CONTENT_TABS, ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
 import AnnouncementComposer, { sendAnnouncementNotification } from '../../components/admin/content/AnnouncementComposer';
 import NotificationComposer from '../../components/admin/notifications/NotificationComposer';
 import {
@@ -266,7 +266,6 @@ const AnnouncementsManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Announcements', icon: Radio, description: 'The website banner, and notifications on the app’s notification page' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setComposer({})} className="flex-1 sm:flex-none"><Plus size={15} /> New announcement</Button>

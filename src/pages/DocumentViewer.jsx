@@ -4,17 +4,17 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { motion } from 'framer-motion';
 import { cn } from '../lib/utils';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Sheet from 'lucide-react/dist/esm/icons/sheet';
-import HardDrive from 'lucide-react/dist/esm/icons/hard-drive';
-import File from 'lucide-react/dist/esm/icons/file';
-import Download from 'lucide-react/dist/esm/icons/download';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Loader from 'lucide-react/dist/esm/icons/loader';
-import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert';
-import FileX from 'lucide-react/dist/esm/icons/file-x';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import Tag from 'lucide-react/dist/esm/icons/tag';
+import FileText from '../icons/file-text';
+import Sheet from '../icons/sheet';
+import HardDrive from '../icons/hard-drive';
+import File from '../icons/file';
+import Download from '../icons/download';
+import ArrowLeft from '../icons/arrow-left';
+import Loader from '../icons/loader';
+import ShieldAlert from '../icons/shield-alert';
+import FileX from '../icons/file-x';
+import Calendar from '../icons/calendar';
+import Tag from '../icons/tag';
 
 // ─── Type Config ────────────────────────────────────────────────────────────────
 

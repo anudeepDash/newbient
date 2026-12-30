@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import Star from 'lucide-react/dist/esm/icons/star';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import SlidersHorizontal from 'lucide-react/dist/esm/icons/sliders-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Settings from 'lucide-react/dist/esm/icons/settings';
+import MessageCircle from '../../../../icons/message-circle';
+import ClipboardPaste from '../../../../icons/clipboard-paste';
+import Inbox from '../../../../icons/inbox';
+import Star from '../../../../icons/star';
+import UserPlus from '../../../../icons/user-plus';
+import Link2 from '../../../../icons/link-2';
+import Copy from '../../../../icons/copy';
+import TriangleAlert from '../../../../icons/triangle-alert';
+import FileSpreadsheet from '../../../../icons/file-spreadsheet';
+import Plus from '../../../../icons/plus';
+import SlidersHorizontal from '../../../../icons/sliders-horizontal';
+import ExternalLink from '../../../../icons/external-link';
+import ChevronRight from '../../../../icons/chevron-right';
+import Settings from '../../../../icons/settings';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { copyToClipboard } from '../../../../lib/clipboard';
@@ -288,7 +288,7 @@ const OutreachTab = ({ campaign }) => {
                                 <p className="truncate text-[14px] font-bold">{a.fullName}</p>
                                 <StatusBadge status={a.status} />
                             </div>
-                            <p className="truncate text-[12.5px] text-gray-500">{[a.instagramHandle && `@${a.instagramHandle}`, a.followerCount != null && followers(a.followerCount), a.city].filter(Boolean).join(' · ') || a.phone}</p>
+                            <p className="truncate text-[13px] text-gray-500">{[a.instagramHandle && `@${a.instagramHandle}`, a.followerCount != null && followers(a.followerCount), a.city].filter(Boolean).join(' · ') || a.phone}</p>
                             <p className="flex flex-wrap gap-1">{tags(a)}</p>
                         </div>
                     </li>
@@ -311,7 +311,7 @@ const OutreachTab = ({ campaign }) => {
             <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-3">
                 <div className="min-w-0">
                     <p className="font-heading text-[17px] font-extrabold">Creator outreach</p>
-                    <p className="text-[12.5px] text-gray-500">
+                    <p className="text-[13px] text-gray-500">
                         {total} {total === 1 ? 'person' : 'people'}{imported ? ` · ${imported} imported` : ''}{interested ? ` · ${interested} interested` : ''}{toReview ? ` · ${toReview} posts to review` : ''}
                     </p>
                 </div>
@@ -333,7 +333,7 @@ const OutreachTab = ({ campaign }) => {
                             onClick={() => { setView('applications'); setFilter({ ...BLANK_FILTERS, stage: on ? 'all' : st.key }); }}
                             className={cn('group relative bg-white px-4 py-3 text-left transition-colors hover:bg-black/[0.02] dark:bg-[#0f1116] dark:hover:bg-white/[0.04]', on && 'bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08]')}
                         >
-                            <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', st.tone)} />{st.label}</span>
+                            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', st.tone)} />{st.label}</span>
                             <span className="mt-0.5 block font-heading text-[22px] font-extrabold tabular-nums leading-tight">{n}</span>
                             <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.06]">
                                 <span className={cn('block h-full rounded-full', st.tone)} style={{ width: `${total ? Math.max(n ? 4 : 0, Math.round((n / total) * 100)) : 0}%` }} />
@@ -342,7 +342,7 @@ const OutreachTab = ({ campaign }) => {
                     );
                 })}
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/[0.06] px-4 py-2.5 text-[12.5px] dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/[0.06] px-4 py-2.5 text-[13px] dark:border-white/[0.08]">
                 <span className="flex items-center gap-1.5 font-semibold"><Link2 size={13} /> Open form</span>
                 {formUrl ? <span className="min-w-0 max-w-full truncate text-gray-500">{formUrl}</span> : <span className="text-gray-500">Set a link name in Edit → Open application form.</span>}
                 {formState && <span className="font-semibold text-amber-600 dark:text-amber-300">{formState}</span>}

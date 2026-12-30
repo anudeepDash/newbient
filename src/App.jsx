@@ -13,13 +13,10 @@ import { withHandoff, hasHandoffCode, redeemHandoff } from './app/adminHandoff';
 
 
 // Lazy-loaded Public Pages
-const ConcertZone = lazy(() => import('./pages/ConcertZone'));
 const Invoice = lazy(() => import('./pages/Invoice'));
 const Proposal = lazy(() => import('./pages/Proposal'));
 const Agreement = lazy(() => import('./pages/Agreement'));
 const ActionHandler = lazy(() => import('./pages/Auth/ActionHandler'));
-const ConcertZoneBlog = lazy(() => import('./pages/ConcertZoneBlog'));
-const BlogPostDetail = lazy(() => import('./pages/BlogPostDetail'));
 const ArtistAnt = lazy(() => import('./pages/ArtistAnt'));
 const ToApp = lazy(() => import('./app/ToApp'));
 const PayeeRegistration = lazy(() => import('./pages/PayeeRegistration'));
@@ -50,19 +47,14 @@ const AgreementGenerator = lazy(() => import('./pages/Admin/AgreementGenerator')
 const FormManager = lazy(() => import('./pages/Admin/FormManager'));
 const FormBuilder = lazy(() => import('./pages/Admin/FormBuilder'));
 const AdminManager = lazy(() => import('./pages/Admin/AdminManager'));
-const ActiveUsers = lazy(() => import('./pages/Admin/ActiveUsers'));
 const VolunteerGigManager = lazy(() => import('./pages/Admin/VolunteerGigManager'));
 const CreatorPortalLayout = lazy(() => import('./pages/Admin/CreatorPortalLayout'));
 const CreatorManager = lazy(() => import('./pages/Admin/CreatorManager'));
 const CampaignManager = lazy(() => import('./pages/Admin/CampaignManager'));
-const UpcomingEventsManager = lazy(() => import('./pages/Admin/UpcomingEventsManager'));
 const GiveawayManager = lazy(() => import('./pages/Admin/GiveawayManager'));
 const GiveawayParticipants = lazy(() => import('./pages/Admin/GiveawayParticipants'));
 const DevSettings = lazy(() => import('./pages/Admin/DevSettings'));
 const MailingManager = lazy(() => import('./pages/Admin/MailingManager'));
-const BlogManager = lazy(() => import('./pages/Admin/BlogManager'));
-const ConcertZoneStudio = lazy(() => import('./pages/Admin/ConcertZoneStudio'));
-const BlogPostEditor = lazy(() => import('./pages/Admin/BlogPostEditor'));
 const AgreementManagement = lazy(() => import('./pages/Admin/AgreementManagement'));
 const EventScanner = lazy(() => import('./pages/Admin/EventScanner'));
 const TicketingManagement = lazy(() => import('./pages/Admin/TicketingManagement'));
@@ -71,10 +63,12 @@ const GhumiAdmin = lazy(() => import('./pages/Admin/GhumiAdmin'));
 const GuestlistManager = lazy(() => import('./pages/Admin/GuestlistManager'));
 const CreatorSettingsPage = lazy(() => import('./pages/Admin/CreatorSettingsPage'));
 const CreatorGroupsPage = lazy(() => import('./pages/Admin/CreatorGroupsPage'));
-const CityGroupPage = lazy(() => import('./pages/Admin/CityGroupPage'));
 const SiteContentManager = lazy(() => import('./pages/Admin/SiteContentManager'));
-const NewsletterStudio = lazy(() => import('./pages/Admin/NewsletterStudio'));
 const AdminShell = lazy(() => import('./components/admin/shell/AdminShell'));
+// A client's dashboard (src/lib/clientDashboard.js), also shown to the team as a preview. Not staff, so no AdminGuard on /client.
+const ClientDashboard = lazy(() => import('./pages/Client/ClientDashboard'));
+const ClientsManager = lazy(() => import('./pages/Admin/ClientsManager'));
+const ClientWorkspace = lazy(() => import('./pages/Admin/ClientWorkspace'));
 // The brand's POCs: shortlist and review the campaigns shared with them (src/lib/campaignPoc.js). Not staff, so no AdminGuard.
 const CampaignReview = lazy(() => import('./pages/CampaignReview/CampaignReview'));
 
@@ -88,6 +82,7 @@ const AdminGuard = lazy(() => import('./components/AdminGuard'));
 const FinanceGuard = lazy(() => import('./components/FinanceGuard'));
 const MaintenanceGuard = lazy(() => import('./components/MaintenanceGuard'));
 import NewbiToast from './components/ui/NewbiToast';
+import { ConfirmHost } from './components/ui/askConfirm';
 
 import { safeLocalStorage } from './lib/storage';
 import { reportSignIn } from './lib/signInReport';
@@ -99,6 +94,16 @@ function RedirectKeepQuery({ to }) {
   const params = useParams();
   const target = to.replace(/:([A-Za-z]+)/g, (_, key) => encodeURIComponent(params[key] || ''));
   return <Navigate to={`${target}${location.search}${location.hash}`} replace />;
+}
+
+// The Events page is part of Ticket sales now. Its links keep working: an event's editor, a new event, drafts.
+function OldEventsRedirect() {
+  const old = new URLSearchParams(useLocation().search);
+  const next = new URLSearchParams();
+  if (old.get('edit')) { next.set('eventId', old.get('edit')); next.set('edit', 'show'); }
+  else if (old.get('new')) next.set('new', 'event');
+  else if (['draft', 'past', 'all'].includes(old.get('filter'))) next.set('when', old.get('filter'));
+  return <Navigate to={`/admin/ticketing${next.toString() ? `?${next}` : ''}`} replace />;
 }
 
 // The landing pages (newbi.live: /, /creator, /contact, /terms, /privacy) are their own
@@ -271,6 +276,10 @@ function AppContent() {
       <Route path="admin/spends" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><SpendsManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/other-income" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><OtherIncomeManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/payees" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><PayeeRegistry /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
+      <Route path="admin/clients" element={<AdminGuard><ClientsManager /></AdminGuard>} />
+      <Route path="admin/clients/:id" element={<AdminGuard><ClientWorkspace /></AdminGuard>} />
+      <Route path="admin/clients/:id/view" element={<AdminGuard><ClientDashboard preview /></AdminGuard>} />
+      <Route path="admin/clients/:id/view/:section" element={<AdminGuard><ClientDashboard preview /></AdminGuard>} />
       <Route path="admin/invoices" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/create-invoice" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceGenerator /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/edit-invoice/:id" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceGenerator /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
@@ -301,7 +310,7 @@ function AppContent() {
       <Route path="admin/artistant" element={<Navigate to="/admin" replace />} />
       <Route path="admin/volunteer-gigs" element={<AdminGuard><MaintenanceGuard featureId="community"><VolunteerGigManager /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/guestlists" element={<AdminGuard><MaintenanceGuard featureId="guestlists"><GuestlistManager /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/upcoming-events" element={<AdminGuard><MaintenanceGuard featureId="upcoming_events"><UpcomingEventsManager /></MaintenanceGuard></AdminGuard>} />
+      <Route path="admin/upcoming-events" element={<OldEventsRedirect />} />
       <Route element={<AdminGuard><MaintenanceGuard featureId="influencer"><CreatorPortalLayout /></MaintenanceGuard></AdminGuard>}>
         <Route path="admin/creators" element={<CreatorManager isEmbedded />} />
         <Route path="admin/creators/leaderboard" element={<CreatorManager showLeaderboardOnly={true} isEmbedded />} />
@@ -323,11 +332,10 @@ function AppContent() {
       <Route path="admin/site-content" element={<Navigate to="/admin/site" replace />} />
       <Route path="admin/giveaways" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayManager /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/giveaways/:giveawayId/participants" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayParticipants /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/blog" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><ConcertZoneStudio /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/concertzone/studio" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><ConcertZoneStudio /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/blog/create" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/blog/edit/:id" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/newsletter/studio" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><NewsletterStudio /></MaintenanceGuard></AdminGuard>} />
+      {/* ConcertZone (the blog) is off for now: its pages are kept in src/pages, old links go elsewhere. */}
+      <Route path="admin/blog/*" element={<Navigate to="/admin" replace />} />
+      <Route path="admin/concertzone/studio" element={<Navigate to="/admin" replace />} />
+      <Route path="admin/newsletter/studio" element={<Navigate to="/admin" replace />} />
       <Route path="admin/scanner" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><EventScanner /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ticketing" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketingManagement /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ghumi" element={<AdminGuard><GhumiAdmin /></AdminGuard>} />
@@ -364,6 +372,8 @@ function AppContent() {
           <Routes>
             <Route path="auth/action" element={<ActionHandler />} />
             <Route element={<Layout />}>{adminRoutes}</Route>
+            {/* Client dashboards are on newbi.live. */}
+            <Route path="client/*" element={<ToSite />} />
             <Route path="*" element={<AppRoutes />} />
           </Routes>
         ) : (
@@ -393,13 +403,14 @@ function AppContent() {
           <Route path="giveaway/:slug" element={<ToApp to="/community/giveaways/:slug" />} />
           <Route path="ticket/:id" element={<ToApp to="/p/:id" />} />
 
+          {['client', 'client/:id', 'client/:id/:section'].map(path => <Route key={path} path={path} element={<ClientDashboard />} />)}
+
           <Route path="/" element={<Layout />}>
             <Route path="invoice/:id" element={<Invoice />} />
             <Route path="proposal/:id" element={<MaintenanceGuard isPage featureId="docs"><Proposal /></MaintenanceGuard>} />
             <Route path="agreement/:id" element={<MaintenanceGuard isPage featureId="docs"><Agreement /></MaintenanceGuard>} />
-            <Route path="concertzone" element={<MaintenanceGuard isPage featureId="concerts"><ConcertZoneBlog /></MaintenanceGuard>} />
-            <Route path="concertzone/:category" element={<MaintenanceGuard isPage featureId="concerts"><ConcertZoneBlog /></MaintenanceGuard>} />
-            <Route path="concertzone/:category/:slug" element={<MaintenanceGuard isPage featureId="concerts"><BlogPostDetail /></MaintenanceGuard>} />
+            {/* ConcertZone is off for now; its old links go home (vercel.json does the same on the live site). */}
+            <Route path="concertzone/*" element={<Navigate to="/" replace />} />
             <Route path="artistant" element={<MaintenanceGuard isPage featureId="artistant_public"><ArtistAnt /></MaintenanceGuard>} />
             <Route path="register-payment" element={<PayeeRegistration />} />
             <Route path="verify-payout" element={<VerifyPayout />} />
@@ -431,6 +442,7 @@ function AppContent() {
         <Suspense fallback={null}><AuthOverlay /></Suspense>
       )}
       <NewbiToast />
+      <ConfirmHost />
     </>
   );
 }

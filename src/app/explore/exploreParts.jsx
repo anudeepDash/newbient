@@ -1,8 +1,8 @@
 import React from 'react';
 import { GhumiBadge, GhumiMark, OnlyGenderBadge } from '../../components/app/GhumiBrand';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Gift from 'lucide-react/dist/esm/icons/gift';
+import Ticket from '../../icons/ticket';
+import ListChecks from '../../icons/list-checks';
+import Gift from '../../icons/gift';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 

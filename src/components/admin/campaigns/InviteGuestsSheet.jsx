@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
+import Copy from '../../../icons/copy';
+import Link2 from '../../../icons/link-2';
+import MessageCircle from '../../../icons/message-circle';
+import Instagram from '../../../icons/instagram';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';
 import { useStore } from '../../../lib/store';

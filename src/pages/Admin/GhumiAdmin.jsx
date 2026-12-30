@@ -1,25 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useSearchParams } from 'react-router-dom';
-import Plane from 'lucide-react/dist/esm/icons/plane';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import IdCard from 'lucide-react/dist/esm/icons/id-card';
+import Plane from '../../icons/plane';
+import Plus from '../../icons/plus';
+import ArrowLeft from '../../icons/arrow-left';
+import Pencil from '../../icons/pencil';
+import ExternalLink from '../../icons/external-link';
+import Copy from '../../icons/copy';
+import Check from '../../icons/check';
+import Download from '../../icons/download';
+import Users from '../../icons/users';
+import Receipt from '../../icons/receipt';
+import IndianRupee from '../../icons/indian-rupee';
+import Clock from '../../icons/clock';
+import TriangleAlert from '../../icons/triangle-alert';
+import Bell from '../../icons/bell';
+import CalendarClock from '../../icons/calendar-clock';
+import Ban from '../../icons/ban';
+import Pin from '../../icons/pin';
+import ChevronRight from '../../icons/chevron-right';
+import Phone from '../../icons/phone';
+import IdCard from '../../icons/id-card';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import Sheet from '../../components/admin/Sheet';
 import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile } from '../../components/admin/ui';
@@ -28,7 +30,7 @@ import { fieldCls } from '../../components/admin/uploads/UploadKit';
 import TripBuilder from '../../components/admin/ghumi/TripBuilder';
 import TripMenu from '../../components/admin/ghumi/TripMenu';
 import TripTools from '../../components/admin/ghumi/TripTools';
-import { GhumiLockup, GHUMI } from '../../components/app/GhumiBrand';
+import { GHUMI } from '../../components/app/GhumiBrand';
 import { useStore } from '../../lib/store';
 import { callTicketApi } from '../../lib/ticketApi';
 import { toCsv } from '../../lib/ticketing';
@@ -79,7 +81,7 @@ const StateBadge = ({ row }) => (
 const owes = (row) => [row.needsPay ? `Balance ${inr(row.balance)}` : '', row.needsDetails ? 'Traveller details' : ''].filter(Boolean).join(' · ');
 
 const Line = ({ label, children }) => (children ? (
-    <div className="flex items-baseline justify-between gap-4 py-1.5 text-[13.5px]">
+    <div className="flex items-baseline justify-between gap-4 py-1.5 text-[14px]">
         <span className="shrink-0 text-gray-500 dark:text-zinc-400">{label}</span>
         <span className="min-w-0 text-right font-semibold">{children}</span>
     </div>
@@ -148,7 +150,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             <h3 className="mb-1 text-[14px] font-extrabold">Payments</h3>
                             {b.payments.map(p => (
                                 <Line key={p.id} label={`${p.kind === 'booking' ? 'Booking amount' : p.kind === 'manual' ? 'Balance, taken by the team' : 'Balance'} · ${new Date(p.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}>
-                                    {inr(p.amount)}<span className="block text-[11.5px] font-normal text-gray-500">{p.kind === 'manual' ? `${p.note}${p.by ? ` · ${p.by}` : ''}` : p.id}</span>
+                                    {inr(p.amount)}<span className="block text-[12px] font-normal text-gray-500">{p.kind === 'manual' ? `${p.note}${p.by ? ` · ${p.by}` : ''}` : p.id}</span>
                                 </Line>
                             ))}
                         </Panel>
@@ -178,7 +180,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                                     <li key={i} className="flex items-start justify-between gap-3 py-2.5">
                                         <div className="min-w-0">
                                             <p className="text-[14px] font-bold">{t.name || `Traveller ${i + 1}`}{(t.age || t.gender || b.genders?.[i]) ? <span className="font-normal text-gray-500"> · {[t.age, genderLabel(t.gender || b.genders?.[i])].filter(Boolean).join(', ')}</span> : null}</p>
-                                            <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{idTypeLabel(t.idType)} <span className="font-mono">{t.idNumber}</span></p>
+                                            <p className="text-[13px] text-gray-600 dark:text-zinc-400">{idTypeLabel(t.idType)} <span className="font-mono">{t.idNumber}</span></p>
                                         </div>
                                         {data.photos[i]
                                             ? <Button as="a" href={data.photos[i]} target="_blank" rel="noopener noreferrer" size="sm" className="h-10 shrink-0"><ExternalLink size={13} /> ID photo</Button>
@@ -191,7 +193,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             <div className="mt-3 rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
                                 <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">Emergency contact</p>
                                 <p className="mt-1 text-[14px] font-bold">{data.emergency.name} <span className="font-normal text-gray-500">· {data.emergency.relation}</span></p>
-                                <a className="inline-flex min-h-[32px] items-center gap-1.5 text-[13.5px] font-bold text-sky-600 dark:text-neon-blue" href={`tel:${data.emergency.phone}`}><Phone size={13} /> {data.emergency.phone}</a>
+                                <a className="inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-sky-600 dark:text-neon-blue" href={`tel:${data.emergency.phone}`}><Phone size={13} /> {data.emergency.phone}</a>
                             </div>
                         )}
                         {data.notes && <p className="mt-3 text-[13px] text-gray-700 dark:text-zinc-300"><span className="font-bold">Note from them:</span> {data.notes}</p>}
@@ -212,7 +214,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             {mode === 'extend' && (
                                 <div className="space-y-2">
                                     <label className="block text-[13px] font-bold" htmlFor="ghumi-due">New due date (balance and traveller details)</label>
-                                    <input id="ghumi-due" type="date" className={fieldCls} min={istDay()} max={trip?.date ? String(trip.date).slice(0, 10) : undefined} value={value} onChange={(e) => setValue(e.target.value)} />
+                                    <ThemedDate id="ghumi-due" type="date" className={fieldCls} min={istDay()} max={trip?.date ? String(trip.date).slice(0, 10) : undefined} value={value} onChange={(e) => setValue(e.target.value)} />
                                     <div className="flex gap-2">
                                         <Button className="h-11 flex-1" onClick={() => setMode(null)} disabled={busy}>Back</Button>
                                         <Button variant="accent" className="h-11 flex-1" disabled={busy || !value} onClick={() => act({ do: 'extend', dueDate: value }, 'Due date changed.')}>{busy ? 'Saving…' : 'Save date'}</Button>
@@ -290,7 +292,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
     const visible = !event.draft && !event.hiddenByTeam;
     const url = `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}`;
     const copy = async () => {
-        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt('Copy the link', url); }
+        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { askConfirm({ title: 'Copy this link', body: url, confirmLabel: 'Done', cancelLabel: null }); }
     };
 
     // The traveller list for the trip leader: one row per traveller, with ID numbers and emergency contacts.
@@ -393,7 +395,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
                                 <button type="button" onClick={() => setOpen(r.orderId)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:px-5">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-[15px] font-bold">{r.name || 'Traveller'} <span className="font-normal text-gray-500">· {r.people} {r.people === 1 ? 'traveller' : 'travellers'}</span></p>
-                                        <p className="truncate text-[12.5px] text-gray-500 dark:text-zinc-400">{r.ref} · {r.items.map(i => `${i.count}× ${i.name}`).join(', ')}</p>
+                                        <p className="truncate text-[13px] text-gray-500 dark:text-zinc-400">{r.ref} · {r.items.map(i => `${i.count}× ${i.name}`).join(', ')}</p>
                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                             <StateBadge row={r} />
                                             {owes(r) && r.state !== 'cancelled' && <span className="text-[12px] font-semibold text-gray-600 dark:text-zinc-300">{owes(r)}</span>}
@@ -401,7 +403,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
                                     </div>
                                     <div className="shrink-0 text-right">
                                         <p className="text-[15px] font-black tabular-nums">{inr(r.paid)}</p>
-                                        <p className="text-[11.5px] text-gray-500">of {inr(r.total)}</p>
+                                        <p className="text-[12px] text-gray-500">of {inr(r.total)}</p>
                                     </div>
                                     <ChevronRight size={16} className="shrink-0 text-gray-300 dark:text-zinc-600" />
                                 </button>
@@ -499,13 +501,6 @@ const GhumiAdmin = () => {
                 <TripView key={`${tripId}-${reloadKey}`} tripId={tripId} onBack={() => openTrip(null)} onEdit={editTrip} onOpen={openTrip} onDuplicated={(id) => editTrip({ id })} />
             ) : (
                 <div className="space-y-5">
-                    <div className="relative overflow-hidden rounded-3xl px-5 py-6 sm:px-7" style={{ background: GHUMI.cobalt }}>
-                        <GhumiLockup onDark size="lg" />
-                        <p className="mt-2 text-[14px] font-semibold" style={{ color: GHUMI.cream }}>let’s roam together · trips are sold through Newbi and show in the app’s Explore</p>
-                        <span aria-hidden="true" className="absolute -right-6 -top-6 h-28 w-28 rounded-full opacity-90" style={{ background: GHUMI.lime }} />
-                        <span aria-hidden="true" className="absolute right-16 top-14 h-5 w-5 rounded-full" style={{ background: GHUMI.bubblegum }} />
-                    </div>
-
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <StatTile icon={Plane} tone="indigo" label="Trips" value={groups.filter(g => !g.past).length} hint={`Coming up · ${(trips || []).filter(t => (t.endDate || t.date) >= today).length} departures`} />
                         <StatTile icon={Users} tone="blue" label="Travellers booked" value={totals.travellers} hint={`${totals.bookings} ${totals.bookings === 1 ? 'booking' : 'bookings'}`} />
@@ -533,7 +528,7 @@ const GhumiAdmin = () => {
                                         <p className="line-clamp-2 text-[15px] font-bold leading-snug">{lead.title || 'Untitled trip'}</p>
                                         <p className="truncate text-[12px] text-gray-500 dark:text-zinc-400">{[lead.location, lead.city && `from ${lead.city}`].filter(Boolean).join(' · ')}</p>
                                         <div className="flex flex-wrap gap-1.5">
-                                            {list.map(d => <span key={d.id} className={cn('rounded-lg px-2 py-0.5 text-[11.5px] font-bold', (d.endDate || d.date) < today ? 'bg-black/[0.04] text-gray-400 line-through dark:bg-white/[0.05]' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}>{d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}</span>)}
+                                            {list.map(d => <span key={d.id} className={cn('rounded-lg px-2 py-0.5 text-[12px] font-bold', (d.endDate || d.date) < today ? 'bg-black/[0.04] text-gray-400 line-through dark:bg-white/[0.05]' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}>{d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}</span>)}
                                         </div>
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <Badge tone="indigo">{n.travellers} booked</Badge>
@@ -546,7 +541,7 @@ const GhumiAdmin = () => {
                                             {!lead.listed && !past && <Badge tone="gray">Link only</Badge>}
                                             {lead.salesPaused && !past && !lead.draft && <Badge tone="gray">Paused</Badge>}
                                         </div>
-                                        <p className="mt-auto text-[12.5px] font-semibold text-gray-600 dark:text-zinc-300">{inr(n.collected)} collected{n.balance > 0 ? ` · ${inr(n.balance)} to come` : ''}</p>
+                                        <p className="mt-auto text-[13px] font-semibold text-gray-600 dark:text-zinc-300">{inr(n.collected)} collected{n.balance > 0 ? ` · ${inr(n.balance)} to come` : ''}</p>
                                     </div>
                                 </button>
                                 {/* Beside the card's button, not inside it. */}

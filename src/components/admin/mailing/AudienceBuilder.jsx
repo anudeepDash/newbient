@@ -1,15 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import FileUp from 'lucide-react/dist/esm/icons/file-up';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import Users from '../../../icons/users';
+import UserPlus from '../../../icons/user-plus';
+import Mail from '../../../icons/mail';
+import Sparkles from '../../../icons/sparkles';
+import ShieldCheck from '../../../icons/shield-check';
+import ListChecks from '../../../icons/list-checks';
+import Check from '../../../icons/check';
+import X from '../../../icons/x';
+import FileUp from '../../../icons/file-up';
+import AlertTriangle from '../../../icons/alert-triangle';
+import RefreshCw from '../../../icons/refresh-cw';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 import { Badge, Button, SearchInput, Select, SegmentedTabs, Avatar, EmptyState } from '../ui';
@@ -140,7 +140,7 @@ const CustomList = ({ value, onChange, knownPeople }) => {
             {value.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                     {value.slice(0, 40).map(c => (
-                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-teal-500/10 py-1 pl-2.5 pr-1 text-[12.5px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-200">
+                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-teal-500/10 py-1 pl-2.5 pr-1 text-[13px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-200">
                             <span className="truncate">{c.name ? `${c.name} · ${c.email}` : c.email}</span>
                             <button type="button" onClick={() => onChange(value.filter(v => v.email !== c.email))} aria-label={`Remove ${c.email}`} className="-my-1 -mr-1 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10"><X size={14} /></button>
                         </span>

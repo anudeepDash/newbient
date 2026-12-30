@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
-import Navigation from 'lucide-react/dist/esm/icons/navigation';
-import Circle from 'lucide-react/dist/esm/icons/circle';
+import CircleCheck from '../../icons/circle-check';
+import Hourglass from '../../icons/hourglass';
+import Copy from '../../icons/copy';
+import Check from '../../icons/check';
+import CalendarPlus from '../../icons/calendar-plus';
+import Navigation from '../../icons/navigation';
+import Circle from '../../icons/circle';
 import { Stat, StatRow } from '../../components/app';
 import { copyToClipboard } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';

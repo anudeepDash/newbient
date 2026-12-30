@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Edit from 'lucide-react/dist/esm/icons/edit-3';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
+import Plus from '../../../icons/plus';
+import Building2 from '../../../icons/building-2';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Edit from '../../../icons/edit-3';
+import Trash2 from '../../../icons/trash-2';
+import MoreHorizontal from '../../../icons/more-horizontal';
 import { useStore } from '../../../lib/store';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import Sheet from '../Sheet';

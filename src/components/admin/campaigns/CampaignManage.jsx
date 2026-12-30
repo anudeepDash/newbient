@@ -1,44 +1,45 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Unlock from 'lucide-react/dist/esm/icons/unlock';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Star from 'lucide-react/dist/esm/icons/star';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import UserX from 'lucide-react/dist/esm/icons/user-x';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import MailCheck from 'lucide-react/dist/esm/icons/mail-check';
+import ChevronLeft from '../../../icons/chevron-left';
+import ChevronRight from '../../../icons/chevron-right';
+import ChevronDown from '../../../icons/chevron-down';
+import Pencil from '../../../icons/pencil';
+import Share2 from '../../../icons/share-2';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import ExternalLink from '../../../icons/external-link';
+import Copy from '../../../icons/copy';
+import Pin from '../../../icons/pin';
+import Lock from '../../../icons/lock';
+import Unlock from '../../../icons/unlock';
+import Send from '../../../icons/send';
+import Trash2 from '../../../icons/trash-2';
+import Megaphone from '../../../icons/megaphone';
+import Users from '../../../icons/users';
+import Star from '../../../icons/star';
+import UserCheck from '../../../icons/user-check';
+import UserPlus from '../../../icons/user-plus';
+import UserX from '../../../icons/user-x';
+import Inbox from '../../../icons/inbox';
+import CheckCheck from '../../../icons/check-check';
+import Wallet from '../../../icons/wallet';
+import MapPin from '../../../icons/map-pin';
+import Gift from '../../../icons/gift';
+import GraduationCap from '../../../icons/graduation-cap';
+import MessageCircle from '../../../icons/message-circle';
+import Zap from '../../../icons/zap';
+import ShieldCheck from '../../../icons/shield-check';
+import Sparkles from '../../../icons/sparkles';
+import Check from '../../../icons/check';
+import X from '../../../icons/x';
+import Phone from '../../../icons/phone';
+import Instagram from '../../../icons/instagram';
+import Layers from '../../../icons/layers';
+import AlertCircle from '../../../icons/alert-circle';
+import Undo2 from '../../../icons/undo-2';
+import Upload from '../../../icons/upload';
+import MailCheck from '../../../icons/mail-check';
 import { cn, getCampaignSpotsInfo, normalizePhoneNumber } from '../../../lib/utils';
+import ConnectedMenu from '../ConnectedMenu';
 import { useStore } from '../../../lib/store';
 import { notifySpecificUser } from '../../../lib/notificationTriggers';
 import { notifyEvent } from '../../../lib/mailApi';
@@ -65,8 +66,8 @@ import CampaignTickets from './CampaignTickets';
 import { BriefFilesList, ScriptPicksCard } from './BriefSummary';
 import { canGetTicket, passFor, passesByCreator, useCampaignPasses, passCategoryOptions } from './ticketModel';
 import TicketSheetsSheet from '../ticketing/TicketSheetsSheet';
-import Table2 from 'lucide-react/dist/esm/icons/table-2';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Table2 from '../../../icons/table-2';
+import Ticket from '../../../icons/ticket';
 import { BrandMark, CampaignStatusPill, CampaignThumb, CheckBox, ConfirmSheet, ReferralTierBadge, Spinner, StageBadge } from './parts';
 import { referralTierMap } from '../creators/creatorData';
 import { creatorKey } from '../creatorPortal/creatorUtils';
@@ -319,14 +320,14 @@ const CampaignManage = ({
 
     const savePayout = async (entries, payout, notify) => {
         try {
-            const record = { status: 'paid', amount: payout.amount, paidAt: payout.paidAt, note: payout.note, recordedAt: new Date().toISOString() };
-            const result = await useStore.getState().setCampaignApplicantMeta(campaign.id, entries.map(e => e.key), { payout: record });
+            const result = await useStore.getState().setCampaignPayout(campaign.id, entries.map(e => e.key), payout);
             if (notify) {
                 await Promise.allSettled(result.done.map(k => notifySpecificUser(
                     k, 'Payment sent', `We've sent ${payout.amount ? inr(payout.amount) : 'your payment'} for "${campaign.title}". Thanks for the great work!`, creatorCampaignPath(campaign.id), 'campaign'
                 )));
             }
-            reportPartial(result, entries.length === 1 ? 'Marked as paid.' : `${result.done.length} marked as paid.`);
+            const added = result.spends.filter(s => s === 'added' || s === 'updated').length;
+            reportPartial(result, `${entries.length === 1 ? 'Marked as paid' : `${result.done.length} marked as paid`}${added ? ', and in Spends' : ''}.`);
             setChecked(new Set());
         } catch {
             addToast('Check your connection and try again.', 'error', { title: 'Payment not saved' });
@@ -336,8 +337,8 @@ const CampaignManage = ({
 
     const unpay = (entry) => guard(async () => {
         try {
-            await useStore.getState().setCampaignApplicantMeta(campaign.id, [entry.key], { payout: null });
-            addToast('Payment undone.', 'success');
+            const { spends } = await useStore.getState().setCampaignPayout(campaign.id, [entry.key], null);
+            addToast(spends.includes('cancelled') ? 'Payment undone. Its Spend is marked cancelled.' : 'Payment undone.', 'success');
         } catch {
             addToast('Check your connection and try again.', 'error', {
                 title: "Couldn't undo the payment",
@@ -1013,6 +1014,7 @@ const CampaignManage = ({
                     <ChevronLeft size={16} /> Campaigns
                 </button>
                 <div className="ml-auto flex items-center gap-2">
+                    <ConnectedMenu kind="campaign" item={campaign} buttonClassName="h-10" compact />
                     <Button variant="secondary" onClick={() => onCopyLink(campaign.id)} className="h-10"><Share2 size={14} /><span className="hidden sm:inline">Copy link</span></Button>
                     <Button variant="secondary" onClick={() => onEdit(campaign)} className="h-10"><Pencil size={14} /> Edit</Button>
                     <Menu trigger={({ toggle }) => (

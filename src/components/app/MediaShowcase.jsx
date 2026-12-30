@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Play from 'lucide-react/dist/esm/icons/play';
+import Play from '../../icons/play';
 import Sheet from './Sheet';
 import { Section } from './Field';
 import { cn } from '../../lib/utils';

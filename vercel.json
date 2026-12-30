@@ -282,29 +282,12 @@
             "permanent": false
         },
         {
-            "source": "/concertzone",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "^app\\.newbi\\.live$"
-                }
-            ],
-            "destination": "https://www.newbi.live/concertzone",
-            "permanent": false
-        },
-        {
             "source": "/concertzone/:path*",
-            "has": [
-                {
-                    "type": "host",
-                    "value": "^app\\.newbi\\.live$"
-                }
-            ],
-            "destination": "https://www.newbi.live/concertzone/:path*",
+            "destination": "https://www.newbi.live/",
             "permanent": false
         },
         {
-            "source": "/:page(contact|services|refund-policy|terms|privacy|artistant)",
+            "source": "/:page(contact|services|what-we-do|refund-policy|terms|privacy|artistant)",
             "has": [
                 {
                     "type": "host",
@@ -497,6 +480,11 @@
             "destination": "/_landing/services/index.html"
         },
         {
+            "source": "/what-we-do",
+            "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
+            "destination": "/_landing/what-we-do/index.html"
+        },
+        {
             "source": "/refund-policy",
             "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
             "destination": "/_landing/refund-policy/index.html"
@@ -514,18 +502,6 @@
         {
             "source": "/creator",
             "destination": "/api/og?route=creator"
-        },
-        {
-            "source": "/concertzone",
-            "destination": "/api/og?route=concertzone"
-        },
-        {
-            "source": "/concertzone/:category",
-            "destination": "/api/og?route=concertzone-category&category=:category"
-        },
-        {
-            "source": "/concertzone/:category/:slug",
-            "destination": "/api/og?route=post&id=:slug&category=:category"
         },
         {
             "source": "/:page(forms|form)",

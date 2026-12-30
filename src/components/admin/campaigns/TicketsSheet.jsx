@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Send from 'lucide-react/dist/esm/icons/send';
-import X from 'lucide-react/dist/esm/icons/x';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Search from 'lucide-react/dist/esm/icons/search';
+import SuggestInput from '../../ui/SuggestInput';
+import QrCode from '../../../icons/qr-code';
+import FileSpreadsheet from '../../../icons/file-spreadsheet';
+import Download from '../../../icons/download';
+import Upload from '../../../icons/upload';
+import FileText from '../../../icons/file-text';
+import Link2 from '../../../icons/link-2';
+import Send from '../../../icons/send';
+import X from '../../../icons/x';
+import Users from '../../../icons/users';
+import Search from '../../../icons/search';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
@@ -25,6 +26,7 @@ import {
     passCategoryOptions, remainingDue,
 } from './ticketModel';
 import { DeliveryDots } from './CampaignTickets';
+import TicketSaleLink from './TicketSaleLink';
 import ThemedSelect from '../ThemedSelect';
 
 /*
@@ -66,7 +68,8 @@ const CSV_BATCH = 5;
 
 const chunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 
-const Results = ({ results, byCreator }) => {
+const Results = ({ results, byCreator, onSendAnyway }) => {
+    const full = results.filter(r => r.code === 'SOLD_OUT');
     const ok = results.filter(r => ['issued', 'updated', 'resent'].includes(r.outcome)).length;
     const saved = results.some(r => r.inPerson && !r.channels); // given in person: on record, nothing sent
     const unchanged = results.filter(r => r.outcome === 'unchanged').length;
@@ -80,6 +83,12 @@ const Results = ({ results, byCreator }) => {
                 {skipped > 0 && <Badge tone="gray">{skipped} skipped</Badge>}
                 {failed.length > 0 && <Badge tone="rose">{failed.length} failed</Badge>}
             </div>
+            {full.length > 0 && (
+                <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-3.5 sm:flex-row sm:items-center">
+                    <p className="flex-1 text-[13px]"><span className="font-bold">The ticket sale is full.</span> {full.length === 1 ? 'One creator' : `${full.length} creators`} didn’t get theirs. Raise its limit in Ticket sales, or go over it.</p>
+                    <Button variant="secondary" className="h-11" onClick={() => onSendAnyway(full.map(r => r.creatorId))}>Send anyway</Button>
+                </div>
+            )}
             <ul className="divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.06] dark:border-white/[0.08]">
                 {results.map((r, i) => {
                     const entry = byCreator.get(r.creatorId);
@@ -251,8 +260,10 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         return res.ok ? res.data.uploadId : null;
     };
 
-    const sendQr = async () => {
-        const ids = qrList.map(e => e.creator.id);
+    // `only` and `allowOver`: sending again to those the full ticket sale refused.
+    const sendQr = async ({ only = null, allowOver = false } = {}) => {
+        const list = only ? eligible.filter(e => only.includes(e.creator.id)) : qrList;
+        const ids = list.map(e => e.creator.id);
         if (!ids.length) return;
         const inPerson = passKind === 'inperson';
         setPhase('sending');
@@ -261,7 +272,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         const uploadId = inPerson ? null : await startLog({ rows: ids.length, matched: ids.length, sending: ids.length });
         // One request group per category, so each gets its own tier and ticket count.
         const groups = new Map();
-        qrList.forEach(e => {
+        list.forEach(e => {
             const t = tierOf(e);
             // A category set on their in-person record (an upgrade) stays unless another is picked here.
             const kept = e.key in tierPick ? '' : passFor(existing, e.creator)?.tier || '';
@@ -276,7 +287,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         const all = [];
         for (const g of groups.values()) {
             for (const batch of chunks(g.ids, QR_BATCH)) {
-                const res = await passesPost('issue-campaign', { campaignId: campaign.id, creatorIds: batch, kind: passKind, qty: g.qty, due: g.due, tier: g.tier, note, uploadId }, { timeoutMs: 60000 });
+                const res = await passesPost('issue-campaign', { campaignId: campaign.id, creatorIds: batch, kind: passKind, qty: g.qty, due: g.due, tier: g.tier, note, uploadId, allowOver }, { timeoutMs: 60000 });
                 if (res.ok) all.push(...res.data.results);
                 else all.push(...batch.map(creatorId => ({ creatorId, outcome: 'failed', error: res.error })));
                 setProgress(p => ({ ...p, done: Math.min(p.total, p.done + batch.length) }));
@@ -346,7 +357,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
     const footer = phase === 'done' ? (
         <Button variant="accent" onClick={onClose} className="h-11 w-full">Done</Button>
     ) : mode === 'qr' ? (
-        <Button variant="accent" onClick={sendQr} disabled={sending || !qrList.length} className="h-11 w-full">
+        <Button variant="accent" onClick={() => sendQr()} disabled={sending || !qrList.length} className="h-11 w-full">
             {sending ? <><Spinner /> {passKind === 'inperson' ? 'Saving' : 'Sending'} {progress.done}/{progress.total}</> : <><Send size={14} /> {sendLabel(qrList.length)}</>}
         </Button>
     ) : (
@@ -365,7 +376,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
             footer={footer}
         >
             {phase === 'done' ? (
-                <Results results={results} byCreator={byCreator} />
+                <Results results={results} byCreator={byCreator} onSendAnyway={(ids) => sendQr({ only: ids, allowOver: true })} />
             ) : (
                 <div className="space-y-5">
                     <SegmentedTabs
@@ -417,6 +428,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                 {passKind === 'guestlist' && (
                                     <p className="text-[13px] text-gray-500">They get a message that their name is on the guestlist (as “Name + guests” when they get more than one), by email, on WhatsApp and in the app. Nothing to scan: the door checks the name. Export the list from the Tickets tab for the venue.</p>
                                 )}
+                                <TicketSaleLink campaign={campaign} />
                                 {!campaign?.eventId && (
                                     <p className="text-[13px] text-gray-500">
                                         No linked event: the pass shows <span className="font-semibold text-gray-700 dark:text-zinc-300">{campaign?.eventName || campaign?.title || 'the campaign'}</span>{[formatDay(campaign?.eventDate), campaign?.venue].filter(Boolean).length ? ` · ${[formatDay(campaign?.eventDate), campaign?.venue].filter(Boolean).join(' · ')}` : ''}. Change it in the editor (Event passes).
@@ -506,8 +518,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                         ? <Field label="Given to each"><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={handQty} onChange={e => setHandQty(e.target.value)} /></Field>
                                         : <Field label={`${passKind === 'guestlist' ? 'Admit each' : 'Tickets each'}${passTiers.length ? ' (default)' : ''}`}><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} /></Field>}
                                     <Field label={categories.length ? 'Category (default)' : 'Category'} optional>
-                                        <input className={fieldCls} value={tier} onChange={e => setTier(e.target.value)} placeholder="e.g. VIP" list="ts-categories" />
-                                        <datalist id="ts-categories">{categories.map(t => <option key={t.name} value={t.name} />)}</datalist>
+                                        <SuggestInput className={fieldCls} value={tier} onChange={e => setTier(e.target.value)} placeholder="e.g. VIP" options={categories.map(t => t.name)} />
                                     </Field>
                                     <Field label="Note" optional><input className={fieldCls} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Entry from Gate 2" /></Field>
                                 </div>

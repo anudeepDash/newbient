@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Bold from 'lucide-react/dist/esm/icons/bold';
-import Italic from 'lucide-react/dist/esm/icons/italic';
-import List from 'lucide-react/dist/esm/icons/list';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
+import Bold from '../../icons/bold';
+import Italic from '../../icons/italic';
+import List from '../../icons/list';
+import Link2 from '../../icons/link-2';
+import ImageIcon from '../../icons/image';
 import { cn } from '../../lib/utils';
 import { stripPastedStyles } from '../../lib/taskLinks';
 

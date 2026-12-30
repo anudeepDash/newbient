@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Coins from 'lucide-react/dist/esm/icons/coins';
+import Instagram from '../../../icons/instagram';
+import Megaphone from '../../../icons/megaphone';
+import Copy from '../../../icons/copy';
+import Coins from '../../../icons/coins';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
 import { copyToClipboard } from '../../../lib/clipboard';
@@ -13,7 +13,6 @@ import { useAppContent } from '../../useAppContent';
 import useDynamicMeta from '../../../hooks/useDynamicMeta';
 import { campaignCard } from '../../cards';
 import { useT } from '../../../i18n';
-import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
 import PageHeader, { PageBody } from '../../pages/PageHeader';
 import { greetingFor } from '../../pages/greeting';
 import { CardGrid, CardSkeleton, EmptyState, HeroPanel, SectionHeader } from '../../pages/parts';
@@ -196,8 +195,7 @@ const BecomeCreator = () => {
     const location = useLocation();
     const openCampaigns = useAppStore(s => s.openCampaigns);
     const city = useAppStore(s => s.profile?.city) || null;
-    const localized = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
-    const campaigns = useMemo(() => localized.filter(c => showsInCity(c, city)), [localized, city]);
+    const campaigns = useMemo(() => openCampaigns.filter(c => showsInCity(c, city)), [openCampaigns, city]);
     const loaded = useAppStore(s => s.campaignsLoaded);
     return (
         <>

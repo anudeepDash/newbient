@@ -1,15 +1,15 @@
 import React, { useRef, useState } from 'react';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Presentation from 'lucide-react/dist/esm/icons/presentation';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import ScanText from 'lucide-react/dist/esm/icons/scan-text';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import X from 'lucide-react/dist/esm/icons/x';
+import FileText from '../../../icons/file-text';
+import ImageIcon from '../../../icons/image';
+import Presentation from '../../../icons/presentation';
+import Paperclip from '../../../icons/paperclip';
+import Upload from '../../../icons/upload';
+import Trash2 from '../../../icons/trash-2';
+import ExternalLink from '../../../icons/external-link';
+import ScanText from '../../../icons/scan-text';
+import Sparkles from '../../../icons/sparkles';
+import Plus from '../../../icons/plus';
+import X from '../../../icons/x';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { Button } from '../ui';
@@ -160,7 +160,7 @@ const BriefFilesEditor = ({
                                     value={f.name}
                                     onChange={(e) => renameFile(i, e.target.value)}
                                 />
-                                <p className="px-1 text-[11.5px] text-gray-500">{[KIND_LABEL[kind], fileSizeLabel(f.size)].filter(Boolean).join(' · ')}</p>
+                                <p className="px-1 text-[12px] text-gray-500">{[KIND_LABEL[kind], fileSizeLabel(f.size)].filter(Boolean).join(' · ')}</p>
                             </div>
                             <Button as="a" href={f.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" aria-label={`Open ${f.name}`}><ExternalLink size={14} /></Button>
                             <Button variant="ghost" size="sm" onClick={() => removeFile(i)} aria-label={`Remove ${f.name}`}><Trash2 size={14} /></Button>
@@ -176,11 +176,11 @@ const BriefFilesEditor = ({
                     disabled={files.length >= MAX_BRIEF_FILES}
                     className="flex min-h-[64px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-black/15 px-4 py-3 text-center transition-colors hover:border-sky-500/50 hover:bg-sky-500/[0.04] disabled:opacity-50 dark:border-white/15"
                 >
-                    <span className="flex items-center gap-2 text-[13.5px] font-semibold">
+                    <span className="flex items-center gap-2 text-[14px] font-semibold">
                         {uploading ? <Spinner /> : <Upload size={15} className="text-sky-600 dark:text-sky-300" />}
                         {uploading ? `Uploading ${uploading} file${uploading === 1 ? '' : 's'}…` : files.length ? 'Add another file' : 'Upload the brief'}
                     </span>
-                    <span className="text-[11.5px] text-gray-500">Drop files here or tap to choose · up to {MAX_MB} MB each</span>
+                    <span className="text-[12px] text-gray-500">Drop files here or tap to choose · up to {MAX_MB} MB each</span>
                 </button>
             </div>
 

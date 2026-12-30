@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import UserRoundPen from 'lucide-react/dist/esm/icons/user-round-pen';
-import X from 'lucide-react/dist/esm/icons/x';
+import Users from '../../icons/users';
+import Smartphone from '../../icons/smartphone';
+import Mail from '../../icons/mail';
+import UserRoundPen from '../../icons/user-round-pen';
+import X from '../../icons/x';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { Button, Sheet } from '../../components/app';

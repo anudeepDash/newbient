@@ -23,11 +23,12 @@ import crypto from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendOrderEmail } from './mail/events.js';
 import { ensureOrderPass, passUrl } from './passes.js';
+import { eventAvailability, eventOrders, shortageMessage } from './eventSeats.js';
 import { RESALE_ACTIONS, ResaleError } from './ticketResale.js';
 import { PAYPAGE_PUBLIC_ACTIONS } from './payPages.js';
 import { razorpay, razorpayConfigured, razorpayKeyId, gatewaySignatureOk, paidPaymentFor } from './razorpay.js';
 import {
-    computeAvailability, priceCart, applyCoupon, couponProblem, normalizeCouponCode, makeBookingRef,
+    priceCart, applyCoupon, couponProblem, normalizeCouponCode, makeBookingRef,
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
@@ -50,12 +51,6 @@ const loadEvent = async (db, eventId) => {
     const snap = await db.collection('upcoming_events').doc(eventId).get();
     if (!snap.exists) throw new TicketError('NOT_FOUND', "We couldn't find this event.", 404);
     return { id: snap.id, ...snap.data() };
-};
-
-const eventOrders = async (db, eventId, tx) => {
-    const q = db.collection('ticket_orders').where('eventId', '==', eventId);
-    const snap = tx ? await tx.get(q) : await q.get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 };
 
 const findCoupon = async (db, code, eventId) => {
@@ -97,23 +92,6 @@ const cartFromItems = (items) => {
         cart[it.id] = (cart[it.id] || 0) + (Math.floor(Number(it.count)) || 0);
     });
     return cart;
-};
-
-const shortageMessage = (event, availability, lines) => {
-    for (const line of lines) {
-        const tier = availability.tiers[line.id];
-        if (tier && tier.remaining !== null && line.count > tier.remaining) {
-            return tier.remaining === 0
-                ? `${tier.name} is sold out.`
-                : `Only ${tier.remaining} ${tier.name} ${tier.remaining === 1 ? 'ticket is' : 'tickets are'} left.`;
-        }
-    }
-    const want = lines.reduce((a, l) => a + l.count, 0);
-    const left = availability.total.remaining;
-    if (left !== null && want > left) {
-        return left === 0 ? 'This event is sold out.' : `Only ${left} ${left === 1 ? 'ticket is' : 'tickets are'} left for this event.`;
-    }
-    return null;
 };
 
 /** The event, priced lines and subtotal for a request, or a refusal. */
@@ -196,8 +174,7 @@ const checkoutOffers = async (db, eventId) => {
 
 const availabilityAction = async (db, body) => {
     const event = await loadEvent(db, body.eventId);
-    const [orders, offers] = await Promise.all([eventOrders(db, event.id), checkoutOffers(db, event.id)]);
-    const availability = computeAvailability(event, orders);
+    const [availability, offers] = await Promise.all([eventAvailability(db, event), checkoutOffers(db, event.id)]);
     return { success: true, availability: { ...publicAvailability(event, availability), offers } };
 };
 
@@ -217,7 +194,7 @@ const couponAction = async (db, body) => {
 // UPI payment note and is kept for the order if it's still free then.
 const checkAction = async (db, body) => {
     const { event, lines, subtotal } = await readCart(db, body);
-    const availability = computeAvailability(event, await eventOrders(db, event.id));
+    const availability = await eventAvailability(db, event);
     const shortage = shortageMessage(event, availability, lines);
     if (shortage) throw new TicketError('SOLD_OUT', shortage, 409);
     let coupon = null;
@@ -273,7 +250,7 @@ const placeOrder = async (db, body, decodedToken, method) => {
         ]);
         void lockSnap;
         const freshEvent = { id: eventSnap.id, ...eventSnap.data() };
-        const availability = computeAvailability(freshEvent, orders);
+        const availability = await eventAvailability(db, freshEvent, { tx, orders });
         const coupon = couponSnap?.exists ? { id: couponSnap.id, ...couponSnap.data() } : null;
         const couponIssue = couponCandidate ? couponProblem(coupon, event.id) : null;
         const { discount, total: ticketsTotal } = applyCoupon(subtotal, couponIssue ? null : coupon);
@@ -541,7 +518,7 @@ export const issueTickets = async (db, body, { staffEmail = null, deliver = defa
         const [eventSnap, lockSnap, orders] = await Promise.all([tx.get(eventRef), tx.get(lockRef), eventOrders(db, event.id, tx)]);
         void lockSnap;
         const freshEvent = { id: eventSnap.id, ...eventSnap.data() };
-        const shortage = shortageMessage(freshEvent, computeAvailability(freshEvent, orders), lines);
+        const shortage = shortageMessage(freshEvent, await eventAvailability(db, freshEvent, { tx, orders }), lines);
         if (shortage && !body.allowOver) throw new TicketError('SOLD_OUT', shortage, 409);
 
         const bookingRef = await freeBookingRef(db, null, tx);

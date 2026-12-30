@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import TicketIcon from 'lucide-react/dist/esm/icons/ticket';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import Minus from '../../../icons/minus';
+import Plus from '../../../icons/plus';
+import TicketIcon from '../../../icons/ticket';
+import ExternalLink from '../../../icons/external-link';
+import CheckCircle2 from '../../../icons/check-circle-2';
 import { callTicketApi } from '../../../lib/ticketApi';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -33,7 +33,7 @@ const Stepper = ({ value, onChange, label }) => (
     </div>
 );
 
-const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
+const IssueTicketsSheet = ({ open, onClose, event, orders, issued = [] }) => {
     const addToast = useStore(s => s.addToast);
     const [form, setForm] = useState(EMPTY);
     const [cart, setCart] = useState({});
@@ -43,7 +43,7 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
     const [done, setDone] = useState(null);
 
     const tiers = useMemo(() => eventTiers(event), [event]);
-    const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
+    const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
     const count = tiers.reduce((a, t) => a + (cart[t.id] || 0), 0);
     const listPrice = tiers.reduce((a, t) => a + (cart[t.id] || 0) * (Number(t.price) || 0), 0);
     const viaEmail = form.sendEmail && Boolean(form.email.trim());

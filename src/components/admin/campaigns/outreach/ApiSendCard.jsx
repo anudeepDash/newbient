@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import CircleStop from 'lucide-react/dist/esm/icons/circle-stop';
+import Zap from '../../../../icons/zap';
+import CircleStop from '../../../../icons/circle-stop';
 import { Button, Card, Badge } from '../../ui';
 import { ConfirmSheet } from '../parts';
 import { renderTemplatePreview, JOIN_BUTTON, DELIVERY_META, WA_TEMPLATES } from '../../../../lib/outreach/whatsappTemplate';
@@ -76,7 +76,7 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">
                     <p className="flex items-center gap-2 text-[14px] font-bold"><Zap size={15} className="text-emerald-500" /> Shortlist message on WhatsApp</p>
-                    <p className="text-[12.5px] text-gray-500">
+                    <p className="text-[13px] text-gray-500">
                         Sends the approved <span className="font-mono">{INVITE.name}</span> template now, with a “{JOIN_BUTTON}” button.
                         {appOnly.length > 0 && ` Includes ${appOnly.length} only told in the Newbi app so far.`}
                     </p>
@@ -85,7 +85,7 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
                     <Zap size={14} /> {sending ? 'Sending…' : left.length ? `Send the other ${left.length}` : people.length ? `Send to ${people.length}` : 'Nobody to send to'}
                 </Button>
             </div>
-            {!settings?.whatsappGroupLink && people.length > 0 && <p className="text-[12.5px] font-semibold text-amber-600 dark:text-amber-300">Add the group link in Message setup first.</p>}
+            {!settings?.whatsappGroupLink && people.length > 0 && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">Add the group link in Message setup first.</p>}
             <p className="text-[12px] text-gray-500">To have it go out by itself when you shortlist someone, add WHATSAPP_TEMPLATE_CAMPAIGN_SHORTLIST=campaign_shortlist in Vercel and redeploy.</p>
             <ConfirmSheet
                 open={confirm}
@@ -99,8 +99,8 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
                 {preview && (
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{people[0].fullName} gets</p>
-                        <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[13.5px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[12.5px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
+                        <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
+                        <p className="text-center text-[13px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>
@@ -136,7 +136,7 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">
                     <p className="flex items-center gap-2 text-[14px] font-bold"><Zap size={15} className="text-emerald-500" /> WhatsApp API</p>
-                    <p className="text-[12.5px] text-gray-500">
+                    <p className="text-[13px] text-gray-500">
                         Up to {rate.perMinute} a minute · {rate.sentToday} of {rate.dailyCap} sent today
                         {settings?.remindersEnabled !== false ? ` · reminder after ${settings?.joinReminderHours || 48} h if they haven’t joined` : ' · reminders off'}
                     </p>
@@ -146,7 +146,7 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                 </Button>
             </div>
             {(active > 0 || queue.failed > 0 || queue.sent > 0) && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-3 text-[12.5px] dark:border-white/[0.08]">
+                <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-3 text-[13px] dark:border-white/[0.08]">
                     {active > 0 && <Badge tone="amber">{active} waiting{queue.nextAt ? ` · next ${time(queue.nextAt)}` : ''}</Badge>}
                     {queue.sent > 0 && <Badge tone="green">{queue.sent} sent</Badge>}
                     {queue.failed > 0 && <Badge tone="rose">{queue.failed} not sent</Badge>}
@@ -158,7 +158,7 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                     )}
                 </div>
             )}
-            {sendable.length > left && <p className="text-[12.5px] font-semibold text-amber-600 dark:text-amber-300">Only {left} more can go out today; the rest wait until tomorrow.</p>}
+            {sendable.length > left && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">Only {left} more can go out today; the rest wait until tomorrow.</p>}
             <ConfirmSheet
                 open={confirm}
                 onClose={() => setConfirm(false)}
@@ -171,8 +171,8 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                 {preview && (
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{sendable[0].fullName} gets</p>
-                        <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[13.5px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[12.5px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
+                        <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
+                        <p className="text-center text-[13px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>

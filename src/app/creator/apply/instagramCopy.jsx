@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import RefreshCw from '../../../icons/refresh-cw';
+import ChevronDown from '../../../icons/chevron-down';
 import { Button } from '../../../components/app';
 import { cn } from '../../../lib/utils';
 import { Notice } from '../ui';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import IndianRupee from '../icons/indian-rupee';
+import LayoutDashboard from '../icons/layout-dashboard';
 import { useStore } from '../lib/store';
 import AccessNotice from './admin/workspace/AccessNotice';
 import { Button } from './admin/ui';

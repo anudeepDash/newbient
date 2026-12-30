@@ -1,40 +1,38 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Shield from 'lucide-react/dist/esm/icons/shield';
-import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Star from 'lucide-react/dist/esm/icons/star';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import Target from 'lucide-react/dist/esm/icons/target';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Tag from 'lucide-react/dist/esm/icons/tag';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import MessageSquare from 'lucide-react/dist/esm/icons/message-square';
-import Radio from 'lucide-react/dist/esm/icons/radio';
-import Music from 'lucide-react/dist/esm/icons/music';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Scale from 'lucide-react/dist/esm/icons/scale';
-import Folder from 'lucide-react/dist/esm/icons/folder';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Check from 'lucide-react/dist/esm/icons/check';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
+import IndianRupee from '../../icons/indian-rupee';
+import Users from '../../icons/users';
+import UserCheck from '../../icons/user-check';
+import Shield from '../../icons/shield';
+import ShieldAlert from '../../icons/shield-alert';
+import Clock from '../../icons/clock';
+import Star from '../../icons/star';
+import CheckCircle2 from '../../icons/check-circle-2';
+import Layers from '../../icons/layers';
+import Target from '../../icons/target';
+import Sparkles from '../../icons/sparkles';
+import TrendingUp from '../../icons/trending-up';
+import FileText from '../../icons/file-text';
+import Briefcase from '../../icons/briefcase';
+import Ticket from '../../icons/ticket';
+import Calendar from '../../icons/calendar';
+import ClipboardList from '../../icons/clipboard-list';
+import Tag from '../../icons/tag';
+import Megaphone from '../../icons/megaphone';
+import Gift from '../../icons/gift';
+import ListChecks from '../../icons/list-checks';
+import MessageSquare from '../../icons/message-square';
+import Radio from '../../icons/radio';
+import Music from '../../icons/music';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Scale from '../../icons/scale';
+import Pencil from '../../icons/pencil';
+import Check from '../../icons/check';
+import ChevronRight from '../../icons/chevron-right';
+import Wallet from '../../icons/wallet';
+import MapPin from '../../icons/map-pin';
+import Globe from '../../icons/globe';
+import Smartphone from '../../icons/smartphone';
 
 import { buildAttention, attentionNeeds } from '../../components/admin/dashboard/attention';
 import { useStore } from '../../lib/store';
@@ -42,9 +40,9 @@ import { withoutTrips } from '../../lib/ticketing';
 import { cn } from '../../lib/utils';
 import { useStoreSnapshot } from '../../hooks/useStoreSubscription';
 import { useMemberCounts } from '../../hooks/useConsolidatedMembers';
-import { FINANCE_ROLES, FULL_ACCESS_ROLES } from '../../constants/roles';
-import { getAdminNav, getQuickActions } from '../../constants/adminNavigation';
-import { Card, Button, Badge } from '../../components/admin/ui';
+import { FINANCE_ROLES, SCANNER_ROLES, FULL_ACCESS_ROLES } from '../../constants/roles';
+import { getAdminNav, getNavPages, getQuickActions } from '../../constants/adminNavigation';
+import { Card, Button, Badge, StatTile } from '../../components/admin/ui';
 import Sheet from '../../components/admin/Sheet';
 import { accent } from '../../components/admin/theme';
 import { RoleBadge } from '../../components/admin/workspace/roles';
@@ -117,21 +115,6 @@ const statusTone = (status) => (['Paid', 'Accepted', 'Executed'].includes(status
         : ['Sent', 'Final', 'Verification Pending'].includes(status) ? 'amber' : 'gray');
 
 // Pinned metric: big number first (money values can be long, so it truncates).
-const MetricTile = ({ link, tone, icon: Icon, label, value, detail }) => {
-    const a = accent(tone);
-    return (
-        <Link to={link} title={`${label}: ${value}`} className="group block h-full rounded-2xl border border-black/[0.06] bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-                <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', a.chip)}><Icon size={18} /></span>
-                <span className={cn('h-1.5 w-8 rounded-full opacity-70 transition-opacity group-hover:opacity-100', a.dot)} aria-hidden="true" />
-            </div>
-            <p className="mt-4 truncate text-[22px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[26px]">{value}</p>
-            <p className="mt-2 truncate text-[13px] font-bold text-gray-700 dark:text-zinc-300">{label}</p>
-            <p className="truncate text-[12px] text-gray-500">{detail}</p>
-        </Link>
-    );
-};
-
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /* One part of the admin (Landing site, App, Money): its key numbers, each opening its page, then extras. */
@@ -222,7 +205,7 @@ const buildRegistry = (s, members) => {
 
         ticket_sales: { category: 'Events', label: 'Tickets sold', value: ticketCount.toLocaleString(), icon: Ticket, tone: 'pink', detail: `${soldOrders.length} orders`, link: '/admin/ticketing', needs: ['ticketOrders'] },
         ticket_revenue: { category: 'Events', finance: true, label: 'Ticket revenue', value: inr(ticketRevenue), icon: Ticket, tone: 'green', detail: `${ticketCount} tickets`, link: '/admin/ticketing', needs: ['ticketOrders'] },
-        upcoming_events: { category: 'Events', label: 'Events listed', value: withoutTrips(s.upcomingEvents).length.toLocaleString(), icon: Calendar, tone: 'green', detail: 'On the website', link: '/admin/upcoming-events', needs: ['upcomingEvents'] },
+        upcoming_events: { category: 'Events', label: 'Events listed', value: withoutTrips(s.upcomingEvents).length.toLocaleString(), icon: Calendar, tone: 'green', detail: 'On the website', link: '/admin/ticketing', needs: ['upcomingEvents'] },
         guestlists_count: { category: 'Events', label: 'Guestlists', value: len('guestlists'), icon: ClipboardList, tone: 'blue', detail: 'Event RSVP lists', link: '/admin/ticketing?kind=guestlist', needs: ['guestlists'] },
         coupons_count: { category: 'Events', label: 'Coupons', value: len('coupons'), icon: Tag, tone: 'purple', detail: 'Discount codes', link: '/admin/ticketing', needs: ['coupons'] },
 
@@ -233,7 +216,6 @@ const buildRegistry = (s, members) => {
         inbox_messages: { category: 'Community', label: 'Inbox', value: len('messages'), icon: MessageSquare, tone: 'pink', detail: unread ? `${unread} unread` : 'All caught up', link: '/admin/messages', needs: ['messages'] },
 
         announcements_count: { category: 'Content', label: 'Announcements', value: len('announcements'), icon: Radio, tone: 'pink', detail: 'Site broadcasts', link: '/admin/announcements', needs: ['announcements'] },
-        blog_posts: { category: 'Content', label: 'Blog posts', value: len('posts'), icon: FileText, tone: 'blue', detail: 'Articles', link: '/admin/blog', needs: ['posts'] },
         portfolio_count: { category: 'Content', label: 'Portfolio', value: len('portfolio'), icon: Music, tone: 'purple', detail: 'Past events', link: '/admin/concertzone', needs: ['portfolio'] },
 
         proposals_count: { category: 'Documents', label: 'Proposals', value: len('proposals'), icon: FileSpreadsheet, tone: 'blue', detail: `${(s.proposals || []).filter(p => p.status === 'Accepted').length} accepted`, link: '/admin/proposals', needs: ['proposals'] },
@@ -345,7 +327,8 @@ const Dashboard = () => {
     const isFullAccess = FULL_ACCESS_ROLES.includes(role);
     const cards = maintenanceState?.features || {};
     const nav = useMemo(() => getAdminNav(role, cards), [role, cards]);
-    const visible = useMemo(() => new Set(nav.flatMap(g => g.items.map(i => i.id))), [nav]);
+    const visible = useMemo(() => new Set(getNavPages(nav).map(p => p.id)), [nav]);
+    const showEvents = visible.has('ticketing') && !SCANNER_ROLES.includes(role);
     const quickActions = useMemo(() => getQuickActions(nav), [nav]);
 
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -356,7 +339,7 @@ const Dashboard = () => {
     // Collections the attention list, schedule and recent activity read.
     const baseNeeds = useMemo(() => {
         const keys = attentionNeeds(visible, { isFinance });
-        if (visible.has('upcoming')) keys.push('upcomingEvents');
+        if (showEvents) keys.push('upcomingEvents');
         // The Landing site and App areas.
         if (visible.has('inbox')) keys.push('messages');
         if (visible.has('portfolio')) keys.push('portfolio');
@@ -481,7 +464,7 @@ const Dashboard = () => {
 
     // ── App area ──
     const appArea = useMemo(() => {
-        if (!['campaigns', 'creators', 'guestlists', 'giveaways', 'gigs', 'forms', 'upcoming', 'ticketing'].some(id => visible.has(id))) return null;
+        if (!['campaigns', 'creators', 'guestlists', 'giveaways', 'gigs', 'forms', 'ticketing'].some(id => visible.has(id))) return null;
         const now = new Date();
         const rows = [];
         if (visible.has('creators')) {
@@ -561,7 +544,7 @@ const Dashboard = () => {
                     At a glance
                 </SectionTitle>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {widgets.map(w => <MetricTile key={w.key} {...w} />)}
+                    {widgets.map(w => <StatTile key={w.key} to={w.link} tone={w.tone} icon={w.icon} label={w.label} value={w.value} hint={w.detail} />)}
                 </div>
             </section>
 
@@ -624,15 +607,15 @@ const Dashboard = () => {
                 )}
                 {appArea && (
                     <AreaCard title="App" subtitle="app.newbi.live" icon={Smartphone} tone="pink" to="/admin/campaigns" rows={appArea}>
-                    {visible.has('upcoming') && (
+                    {showEvents && (
                         <section className="pt-2">
-                            <SectionTitle action={<Link to="/admin/upcoming-events" className="text-[12px] font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white">All events</Link>}>Coming up</SectionTitle>
+                            <SectionTitle action={<Link to="/admin/ticketing" className="text-[12px] font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white">All events</Link>}>Coming up</SectionTitle>
                             <Card className="overflow-hidden rounded-2xl">
                                 {upcoming.length === 0 ? (
                                     <div className="p-5">
                                         <p className="text-sm font-bold">No upcoming events</p>
                                         <p className="mt-0.5 text-[12px] text-gray-500">Add one so it shows on the website.</p>
-                                        <Button as={Link} to="/admin/upcoming-events?new=1" size="sm" variant="secondary" className="mt-3">Add event</Button>
+                                        <Button as={Link} to="/admin/ticketing?new=sale" size="sm" variant="secondary" className="mt-3">Add event</Button>
                                     </div>
                                 ) : (
                                     <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
@@ -641,7 +624,7 @@ const Dashboard = () => {
                                             const sold = ordersByEvent[event.id] || 0;
                                             return (
                                                 <li key={event.id}>
-                                                    <Link to={event.isTicketed || event.isGuestlistEnabled ? `/admin/ticketing?eventId=${encodeURIComponent(event.id)}` : '/admin/upcoming-events'} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] active:bg-black/[0.04] dark:hover:bg-white/[0.02] sm:px-5">
+                                                    <Link to={`/admin/ticketing?eventId=${encodeURIComponent(event.id)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] active:bg-black/[0.04] dark:hover:bg-white/[0.02] sm:px-5">
                                                         <div className={cn('flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl', accent('pink').soft)}>
                                                             <span className={cn('text-[11px] font-bold', accent('pink').text)}>{event.when.toLocaleDateString('en-IN', { month: 'short' })}</span>
                                                             <span className="text-lg font-extrabold leading-none">{event.when.getDate()}</span>
@@ -742,31 +725,6 @@ const Dashboard = () => {
                     </AreaCard>
                 )}
             </div>
-
-            {/* All tools (desktop: the sidebar covers this on phones via "More") */}
-            <section className="mt-10 hidden space-y-5 sm:block">
-                <SectionTitle>All tools</SectionTitle>
-                {nav.filter(g => g.id !== 'overview').map(group => (
-                <div key={group.id}>
-                <p className="mb-2 text-[12px] font-bold text-gray-500">{group.title}</p>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                    {group.items.map(item => {
-                        const Icon = item.icon;
-                        return (
-                            <Link key={item.id} to={item.path} className="group">
-                                <Card className="flex items-center gap-3 rounded-2xl p-3.5 transition-colors group-hover:border-black/15 dark:group-hover:border-white/15">
-                                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors', accent(item.accent).chip)}>
-                                        <Icon size={16} />
-                                    </span>
-                                    <span className="truncate text-[13px] font-bold">{item.name}</span>
-                                </Card>
-                            </Link>
-                        );
-                    })}
-                </div>
-                </div>
-                ))}
-            </section>
 
             {isFullAccess && (
                 <WidgetPicker

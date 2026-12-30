@@ -1,35 +1,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import Users from 'lucide-react/dist/esm/icons/users';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Tag from 'lucide-react/dist/esm/icons/tag';
-import Settings from 'lucide-react/dist/esm/icons/settings';
-import ScanLine from 'lucide-react/dist/esm/icons/scan-line';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Plane from 'lucide-react/dist/esm/icons/plane';
-import ArchiveRestore from 'lucide-react/dist/esm/icons/archive-restore';
-import Archive from 'lucide-react/dist/esm/icons/archive';
+import Ticket from '../../icons/ticket';
+import ArrowLeft from '../../icons/arrow-left';
+import Calendar from '../../icons/calendar';
+import MapPin from '../../icons/map-pin';
+import ChevronRight from '../../icons/chevron-right';
+import LayoutDashboard from '../../icons/layout-dashboard';
+import Receipt from '../../icons/receipt';
+import Users from '../../icons/users';
+import UserCheck from '../../icons/user-check';
+import Tag from '../../icons/tag';
+import Settings from '../../icons/settings';
+import ScanLine from '../../icons/scan-line';
+import Plus from '../../icons/plus';
+import Clock from '../../icons/clock';
+import IndianRupee from '../../icons/indian-rupee';
+import ListChecks from '../../icons/list-checks';
+import Pencil from '../../icons/pencil';
+import Share2 from '../../icons/share-2';
+import Link2 from '../../icons/link-2';
+import Megaphone from '../../icons/megaphone';
+import ArchiveRestore from '../../icons/archive-restore';
+import Archive from '../../icons/archive';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
 import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
 import TicketSheetsSheet from '../../components/admin/ticketing/TicketSheetsSheet';
 import ReentrySheet from '../../components/admin/ticketing/ReentrySheet';
-import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
-import Table2 from 'lucide-react/dist/esm/icons/table-2';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
+import CalendarPlus from '../../icons/calendar-plus';
+import Table2 from '../../icons/table-2';
+import QrCode from '../../icons/qr-code';
 import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
 import ShareDraftsSheet from '../../components/admin/share/ShareDraftsSheet';
 import { APP_ORIGIN } from '../../app/host';
@@ -47,21 +46,31 @@ import SettingsPanel from '../../components/admin/ticketing/SettingsPanel';
 import { Panel, Meter, useConfirm } from '../../components/admin/ticketing/kit';
 import { attendeeSpec, ordersSpec } from '../../components/admin/ticketing/exports';
 import { formatEventDate, inr } from '../../components/admin/ticketing/format';
-import { useOperationalEvents, useGuestEntries, useEventPasses, hasGuestlist } from '../../components/admin/ticketing/events';
+import { useOperationalEvents, useGuestEntries, useEventPasses, useIssuedByEvent, hasGuestlist } from '../../components/admin/ticketing/events';
 import GuestlistEditor from '../../components/admin/events/GuestlistEditor';
+import EventEditor from '../../components/admin/events/EventEditor';
+import HomeListings, { homeListings } from '../../components/admin/events/HomeListings';
+import useEventActions from '../../components/admin/events/useEventActions';
+import { homeCardSource, isDraft } from '../../components/admin/events/eventModel';
+import { eventFromCampaign } from '../../components/admin/ticketing/saleOptions';
+import { useLinkSources } from '../../hooks/useLinkSources';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
-import { FINANCE_ROLES } from '../../constants/roles';
+import { linesFromPasses } from '../../lib/eventTickets';
+import { FINANCE_ROLES, SCANNER_ROLES } from '../../constants/roles';
 import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers, withoutTrips } from '../../lib/ticketing';
 import { canRunGhumi } from '../../lib/trips';
 import { passesPost } from '../../lib/passesApi';
 import { sizedImage } from '../../lib/image';
 
 /*
- * Ticketing: every event that sells tickets or runs a guestlist, and for each
- * one the work around it (orders, guestlist, check-in, coupons, payments).
- * Events are created in Events; the door is the gate scanner.
+ * Ticketing: every event, and for each one the work around it (orders,
+ * guestlist, check-in, coupons, payments). Events are created and edited here
+ * too: a ticket sale in TicketSaleEditor, an event that's only listed or only
+ * has a guestlist in EventEditor. Drafts and what the home pages show are tabs
+ * of the list. The door is the gate scanner.
  */
 
 // Old deep links used these tab names.
@@ -86,21 +95,28 @@ const EventBadges = ({ event, availability, pending }) => (
                 {availability.total.remaining === 0 ? 'Sold out' : `${availability.total.sold}${availability.total.capacity ? ` / ${availability.total.capacity}` : ''} sold`}
             </Badge>
         )}
+        {availability?.total.issued > 0 && <Badge tone="violet">{availability.total.issued} sent</Badge>}
         {pending > 0 && <Badge tone="amber"><Clock size={10} /> {pending} to verify</Badge>}
         {hasGuestlist(event) && <Badge tone="fuchsia">{event.guestlistMode === 'rsvp' ? 'RSVP' : 'Guestlist'}</Badge>}
+        {isDraft(event) && <Badge tone="gray">Draft</Badge>}
+        {event.source === 'event' && !event.isTicketed && !hasGuestlist(event) && <Badge tone="sky">No tickets</Badge>}
         {event.source === 'guestlist' && event.status === 'Closed' && <Badge tone="gray">Closed</Badge>}
         {event.source === 'archive' && <Badge tone="gray">Archived</Badge>}
         {event.isTicketed && event.listed === false && event.source !== 'archive' && <Badge tone="gray"><Link2 size={10} /> Link only</Badge>}
     </div>
 );
 
-const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist, onNewSale, isScanner, fixedKind }) => {
+const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist, onNewSale, isScanner, canEditEvents, actions, onEdit, fixedKind }) => {
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState('');
     const [view, setView] = useViewMode('ticketing_events', 'cards');
-    const when = params.get('when') || 'upcoming';
     // Ticket sales and Guestlists are two sidebar entries over this one list, each fixed to its kind.
     const kind = fixedKind || params.get('kind') || 'all';
+    const tickets = kind === 'tickets';
+    const requested = params.get('when') || 'upcoming';
+    // Drafts and the home pages are for people who edit events, not for the gate.
+    const when = (!canEditEvents && ['draft', 'home'].includes(requested)) || (requested === 'home' && !tickets) ? 'upcoming' : requested;
+    const upcomingEvents = useStore(s => s.upcomingEvents);
     const now = Date.now() - 12 * 3600000; // tonight's event stays under "upcoming"
 
     const setParam = (key, value, fallback) => {
@@ -110,35 +126,38 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
     };
 
     const byKind = useMemo(() => events.filter(e => {
-        if (kind === 'tickets') return e.isTicketed;
+        // Events that are only listed sit with the ticket sales; cards for gigs, forms and giveaways are on the Home page tab.
+        if (kind === 'tickets') return e.isTicketed || (canEditEvents && e.source === 'event' && (!hasGuestlist(e) || isDraft(e)) && !homeCardSource(e));
         if (kind === 'guestlist') return hasGuestlist(e);
         return true;
-    }), [events, kind]);
+    }), [events, kind, canEditEvents]);
+    const inTab = (e, tab) => {
+        if (canEditEvents && isDraft(e)) return tab === 'draft';
+        return tab === 'all' || (tab === 'past' ? isPast(e, now) : tab === 'upcoming' && !isPast(e, now));
+    };
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         return byKind
             .filter(e => {
                 if (q && ![e.title, e.location].some(v => String(v || '').toLowerCase().includes(q))) return false;
-                if (when === 'upcoming') return !isPast(e, now);
-                if (when === 'past') return isPast(e, now);
-                return true;
+                return inTab(e, when);
             })
             .sort((a, b) => {
                 const ta = a.when?.getTime() ?? Infinity;
                 const tb = b.when?.getTime() ?? Infinity;
                 return when === 'past' ? tb - ta : ta - tb;
             });
-    }, [byKind, search, when, now]);
+    }, [byKind, search, when, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const counts = useMemo(() => ({
-        upcoming: byKind.filter(e => !isPast(e, now)).length,
-        past: byKind.filter(e => isPast(e, now)).length,
-        all: byKind.length,
-    }), [byKind, now]);
+        ...Object.fromEntries(['upcoming', 'past', 'all', 'draft'].map(t => [t, byKind.filter(e => inTab(e, t)).length])),
+        home: homeListings(upcomingEvents).length,
+    }), [byKind, now, upcomingEvents]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const issuedByEvent = useIssuedByEvent(useMemo(() => events.filter(e => e.isTicketed && !isPast(e, now)).map(e => e.id), [events, now]), !isScanner);
     const stats = useMemo(() => {
-        const live = events.filter(e => !isPast(e, now));
+        const live = events.filter(e => !isPast(e, now) && !isDraft(e) && !homeCardSource(e));
         const liveIds = new Set(live.map(e => e.id));
         const all = Object.entries(ordersByEvent).flatMap(([id, list]) => (liveIds.has(id) ? list : []));
         const sold = all.filter(o => SOLD_STATUSES.includes(o.status));
@@ -148,13 +167,19 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
             guestlists: live.filter(hasGuestlist).length,
             pending: Object.values(ordersByEvent).flat().filter(o => o.status === 'pending' && events.some(e => e.id === o.eventId)).length,
             sold: live.filter(e => e.isTicketed).reduce((a, e) => a + computeAvailability(e, ordersByEvent[e.id] || []).total.sold, 0),
+            issued: live.filter(e => e.isTicketed).reduce((a, e) => a + (issuedByEvent[e.id] || []).reduce((n, l) => n + l.count, 0), 0),
             revenue: sold.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
         };
-    }, [events, ordersByEvent, now]);
+    }, [events, ordersByEvent, issuedByEvent, now]);
 
     const pendingFirst = () => {
         const target = events.find(e => (ordersByEvent[e.id] || []).some(o => o.status === 'pending'));
         if (target) onOpen(target.id, 'orders', 'pending');
+    };
+
+    const rowMenu = (e, className) => {
+        const raw = canEditEvents && e.source === 'event' ? (upcomingEvents || []).find(x => x.id === e.id) : null;
+        return raw ? actions.menu(raw, { className }) : null;
     };
 
     return (
@@ -165,13 +190,13 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                     <StatTile icon={Clock} tone="amber" label="Payments to verify" value={stats.pending}
                         hint={stats.pending ? 'Tap to start with the first' : 'All caught up'} onClick={stats.pending ? pendingFirst : undefined} />
                 )}
-                <StatTile icon={Ticket} tone="green" label="Tickets sold" value={stats.sold.toLocaleString('en-IN')} hint="Upcoming events" />
+                <StatTile icon={Ticket} tone="green" label="Tickets sold" value={stats.sold.toLocaleString('en-IN')} hint={stats.issued ? `+ ${stats.issued.toLocaleString('en-IN')} sent by the team` : 'Upcoming events'} />
                 {canSeeMoney && !isScanner
                     ? <StatTile icon={IndianRupee} tone="blue" label="Ticket revenue" value={inr(stats.revenue)} hint="Verified, upcoming events" />
                     : <StatTile icon={ListChecks} tone="fuchsia" label="Guestlists" value={stats.guestlists} hint="Open and upcoming" onClick={fixedKind ? undefined : () => setParam('kind', 'guestlist', 'all')} active={kind === 'guestlist'} />}
             </div>
 
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className={cn('flex flex-col gap-3 lg:flex-row lg:items-center', when === 'home' && 'hidden')}>
                 <SearchInput value={search} onChange={setSearch} placeholder="Search events or venues" className="lg:w-80" />
                 <div className="flex flex-1 items-center gap-2">
                     {!fixedKind && (
@@ -194,22 +219,25 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                     { value: 'upcoming', label: 'Upcoming', count: counts.upcoming },
                     { value: 'past', label: 'Past', count: counts.past },
                     { value: 'all', label: 'All', count: counts.all },
+                    ...(canEditEvents ? [{ value: 'draft', label: 'Drafts', count: counts.draft }] : []),
+                    ...(canEditEvents && tickets ? [{ value: 'home', label: 'Home page', count: counts.home }] : []),
                 ]} />
             </div>
 
-            {filtered.length === 0 ? (
+            {when === 'home' && tickets ? <HomeListings actions={actions} onEdit={onEdit} /> : filtered.length === 0 ? (
                 <Panel>
                     <EmptyState
                         icon={kind === 'guestlist' ? ListChecks : Ticket}
-                        title={byKind.length ? 'Nothing here' : kind === 'guestlist' ? 'No guestlists yet' : 'No ticket sales yet'}
-                        description={byKind.length
+                        title={when === 'draft' ? 'No drafts' : byKind.length ? 'Nothing here' : kind === 'guestlist' ? 'No guestlists yet' : 'No ticket sales yet'}
+                        description={when === 'draft'
+                            ? 'Save an event or a ticket sale as a draft and it waits here until you publish it.'
+                            : byKind.length
                             ? 'Try another filter or search.'
                             : kind === 'guestlist'
-                                ? 'Start a guestlist here, or turn one on for an event in Events.'
-                                : 'Start a ticket sale here, or turn on tickets for an event in Events.'}
+                                ? 'Start a guestlist here, or turn one on when you edit a ticket sale.'
+                                : 'Start one here. An event without tickets can be listed too.'}
                         action={!isScanner && (
                             <div className="flex flex-wrap justify-center gap-2">
-                                <Button as={Link} to="/admin/upcoming-events?new=1" variant="secondary" className="h-11"><Calendar size={14} /> New event</Button>
                                 {kind === 'guestlist'
                                     ? <Button variant="accent" className="h-11" onClick={onNewGuestlist}><Plus size={14} /> New guestlist</Button>
                                     : <Button variant="accent" className="h-11" onClick={onNewSale}><Plus size={14} /> New ticket sale</Button>}
@@ -222,11 +250,12 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                     {filtered.map(event => {
                         const orders = ordersByEvent[event.id] || [];
                         const pending = orders.filter(o => o.status === 'pending').length;
-                        const availability = event.isTicketed ? computeAvailability(event, orders) : null;
+                        const availability = event.isTicketed ? computeAvailability(event, orders, now, issuedByEvent[event.id] || []) : null;
                         const cap = availability?.total.capacity;
                         return (
-                            <button key={event.id} type="button" onClick={() => onOpen(event.id)}
-                                className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
+                            <div key={event.id} className="relative flex">
+                            <button type="button" onClick={() => onOpen(event.id)}
+                                className="group flex w-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
                                 <EventThumb event={event} className="aspect-video w-full" />
                                 <div className="flex flex-1 flex-col gap-2 p-4">
                                     <p className="line-clamp-2 text-[15px] font-bold leading-snug">{event.title || 'Untitled event'}</p>
@@ -238,11 +267,14 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                                     {cap ? (
                                         <Meter className="mt-auto" max={cap} label="Seats sold and held" segments={[
                                             { value: availability.total.sold, tone: 'orange' },
-                                            { value: availability.total.held - availability.total.sold, tone: 'amber' },
+                                            { value: availability.total.issued, tone: 'violet' },
+                                            { value: availability.total.held - availability.total.sold - availability.total.issued, tone: 'amber' },
                                         ]} />
                                     ) : null}
                                 </div>
                             </button>
+                            {rowMenu(event, 'absolute right-2 top-2 bg-white/90 text-gray-800 shadow-sm hover:bg-white dark:bg-black/70 dark:text-white dark:hover:bg-black/85')}
+                            </div>
                         );
                     })}
                 </div>
@@ -252,10 +284,10 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                         {filtered.map(event => {
                             const orders = ordersByEvent[event.id] || [];
                             const pending = orders.filter(o => o.status === 'pending').length;
-                            const availability = event.isTicketed ? computeAvailability(event, orders) : null;
+                            const availability = event.isTicketed ? computeAvailability(event, orders, now, issuedByEvent[event.id] || []) : null;
                             return (
-                                <li key={event.id}>
-                                    <button type="button" onClick={() => onOpen(event.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:px-5">
+                                <li key={event.id} className="flex items-center pr-2">
+                                    <button type="button" onClick={() => onOpen(event.id)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:px-5">
                                         <EventThumb event={event} className="h-14 w-14 rounded-xl" />
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-[15px] font-bold">{event.title || 'Untitled event'}</p>
@@ -264,6 +296,7 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                                         </div>
                                         <ChevronRight size={16} className="shrink-0 text-gray-300 dark:text-zinc-600" />
                                     </button>
+                                    {rowMenu(event)}
                                 </li>
                             );
                         })}
@@ -309,13 +342,18 @@ const EventTabs = ({ tabs, active, onChange }) => {
  * Guestlists). Same screens; the list is fixed to that kind and the header matches the sidebar.
  */
 const TicketingManagement = ({ mode = 'tickets' }) => {
-    useStoreSubscription(['upcomingEvents', 'portfolio', 'ticketOrders', 'guestlists', 'coupons', 'volunteerGigs']);
+    useStoreSubscription(['upcomingEvents', 'portfolio', 'ticketOrders', 'guestlists', 'coupons', 'volunteerGigs', 'campaigns']);
     const user = useStore(s => s.user);
     const ticketOrders = useStore(s => s.ticketOrders);
     const coupons = useStore(s => s.coupons);
     // Only the scanner role is limited here (gate managers could always review orders).
     const isScanner = user?.role === 'scanner';
     const canSeeMoney = FINANCE_ROLES.includes(user?.role);
+    // Making and editing events, drafts and the home pages: everyone on the team but the gate.
+    const canEditEvents = Boolean(user?.role) && !SCANNER_ROLES.includes(user.role);
+    const upcomingEvents = useStore(s => s.upcomingEvents);
+    const categories = useStore(s => s.portfolioCategories);
+    useStoreSubscription(canEditEvents ? ['portfolioCategories'] : []);
     const unarchiveEvent = useStore(s => s.unarchiveEvent);
     const archiveEventNow = useStore(s => s.archiveEventNow);
     const addToast = useStore(s => s.addToast);
@@ -326,6 +364,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const rawTab = params.get('tab');
     const [editor, setEditor] = useState(null); // { guestlist } | { guestlist: null } for new
     const [sharing, setSharing] = useState(false);
+    const [eventEditor, setEventEditor] = useState(null); // { event } | { event: null } for a new event without tickets
     const [saleEditor, setSaleEditor] = useState(null); // { event } | { event: null } for a new ticket sale
     const [promoting, setPromoting] = useState(false);
     const [sendingPasses, setSendingPasses] = useState(false);
@@ -333,7 +372,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [reentry, setReentry] = useState(false);
 
     // Ghumi Ghumi trips have their own section (/admin/ghumi): never listed or counted here.
-    const operational = useOperationalEvents();
+    const operational = useOperationalEvents({ all: canEditEvents });
     const events = useMemo(() => withoutTrips(operational), [operational]);
     const openedTrip = selectedEventId ? operational.find(e => e.id === selectedEventId && isTrip(e)) : null;
     // A standalone list posted to the home page merges into that event; old links still land.
@@ -351,6 +390,8 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const { entries: guestEntries, loading: guestLoading, error: guestError } = useGuestEntries(event?.guestlistIds, Boolean(event && hasGuestlist(event)));
     // Campaign passes and ticket-sheet QRs for this event, so the export holds every ticket in one sheet.
     const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event));
+    const eventCampaigns = useStore(s => s.campaigns);
+    const issued = useMemo(() => linesFromPasses(eventPasses, event?.id, (eventCampaigns || []).filter(c => event && c.eventId === event.id).map(c => c.id)), [eventPasses, eventCampaigns, event]);
     // Names of this event's ticket sheets, so each gets its own tab in the export (older passes don't carry it).
     const [sheetTitles, setSheetTitles] = useState({});
     const hasSheetPasses = eventPasses.some(p => p.source === 'sheet' && !p.sheetTitle);
@@ -378,15 +419,46 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const activeTab = tabs.some(t => t.value === requestedTab) ? requestedTab : (isScanner ? 'checkin' : 'overview');
     const listFilter = params.get('filter') || undefined;
 
-    // ?edit=map (or any editor section) opens the sale editor there, once.
+    const rawOf = (e) => (upcomingEvents || []).find(x => x.id === e?.id) || null;
+    // Tickets → the ticket sale editor. Only listed, or only a guestlist → the event editor.
+    const editEvent = (e, section) => {
+        if (e.isTicketed) setSaleEditor({ event: e, section });
+        else setEventEditor({ event: rawOf(e) || e });
+    };
+
+    // ?edit=map (or any editor section) opens the editor there, once.
     const editParam = params.get('edit');
     React.useEffect(() => {
-        if (!editParam || !event?.isTicketed || event.source !== 'event' || isScanner) return;
-        setSaleEditor({ event, section: editParam });
+        if (!editParam || event?.source !== 'event' || isScanner || (!event.isTicketed && !canEditEvents)) return;
+        editEvent(event, editParam);
         const next = new URLSearchParams(params);
         next.delete('edit');
         setParams(next, { replace: true });
     }, [editParam, event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ?new=sale or ?new=event, optionally for a campaign: its details carry over, and it's linked once saved.
+    const newParam = params.get('new');
+    const sourcesReady = useLinkSources(Boolean(newParam && params.get('campaign')));
+    React.useEffect(() => {
+        if (!newParam || !canEditEvents || !sourcesReady) return;
+        const campaignId = params.get('campaign');
+        const start = { event: null, campaignId, prefill: eventFromCampaign((useStore.getState().campaigns || []).find(c => c.id === campaignId)) };
+        if (newParam === 'event') setEventEditor(start); else setSaleEditor({ ...start, kind: 'event' });
+        const next = new URLSearchParams(params);
+        ['new', 'campaign'].forEach(k => next.delete(k));
+        setParams(next, { replace: true });
+    }, [newParam, canEditEvents, sourcesReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const linkCampaign = async (campaignId, eventId) => {
+        if (!campaignId || !eventId) return;
+        try {
+            await useStore.getState().updateCampaign(campaignId, { eventId });
+            addToast('Linked to its campaign.', 'success');
+        } catch (e) {
+            console.error(e);
+            addToast('Pick this event in the campaign’s editor.', 'warning', { title: 'Saved, but not linked to the campaign' });
+        }
+    };
 
     const setTab = (tab, filter) => {
         const next = new URLSearchParams(params);
@@ -408,10 +480,18 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         setParams(next);
     };
 
+    const actions = useEventActions({
+        ordersByEvent,
+        onEdit: (e) => editEvent(e),
+        onSell: (e) => setSaleEditor({ event: e }),
+        onDuplicated: (id) => { setParams({ eventId: id, edit: 'show' }); },
+        onDeleted: (id) => { if (id === selectedEventId) closeEvent(); },
+    });
+
     const guestlists = mode === 'guestlists';
     const header = guestlists
         ? { title: 'Guestlists', icon: ListChecks, description: 'Requests, tasks, capacity and check-in for community guestlists' }
-        : { title: 'Ticket sales', icon: Ticket, description: 'Orders, payments, check-in and coupons for ticketed events' };
+        : { title: 'Ticket sales', icon: Ticket, description: 'Every event: tickets, orders, check-in, and where it shows' };
 
     const saleSheet = (
         <TicketSaleEditor
@@ -420,9 +500,34 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             initialSection={saleEditor?.section}
             kind={saleEditor?.kind}
             lockKind
+            prefill={saleEditor?.prefill}
+            issued={saleEditor?.event && saleEditor.event.id === event?.id ? issued : null}
             onClose={() => setSaleEditor(null)}
-            onSaved={(id, { created } = {}) => { if (created && id) openEvent(id, 'overview'); }}
+            onSaved={(id, { created } = {}) => {
+                linkCampaign(saleEditor?.campaignId, id);
+                if (created && id) openEvent(id, 'overview');
+            }}
         />
+    );
+
+    const eventSheet = (
+        <>
+            {eventEditor && (
+                <EventEditor
+                    key={eventEditor.event?.id || 'new'}
+                    event={eventEditor.event}
+                    prefill={eventEditor.prefill}
+                    categories={categories || []}
+                    onDone={(saved, id) => {
+                        if (saved) linkCampaign(eventEditor.campaignId, id);
+                        if (saved && id && !eventEditor.event) openEvent(id, 'overview');
+                        setEventEditor(null);
+                    }}
+                    onSellTickets={() => { setSaleEditor({ event: eventEditor.event }); setEventEditor(null); }}
+                />
+            )}
+            {actions.confirmEl}
+        </>
     );
 
     const editorSheet = (
@@ -447,13 +552,11 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         return (
             <AdminCommunityHubLayout
                 studioHeader={header}
-                hideTabs
                 action={(
-                    <div className="flex w-full gap-2 sm:w-auto">
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                         <Button as={Link} to="/admin/scanner" variant="secondary" className="h-11 flex-1 sm:flex-none"><ScanLine size={15} /> Gate scanner</Button>
- {!guestlists && canRunGhumi(user?.role) && <Button as={Link} to="/admin/ghumi" variant="secondary" className="h-11 flex-1 sm:flex-none"><Plane size={15} /> Ghumi Ghumi trips</Button>}
-                        {!guestlists && !isScanner && <Button as={Link} to="/admin/ticket-resale" variant="secondary" className="h-11 flex-1 sm:flex-none"><Link2 size={15} /> Resale links</Button>}
                         {guestlists && !isScanner && <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setEditor({ guestlist: null })}><Plus size={15} /> New guestlist</Button>}
+                        {!guestlists && canEditEvents && <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={() => setEventEditor({ event: null })}><Calendar size={15} /> <span className="sm:hidden">Event only</span><span className="hidden sm:inline">Event without tickets</span></Button>}
                         {!guestlists && !isScanner && <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setSaleEditor({ event: null, kind: 'event' })}><Plus size={15} /> New ticket sale</Button>}
                     </div>
                 )}
@@ -464,12 +567,16 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     onOpen={openEvent}
                     canSeeMoney={canSeeMoney}
                     isScanner={isScanner}
+                    canEditEvents={canEditEvents}
+                    actions={actions}
+                    onEdit={editEvent}
                     onNewGuestlist={() => setEditor({ guestlist: null })}
                     onNewSale={() => setSaleEditor({ event: null, kind: 'event' })}
                     fixedKind={guestlists ? 'guestlist' : 'tickets'}
                 />
                 {editorSheet}
                 {saleSheet}
+                {eventSheet}
             </AdminCommunityHubLayout>
         );
     }
@@ -478,7 +585,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         return (
             <AdminCommunityHubLayout studioHeader={header} hideTabs>
                 <Panel>
-                    <EmptyState icon={Ticket} title="Loading event…" description="If this doesn't load, the event may have been deleted or had tickets and guestlist turned off."
+                    <EmptyState icon={Ticket} title="Loading event…" description="If this doesn't load, the event may have been deleted."
                         action={<Button variant="secondary" className="h-11" onClick={closeEvent}><ArrowLeft size={14} /> All events</Button>} />
                 </Panel>
             </AdminCommunityHubLayout>
@@ -501,6 +608,9 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {/* Every ticketed event's sale (details, ticket types, venue map, payments) is edited here. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && (
                             <Button variant="secondary" className="h-11" onClick={() => setSaleEditor({ event })}><Pencil size={14} /> Edit sale</Button>
+                        )}
+                        {canEditEvents && !event.isTicketed && event.source === 'event' && (
+                            <Button variant="secondary" className="h-11" onClick={() => editEvent(event)}><Pencil size={14} /> Edit event</Button>
                         )}
                         {/* Real tickets before the show: Newbi QR passes, or the partner's ticket sheets split per buyer. */}
                         {!isScanner && event.isTicketed && event.source === 'event' && (
@@ -539,6 +649,13 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                             })}><Archive size={14} /> Archive</Button>
                         )}
                         {!isScanner && (
+                            <ConnectedMenu
+                                kind={event.source === 'guestlist' ? 'guestlist' : event.source === 'gig' ? 'gig' : 'event'}
+                                item={event}
+                                canEdit={canEditEvents && event.source !== 'archive'}
+                            />
+                        )}
+                        {!isScanner && (
                             <Button variant="secondary" className="h-11" onClick={() => setSharing(true)}><Share2 size={14} /> Share</Button>
                         )}
                         {!isScanner && (
@@ -550,6 +667,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                             />
                         )}
                         <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(event.id)}`} variant="accent" className="h-11"><ScanLine size={15} /> Scan</Button>
+                        {canEditEvents && event.source === 'event' && rawOf(event) && actions.menu(rawOf(event), { inPage: true })}
                     </div>
                 </div>
                 <EventTabs tabs={tabs} active={activeTab} onChange={(t) => setTab(t)} />
@@ -561,16 +679,18 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     orders={orders}
                     guestEntries={guestEntries}
                     passes={eventPasses}
+                    issued={issued}
+                    canOpenCampaigns={canEditEvents}
                     coupons={(coupons || []).filter(c => c.eventId === event.id)}
                     canSeeMoney={canSeeMoney && !isScanner}
                     onJump={isScanner ? () => setTab('checkin') : setTab}
                 />
             )}
-            {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={orders} initialFilter={listFilter} />}
+            {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={orders} issued={issued} initialFilter={listFilter} />}
             {activeTab === 'guestlist' && <GuestlistPanel key={`gl-${listFilter}`} event={event} entries={guestEntries} loading={guestLoading} error={guestError} initialFilter={listFilter} />}
             {activeTab === 'checkin' && <CheckInDesk event={event} eventId={event.id} guestlistIds={event.guestlistIds || []} orders={orders} guestEntries={guestEntries} passes={eventPasses} sheetTitles={sheetTitles} />}
             {activeTab === 'coupons' && <CouponsPanel eventId={event.id} coupons={coupons || []} orders={orders} canSeeMoney={canSeeMoney} />}
-            {activeTab === 'settings' && <SettingsPanel event={event} orders={orders} onEditGuestlist={(gl) => setEditor({ guestlist: gl })} onDeleted={closeEvent} onEditSale={(section) => setSaleEditor({ event, section })} />}
+            {activeTab === 'settings' && <SettingsPanel event={event} orders={orders} onEditGuestlist={(gl) => setEditor({ guestlist: gl })} onDeleted={closeEvent} onEditSale={(section) => setSaleEditor({ event, section })} onEditEvent={canEditEvents ? () => editEvent(event) : undefined} />}
             {archiveSheet}
             <ShareDraftsSheet
                 open={sharing}
@@ -597,6 +717,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
             />
             {editorSheet}
             {saleSheet}
+            {eventSheet}
         </AdminCommunityHubLayout>
     );
 };

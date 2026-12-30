@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import Layers from 'lucide-react/dist/esm/icons/layers';
+import Layers from '../../../icons/layers';
 import { Card, Button } from '../../../components/app';
 import { campaignCard, campaignStage as stageOf, campaignStageLabel } from '../../cards';
 import { appPath } from '../../host';
 import { CardGrid, EmptyState } from '../../pages/parts';
 import { ChoiceChip } from '../ui';
 import { useT } from '../../../i18n';
-import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
 
 /*
  * Deliverables: campaigns you applied to or were picked for.
@@ -33,9 +32,7 @@ const DeliverablesTab = ({ mine }) => {
         const order = { active: 0, applied: 1, done: 2 };
         return (order[stageOf(a)] - order[stageOf(b)]) || (b.progress.todo - a.progress.todo);
     }), [mine]);
-    const shownRaw = filter === 'all' ? sorted : sorted.filter(m => stageOf(m) === filter);
-    const shownCampaigns = useLocalizedCampaigns(shownRaw.map(m => m.campaign), { fields: ['title', 'reward', 'description'] });
-    const shown = shownRaw.map((m, i) => (shownCampaigns[i] === m.campaign ? m : { ...m, campaign: shownCampaigns[i] }));
+    const shown = filter === 'all' ? sorted : sorted.filter(m => stageOf(m) === filter);
 
     if (!mine.length) {
         return (

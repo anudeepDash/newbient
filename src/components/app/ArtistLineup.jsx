@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Play from 'lucide-react/dist/esm/icons/play';
+import Instagram from '../../icons/instagram';
+import ChevronRight from '../../icons/chevron-right';
+import Play from '../../icons/play';
 import SongList from './SongList';
 import Sheet from './Sheet';
 import SpotifyLogo from './SpotifyLogo';

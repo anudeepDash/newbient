@@ -1,23 +1,26 @@
 import React, { useMemo, useState } from 'react';
+import { askConfirm } from '../../ui/askConfirm';
+import ThemedDate from '../ThemedDate';
 import { Link } from 'react-router-dom';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import XCircle from 'lucide-react/dist/esm/icons/x-circle';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import ExternalLink from '../../../icons/external-link';
+import Edit from '../../../icons/edit';
+import Mail from '../../../icons/mail';
+import Share2 from '../../../icons/share-2';
+import MessageCircle from '../../../icons/message-circle';
+import CopyPlus from '../../../icons/copy-plus';
+import Trash2 from '../../../icons/trash-2';
+import Receipt from '../../../icons/receipt';
+import Eye from '../../../icons/eye';
+import CheckCircle2 from '../../../icons/check-circle-2';
+import XCircle from '../../../icons/x-circle';
+import RotateCcw from '../../../icons/rotate-ccw';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import {
     proposalState, PROPOSAL_STATE_LABEL, proposalValue, proposalViews, lastViewedAt, proposalExpiry, isProposalClosed,
 } from '../../../lib/proposals';
 import Sheet from '../Sheet';
+import ConnectedMenu from '../ConnectedMenu';
 import { Button, Badge } from '../ui';
 import { inr, formatDateTime, toDate } from '../ticketing/format';
 
@@ -63,12 +66,12 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
         setSavingValidity(false);
     };
 
-    const revoke = () => {
-        if (!window.confirm(`Revoke ${approval?.signedBy || 'the client'}'s signature? The proposal reopens and must be signed again.`)) return;
+    const revoke = async () => {
+        if (!(await askConfirm({ title: `Revoke ${approval?.signedBy || 'the client'}’s signature?`, body: 'The proposal reopens and must be signed again.', confirmLabel: 'Revoke', danger: true }))) return;
         update({ status: 'Sent', approvalMetadata: null, rejectionMetadata: null, clientSignature: null }, 'Signature revoked. The proposal is open again.');
     };
-    const reopen = () => {
-        if (!window.confirm('Reopen this declined proposal so the client can respond again?')) return;
+    const reopen = async () => {
+        if (!(await askConfirm({ title: 'Reopen this proposal?', body: 'The client can answer it again.', confirmLabel: 'Reopen' }))) return;
         update({ status: 'Sent', rejectionMetadata: null }, 'Proposal reopened.');
     };
 
@@ -103,7 +106,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
                                 <dt className="text-gray-500">Valid until</dt>
                                 <dd>
                                     {canManage && !isProposalClosed(proposal) ? (
-                                        <input
+                                        <ThemedDate
                                             type="date"
                                             value={proposal.validUntil ? String(proposal.validUntil).slice(0, 10) : ''}
                                             onChange={(e) => saveValidity(e.target.value)}
@@ -162,6 +165,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
                         {canInvoice && proposal.status !== 'Accepted' && !proposal.convertedInvoiceId && (
                             <Button variant="secondary" onClick={() => onConvert(proposal)}><Receipt size={14} /> Invoice</Button>
                         )}
+                        <ConnectedMenu kind="proposal" item={proposal} canEdit={canManage} className="w-full" buttonClassName="w-full" />
                         {canManage && <Button variant="ghost" onClick={() => onDelete(proposal)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 

@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '25 December 2026';
+const UPDATED = '30 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -59,6 +59,10 @@ const sections = [
                     'Campaign applications: the details on the form, your consent to WhatsApp updates (with the time and wording you agreed to), the links and screenshots of the posts you deliver, and your status in each campaign.',
                     'Payouts: the UPI ID or bank account (name on the account, account number, IFSC and bank) you give us to pay you, and the amount, date and reference of each payout. We keep these in our accounts so we can pay you and keep tax records, and we only ask for them when a campaign payout is due.',
                     'Campaign feedback: after a campaign, your rating, comments and, if you write one, your testimonial, with your answer on whether we may publish it. We only show a testimonial on our website if you said yes, in the way you chose (your name and Instagram handle, or your first name only), and you can change that or ask us to take it down from the same link at any time.',
+                ]} />
+                <H3>Client dashboards</H3>
+                <UL items={[
+                    'If you work with us as a client: the name and email of each person given access to your dashboard, when they last opened it, and what they approve, comment or write to us there.',
                 ]} />
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
@@ -170,8 +174,8 @@ const sections = [
                     ['Cloudinary', 'Storing images and files you upload, such as profile photos, post screenshots and payment screenshots.'],
                     ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
-                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, translating our public listings into Hinglish, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
-                    ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and ConcertZone pages. On ConcertZone they load only if you allow embedded videos; teaser videos on event and campaign pages load only when you tap play. These services may then set their own cookies.'],
+                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
+                    ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
                     ['Spotify', 'The music player on some event and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
                 ]} />
@@ -270,7 +274,7 @@ const sections = [
                 <P>These make the site work, so they don’t need your consent:</P>
                 <UL items={[
                     'Keeping you signed in (Firebase stores this in your browser).',
-                    'Your language and theme choice, shared across newbi.live so the site and the app agree.',
+                    'Your theme choice, shared across newbi.live so the site and the app agree.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',

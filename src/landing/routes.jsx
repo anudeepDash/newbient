@@ -76,6 +76,15 @@ export const LANDING_ROUTES = [
         meta: { title: 'Services and pricing | newbi.live', description: 'Event tickets, live production, brand activations, creator campaigns and campus programmes from Newbi, with pricing and delivery details.' },
     },
     {
+        path: '/what-we-do',
+        featureId: 'home',
+        Page: lazyPage(() => import('./pages/WhatWeDoPage.jsx')),
+        meta: {
+            title: 'What we do: events, creators, campus and PR | newbi.live',
+            description: 'Events, artists, campus, brand activations, creator campaigns, PR and social from one team across India, for brands, colleges and organisers.',
+        },
+    },
+    {
         path: '/refund-policy',
         Page: lazyPage(() => import('../pages/Refunds.jsx')),
         meta: { title: 'Cancellation and Refund Policy | newbi.live', description: 'When a cancellation or refund applies at Newbi, how to ask for one and how long it takes.' },
@@ -99,7 +108,7 @@ export const findRoute = (pathname) => {
 
 export const canonicalUrl = (path) => `${SITE}${path === '/' ? '/' : path}`;
 
-const CRUMBS = { '/work': 'Our work', '/creator': 'Creators', '/contact': 'Contact', '/services': 'Services', '/refund-policy': 'Cancellation and Refund Policy', '/terms': 'Terms of Service', '/privacy': 'Privacy Policy' };
+const CRUMBS = { '/work': 'Our work', '/creator': 'Creators', '/contact': 'Contact', '/services': 'Services', '/what-we-do': 'What we do', '/refund-policy': 'Cancellation and Refund Policy', '/terms': 'Terms of Service', '/privacy': 'Privacy Policy' };
 
 const ORGANIZATION = {
     '@type': 'Organization',

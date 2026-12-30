@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import Users from 'lucide-react/dist/esm/icons/users';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Mic2 from 'lucide-react/dist/esm/icons/mic-vocal';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
+import CalendarDays from '../../icons/calendar-days';
+import Users from '../../icons/users';
+import MapPin from '../../icons/map-pin';
+import Mic2 from '../../icons/mic-vocal';
+import Ticket from '../../icons/ticket';
+import Hourglass from '../../icons/hourglass';
+import Minus from '../../icons/minus';
+import Plus from '../../icons/plus';
+import Pencil from '../../icons/pencil';
 import { Button, CARD_TYPES, Field, Section, Sheet, Stat, StatRow, TextInput } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { passesGet, passesPost } from '../../lib/passesApi';
@@ -28,7 +28,6 @@ import { VenueField, passWhen } from '../passes/passParts';
 import GuestlistTaskFields, { validateTask } from './GuestlistTaskFields';
 import { plainText, shareLink } from './communityParts';
 import { useT } from '../../i18n';
-import { useLocalizedField } from '../../i18n/useHinglish';
 
 /*
  * /community/g/:id: a guestlist (or an event with its guestlist on). Replaces
@@ -192,8 +191,7 @@ const GuestlistPage = ({ overlay = false }) => {
     }, [signInOpen, uid]);
 
     const when = gl ? passWhen({ date: gl.date, time: gl.time }) : null;
-    const hiDescription = useLocalizedField('guestlist', id, 'description', gl?.description);
-    const description = useMemo(() => plainText(hiDescription), [hiDescription]);
+    const description = useMemo(() => plainText(gl?.description), [gl?.description]);
 
     const close = useCloseExpanded(appPath('/explore'));
     const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;

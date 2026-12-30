@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../../ui/askConfirm';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import MousePointerClick from 'lucide-react/dist/esm/icons/mouse-pointer-click';
-import UserX from 'lucide-react/dist/esm/icons/user-x';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import Activity from 'lucide-react/dist/esm/icons/activity';
-import CircleStop from 'lucide-react/dist/esm/icons/circle-stop';
+import Mail from '../../../icons/mail';
+import Send from '../../../icons/send';
+import Eye from '../../../icons/eye';
+import MousePointerClick from '../../../icons/mouse-pointer-click';
+import UserX from '../../../icons/user-x';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import RotateCcw from '../../../icons/rotate-ccw';
+import Copy from '../../../icons/copy';
+import Trash2 from '../../../icons/trash-2';
+import BarChart3 from '../../../icons/bar-chart-3';
+import ExternalLink from '../../../icons/external-link';
+import Inbox from '../../../icons/inbox';
+import Activity from '../../../icons/activity';
+import CircleStop from '../../../icons/circle-stop';
 import { cancelQueuedCampaign } from '../../../lib/mailApi';
 import { useStore } from '../../../lib/store';
 import { db } from '../../../lib/firebase';
@@ -133,7 +134,9 @@ const CampaignReport = ({ campaign, onClose, onReuse, onRetry, onDelete }) => {
     const pendingCount = (campaign.failedEmails || []).length + (campaign.unsentEmails || []).length;
     const inQueue = campaign.queue && ['scheduled', 'queued', 'sending', 'paused'].includes(state);
     const stopQueued = async () => {
-        if (!window.confirm(state === 'scheduled' ? 'Cancel this scheduled email? Nobody will get it.' : 'Stop sending? People who haven\'t got it yet won\'t get it.')) return;
+        if (!(await askConfirm(state === 'scheduled'
+            ? { title: 'Cancel this scheduled email?', body: 'Nobody will get it.', confirmLabel: 'Cancel email', cancelLabel: 'Keep it', danger: true }
+            : { title: 'Stop sending?', body: 'People who haven’t got it yet won’t get it.', confirmLabel: 'Stop sending', cancelLabel: 'Keep sending', danger: true }))) return;
         try { await cancelQueuedCampaign(campaign.id); } catch (err) { useStore.getState().addToast(err?.message || 'Check your connection and try again.', 'error', { title: "Couldn't stop the send" }); }
     };
 

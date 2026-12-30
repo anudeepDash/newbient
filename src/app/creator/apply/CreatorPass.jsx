@@ -1,10 +1,10 @@
 import React from 'react';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import BadgeCheck from 'lucide-react/dist/esm/icons/badge-check';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Instagram from '../../../icons/instagram';
+import BadgeCheck from '../../../icons/badge-check';
+import MapPin from '../../../icons/map-pin';
+import Loader2 from '../../../icons/loader-circle';
+import Hourglass from '../../../icons/hourglass';
+import Sparkles from '../../../icons/sparkles';
 import { AmbientBackdrop } from '../../../components/app';
 import { cn } from '../../../lib/utils';
 import { isPresent } from '../../../lib/present';

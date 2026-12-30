@@ -1,23 +1,23 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import MessagesSquare from 'lucide-react/dist/esm/icons/messages-square';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Video from 'lucide-react/dist/esm/icons/video';
-import Mic from 'lucide-react/dist/esm/icons/mic';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Check from 'lucide-react/dist/esm/icons/check';
-import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import Smile from 'lucide-react/dist/esm/icons/smile';
-import Reply from 'lucide-react/dist/esm/icons/reply';
-import Search from 'lucide-react/dist/esm/icons/search';
-import X from 'lucide-react/dist/esm/icons/x';
-import MoreVertical from 'lucide-react/dist/esm/icons/more-vertical';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import Send from '../../../../icons/send';
+import ChevronLeft from '../../../../icons/chevron-left';
+import MessagesSquare from '../../../../icons/messages-square';
+import ImageIcon from '../../../../icons/image';
+import Video from '../../../../icons/video';
+import Mic from '../../../../icons/mic';
+import FileText from '../../../../icons/file-text';
+import MapPin from '../../../../icons/map-pin';
+import Check from '../../../../icons/check';
+import CheckCheck from '../../../../icons/check-check';
+import Clock from '../../../../icons/clock';
+import AlertCircle from '../../../../icons/alert-circle';
+import Smile from '../../../../icons/smile';
+import Reply from '../../../../icons/reply';
+import Search from '../../../../icons/search';
+import X from '../../../../icons/x';
+import MoreVertical from '../../../../icons/more-vertical';
+import Copy from '../../../../icons/copy';
+import RotateCcw from '../../../../icons/rotate-ccw';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { copyToClipboard } from '../../../../lib/clipboard';
@@ -150,7 +150,7 @@ const Media = ({ m, threadId, out }) => {
             return (
                 <button type="button" onClick={load} disabled={loading} className={cn('flex flex-col items-center justify-center gap-2 rounded-xl', tile, m.type === 'sticker' ? 'h-32 w-32' : 'h-44 w-64 max-w-full')}>
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur">{loading ? <Spinner className="h-5 w-5" /> : <Icon size={20} />}</span>
-                    <span className="text-[12.5px] font-semibold opacity-80">{loading ? 'Loading…' : `${MEDIA_LABEL[m.type]} · tap to load`}</span>
+                    <span className="text-[13px] font-semibold opacity-80">{loading ? 'Loading…' : `${MEDIA_LABEL[m.type]} · tap to load`}</span>
                 </button>
             );
         }
@@ -158,7 +158,7 @@ const Media = ({ m, threadId, out }) => {
             <button type="button" onClick={load} disabled={loading} className={cn('flex w-64 max-w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left', tile)}>
                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', out ? 'bg-black/15' : G.solid)}>{loading ? <Spinner className="h-4 w-4" /> : <Icon size={18} />}</span>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-semibold">{m.type === 'document' && m.caption ? m.caption : MEDIA_LABEL[m.type] || 'Attachment'}</span>
+                    <span className="block truncate text-[14px] font-semibold">{m.type === 'document' && m.caption ? m.caption : MEDIA_LABEL[m.type] || 'Attachment'}</span>
                     <span className="block text-[12px] opacity-70">{loading ? 'Loading…' : 'Tap to load'}</span>
                 </span>
             </button>
@@ -184,7 +184,7 @@ const Media = ({ m, threadId, out }) => {
     return (
         <a href={media.dataUrl} download={m.caption || 'attachment'} onClick={(e) => e.stopPropagation()} className={cn('flex w-64 max-w-full items-center gap-3 rounded-xl px-3 py-2.5', tile)}>
             <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', out ? 'bg-black/15' : G.solid)}><FileText size={18} /></span>
-            <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold underline">{m.caption || 'Download'}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold underline">{m.caption || 'Download'}</span>
         </a>
     );
 };
@@ -199,7 +199,7 @@ const Quote = ({ quoted, who, out, onJump }) => (
         <span className={cn('w-1 shrink-0', out ? 'bg-white/80 dark:bg-neon-purple' : who === 'You' ? G.dot : 'bg-violet-500 dark:bg-neon-purple')} />
         <span className="min-w-0 flex-1 px-2.5 py-1.5">
             <span className={cn('block text-[12px] font-bold', out ? 'dark:text-violet-300' : who === 'You' ? G.text : 'text-violet-600 dark:text-violet-300')}>{who}</span>
-            <span className="line-clamp-2 block text-[12.5px] opacity-75">{snippet(quoted)}</span>
+            <span className="line-clamp-2 block text-[13px] opacity-75">{snippet(quoted)}</span>
         </span>
     </button>
 );
@@ -244,7 +244,7 @@ const Bubble = ({ m, threadId, first, reactions, quoted, quotedWho, canAct, acti
                     actionable && 'cursor-pointer sm:cursor-default',
                 )}
             >
-                {out && first && m.sentBy && <p className={cn('mb-0.5 text-[11.5px] font-bold', isMedia && 'px-2 pt-1', failed ? 'text-rose-700/80 dark:text-rose-200/70' : 'text-white/80 dark:text-neon-green')}>{shortName(m.sentBy)}</p>}
+                {out && first && m.sentBy && <p className={cn('mb-0.5 text-[12px] font-bold', isMedia && 'px-2 pt-1', failed ? 'text-rose-700/80 dark:text-rose-200/70' : 'text-white/80 dark:text-neon-green')}>{shortName(m.sentBy)}</p>}
                 {m.replyTo && <Quote quoted={quoted} who={quotedWho} out={out} onJump={onJump} />}
                 {isMedia && <Media m={m} threadId={threadId} out={out} />}
                 {m.type === 'location' && <p className="flex items-start gap-1.5"><MapPin size={16} className="mt-0.5 shrink-0" /><span>{m.text || 'Location'}</span></p>}
@@ -307,7 +307,7 @@ const Bubble = ({ m, threadId, first, reactions, quoted, quotedWho, canAct, acti
 /* Centered chips: the date, and notes like a reaction on an older message. */
 const Chip = ({ children, tone = 'plain' }) => (
     <div className="my-3 flex justify-center px-4">
-        <span className={cn('rounded-full px-3 py-1 text-center text-[11.5px] font-semibold', tone === 'note' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-white/80 text-gray-500 ring-1 ring-black/[0.05] backdrop-blur dark:bg-white/[0.06] dark:text-zinc-400 dark:ring-white/[0.06]')}>
+        <span className={cn('rounded-full px-3 py-1 text-center text-[12px] font-semibold', tone === 'note' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-white/80 text-gray-500 ring-1 ring-black/[0.05] backdrop-blur dark:bg-white/[0.06] dark:text-zinc-400 dark:ring-white/[0.06]')}>
             {children}
         </span>
     </div>
@@ -476,11 +476,11 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
                 <ContactAvatar name={name} size={40} />
                 <div className="min-w-0 flex-1">
                     <p className="truncate font-heading text-[16px] font-bold text-gray-900 dark:text-white">{name}</p>
-                    <p className={cn('flex items-center gap-1.5 truncate text-[12.5px]', MUTED)}>
+                    <p className={cn('flex items-center gap-1.5 truncate text-[13px]', MUTED)}>
                         <span className="truncate">{thread.phone}{thread.name && thread.name !== name ? ` · ~${thread.name}` : ''}</span>
                     </p>
                 </div>
-                <span className={cn('hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold sm:inline-flex', canAct ? G.chip : 'bg-black/[0.05] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400')}>
+                <span className={cn('hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline-flex', canAct ? G.chip : 'bg-black/[0.05] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400')}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', canAct ? G.dot : 'bg-gray-400')} />
                     {canAct ? `Open · ${left}h left` : 'Templates only'}
                 </span>
@@ -563,7 +563,7 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
                                 {sending ? <Spinner className="h-4 w-4" /> : <Send size={18} className="translate-x-[1px]" />}
                             </button>
                         </form>
-                        <p className={cn('mt-1.5 hidden px-2 text-[11.5px] sm:block', MUTED)}>
+                        <p className={cn('mt-1.5 hidden px-2 text-[12px] sm:block', MUTED)}>
                             Replies, reactions and quotes are free until {new Date(thread.windowClosesAt).toLocaleString('en-IN', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}. Enter sends · Shift+Enter for a new line · hover a message to react.
                         </p>
                     </div>
@@ -634,7 +634,7 @@ export const ChatList = ({ data, openId, onOpen, filter, onFilter, query, onQuer
                 </label>
                 <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Show">
                     {FILTERS.map(f => (
-                        <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} onClick={() => onFilter(f.value)} className={cn('h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-bold transition-colors', filter === f.value ? G.solid : 'bg-black/[0.04] text-gray-600 hover:bg-black/[0.07] dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.09]')}>{f.label}</button>
+                        <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} onClick={() => onFilter(f.value)} className={cn('h-8 shrink-0 rounded-full px-3.5 text-[13px] font-bold transition-colors', filter === f.value ? G.solid : 'bg-black/[0.04] text-gray-600 hover:bg-black/[0.07] dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.09]')}>{f.label}</button>
                     ))}
                 </div>
             </div>
@@ -654,7 +654,7 @@ export const ChatList = ({ data, openId, onOpen, filter, onFilter, query, onQuer
                                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <span className="flex items-baseline justify-between gap-2">
                                         <span className={cn('truncate font-heading text-[15px] text-gray-900 dark:text-white', t.unread ? 'font-bold' : 'font-semibold')}>{t.name || t.phone}</span>
-                                        <span className={cn('shrink-0 text-[11.5px] tabular-nums', t.unread ? cn('font-bold', G.text) : MUTED)}>{listTime(t.lastMessageAt)}</span>
+                                        <span className={cn('shrink-0 text-[12px] tabular-nums', t.unread ? cn('font-bold', G.text) : MUTED)}>{listTime(t.lastMessageAt)}</span>
                                     </span>
                                     <span className="flex items-center justify-between gap-2">
                                         <ListPreview t={t} />
@@ -685,7 +685,7 @@ const InboxPanel = ({ campaign = null, configured, onCompose = null }) => {
     return (
         <div className="space-y-3">
             {!configured && <Card className="p-4 text-[13px] text-gray-600 dark:text-zinc-400">The WhatsApp API isn’t set up, so the inbox stays empty until it is (see docs/campaign-outreach.md).</Card>}
-            <div className={cn('grid h-[min(760px,calc(100dvh-180px))] min-h-[520px] overflow-hidden rounded-3xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]', LINE, SURFACE)}>
+            <div className={cn('grid h-[min(760px,calc(100dvh-180px))] min-h-[520px] overflow-hidden rounded-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]', LINE, SURFACE)}>
                 <aside className={cn('flex min-h-0 flex-col border-r', LINE, openId && 'hidden lg:flex')}>
                     <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
                         <p className="font-heading text-[19px] font-bold text-gray-900 dark:text-white">Chats{unread > 0 && <span className={cn('ml-2 align-middle text-[12px]', G.text)}>{unread} unread</span>}</p>

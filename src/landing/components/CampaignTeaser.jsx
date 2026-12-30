@@ -8,16 +8,14 @@ import Flame from 'lucide-react/dist/esm/icons/flame';
 import { APP_LINKS, sizedImage } from '../links';
 import { shortCityLabel } from '../../lib/cityLabel';
 import { useT } from '../../i18n';
-import { useLocalizedCampaign } from '../../i18n/useHinglish';
 
 /*
  * An open campaign on the /creator landing, in the campaign card style
  * (src/components/ui/CampaignCard.jsx) but static: it links to the campaign in
  * the app, needs no store, and leaves out anything the campaign doesn't have.
  */
-export default function CampaignTeaser({ campaign: source }) {
+export default function CampaignTeaser({ campaign: c }) {
     const t = useT();
-    const c = useLocalizedCampaign(source, { fields: ['title', 'reward'] });
     const chips = [
         c.reward && { icon: Award, label: 'Reward', value: c.reward },
         c.taskCount && { icon: FileText, label: 'Tasks', value: String(c.taskCount) },

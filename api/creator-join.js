@@ -10,12 +10,14 @@ import { CREATOR_APP_ACTIONS, handleCreatorAppAction } from './_lib/creatorApp.j
 import { verifyIdTokenSafe } from './_lib/auth.js';
 import { buildCreatorReferrals, loadReferralPool, callerForReferrals } from './_lib/referrals.js';
 import { OUTREACH_ACTIONS, handleOutreachAction } from './_lib/outreach.js';
+import { CREATOR_PAYOUT_ACTIONS, handleCreatorPayoutAction } from './_lib/creatorPayouts.js';
 import { HANDOFF_ACTIONS, handleHandoffAction } from './_lib/adminHandoff.js';
 import { OTP_ACTIONS, handleOtpAction } from './_lib/phoneOtp.js';
 import { WA_VERIFY_ACTIONS, handleWaVerifyAction } from './_lib/waVerify.js';
 import { SIGN_IN_ACTIONS, handleSignInSeen } from './_lib/securityAlerts.js';
 import { FEEDBACK_ACTIONS, handleFeedbackAction } from './_lib/campaignFeedback.js';
 import { POC_ACTIONS, handlePocAction } from './_lib/campaignPocs.js';
+import { CLIENT_ACTIONS, handleClientAction } from './_lib/clientDashboard.js';
 import { NB_ACTIONS, handleNbAction } from './_lib/nbPoints.js';
 import { queueCityWelcome } from './_lib/creatorWelcome.js';
 
@@ -491,6 +493,11 @@ export default async function handler(req, res) {
         return handleCreatorAppAction(action, req, res, { decodedToken });
     }
 
+    // Creators marked paid in a campaign, kept in step with Spends (api/_lib/creatorPayouts.js).
+    if (CREATOR_PAYOUT_ACTIONS.has(action)) {
+        return handleCreatorPayoutAction(action, req, res, { db: adminDb, decodedToken, isStaff, role });
+    }
+
     // Campaign outreach: the public application form and the admin shortlist (api/_lib/outreach.js).
     if (OUTREACH_ACTIONS.has(action)) {
         return handleOutreachAction(action, req, res, { decodedToken });
@@ -504,6 +511,11 @@ export default async function handler(req, res) {
     // Campaign POCs: the brand's people shortlist and review one campaign (api/_lib/campaignPocs.js).
     if (POC_ACTIONS.has(action)) {
         return handlePocAction(action, req, res, { decodedToken, db: adminDb });
+    }
+
+    // Client dashboards: what a client sees, approves and pays, and the team's side of it (api/_lib/clientDashboard.js).
+    if (CLIENT_ACTIONS.has(action)) {
+        return handleClientAction(action, req, res, { decodedToken, db: adminDb });
     }
 
     // Staff sign-in carried over to admin.newbi.live (api/_lib/adminHandoff.js).

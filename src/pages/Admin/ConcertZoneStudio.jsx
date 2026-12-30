@@ -1,28 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import PenSquare from 'lucide-react/dist/esm/icons/pen-square';
-import Newspaper from 'lucide-react/dist/esm/icons/newspaper';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import FileEdit from 'lucide-react/dist/esm/icons/file-edit';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Edit from 'lucide-react/dist/esm/icons/edit-3';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Settings from 'lucide-react/dist/esm/icons/settings-2';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import X from 'lucide-react/dist/esm/icons/x';
+import Plus from '../../icons/plus';
+import PenSquare from '../../icons/pen-square';
+import Newspaper from '../../icons/newspaper';
+import CheckCircle2 from '../../icons/check-circle-2';
+import CalendarClock from '../../icons/calendar-clock';
+import FileEdit from '../../icons/file-edit';
+import Eye from '../../icons/eye';
+import Star from '../../icons/star';
+import Edit from '../../icons/edit-3';
+import ExternalLink from '../../icons/external-link';
+import Link2 from '../../icons/link-2';
+import Bell from '../../icons/bell';
+import Mail from '../../icons/mail';
+import Copy from '../../icons/copy';
+import Trash2 from '../../icons/trash-2';
+import Undo2 from '../../icons/undo-2';
+import Send from '../../icons/send';
+import Settings from '../../icons/settings-2';
+import Ticket from '../../icons/ticket';
+import Sparkles from '../../icons/sparkles';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Clock from '../../icons/clock';
+import X from '../../icons/x';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
@@ -32,7 +32,7 @@ import Sheet from '../../components/admin/Sheet';
 import { Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { fieldCls, Field } from '../../components/admin/uploads/UploadKit';
-import { CONTENT_TABS, ConfirmSheet } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet } from '../../components/admin/content/ContentKit';
 import {
     BLOG_CATEGORIES, blogCategoryTone, postState, POST_STATE_LABEL, postPath, toDate, formatDay, formatDayTime,
     relativeTime, stripHtml, uniqueSlug, toDateInput,
@@ -236,7 +236,6 @@ const ConcertZoneStudio = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'ConcertZone', icon: PenSquare, description: 'Stories on Concert Zone, from draft to published, and the newsletter' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <Button variant="accent" as={Link} to="/admin/blog/create" className="col-span-2 sm:order-last"><Plus size={15} /> New post</Button>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import ChevronRight from '../../../icons/chevron-right';
 import { useAppStore } from '../../../lib/store/appStore';
 import { STATUS_META } from '../../../lib/outreach/status';
 import { appPath } from '../../host';

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/circle-check';
+import CheckCircle2 from '../../icons/circle-check';
 import { Button, TextInput } from '../../components/app/controls';
 import WhatsAppLogo from '../../components/app/WhatsAppLogo';
 import { usePhoneVerification } from './usePhoneVerification';

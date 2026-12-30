@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Download from 'lucide-react/dist/esm/icons/download';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import SearchX from 'lucide-react/dist/esm/icons/search-x';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
+import ArrowLeft from '../../../icons/arrow-left';
+import Download from '../../../icons/download';
+import ExternalLink from '../../../icons/external-link';
+import FileText from '../../../icons/file-text';
+import SearchX from '../../../icons/search-x';
+import Paperclip from '../../../icons/paperclip';
 import { Button } from '../../../components/app';
 import PdfDocumentViewer from '../../../components/ui/PdfDocumentViewer';
 import { useAppStore } from '../../../lib/store/appStore';

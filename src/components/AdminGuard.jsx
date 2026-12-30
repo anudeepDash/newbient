@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../lib/store';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Home from 'lucide-react/dist/esm/icons/home';
+import Lock from '../icons/lock';
+import LogIn from '../icons/log-in';
+import Clock from '../icons/clock';
+import Send from '../icons/send';
+import Home from '../icons/home';
 import AccessNotice from './admin/workspace/AccessNotice';
 import { Button } from './admin/ui';
 import GlobalLoader from './ui/GlobalLoader';
@@ -16,6 +16,7 @@ const getAdminTitle = (pathname) => {
     if (path === '/admin') return 'Dashboard';
     if (path === '/admin/system-command' || path === '/admin/settings' || path === '/admin/dev-settings') return 'System Settings';
     if (path === '/admin/manage-admins') return 'Manage Admins';
+    if (path === '/admin/clients' || path.startsWith('/admin/clients/')) return 'Clients';
     if (path === '/admin/invoices') return 'Invoice Management';
     if (path === '/admin/create-invoice') return 'Create Invoice';
     if (path.startsWith('/admin/edit-invoice/')) return 'Edit Invoice';
@@ -35,7 +36,6 @@ const getAdminTitle = (pathname) => {
     if (path.startsWith('/admin/forms/edit/')) return 'Edit Form';
     if (path === '/admin/volunteer-gigs') return 'Volunteer Gigs';
     if (path === '/admin/guestlists') return 'Guestlist';
-    if (path === '/admin/upcoming-events') return 'Upcoming Events';
     if (path === '/admin/creators') return 'Creators';
     if (path.startsWith('/admin/creators/')) return 'Creator Details';
     if (path === '/admin/campaigns') return 'Campaigns';

@@ -1,9 +1,9 @@
 import { lazy } from 'react';
-import House from 'lucide-react/dist/esm/icons/house';
-import Compass from 'lucide-react/dist/esm/icons/compass';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
-import CircleUserRound from 'lucide-react/dist/esm/icons/circle-user-round';
+import House from '../icons/house';
+import Compass from '../icons/compass';
+import Zap from '../icons/zap';
+import GraduationCap from '../icons/graduation-cap';
+import CircleUserRound from '../icons/circle-user-round';
 
 /*
  * The app's modules. The shell builds its tabs and routes from this list, so a

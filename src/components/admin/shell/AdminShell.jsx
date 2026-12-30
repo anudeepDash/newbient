@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Menu from 'lucide-react/dist/esm/icons/menu';
-import X from 'lucide-react/dist/esm/icons/x';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Sun from 'lucide-react/dist/esm/icons/sun';
-import Moon from 'lucide-react/dist/esm/icons/moon';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import PanelLeftClose from 'lucide-react/dist/esm/icons/panel-left-close';
-import PanelLeftOpen from 'lucide-react/dist/esm/icons/panel-left-open';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import Search from '../../../icons/search';
+import Menu from '../../../icons/menu';
+import X from '../../../icons/x';
+import Mail from '../../../icons/mail';
+import Sun from '../../../icons/sun';
+import Moon from '../../../icons/moon';
+import ExternalLink from '../../../icons/external-link';
+import PanelLeftClose from '../../../icons/panel-left-close';
+import PanelLeftOpen from '../../../icons/panel-left-open';
+import LayoutDashboard from '../../../icons/layout-dashboard';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { safeLocalStorage } from '../../../lib/storage';
@@ -19,7 +19,7 @@ import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import { isAdminRole } from '../../../constants/roles';
 import {
-    getAdminNav, getQuickActions, isNavItemActive, findActiveNavItem, isImmersiveAdminPath,
+    getAdminNav, getNavPages, getQuickActions, findActiveNavItem, findActiveTab, isImmersiveAdminPath,
 } from '../../../constants/adminNavigation';
 import CommandPalette from './CommandPalette';
 import { AccentContext, accent } from '../theme';
@@ -32,7 +32,7 @@ const COLLAPSE_KEY = 'nb_admin_sidebar_collapsed';
 
 // Bottom-tab candidates on phones, in priority order. Dashboard is always first
 // and "More" always last, so three of these make it in.
-const MOBILE_TAB_PRIORITY = ['proposals', 'invoices', 'upcoming', 'ticketing', 'creators', 'scanner', 'blog', 'inbox'];
+const MOBILE_TAB_PRIORITY = ['proposals', 'invoices', 'tickets-hub', 'creators-hub', 'scanner', 'blog', 'inbox'];
 
 const roleLabel = (role) => String(role || '').replace(/_/g, ' ');
 
@@ -62,7 +62,7 @@ const NavLinkRow = ({ item, active, collapsed, badge, onNavigate }) => {
             title={collapsed ? item.name : undefined}
             aria-current={active ? 'page' : undefined}
             className={cn(
-                'group relative flex h-10 items-center gap-3 rounded-xl text-[13px] font-semibold transition-colors',
+                'group relative flex h-9 items-center gap-3 rounded-xl text-[13px] font-semibold transition-colors',
                 collapsed ? 'justify-center px-0' : 'px-3',
                 active
                     ? cn(a.soft, 'text-gray-900 dark:text-white')
@@ -71,7 +71,7 @@ const NavLinkRow = ({ item, active, collapsed, badge, onNavigate }) => {
         >
             {active && !collapsed && <span className={cn('absolute -left-3 top-2 bottom-2 w-1 rounded-r-full', a.dot)} />}
             <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors', active ? a.chip : cn(a.text, 'opacity-80 group-hover:opacity-100'))}>
-                <Icon size={16} strokeWidth={active ? 2.25 : 1.9} />
+                <Icon size={17} variant={active ? 'solid' : 'line'} />
             </span>
             {!collapsed && <span className="truncate">{item.name}</span>}
             {!collapsed ? <Badge count={badge} /> : <Badge count={badge} compact />}
@@ -110,8 +110,9 @@ const AdminShell = () => {
 
     const nav = useMemo(() => getAdminNav(role, cards), [role, cards]);
     const quickActions = useMemo(() => getQuickActions(nav), [nav]);
-    const navIds = useMemo(() => new Set(nav.flatMap(g => g.items.map(i => i.id))), [nav]);
+    const navIds = useMemo(() => new Set(getNavPages(nav).map(p => p.id)), [nav]);
     const activeItem = findActiveNavItem(nav, location.pathname);
+    const pageName = findActiveTab(activeItem, location.pathname)?.name || activeItem?.name || 'Admin';
 
     useStoreSubscription(isAdmin && navIds.has('inbox') ? ['messages'] : []);
     const unread = useMemo(() => (messages || []).filter(m => m.status === 'new').length, [messages]);
@@ -201,17 +202,17 @@ const AdminShell = () => {
                         {!collapsed && (
                             <>
                                 <span className="flex-1 text-left">Search</span>
-                                <kbd className="rounded-md border border-black/10 px-1.5 font-sans text-[10px] font-bold dark:border-white/10">⌘K</kbd>
+                                <kbd className="rounded-md border border-black/10 px-1.5 font-sans text-[11px] font-bold dark:border-white/10">⌘K</kbd>
                             </>
                         )}
                     </button>
                 </div>
 
-                <nav aria-label="Admin" className={cn('flex-1 space-y-5 overflow-y-auto overscroll-contain pb-6', collapsed ? 'px-3' : 'px-4')}>
+                <nav aria-label="Admin" className={cn('flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6', collapsed ? 'px-3' : 'px-4')}>
                     {nav.map(group => (
-                        <div key={group.id} className="space-y-1">
+                        <div key={group.id} className="space-y-0.5">
                             {!collapsed ? (
-                                <p className="px-3 pb-1 text-[11.5px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
+                                <p className="px-3 pb-1 text-[12px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
                             ) : (
                                 group.id !== 'overview' && <div className="mx-auto mb-2 h-px w-6 bg-black/[0.08] dark:bg-white/[0.08]" />
                             )}
@@ -271,7 +272,7 @@ const AdminShell = () => {
                         <Menu size={20} />
                     </button>
                     <div className="min-w-0 flex-1 text-center">
-                        <p className="truncate text-[15px] font-bold tracking-tight">{activeItem?.name || 'Admin'}</p>
+                        <p className="truncate text-[15px] font-bold tracking-tight">{pageName}</p>
                     </div>
                     <button
                         type="button"
@@ -321,13 +322,13 @@ const AdminShell = () => {
                                 to={item.path}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors',
+                                    'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors',
                                     active ? accent(item.accent).text : 'text-gray-400 dark:text-zinc-500'
                                 )}
                             >
                                 {active && <span className={cn('absolute top-0 h-0.5 w-8 rounded-full', accent(item.accent).dot)} />}
                                 <span className="relative">
-                                    <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+                                    <Icon size={21} variant={active ? 'solid' : 'line'} />
                                     {item.badgeKey && badges[item.badgeKey] > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-neon-pink" />}
                                 </span>
                                 <span className="max-w-full truncate px-1">{item.id === 'dashboard' ? 'Home' : item.name}</span>
@@ -338,7 +339,7 @@ const AdminShell = () => {
                         type="button"
                         onClick={() => setSheetOpen(true)}
                         className={cn(
-                            'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-bold',
+                            'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold',
                             !activeInTabs || sheetOpen ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-zinc-500'
                         )}
                     >
@@ -422,7 +423,7 @@ const AdminShell = () => {
                                         <div className="grid grid-cols-2 gap-2">
                                             {group.items.map(item => {
                                                 const Icon = item.icon;
-                                                const active = isNavItemActive(item, location.pathname) && activeItem === item;
+                                                const active = activeItem === item;
                                                 return (
                                                     <Link
                                                         key={item.id}

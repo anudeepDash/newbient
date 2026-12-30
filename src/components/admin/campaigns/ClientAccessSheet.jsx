@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import X from 'lucide-react/dist/esm/icons/x';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Check from 'lucide-react/dist/esm/icons/check';
+import UserPlus from '../../../icons/user-plus';
+import Copy from '../../../icons/copy';
+import X from '../../../icons/x';
+import Lock from '../../../icons/lock';
+import Check from '../../../icons/check';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';
 import { Field, fieldCls } from '../uploads/UploadKit';

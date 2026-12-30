@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import ZoomIn from 'lucide-react/dist/esm/icons/zoom-in';
-import ZoomOut from 'lucide-react/dist/esm/icons/zoom-out';
+import ZoomIn from '../../icons/zoom-in';
+import ZoomOut from '../../icons/zoom-out';
 import { cn } from '../../lib/utils';
 import { rupees } from './ticketParts';
 import { sizedImage } from '../../lib/image';

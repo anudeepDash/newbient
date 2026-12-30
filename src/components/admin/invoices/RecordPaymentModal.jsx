@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { askConfirm } from '../../ui/askConfirm';
+import ThemedDate from '../ThemedDate';
 import { useStore } from '../../../lib/store';
 import { invoiceTotal, invoiceAdvance, invoiceReceived, invoiceBalance, todayKey } from '../../../lib/invoicing';
 import Sheet from '../Sheet';
@@ -32,7 +34,7 @@ const RecordPaymentModal = ({ invoice, open, onClose }) => {
         e.preventDefault();
         setError('');
         if (!(amount > 0)) { setError('Enter the amount you received.'); return; }
-        if (overpay && !window.confirm(`That's ${inr(amount - balance)} more than the balance of ${inr(balance)}. Record it anyway?`)) return;
+        if (overpay && !(await askConfirm({ title: 'Record more than the balance?', body: `That’s ${inr(amount - balance)} more than the ${inr(balance)} still due.`, confirmLabel: 'Record it' }))) return;
         setSaving(true);
         try {
             const left = await useStore.getState().recordInvoicePayment(invoice.id, {
@@ -89,7 +91,7 @@ const RecordPaymentModal = ({ invoice, open, onClose }) => {
                     </label>
                     <label className="block">
                         <span className="mb-1 block text-[12px] font-bold text-gray-500">Date received</span>
-                        <input className={field} type="date" max={todayKey()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                        <ThemedDate className={field} type="date" max={todayKey()} value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
                     </label>
                 </div>
                 <label className="block">

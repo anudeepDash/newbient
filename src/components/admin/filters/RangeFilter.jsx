@@ -236,13 +236,13 @@ const RangeFilter = ({ label = 'Followers', value, onChange, countFor, noun = 'c
                     <span className="pb-3 text-gray-400">–</span>
                     {field('max', maxText, setMaxText, 'No maximum')}
                 </div>
-                <p className="-mt-2 px-1 text-[11.5px] text-gray-500">Type 10k, 1.5m or 2L.</p>
+                <p className="-mt-2 px-1 text-[12px] text-gray-500">Type 10k, 1.5m or 2L.</p>
                 <div className="flex flex-wrap gap-1.5">
                     {PRESETS.map(p => {
                         const on = (draft.min ?? null) === p.min && (draft.max ?? null) === p.max;
                         return (
                             <button key={p.label} type="button" onClick={() => setDraft({ min: p.min, max: p.max })}
-                                className={cn('h-9 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                                className={cn('h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors',
                                     on ? cn(a.border, a.soft, a.text) : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300')}>
                                 {p.label}
                             </button>

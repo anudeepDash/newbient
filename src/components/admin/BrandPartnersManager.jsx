@@ -2,18 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
+import Building2 from '../../icons/building-2';
+import Plus from '../../icons/plus';
+import Pencil from '../../icons/pencil';
+import Trash2 from '../../icons/trash-2';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import ArrowLeft from '../../icons/arrow-left';
+import ArrowRight from '../../icons/arrow-right';
+import ExternalLink from '../../icons/external-link';
+import EyeOff from '../../icons/eye-off';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Loader2 from '../../icons/loader-2';
 import Sheet from './Sheet';
 import { accent } from './theme';
 import { Button, EmptyState, Menu, MenuItem } from './ui';
@@ -233,7 +233,7 @@ const BrandPartnersManager = () => {
                             <div className="relative">
                                 <LogoTile client={client} className="h-20" />
                                 <span className={cn('absolute left-1.5 top-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums', accent('green').chip)}>{i + 1}</span>
-                                {!client.logoUrl && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">No logo</span>}
+                                {!client.logoUrl && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">No logo</span>}
                             </div>
                             <div className="mt-2 flex items-start gap-1">
                                 <div className="min-w-0 flex-1">

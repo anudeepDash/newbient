@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import Instagram from '../../../icons/instagram';
+import Check from '../../../icons/check';
+import Loader2 from '../../../icons/loader-circle';
+import ArrowRight from '../../../icons/arrow-right';
 import { Button, Sheet, TextInput } from '../../../components/app';
 import { useAppStore } from '../../../lib/store/appStore';
 import { cn } from '../../../lib/utils';

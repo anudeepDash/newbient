@@ -14,7 +14,6 @@ import '@fontsource/outfit/800.css'
 import './index.css'
 import './styles/glass-menu.css'
 import App from './App.jsx'
-import { initLang } from './i18n'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import ConsentBanner from './components/consent/ConsentBanner.jsx'
 
@@ -25,7 +24,6 @@ import { reloadForNewChunks } from './lib/chunkReload'
 window.addEventListener('vite:preloadError', (event) => {
   if (reloadForNewChunks()) event.preventDefault();
 });
-initLang()
 
 createRoot(document.getElementById('root')).render(
   <>

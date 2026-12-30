@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import History from 'lucide-react/dist/esm/icons/history';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import FolderOpen from 'lucide-react/dist/esm/icons/folder-open';
+import History from '../../../icons/history';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import Trash2 from '../../../icons/trash-2';
+import FolderOpen from '../../../icons/folder-open';
 import Sheet from '../Sheet';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput } from '../ui';
 import { accent } from '../theme';
@@ -34,7 +34,7 @@ export const HistoryRow = ({ entry, active, onOpen, onRemove }) => {
                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(cfg.tone).chip)}><Icon size={17} /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-bold text-gray-900 dark:text-white">{documentTitle(entry.kind, entry.doc)}</span>
-                    <span className="block truncate text-[12.5px] text-gray-500">
+                    <span className="block truncate text-[13px] text-gray-500">
                         {[cfg.label, documentSubtitle(entry.kind, entry.doc), timeAgo(entry.updatedAt || entry.createdAt)].filter(Boolean).join(' · ')}
                     </span>
                 </span>

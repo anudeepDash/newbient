@@ -1,28 +1,28 @@
 import React from 'react';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Users from 'lucide-react/dist/esm/icons/users';
-import GraduationCap from 'lucide-react/dist/esm/icons/graduation-cap';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Send from 'lucide-react/dist/esm/icons/send';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import UserX from 'lucide-react/dist/esm/icons/user-x';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import IdCard from 'lucide-react/dist/esm/icons/id-card';
+import ShieldCheck from '../../../icons/shield-check';
+import Instagram from '../../../icons/instagram';
+import MapPin from '../../../icons/map-pin';
+import Users from '../../../icons/users';
+import GraduationCap from '../../../icons/graduation-cap';
+import Sparkles from '../../../icons/sparkles';
+import MessageCircle from '../../../icons/message-circle';
+import Mail from '../../../icons/mail';
+import Send from '../../../icons/send';
+import ExternalLink from '../../../icons/external-link';
+import Check from '../../../icons/check';
+import X from '../../../icons/x';
+import Wallet from '../../../icons/wallet';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import UserCheck from '../../../icons/user-check';
+import UserX from '../../../icons/user-x';
+import Star from '../../../icons/star';
+import Undo2 from '../../../icons/undo-2';
+import IdCard from '../../../icons/id-card';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button, Menu, MenuItem } from '../ui';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import Ticket from '../../../icons/ticket';
 import { DeliveryDots } from './CampaignTickets';
 import { StageBadge, Spinner, ReferralTierBadge } from './parts';
 import { creatorHandle, creatorPhotoOf, formatCount, formatDay, inr, taskTypeOf, waNumber } from './campaignModel';
@@ -148,7 +148,7 @@ const ApplicantSheet = ({
                             {scriptSources(campaign).map((source) => {
                                 const pick = scriptPickFor(appSubmissions, campaign.id, creator, source.taskId);
                                 return (
-                                    <li key={source.taskId || 'campaign'} className="flex flex-wrap items-center gap-2 text-[13.5px]">
+                                    <li key={source.taskId || 'campaign'} className="flex flex-wrap items-center gap-2 text-[14px]">
                                         {scriptSources(campaign).length > 1 && <span className="w-full text-[12px] text-gray-500">{source.label}</span>}
                                         {pick ? (
                                             <>

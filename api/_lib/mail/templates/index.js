@@ -27,6 +27,7 @@ import enquiryAutoreply from './enquiry-autoreply.js';
 import payeeRegistered from './payee-registered.js';
 import staffAuthorized from './staff-authorized.js';
 import campaignReviewAccess from './campaign-review-access.js';
+import clientDashboard from './client-dashboard.js';
 import paymentApproved from './payment-approved.js';
 import paymentDeclined from './payment-declined.js';
 import creatorMessage from './creator-message.js';
@@ -68,6 +69,7 @@ export const TEMPLATES = {
     'payee-registered': payeeRegistered,
     'staff-authorized': staffAuthorized,
     'campaign-review-access': campaignReviewAccess,
+    'client-dashboard': clientDashboard,
     'payment-approved': paymentApproved,
     'payment-declined': paymentDeclined,
     'creator-message': creatorMessage,

@@ -1,20 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Send from 'lucide-react/dist/esm/icons/send';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import UserCheck from 'lucide-react/dist/esm/icons/user-check';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import MessageCircle from '../../../icons/message-circle';
+import Check from '../../../icons/check';
+import X from '../../../icons/x';
+import Send from '../../../icons/send';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import ExternalLink from '../../../icons/external-link';
+import UserCheck from '../../../icons/user-check';
+import Undo2 from '../../../icons/undo-2';
+import AlertTriangle from '../../../icons/alert-triangle';
+import Inbox from '../../../icons/inbox';
+import Eye from '../../../icons/eye';
+import FileSpreadsheet from '../../../icons/file-spreadsheet';
+import ImageIcon from '../../../icons/image';
+import RefreshCw from '../../../icons/refresh-cw';
+import Trash2 from '../../../icons/trash-2';
+import Plus from '../../../icons/plus';
 import { callTicketApi } from '../../../lib/ticketApi';
 import StatementMatchSheet from './StatementMatchSheet';
 import IssueTicketsSheet from './IssueTicketsSheet';
@@ -104,7 +104,7 @@ const Timeline = ({ o }) => {
 };
 
 // Amounts always show here: whoever verifies payments needs them.
-const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canReview = true }) => {
+const OrdersPanel = ({ event, orders, issued = [], initialFilter, canSeeMoney = true, canReview = true }) => {
     const addToast = useStore(s => s.addToast);
     const updateTicketOrderStatus = useStore(s => s.updateTicketOrderStatus);
     const resendTicketWhatsApp = useStore(s => s.resendTicketWhatsApp);
@@ -139,7 +139,7 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
     const toggleSelect = (id, on) => setSelected(prev => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
     const allVisibleSelected = visible.length > 0 && visible.every(o => selected.has(o.id));
 
-    const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
+    const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
 
     // ── single actions ──
     const verify = (o) => {
@@ -420,7 +420,7 @@ const OrdersPanel = ({ event, orders, initialFilter, canSeeMoney = true, canRevi
             </div>
 
             <WhatsAppSendSheet open={Boolean(waPeople)} onClose={() => setWaPeople(null)} people={waPeople || []} />
-            <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={orders} />
+            <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={orders} issued={issued} />
             <StatementMatchSheet open={matching} onClose={() => setMatching(false)} orders={orders} onVerify={verifyMatched} />
             {canReview && (selected.size > 0 || bulk) && (
                 <div className={cn('sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 backdrop-blur lg:top-2', accent('orange').border, 'bg-white/95 dark:bg-[#0d0f15]/95')}>

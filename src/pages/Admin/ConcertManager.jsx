@@ -1,27 +1,27 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Music from 'lucide-react/dist/esm/icons/music';
-import Tags from 'lucide-react/dist/esm/icons/tags';
-import PlayCircle from 'lucide-react/dist/esm/icons/play-circle';
-import ImageOff from 'lucide-react/dist/esm/icons/image-off';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Edit from 'lucide-react/dist/esm/icons/edit-3';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import ChevronsUp from 'lucide-react/dist/esm/icons/chevrons-up';
-import ArrowUpDown from 'lucide-react/dist/esm/icons/arrow-up-down';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Check from 'lucide-react/dist/esm/icons/check';
+import Plus from '../../icons/plus';
+import Music from '../../icons/music';
+import Tags from '../../icons/tags';
+import PlayCircle from '../../icons/play-circle';
+import ImageOff from '../../icons/image-off';
+import ImageIcon from '../../icons/image';
+import Edit from '../../icons/edit-3';
+import Trash2 from '../../icons/trash-2';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import ChevronsUp from '../../icons/chevrons-up';
+import ArrowUpDown from '../../icons/arrow-up-down';
+import ExternalLink from '../../icons/external-link';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Check from '../../icons/check';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Card, Button, Badge, StatTile, SearchInput, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
-import { CONTENT_TABS, ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
 import { PortfolioEditorSheet, PortfolioCategoriesSheet } from '../../components/admin/content/PortfolioSheets';
 import { formatDay, toDate } from '../../components/admin/content/contentRules';
 
@@ -153,7 +153,6 @@ const ConcertManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Work', icon: Music, description: 'Past events and campaigns: “Nights we built” on the home page and the /work archive' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setCategoriesOpen(true)} className="flex-1 sm:flex-none"><Tags size={14} /> Categories</Button>

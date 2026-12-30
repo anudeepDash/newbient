@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ThemedDate from './ThemedDate';
+import Check from '../../icons/check';
 import { useStore } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { generateNextProposalNumber, embedProposalNumberInPdf } from '../../lib/pdfStampUtils';
@@ -310,7 +311,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                         </Field>
                     </div>
                     <Field label="Valid until" optional auto={auto.validUntil} hint="After this the link shows the offer as expired">
-                        <input className={fieldCls} type="date" min={todayKey()} value={form.validUntil} onChange={e => set({ validUntil: e.target.value })} />
+                        <ThemedDate className={fieldCls} type="date" min={todayKey()} value={form.validUntil} onChange={e => set({ validUntil: e.target.value })} />
                     </Field>
                     <div className="flex flex-wrap gap-2">
                         {[15, 30, 60, 90].map(d => (
@@ -341,7 +342,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                                     form.selectedLogo === b.id ? 'border-emerald-500 ring-2 ring-neon-green/30' : 'border-black/10 dark:border-white/10')}
                             >
                                 <img src={b.path} alt="" className="h-5 w-auto max-w-full object-contain" />
-                                <span className="text-[10px] font-bold text-zinc-300">{b.label}</span>
+                                <span className="text-[11px] font-bold text-zinc-300">{b.label}</span>
                                 {form.selectedLogo === b.id && <Check size={12} className="absolute right-1.5 top-1.5 text-neon-green" />}
                             </button>
                         ))}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import RotateCcw from '../../../../icons/rotate-ccw';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card } from '../../ui';
@@ -114,7 +114,7 @@ const SetupPanel = ({ campaign, settings, api, sampleApplication, onSaved }) => 
                 </Field>}
                 <div className="space-y-3 rounded-2xl border border-black/[0.06] p-4 dark:border-white/[0.08]">
                     <p className="text-[13px] font-bold">WhatsApp API {api?.configured ? <span className="font-semibold text-emerald-600">· set up</span> : <span className="font-semibold text-gray-500">· not set up (sending by hand)</span>}</p>
-                    {byHand && <p className="text-[12.5px] text-gray-500">Once it’s set up, messages use the templates approved by Meta (see WhatsApp → Templates).</p>}
+                    {byHand && <p className="text-[13px] text-gray-500">Once it’s set up, messages use the templates approved by Meta (see WhatsApp → Templates).</p>}
                     <Toggle
                         label="Remind people who haven’t tapped Joined"
                         hint="One reminder with the API, only if they still haven’t joined."

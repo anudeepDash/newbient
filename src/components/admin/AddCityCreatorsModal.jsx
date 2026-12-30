@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Check from 'lucide-react/dist/esm/icons/check';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import SkipForward from 'lucide-react/dist/esm/icons/skip-forward';
-import Square from 'lucide-react/dist/esm/icons/square';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Repeat from 'lucide-react/dist/esm/icons/repeat';
+import { askConfirm } from '../ui/askConfirm';
+import MessageCircle from '../../icons/message-circle';
+import Mail from '../../icons/mail';
+import Check from '../../icons/check';
+import CheckCircle2 from '../../icons/check-circle-2';
+import SkipForward from '../../icons/skip-forward';
+import Square from '../../icons/square';
+import Undo2 from '../../icons/undo-2';
+import MoreHorizontal from '../../icons/more-horizontal';
+import AlertTriangle from '../../icons/alert-triangle';
+import Zap from '../../icons/zap';
+import ChevronDown from '../../icons/chevron-down';
+import Users from '../../icons/users';
+import Repeat from '../../icons/repeat';
 import { useStore } from '../../lib/store';
 import { PREDEFINED_CITIES, DEFAULT_CREATOR_GROUPS } from '../../lib/constants';
 import { queueCreatorGroupsBroadcast } from '../../lib/creatorGroupsMail';
@@ -19,7 +20,7 @@ import { cn } from '../../lib/utils';
 import Sheet from './Sheet';
 import { Button, Badge, SearchInput, Select, SegmentedTabs, Avatar, Menu, MenuItem, EmptyState } from './ui';
 import { callOutreach } from './campaigns/outreach/outreachApi';
-import Bell from 'lucide-react/dist/esm/icons/bell';
+import Bell from '../../icons/bell';
 
 /*
  * Group invites, mostly on autopilot:
@@ -327,7 +328,7 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
             addToast('Pick creators who can be reached on that channel.', 'info', { title: 'No one to invite' });
             return;
         }
-        if (plan.mail.length && !window.confirm(`Email the group invite to ${plan.mail.length} creator${plan.mail.length === 1 ? '' : 's'} now?`)) return;
+        if (plan.mail.length && !(await askConfirm({ title: `Email the group invite to ${plan.mail.length} creator${plan.mail.length === 1 ? '' : 's'}?`, body: 'It goes out now.', confirmLabel: 'Send' }))) return;
         if (plan.app.length) {
             const r = await callOutreach('outreach-city-notify', { creatorIds: plan.app.map(p => p.id) });
             const sentIds = r.ok ? r.data.results.filter(x => x.outcome === 'sent').map(x => x.id) : [];

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Music from 'lucide-react/dist/esm/icons/music';
-import X from 'lucide-react/dist/esm/icons/x';
-import Upload from 'lucide-react/dist/esm/icons/upload';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Music from '../../../icons/music';
+import X from '../../../icons/x';
+import Upload from '../../../icons/upload';
 import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import SongList from '../../app/SongList';
@@ -44,7 +44,7 @@ const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemo
             <div className="flex items-center gap-3">
                 <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black/5 text-gray-400 dark:bg-white/5" aria-label="Photo">
                     {artist.image ? <img src={sizedImage(artist.image, 160)} alt="" className="h-full w-full object-cover" /> : <Upload size={16} />}
-                    {busy && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
+                    {busy && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-bold text-white">…</span>}
                     <input type="file" accept="image/*" disabled={locked} className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
                 </label>
                 <p className="min-w-0 flex-1 truncate text-[14px] font-bold">{artist.name || `Artist ${index + 1}`}</p>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle-2';
+import CheckCircle from '../../icons/check-circle-2';
 import Sheet from '../admin/Sheet';
 import { cn } from '../../lib/utils';
 import { invoiceBalance } from '../../lib/invoicing';
