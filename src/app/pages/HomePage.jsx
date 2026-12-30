@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { onePerTrip } from '../../lib/ticketing';
 import { useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
 import UserRoundPen from '../../icons/user-round-pen';
@@ -7,7 +6,6 @@ import Megaphone from '../../icons/megaphone';
 import ChevronRight from '../../icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
 import { usePublicFeed } from '../usePublicFeed';
-import { fromPrice, isListed, useTicketedEvents } from '../tickets/useTicketedEvents';
 import { greetingFor } from './greeting';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -21,69 +19,46 @@ import JoinPaths from './JoinPaths';
 import StreakStrip from '../rewards/StreakCard';
 import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
-import { campaignCard, campaignStage, campaignStageLabel, feedCard, isNewCampaign, showCard } from '../cards';
-import { listingCard } from '../tickets/ticketCard';
-import { useShowListings } from '../shows/useShowListings';
-import { bySoonest, isUpcomingPass } from '../passes/passCards';
-import PassTicket from '../passes/PassTicket';
+import { campaignCard, feedCard, isNewCampaign } from '../cards';
+import { useMyShows } from '../shows/useShowListings';
+import { usePicks } from '../picks/usePicks';
+import { useNearCity } from '../explore/useNearCity';
+import { pickFeatured } from '../explore/exploreItems';
+import { useHomeItems } from '../home/useHomeItems';
+import { campaignRows, ticketRows } from '../home/homeRows';
+import { YourCampaigns, YourTickets } from '../home/Yours';
+import ForYou, { Why } from '../home/ForYou';
+import LearnBanner from '../home/LearnBanner';
+import WeekendCard from '../picks/WeekendCard';
+import { hasTaste, rankCampaigns, rankForYou, tasteFrom } from '../../lib/taste';
+import { isNear } from '../../lib/cityGeo';
 import { PageBody } from './PageHeader';
 import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel, GLASS } from './parts';
-import { cn } from '../../lib/utils';
+import { cn, getCampaignSpotsInfo } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 import { useT } from '../../i18n';
-import { creatorCity, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
+import { creatorCity, matchesCollege, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
+import { useOutreachMine } from '../creator/home/useOutreachMine';
 
 /*
- * Home, top to bottom:
- *   a greeting (time of day, your name, one warm line; your next pass when it's close)
- *   (the daily streak and points beside it) · the ways in (until you've done them) · finish your profile
- *   your passes · upcoming shows (tickets or the guestlist) and creator campaigns:
- *   the ones you're in, then the ones open to you, new ones marked (creators see
- *   campaigns first, everyone else upcoming first) · giveaways (guestlists are
- *   in Upcoming; gigs and forms are link-only) · the WhatsApp community.
+ * Home is about you. Top to bottom:
+ *   a greeting (your ticket when it's close, else your tasks, else a line for the day)
+ *   with the daily streak and points beside it · finish your profile
+ *   what's yours: your tickets and shows you're going to, and your campaigns with
+ *   whose move it is (home/Yours)
+ *   creators: open campaigns, best fit first (niche, city, new)
+ *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
+ *   the weekend note on WhatsApp in one tap, until it's on
+ *   Featured: what the team pinned, and paid placements, which say so
+ *   Coming up: the rest near you, and everything of ours · giveaways
+ *   everyone else: creator campaigns · the ways in (first when signed out) · WhatsApp.
+ * A thing shows once: what's in one section is left out of the ones below it.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
 
 // Phone, email and name are asked by the account banner (auth/AccountBanner) above.
 const ONBOARDING_FIELDS = ['city'];
-
-
-/*
- * Upcoming shows for Home, soonest first: ticket sales (Tickets), the site's upcoming
- * events and guestlists, each only when "Where it shows → App home" is on in the admin.
- */
-const useUpcomingShows = () => {
-    const { events: ticketed, loaded } = useTicketedEvents();
-    const feed = usePublicFeed();
-    const community = useAppStore(s => s.communityFeed);
-    const { shows: listings } = useShowListings();
-    return useMemo(() => {
-        const byId = new Map();
-        // An event card made from a guestlist is keyed by that list, so the two show once.
-        // A website card that only points at a volunteer gig stays off: gigs are link-only in the app.
-        (feed?.events || []).filter(e => e.showInApp !== false && !(e.gigId && !e.isTicketed && !e.hasGuestlist)).forEach(e => byId.set(e.guestlistId || e.id, {
-            id: e.guestlistId || e.id, title: e.title, image: e.image, ambientColor: e.ambientColor, day: e.date, time: e.time, venue: e.location, city: e.city,
-            category: e.category, ticketed: e.isTicketed, guestlist: e.hasGuestlist, giveawaySlug: e.giveawaySlug,
-        }));
-        (community || []).filter(i => i.type === 'guestlist' && i.showInApp && i.date).forEach(i => {
-            const day = i.date instanceof Date ? format(i.date, 'yyyy-MM-dd') : String(i.date).slice(0, 10);
-            // The list's own details win over a copied event card (it has the time).
-            byId.set(i.id, { ...(byId.get(i.id) || {}), id: i.id, title: i.title, image: i.image || byId.get(i.id)?.image, ambientColor: i.ambientColor || byId.get(i.id)?.ambientColor, day, time: i.time || byId.get(i.id)?.time, venue: i.venue, city: i.city, guestlist: true });
-        });
-        // A link-only sale (listed: false) stays off Home, whatever its App home switch says.
-        onePerTrip((ticketed || []).filter(e => e.showInApp !== false && isListed(e))).forEach(e => byId.set(e.id, {
-            ...(byId.get(e.id) || {}),
-            id: e.id, title: e.title, image: e.image || e.poster || null, ambientColor: e.ambientColor, day: e.day, time: e.time, venue: e.venue || e.location,
-            city: e.city, category: e.category || e.performanceType, ticketed: true, price: fromPrice(e),
-        }));
-        // Shows sold on other apps, when the team has featured them.
-        listings.filter(l => l.pinned || l.promoted).forEach(l => byId.set(`listing:${l.id}`, { id: `listing:${l.id}`, title: l.title, day: l.date, listing: l }));
-        const today = format(new Date(), 'yyyy-MM-dd');
-        const list = [...byId.values()].filter(e => e.day && e.day >= today).sort((a, b) => String(a.day).localeCompare(String(b.day))).slice(0, 8);
-        return { shows: list, loaded: loaded || Boolean(feed) };
-    }, [ticketed, loaded, feed, community, listings]);
-};
-
+const RAIL_MAX = 6;
 
 const HomePage = () => {
     const t = useT();
@@ -101,75 +76,97 @@ const HomePage = () => {
     const { requestSignIn } = useAuthGate();
     const [completeOpen, setCompleteOpen] = useState(false);
     const passes = useAppStore(s => s.passes);
-    const upcoming = useMemo(() => passes.filter(isUpcomingPass).sort(bySoonest).slice(0, 6), [passes]);
 
     const firstName = (profile?.name || authUser?.displayName || '').trim().split(/\s+/)[0];
     // Not while the account sheet is open: what's missing is asked after sign-in, not during it.
     const signingIn = useLegacyStore(s => s.isAuthOpen);
     const missing = authUser && profileLoaded && !signingIn ? missingFields(profile, ONBOARDING_FIELDS) : [];
-    // Your city's campaigns and the ones open everywhere (same rule as the Openings tab).
-    const city = creatorCity(creator, profile);
-    const campaigns = useMemo(() => allCampaigns.filter(c => showsInCity(c, city)), [allCampaigns, city]);
+    const isCreator = Boolean(creator) || Boolean(profile?.capabilities?.creator);
+
+    // ── Shows ──
+    const { items, loaded: itemsLoaded } = useHomeItems(location);
+    const goingIds = useMyShows();
+    const { picks, taste: log } = usePicks();
+    const near = useNearCity(picks?.city || profile?.city || '');
+    // As it was when Home opened: a show opened over Home doesn't shuffle the cards behind it.
+    const learned = useMemo(() => log, [authUser?.uid, Boolean(log), Object.keys(log?.tags || {}).length === 0]); // eslint-disable-line
+    const going = useMemo(() => items.filter(i => goingIds.some(id => i.key === `listing:${id}`)), [items, goingIds]);
+    const taste = useMemo(() => tasteFrom({ picks, passes, going, learned }), [picks, passes, going, learned]);
+    const tickets = useMemo(() => ticketRows({ passes, going }), [passes, going]);
+    const { forYou, featured, comingUp } = useMemo(() => {
+        // What you're already going to is under Your tickets.
+        const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
+        const left = items.filter(i => !have.has(i.title.toLowerCase()));
+        const isLead = i => i.featured || i.promoted;
+        const best = rankForYou(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX });
+        const shown = new Set(best.map(r => r.item.key));
+        const nearby = i => !near.city || !i.city || isNear(i.city, near.city);
+        const rest = left.filter(i => !shown.has(i.key) && !isLead(i) && (i.ours || nearby(i)));
+        return {
+            forYou: best,
+            featured: pickFeatured(left.filter(isLead), RAIL_MAX),
+            comingUp: [...rest.filter(nearby), ...rest.filter(i => !nearby(i))].slice(0, RAIL_MAX),
+        };
+    }, [items, tickets, taste, near.city]);
+    const giveaways = useMemo(() => {
+        const list = feed.filter(item => item.type === 'giveaway');
+        const close = i => !near.city || !i.city || isNear(i.city, near.city);
+        return [...list.filter(close), ...list.filter(i => !close(i))].slice(0, RAIL_MAX);
+    }, [feed, near.city]);
+
+    // ── Campaigns ──
     // Campaigns you're in, wherever they are and open or not, until every required task is approved.
     const mineAll = useMyCampaigns(creator);
-    const creatorCampaigns = useMemo(() => {
-        const order = { active: 0, applied: 1 };
-        const mine = mineAll
-            .filter(m => campaignStage(m) !== 'done')
-            .sort((a, b) => (order[campaignStage(a)] - order[campaignStage(b)]) || (b.progress.todo - a.progress.todo))
-            .map(m => ({ campaign: m.campaign, status: campaignStageLabel(m), progress: m.shortlisted ? m.progress : null }));
-        const inIt = new Set(mineAll.map(m => m.campaign.id));
-        // Open to you and not applied yet: new ones first, otherwise the feed's order (pinned, then newest).
-        const open = campaigns
-            .filter(c => !inIt.has(c.id))
-            .map(c => ({ campaign: c, isNew: isNewCampaign(c) }))
-            .sort((a, b) => Number(b.isNew) - Number(a.isNew));
-        return [...mine, ...open].slice(0, 8);
-    }, [mineAll, campaigns]);
-    const { shows, loaded: showsLoaded } = useUpcomingShows();
-    // Guestlists live in Upcoming; the community rail is for gigs, giveaways and forms.
-    // Giveaways only: guestlists are in Upcoming; gigs and forms are shared as links, never listed.
-    const communityItems = useMemo(() => feed.filter(item => item.type === 'giveaway'), [feed]);
-    // Creators see campaigns first; everyone else sees what's on first.
-    const isCreator = Boolean(creator) || Boolean(profile?.capabilities?.creator);
+    const outreach = useOutreachMine(isCreator);
+    const myCampaigns = useMemo(() => campaignRows({ mine: mineAll, outreach }), [mineAll, outreach]);
+    const tasksWaiting = myCampaigns.reduce((n, r) => n + r.tasks, 0);
+    // Open to you (your city and college, same rule as the Openings tab) and not applied yet, best fit first.
+    const city = creatorCity(creator, profile);
+    const openings = useMemo(() => {
+        const inIt = new Set([...mineAll.map(m => m.campaign.id), ...outreach.map(o => o.campaignId)]);
+        return rankCampaigns(
+            allCampaigns.filter(c => !inIt.has(c.id) && showsInCity(c, city) && matchesCollege(c, creator, profile)),
+            { creator, city, isNew: isNewCampaign, isFull: c => getCampaignSpotsInfo(c, []).isFull },
+        ).slice(0, RAIL_MAX);
+    }, [allCampaigns, mineAll, outreach, creator, profile, city]);
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
 
-    const next = upcoming[0];
-    const nextWhen = next?.event?.date ? new Date(next.event.date) : null;
+    const next = tickets.find(r => r.pass?.status === 'issued')?.pass;
     const greet = greetingFor({
         name: firstName,
         city: profile?.city || '',
         signedIn: Boolean(authUser),
-        nextPass: next ? { title: next.event?.title || next.campaignTitle, when: nextWhen } : null,
+        nextPass: next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
+        tasks: tasksWaiting,
     });
 
-    const campaignsSection = (
+    const whyCampaign = reason => (reason === 'niche' ? t('Fits your niche') : reason === 'city' ? t('In your city') : null);
+    // Everyone else sees campaigns only when there are some.
+    const campaignsSection = (isCreator || openings.length > 0) && (
         <section className="space-y-3">
-            <SectionHeader title={t('Creator campaigns')} to={appPath('/creator')} />
+            <SectionHeader title={isCreator ? t('Campaigns for you') : t('Creator campaigns')} to={appPath('/creator')} />
             {!campaignsLoaded ? (
                 <Rail><CardSkeleton /><CardSkeleton /></Rail>
-            ) : creatorCampaigns.length ? (
+            ) : openings.length ? (
                 <Rail>
-                    {creatorCampaigns.map(({ campaign: c, status, progress, isNew }) => (
-                        <Card key={c.id} {...campaignCard(c, { applied: Boolean(status), status, progress, isNew, from: location })} />
-                    ))}
+                    {openings.map(({ campaign: c, isNew, reason }) => {
+                        const why = isCreator ? whyCampaign(reason) : null;
+                        return <Card key={c.id} {...campaignCard(c, { isNew, from: location })}>{why && <Why>{why}</Why>}</Card>;
+                    })}
                 </Rail>
             ) : (
-                <EmptyState icon={Megaphone} title={t('No open campaigns right now')} message={t('New brand and event campaigns show up here first.')} />
+                <EmptyState icon={Megaphone} title={t('No new campaigns right now')} message={t('New brand and event campaigns show up here first.')} />
             )}
         </section>
     );
-
-    const upcomingSection = (!showsLoaded || shows.length > 0) && (
+    const cards = (title, list, to) => list.length > 0 && (
         <section className="space-y-3">
-            <SectionHeader title={t('Upcoming')} to={appPath('/explore')} />
-            {!showsLoaded ? (
-                <Rail><CardSkeleton /><CardSkeleton /></Rail>
-            ) : (
-                <Rail>{shows.map(e => <Card key={e.id} {...(e.listing ? listingCard(e.listing, location) : showCard(e, { from: location }))} />)}</Rail>
-            )}
+            <SectionHeader title={title} to={to} />
+            <Rail>{list.map(i => <Card key={i.key} {...i.card} />)}</Rail>
         </section>
     );
+    const forYouTitle = hasTaste(taste) ? t('For you') : near.city && forYou.some(r => r.item.city && isNear(r.item.city, near.city)) ? t('Near {city}', { city: near.city }) : t('Worth a look');
+    const both = tickets.length > 0 && myCampaigns.length > 0;
 
     return (
         <PageBody>
@@ -192,7 +189,7 @@ const HomePage = () => {
                 )}
             </HeroPanel>
 
-            <JoinPaths />
+            {!authUser && <JoinPaths />}
 
             {missing.length > 0 && (
                 <button
@@ -212,25 +209,34 @@ const HomePage = () => {
                 </button>
             )}
 
-            {upcoming.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeader title={upcoming.length === 1 ? t('Your pass') : t('Your passes')} />
-                    <Rail>{upcoming.map(pass => <PassTicket key={pass.ref} pass={pass} from={location} />)}</Rail>
-                </section>
+            {(tickets.length > 0 || myCampaigns.length > 0) && (
+                <div className={cn('grid grid-cols-1 gap-8 lg:items-start lg:gap-6', both && 'lg:grid-cols-2')}>
+                    <YourTickets rows={tickets} />
+                    <YourCampaigns rows={myCampaigns} />
+                </div>
             )}
 
-            {isCreator ? <>{campaignsSection}{upcomingSection}</> : <>{upcomingSection}{campaignsSection}</>}
+            {isCreator && campaignsSection}
 
-            {(!feedLoaded || communityItems.length > 0) && (
+            <ForYou title={forYouTitle} ranked={forYou} loaded={itemsLoaded} invite={Boolean(authUser && picks && !picks.types?.length)} />
+            {authUser && <WeekendCard city={near.city} />}
+            {cards(t('Featured'), featured, appPath('/explore'))}
+            {cards(t('Coming up'), comingUp, appPath('/explore'))}
+
+            {(!feedLoaded || giveaways.length > 0) && (
                 <section className="space-y-3">
                     <SectionHeader title={t('Giveaways')} to={`${appPath('/explore')}?type=giveaway`} />
                     {!feedLoaded ? (
                         <Rail><CardSkeleton /><CardSkeleton /></Rail>
                     ) : (
-                        <Rail>{communityItems.slice(0, 6).map(item => <Card key={item.key} {...feedCard(item, { from: location })} />)}</Rail>
+                        <Rail>{giveaways.map(item => <Card key={item.key} {...feedCard(item, { from: location })} />)}</Rail>
                     )}
                 </section>
             )}
+
+            {!isCreator && campaignsSection}
+
+            {authUser && <JoinPaths />}
 
             {isPresent(whatsapp) && (
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-4 rounded-[1.75rem] p-4', GLASS)}>
@@ -243,6 +249,7 @@ const HomePage = () => {
                 </a>
             )}
 
+            <LearnBanner />
             <CompleteProfileSheet
                 open={completeOpen}
                 onClose={() => setCompleteOpen(false)}

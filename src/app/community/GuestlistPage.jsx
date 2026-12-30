@@ -27,6 +27,7 @@ import { Notice } from '../creator/ui';
 import { VenueField, passWhen } from '../passes/passParts';
 import GuestlistTaskFields, { validateTask } from './GuestlistTaskFields';
 import { plainText, shareLink } from './communityParts';
+import { useLearnFrom } from '../home/useLearnFrom';
 import { useT } from '../../i18n';
 
 /*
@@ -80,6 +81,7 @@ const GuestlistPage = ({ overlay = false }) => {
     const [error, setError] = useState('');
     const [profileFields, setProfileFields] = useState(null);
 
+    useLearnFrom(gl ? { key: `guestlist:${id}`, kind: 'guestlist', title: gl.title, lineup: gl.artists } : null);
     useDynamicMeta({ page: 'guestlist', title: gl?.title ? t('{title} | Guestlist', { title: gl.title }) : undefined, description: gl ? plainText(gl.description).slice(0, 160) || undefined : undefined, image: gl?.image || undefined });
 
     const load = useCallback(async () => {

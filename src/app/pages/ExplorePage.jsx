@@ -6,7 +6,7 @@ import Compass from '../../icons/compass';
 import Mic from '../../icons/mic';
 import Sparkles from '../../icons/sparkles';
 import ArrowUp from '../../icons/arrow-up';
-import { Card, GlassChip } from '../../components/app';
+import { Card } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
@@ -19,11 +19,12 @@ import { PageBody } from './PageHeader';
 import { CardGrid, CardSkeleton, EmptyState } from './parts';
 import { feedCard } from '../cards';
 import { listingCard, ticketCard } from '../tickets/ticketCard';
-import { useT, t as tNow } from '../../i18n';
+import { useT } from '../../i18n';
 import PosterDeck from '../explore/PosterDeck';
 import { FilterLine } from '../explore/ExploreFilters';
 import { CityLine, FullList, PosterGrid, PosterRow } from '../explore/Listing';
 import CitySheet from '../explore/CitySheet';
+import { withCard } from '../explore/exploreParts';
 import { useNearCity } from '../explore/useNearCity';
 import { cityLabelOf, isNear } from '../../lib/cityGeo';
 import PicksRow from '../picks/PicksRow';
@@ -71,17 +72,6 @@ const KIND_LABEL = { shows: 'Shows', trips: 'Trips', guestlist: 'Guestlists', gi
  * Vercel for the AI part (api/ai.js refuses it without that).
  */
 export const SEARCH_ON = false;
-
-/*
- * Every item draws as the app's own Card (the same cards as Home), built by
- * cards.jsx / tickets/ticketCard. A paid one says so.
- */
-const withCard = (item, card) => ({
-    ...item,
-    card: item.promoted
-        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow('Promoted')} tone="accent" /></> }
-        : card,
-});
 
 /* The grid of results; with the smart search, why each one fits sits inside its card. */
 const CardResults = ({ items, whyByKey }) => (

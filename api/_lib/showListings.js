@@ -10,8 +10,9 @@
  *   POST /api/forms?type=shows&action=remind            { id, on }: a reminder the day before; signed in and going
  *   POST /api/forms?type=shows&action=my-link           { id }: an approved creator's own counted link to a show
  *   POST /api/forms?type=shows&action=report            { id, what }: signed in, one each
- *   GET  /api/forms?type=shows&action=picks             your city, types of show and the weekend note
+ *   GET  /api/forms?type=shows&action=picks             your city, types of show, the weekend note and what Home learned
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
+ *   POST /api/forms?type=shows&action=taste             { opened } | { on } | { told } | { forget }: what Home learns (showTaste.js)
  *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, details, artists, songs, saved artists, save, status, delete
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
@@ -657,7 +658,14 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff, reade
         if (!user) throw new ShowError('SIGN_IN', 'Sign in first.', 401);
         if (action === 'picks') {
             const { readPicks, savePicks } = await import('./weekendNote.js');
-            return res.status(200).json({ success: true, ...(req.method === 'POST' ? await savePicks(db, user.uid, req.body || {}) : await readPicks(db, user.uid)) });
+            if (req.method === 'POST') return res.status(200).json({ success: true, ...(await savePicks(db, user.uid, req.body || {})) });
+            const { readTaste } = await import('./showTaste.js');
+            const [picks, taste] = await Promise.all([readPicks(db, user.uid), readTaste(db, user.uid)]);
+            return res.status(200).json({ success: true, ...picks, taste });
+        }
+        if (action === 'taste' && req.method === 'POST') {
+            const { saveTaste } = await import('./showTaste.js');
+            return res.status(200).json({ success: true, taste: await saveTaste(db, user.uid, req.body || {}) });
         }
         if (action === 'mine') return res.status(200).json({ success: true, ...(await mineGoing(db, user.uid)) });
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });

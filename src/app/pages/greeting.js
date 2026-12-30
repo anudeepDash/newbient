@@ -4,7 +4,7 @@
  * days, or no account yet); otherwise a line for the time and day, which
  * changes daily and stays put while you use the app.
  *
- *   greetingFor({ name: 'Anudeep', city: 'Bengaluru', nextPass, signedIn: true })
+ *   greetingFor({ name: 'Anudeep', city: 'Bengaluru', nextPass, tasks, signedIn: true })
  *   → { hello: 'Good evening', name: 'Anudeep', line: 'The night’s young. Here’s what’s on.' }
  */
 
@@ -54,14 +54,15 @@ const daysUntil = (when, now) => {
     return Math.round((b - a) / 86400000);
 };
 
-export function greetingFor({ name = '', city = '', nextPass = null, signedIn = false, now = new Date() } = {}) {
+export function greetingFor({ name = '', city = '', nextPass = null, signedIn = false, tasks = 0, now = new Date() } = {}) {
     const part = partOfDay(now.getHours());
     const hello = t(HELLO[part]);
 
-    // Something real beats a nice line.
+    // Something real beats a nice line: a pass for today or tomorrow, then work waiting on you, then a pass this week.
+    const todo = tasks > 0 ? { hello, name, line: tasks === 1 ? t('1 task waiting on you. Let’s get it done.') : t('{n} tasks waiting on you. Let’s get them done.', { n: tasks }) } : null;
     if (nextPass?.when instanceof Date && !Number.isNaN(nextPass.when.getTime())) {
         const n = daysUntil(nextPass.when, now);
-        if (n >= 0 && n <= 7 && nextPass.title) {
+        if (n >= 0 && n <= (todo ? 1 : 7) && nextPass.title) {
             const line = n === 0
                 ? t('Your pass for {title} is tonight. See you there.', { title: nextPass.title })
                 : n === 1
@@ -70,6 +71,7 @@ export function greetingFor({ name = '', city = '', nextPass = null, signedIn = 
             return { hello, name, line };
         }
     }
+    if (todo) return todo;
     if (!signedIn) {
         return { hello, name: '', line: t('Concerts, campaigns and the community, in one place.') };
     }

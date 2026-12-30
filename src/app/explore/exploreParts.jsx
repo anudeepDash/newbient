@@ -3,7 +3,9 @@ import { GhumiMark } from '../../components/app/GhumiBrand';
 import Ticket from '../../icons/ticket';
 import ListChecks from '../../icons/list-checks';
 import Gift from '../../icons/gift';
+import { GlassChip } from '../../components/app';
 import { cn } from '../../lib/utils';
+import { t as tNow } from '../../i18n';
 
 /* Small pieces Explore's cards share. */
 
@@ -24,3 +26,14 @@ export const PosterFallback = ({ kind, className }) => {
         </div>
     );
 };
+
+/*
+ * Every item draws as the app's own Card (the same cards as Home), built by
+ * cards.jsx / tickets/ticketCard. A paid one says so.
+ */
+export const withCard = (item, card) => ({
+    ...item,
+    card: item.promoted
+        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow('Promoted')} tone="accent" /></> }
+        : card,
+});

@@ -8,6 +8,7 @@ import { showsApi } from '../../lib/showsApi';
  *
  *   useShowListings() → { shows, loaded }
  *   useShowDetails(id) → { show, done }: one show with its artists, songs and what to know
+ *   useMyShows()      → the ids of the shows you're going to
  *   useGoing(show)    → { going, count, setGoing, remind, setRemind }
  */
 
@@ -55,7 +56,8 @@ export const useShowDetails = (id) => {
     return { show: found.id === id ? found.show : null, done: found.id === id };
 };
 
-export const useGoing = (show) => {
+/* Reads what you're going to, once per sign-in. */
+const useMine = () => {
     const s = useSyncExternalStore(subscribe, snapshot, snapshot);
     const uid = useAppStore(st => st.authUser?.uid) || null;
     useEffect(() => {
@@ -63,6 +65,14 @@ export const useGoing = (show) => {
         set({ mineFor: uid, mine: null, reminders: [] });
         if (uid) showsApi('mine', null, { method: 'GET' }).then((r) => { if (state.mineFor === uid) set({ mine: r.ok ? r.data.ids : [], reminders: (r.ok && r.data.remind) || [] }); });
     }, [uid]);
+    return { s, uid };
+};
+
+const NONE = [];
+export const useMyShows = () => { const { s, uid } = useMine(); return (uid && s.mine) || NONE; };
+
+export const useGoing = (show) => {
+    const { s, uid } = useMine();
     const id = show?.id;
     const going = Boolean(uid && s.mine?.includes(id));
     const count = s.counts[id] ?? show?.going ?? 0;

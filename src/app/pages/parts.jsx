@@ -7,8 +7,8 @@ import { useT } from '../../i18n';
 
 /* Layout pieces shared by the app pages. */
 
-/* Section title with an optional "See all" link. */
-export const SectionHeader = ({ title, to, linkLabel = 'See all' }) => {
+/* Section title with an optional "See all" link, or `action`: a button of its own. */
+export const SectionHeader = ({ title, to, linkLabel = 'See all', action }) => {
     const t = useT();
     return (
     <div className="flex items-end justify-between gap-3">
@@ -18,6 +18,7 @@ export const SectionHeader = ({ title, to, linkLabel = 'See all' }) => {
                 {t(linkLabel)} <ChevronRight size={16} />
             </Link>
         )}
+        {action}
     </div>
     );
 };
