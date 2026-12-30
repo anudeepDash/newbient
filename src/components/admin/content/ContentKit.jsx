@@ -1,10 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import Radio from 'lucide-react/dist/esm/icons/radio';
-import PenSquare from 'lucide-react/dist/esm/icons/pen-square';
-import Music from 'lucide-react/dist/esm/icons/music';
 import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import { cn } from '../../../lib/utils';
 import Sheet from '../Sheet';
@@ -15,13 +11,6 @@ import { sizedImage } from '../../../lib/image';
 import { uploadFile } from '../../../lib/media';
 
 /* Pieces shared by the Content screens (site content, announcements, blog, portfolio). */
-
-export const CONTENT_TABS = [
-    { name: 'Site settings', path: '/admin/site', icon: LayoutGrid },
-    { name: 'Announcements', path: '/admin/announcements', icon: Radio },
-    { name: 'Blog', path: '/admin/blog', icon: PenSquare },
-    { name: 'Portfolio', path: '/admin/concertzone', icon: Music },
-];
 
 /** Small centred confirm. `tone="danger"` for deletes. */
 export const ConfirmSheet = ({ open, onClose, title, children, confirmLabel = 'Confirm', tone = 'danger', busy, onConfirm, disabled }) => (

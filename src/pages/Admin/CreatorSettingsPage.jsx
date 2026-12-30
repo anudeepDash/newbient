@@ -8,9 +8,6 @@ import CreatorProgramSettingsManager from '../../components/admin/CreatorProgram
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import Settings from 'lucide-react/dist/esm/icons/settings';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Target from 'lucide-react/dist/esm/icons/target';
-import Trophy from 'lucide-react/dist/esm/icons/trophy';
 import MessageSquareQuote from 'lucide-react/dist/esm/icons/message-square-quote';
 import Building2 from 'lucide-react/dist/esm/icons/building-2';
 import Sliders from 'lucide-react/dist/esm/icons/sliders';
@@ -63,12 +60,6 @@ const CreatorSettingsPage = ({ isEmbedded = false }) => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Creator settings', icon: Settings, description: 'Program rules, testimonials and brand partners' }}
-            tabs={[
-                { name: 'Creators', path: '/admin/creators', icon: Star },
-                { name: 'Campaigns', path: '/admin/campaigns', icon: Target },
-                { name: 'Leaderboard', path: '/admin/creators/leaderboard', icon: Trophy },
-                { name: 'Settings', path: '/admin/creators/settings', icon: Settings },
-            ]}
         >
             <CreatorSettingsContent />
         </AdminCommunityHubLayout>

@@ -88,7 +88,7 @@ const OpenFormCard = ({ form, set, title, targetCity, errors, err }) => {
     };
 
     return (
-        <BuilderCard id="cm-open-form" title="Open application form" hint="A no-sign-in form you can share anywhere, instead of a Google Form">
+        <BuilderCard>
             <div className="space-y-4">
                 <Toggle
                     label="Take applications with the open form"

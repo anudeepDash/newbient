@@ -394,10 +394,10 @@ const PayoutsPanel = ({ campaign, applications, onChanged }) => {
                         <div key={app.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                             <div className="min-w-[180px] flex-1">
                                 <p className="text-[14px] font-bold">{app.fullName}</p>
-                                <p className="text-[12.5px] text-gray-500"><Handle handle={app.instagramHandle} />{app.instagramHandle ? ' · ' : ''}{app.addedVia === 'payout_form' ? 'From the payout form' : app.addedVia === 'payout_sheet' ? 'From a payout sheet' : app.tier}{app.agreedAmount ? ` · ₹${Number(app.agreedAmount).toLocaleString('en-IN')} agreed` : ''}</p>
+                                <p className="text-[13px] text-gray-500"><Handle handle={app.instagramHandle} />{app.instagramHandle ? ' · ' : ''}{app.addedVia === 'payout_form' ? 'From the payout form' : app.addedVia === 'payout_sheet' ? 'From a payout sheet' : app.tier}{app.agreedAmount ? ` · ₹${Number(app.agreedAmount).toLocaleString('en-IN')} agreed` : ''}</p>
                             </div>
                             <StatusBadge status={app.status} />
-                            <span className="text-[12.5px] text-gray-500">{summary.requiredCount ? `${summary.requiredApproved}/${summary.requiredCount} approved` : 'No deliverables'}{summary.toReview ? ` · ${summary.toReview} to review` : ''}</span>
+                            <span className="text-[13px] text-gray-500">{summary.requiredCount ? `${summary.requiredApproved}/${summary.requiredCount} approved` : 'No deliverables'}{summary.toReview ? ` · ${summary.toReview} to review` : ''}</span>
                             <Badge tone={TICKET_STATUS[t].tone}>{TICKET_STATUS[t].label}</Badge>
                             <Badge tone={detailsBadge(app).tone}>{detailsBadge(app).label}</Badge>
                             {p && <Badge tone={PAYOUT_STATUS[p].tone}>{p === 'paid' ? `Paid ₹${Number(app.payout.amount).toLocaleString('en-IN')}` : PAYOUT_STATUS[p].label}</Badge>}

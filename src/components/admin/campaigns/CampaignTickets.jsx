@@ -18,6 +18,7 @@ import Download from 'lucide-react/dist/esm/icons/download';
 import Hand from 'lucide-react/dist/esm/icons/hand';
 import { db } from '../../../lib/firebase';
 import { cn } from '../../../lib/utils';
+import TicketSaleLink from './TicketSaleLink';
 import { useStore } from '../../../lib/store';
 import { passesPost, pollPasses, staffPassList } from '../../../lib/passesApi';
 import { downloadCsv, exportSubtitle, fileDate } from '../../../lib/xlsx';
@@ -229,15 +230,15 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     };
 
     // Upgrade (or move) a pass to another category; same code, the creator is told on every channel.
-    const doRetier = async () => {
+    const doRetier = async (allowOver = false) => {
         if (!retier?.tier.trim() && !retier?.qty) return;
         setBusy(`retier:${retier.pass.ref}`);
-        const res = await passesPost('retier', { ref: retier.pass.ref, tier: retier.tier.trim() || undefined, qty: retier.qty || undefined });
+        const res = await passesPost('retier', { ref: retier.pass.ref, tier: retier.tier.trim() || undefined, qty: retier.qty || undefined, allowOver });
         setBusy('');
         if (!res.ok) {
             addToast(res.error || 'Please try again.', 'error', {
                 title: 'Ticket not moved',
-                action: { label: 'Try again', onClick: () => doRetier() },
+                action: res.code === 'SOLD_OUT' ? { label: 'Send anyway', onClick: () => doRetier(true) } : { label: 'Try again', onClick: () => doRetier() },
             });
             return;
         }
@@ -249,16 +250,17 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
     };
 
     // A first send was for fewer than they're due: send the remaining, on the same pass.
-    const sendRemaining = async (list) => {
+    const sendRemaining = async (list, allowOver = false) => {
         setBusy('remaining');
         let ok = 0;
         let failed = null;
+        const full = [];
         for (const p of list) {
-            const res = await passesPost('retier', { ref: p.ref, qty: p.qtyDue }, { timeoutMs: 60000 });
-            if (res.ok) ok += 1; else failed = res;
+            const res = await passesPost('retier', { ref: p.ref, qty: p.qtyDue, allowOver }, { timeoutMs: 60000 });
+            if (res.ok) ok += 1; else { failed = res; if (res.code === 'SOLD_OUT') full.push(p); }
         }
         setBusy('');
-        if (failed) addToast(failed.error || 'Please try again.', ok ? 'warning' : 'error', { title: ok ? `Sent to ${ok}, ${list.length - ok} didn’t go through` : 'Remaining tickets not sent' });
+        if (failed) addToast(failed.error || 'Please try again.', ok ? 'warning' : 'error', { title: ok ? `Sent to ${ok}, ${list.length - ok} didn’t go through` : 'Remaining tickets not sent', ...(full.length ? { action: { label: 'Send anyway', onClick: () => sendRemaining(full, true) } } : {}) });
         else addToast(list.length === 1 ? `Their ticket went out again, now for ${list[0].qtyDue}.` : `${ok} creators got their ticket again with the full count.`, 'success', { title: 'Remaining tickets sent' });
     };
 
@@ -305,6 +307,8 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                     <Button variant="accent" onClick={() => onSend()} className="h-11 flex-1 sm:flex-none"><Send size={14} /> Send tickets or guestlist</Button>
                 </div>
             </Card>
+
+            <TicketSaleLink campaign={campaign} />
 
             {error && (
                 <p className="rounded-xl bg-amber-500/10 px-3.5 py-3 text-[13px] text-amber-800 dark:text-amber-300">Tickets couldn’t be loaded just now. They refresh on their own; check your connection if this stays.</p>
@@ -377,7 +381,7 @@ const CampaignTickets = ({ campaign, applicants, passes, loaded, error, onSend }
                 title="Change category or count"
                 subtitle={retier ? `${retier.pass.holderName || 'Creator'} · now ${retier.pass.tier || 'no category'}` : ''}
                 footer={(
-                    <Button variant="accent" className="h-11 w-full" onClick={doRetier} disabled={(!retier?.tier.trim() && !retier?.qty) || busy.startsWith('retier:')}>
+                    <Button variant="accent" className="h-11 w-full" onClick={() => doRetier()} disabled={(!retier?.tier.trim() && !retier?.qty) || busy.startsWith('retier:')}>
                         <ArrowUpCircle size={15} /> {busy.startsWith('retier:') ? 'Saving…' : isInPersonOnly(retier?.pass) ? 'Save' : 'Update and tell them'}
                     </Button>
                 )}

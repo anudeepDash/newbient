@@ -33,7 +33,7 @@ const Stepper = ({ value, onChange, label }) => (
     </div>
 );
 
-const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
+const IssueTicketsSheet = ({ open, onClose, event, orders, issued = [] }) => {
     const addToast = useStore(s => s.addToast);
     const [form, setForm] = useState(EMPTY);
     const [cart, setCart] = useState({});
@@ -43,7 +43,7 @@ const IssueTicketsSheet = ({ open, onClose, event, orders }) => {
     const [done, setDone] = useState(null);
 
     const tiers = useMemo(() => eventTiers(event), [event]);
-    const availability = useMemo(() => computeAvailability(event, orders), [event, orders]);
+    const availability = useMemo(() => computeAvailability(event, orders, new Date(), issued), [event, orders, issued]);
     const count = tiers.reduce((a, t) => a + (cart[t.id] || 0), 0);
     const listPrice = tiers.reduce((a, t) => a + (cart[t.id] || 0) * (Number(t.price) || 0), 0);
     const viaEmail = form.sendEmail && Boolean(form.email.trim());

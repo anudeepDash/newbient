@@ -40,7 +40,7 @@ export const FieldHead = ({ htmlFor, label, optional, onRefine, extra }) => (
     </div>
 );
 
-const Hint = ({ children }) => (children ? <p className="mt-1 text-[11.5px] leading-snug text-gray-500">{children}</p> : null);
+const Hint = ({ children }) => (children ? <p className="mt-1 text-[12px] leading-snug text-gray-500">{children}</p> : null);
 
 /** One-line text field. `onChange` receives the value. */
 export const TextInput = ({ label, value, onChange, optional, hint, onRefine, className, inputClassName, ...rest }) => {

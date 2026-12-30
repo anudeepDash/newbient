@@ -21,7 +21,7 @@ import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Card, Button, Badge, StatTile, SearchInput, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
-import { CONTENT_TABS, ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
 import { PortfolioEditorSheet, PortfolioCategoriesSheet } from '../../components/admin/content/PortfolioSheets';
 import { formatDay, toDate } from '../../components/admin/content/contentRules';
 
@@ -153,7 +153,6 @@ const ConcertManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Work', icon: Music, description: 'Past events and campaigns: “Nights we built” on the home page and the /work archive' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setCategoriesOpen(true)} className="flex-1 sm:flex-none"><Tags size={14} /> Categories</Button>

@@ -94,7 +94,7 @@ export const SheetSection = ({ title, hint, children }) => (
     <section className="space-y-3 border-b border-black/[0.06] pb-6 last:border-b-0 last:pb-0 dark:border-white/[0.06]">
         <div>
             <h3 className="text-[15px] font-bold text-gray-900 dark:text-white">{title}</h3>
-            {hint && <p className="text-[12.5px] text-gray-500">{hint}</p>}
+            {hint && <p className="text-[13px] text-gray-500">{hint}</p>}
         </div>
         {children}
     </section>

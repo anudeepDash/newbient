@@ -59,13 +59,13 @@ const FormatFillSheet = ({ open, onClose, thing, format, example, prompt, fileNa
                     <p role="status" className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-[14px] font-bold text-emerald-800 dark:text-emerald-300"><Check size={17} strokeWidth={3} className="mt-0.5 shrink-0" /> <span>Filled in: {result.read.join(', ')}.</span></p>
                     {result.unread.length > 0 && (
                         <div className="rounded-2xl bg-amber-500/[0.1] px-4 py-3">
-                            <p className="text-[13.5px] font-bold text-amber-800 dark:text-amber-300">These weren’t understood, so they were left out:</p>
+                            <p className="text-[14px] font-bold text-amber-800 dark:text-amber-300">These weren’t understood, so they were left out:</p>
                             <ul className="mt-1.5 space-y-1 text-[13px] text-gray-700 dark:text-zinc-300">{result.unread.map((l, i) => <li key={i} className="break-words font-mono">{l}</li>)}</ul>
                         </div>
                     )}
                     {needs.length > 0 && (
                         <div className="rounded-2xl border border-black/[0.08] px-4 py-3 dark:border-white/[0.1]">
-                            <p className="flex items-center gap-2 text-[13.5px] font-bold"><AlertTriangle size={15} className="shrink-0 text-amber-500" /> Still to do before you save</p>
+                            <p className="flex items-center gap-2 text-[14px] font-bold"><AlertTriangle size={15} className="shrink-0 text-amber-500" /> Still to do before you save</p>
                             <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13px] text-gray-700 dark:text-zinc-300">{needs.map((l, i) => <li key={i}>{l}</li>)}</ul>
                         </div>
                     )}
@@ -76,7 +76,7 @@ const FormatFillSheet = ({ open, onClose, thing, format, example, prompt, fileNa
                 <div className="space-y-4">
                     <div className="space-y-3 rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                         <p className="text-[14px] font-extrabold">The quick way: let Claude fill it</p>
-                        <ol className="list-decimal space-y-1 pl-5 text-[13.5px] text-gray-700 dark:text-zinc-300">
+                        <ol className="list-decimal space-y-1 pl-5 text-[14px] text-gray-700 dark:text-zinc-300">
                             <li>Press <b>Copy prompt for Claude</b> and paste it into Claude.</li>
                             <li>Under it, add {attach}. Send.</li>
                             <li>Copy Claude’s whole reply, paste it in the box below, and press <b>Fill the {thing}</b>.</li>
@@ -92,7 +92,7 @@ const FormatFillSheet = ({ open, onClose, thing, format, example, prompt, fileNa
                     </div>
                     <textarea className={cn(areaCls, 'min-h-[300px] font-mono text-[13px]')} value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} placeholder={example.split('\n').slice(0, 14).join('\n')} aria-label={`Claude’s reply, or the filled-in ${thing} format`} />
                     {result && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">Nothing in that could be read. Keep the headings in capitals and write each line as “Label: value”.</p>}
-                    <p className="text-[12.5px] text-gray-500">Only what the format gives is changed. {keeps}</p>
+                    <p className="text-[13px] text-gray-500">Only what the format gives is changed. {keeps}</p>
                     <Button variant="accent" className="h-12 w-full" onClick={fill} disabled={!text.trim()}>Fill the {thing}</Button>
                 </div>
             )}

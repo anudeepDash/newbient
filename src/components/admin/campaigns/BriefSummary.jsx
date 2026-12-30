@@ -55,7 +55,7 @@ export const BriefFilesList = ({ campaign, task = null }) => {
                         className="flex min-h-12 items-center gap-3 rounded-xl border border-black/10 px-3 py-2 transition-colors hover:bg-black/[0.03] dark:border-white/10 dark:hover:bg-white/[0.04]"
                     >
                         <Icon size={16} className="shrink-0 text-sky-600 dark:text-sky-300" />
-                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{f.name}</span>
+                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{f.name}</span>
                         <span className="shrink-0 text-[12px] text-gray-500">{fileSizeLabel(f.size)}</span>
                         <ExternalLink size={14} className="shrink-0 text-gray-400" />
                     </a>
@@ -86,7 +86,7 @@ const PickList = ({ campaign, applicants, appSubmissions, source }) => {
                         <li key={s.no} className="rounded-xl border border-black/[0.07] p-3 dark:border-white/[0.08]">
                             <div className="flex items-center gap-2">
                                 <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-black/[0.06] px-1.5 text-[13px] font-bold tabular-nums dark:bg-white/[0.08]">{s.no}</span>
-                                <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{s.title || `Script ${s.no}`}</span>
+                                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{s.title || `Script ${s.no}`}</span>
                                 <span className="shrink-0 text-[12px] font-bold text-gray-500">{people.length}</span>
                             </div>
                             {people.length > 0 && <p className="mt-1.5 text-[12px] text-gray-600 dark:text-zinc-400">{people.map(name).join(', ')}</p>}

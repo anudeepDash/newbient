@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link, useParams } from 'react-router-dom';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Eye from 'lucide-react/dist/esm/icons/eye';
 import Save from 'lucide-react/dist/esm/icons/save';
 import Download from 'lucide-react/dist/esm/icons/download';
 import Share2 from 'lucide-react/dist/esm/icons/share-2';
@@ -36,11 +35,14 @@ import Landmark from 'lucide-react/dist/esm/icons/landmark';
 import Stamp from 'lucide-react/dist/esm/icons/stamp';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark';
 import { useStore } from '../../lib/store';
+import { startLinks } from '../../lib/links';
+import { withLinkSources } from '../../hooks/useLinkSources';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { copyToClipboard } from '../../lib/clipboard';
 import { nextInvoiceNumber, todayKey, invoiceAmounts, invoiceLineAmount, invoiceReceived } from '../../lib/invoicing';
 import { Button, Menu, MenuItem, EmptyState } from '../../components/admin/ui';
+import EditorFrame from '../../components/admin/EditorFrame';
 import Sheet from '../../components/admin/Sheet';
 import { fieldCls, areaCls, Field, Toggle, SignatureField, UploadProgress, formatBytes } from '../../components/admin/uploads/UploadKit';
 import { BuilderCard } from '../../components/admin/events/EditorParts';
@@ -168,7 +170,7 @@ const Chip = ({ active, onClick, children, className }) => {
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={cn('h-9 shrink-0 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors',
+            className={cn('h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors',
                 active ? cn(a.border, a.soft, a.text) : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/20',
                 className)}
         >
@@ -178,14 +180,14 @@ const Chip = ({ active, onClick, children, className }) => {
 };
 
 const Note = ({ tone = 'gray', icon: Icon = AlertCircle, children, className }) => (
-    <p className={cn('flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px] font-medium', accent(tone).soft, accent(tone).text, className)}>
+    <p className={cn('flex items-start gap-2 rounded-xl px-3 py-2 text-[13px] font-medium', accent(tone).soft, accent(tone).text, className)}>
         <Icon size={14} className="mt-0.5 shrink-0" />
         <span className="min-w-0">{children}</span>
     </p>
 );
 
 const SaveDefaultButton = ({ onClick, children = 'Save as default for new invoices' }) => (
-    <button type="button" onClick={onClick} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2 text-[12.5px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">
+    <button type="button" onClick={onClick} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">
         <Bookmark size={13} /> {children}
     </button>
 );
@@ -203,7 +205,10 @@ const InvoiceGenerator = () => {
     const user = useStore(s => s.user);
     const addToast = useStore(s => s.addToast);
 
-    const [formData, setFormData] = useState(blankInvoice);
+    // Started from a campaign or an event: its client carries over and the invoice stays linked to it.
+    // Worked out again for each new one: this screen stays mounted from one document to the next.
+    const start = useMemo(() => (id ? { fields: {} } : startLinks(window.location.search, useStore.getState())), [id]);
+    const [formData, setFormData] = useState(() => ({ ...blankInvoice(), clientName: start.campaign?.brand || '' }));
     const [items, setItems] = useState(() => [newItem()]);
     const [customColumns, setCustomColumns] = useState([]);
 
@@ -285,7 +290,7 @@ const InvoiceGenerator = () => {
         if (!id) {
             numberAutoRef.current = true;
             defaultsAppliedRef.current = false;
-            setFormData(blankInvoice());
+            setFormData({ ...blankInvoice(), clientName: start.campaign?.brand || '' });
             setItems([newItem()]);
             setCustomColumns([]);
             setStep('details');
@@ -295,7 +300,7 @@ const InvoiceGenerator = () => {
         } else {
             initialDataLoadedRef.current = false;
         }
-    }, [id]);
+    }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Load the invoice being edited.
     useEffect(() => {
@@ -379,7 +384,7 @@ const InvoiceGenerator = () => {
     }, [formData, items, customColumns]);
 
     const hasContent = Boolean(
-        formData.clientName?.trim() ||
+        (formData.clientName?.trim() && formData.clientName !== start.campaign?.brand) ||
         items.some(it => String(it.name || it.description || '').trim() || Number(it.price))
     );
 
@@ -423,7 +428,7 @@ const InvoiceGenerator = () => {
         if (idRef.current) {
             await updateInvoice(idRef.current, payload);
         } else if (!createPromiseRef.current) {
-            createPromiseRef.current = addInvoice({ ...payload, status: 'Pending', createdAt: new Date().toISOString() });
+            createPromiseRef.current = addInvoice({ ...start.fields, ...payload, status: 'Pending', createdAt: new Date().toISOString() });
             let res;
             try { res = await createPromiseRef.current; } catch (err) { createPromiseRef.current = null; throw err; }
             justCreatedIdRef.current = res.id;
@@ -549,7 +554,6 @@ const InvoiceGenerator = () => {
         setPreviewPage(stepId === 'details' || stepId === 'items' ? 0 : Math.max(0, pageCount - 1));
         editorRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const stepIndex = STEPS.findIndex(s => s.id === step);
 
     // ── Actions ──
     const leave = async () => {
@@ -810,7 +814,7 @@ const InvoiceGenerator = () => {
 
     // ── Pieces ──
     const statusLine = (
-        <p className={cn('truncate text-[12px] font-medium', autosaveStatus === 'error' ? 'text-red-500' : 'text-gray-500')}>
+        <>
             {autosaveStatus === 'saving' && 'Saving…'}
             {autosaveStatus === 'saved' && `Saved at ${lastSaved}`}
             {autosaveStatus === 'error' && (
@@ -819,11 +823,11 @@ const InvoiceGenerator = () => {
                 </button>
             )}
             {autosaveStatus === 'idle' && (idRef.current ? 'Changes save automatically' : 'Saves automatically once you add a client or an item')}
-        </p>
+        </>
     );
 
     const Summary = ({ compact }) => (
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4 text-[13.5px] dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-4 text-[14px] dark:border-white/[0.08] dark:bg-white/[0.03]">
             <div className="flex justify-between py-1"><span className="text-gray-500">Subtotal</span><span className="font-semibold tabular-nums">{rupees(amounts.subtotal)}</span></div>
             {tax.lines.map(line => (
                 <div key={line.label} className="flex justify-between py-1"><span className="text-gray-500">{line.label}</span><span className="font-semibold tabular-nums">{rupees(line.amount)}</span></div>
@@ -842,7 +846,7 @@ const InvoiceGenerator = () => {
 
     const shareMenu = (
         <Menu trigger={({ toggle }) => (
-            <Button variant="secondary" onClick={toggle} disabled={Boolean(busy)} aria-label="Share" className="h-10 w-10 px-0 sm:w-auto sm:px-4">
+            <Button variant="secondary" onClick={toggle} disabled={Boolean(busy)} aria-label="Share" className="w-11 px-0 sm:w-auto sm:px-4">
                 <Share2 size={15} /> <span className="hidden sm:inline">Share</span>
             </Button>
         )}>
@@ -892,65 +896,56 @@ const InvoiceGenerator = () => {
     };
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white">
+        <>
             <style dangerouslySetInnerHTML={{ __html: `
                 .invoice-builder input::-webkit-outer-spin-button, .invoice-builder input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
                 .invoice-builder input[type=number] { -moz-appearance: textfield; }
             ` }} />
 
-            {/* Header */}
-            <header className="relative z-40 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/90">
-                <div className="flex h-16 items-center gap-2 px-2 sm:px-4">
-                    <button type="button" onClick={leave} disabled={busy === 'leave'} aria-label="Back to invoices" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-white/10">
-                        <ArrowLeft size={18} />
-                    </button>
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-bold leading-tight">
-                            {idRef.current ? 'Edit invoice' : 'New invoice'}
-                            {formData.invoiceNumber ? <span className="font-medium text-gray-500"> · {formData.invoiceNumber}</span> : null}
-                        </p>
-                        {statusLine}
+            <EditorFrame
+                title={idRef.current ? 'Edit invoice' : 'New invoice'}
+                subtitle={formData.invoiceNumber}
+                status={statusLine}
+                statusError={autosaveStatus === 'error'}
+                onBack={leave}
+                backLabel="Back to invoices"
+                backBusy={busy === 'leave'}
+                navLabel="Invoice steps"
+                steps={STEPS.map(s => ({ ...s, alert: stepErrors(s.id) > 0 }))}
+                step={step}
+                onStep={goStep}
+                contentRef={editorRef}
+                actions={(
+                    <>
+                        {shareMenu}
+                        <Button variant="secondary" onClick={() => downloadPdf()} disabled={Boolean(busy)} className="hidden sm:inline-flex">
+                            <Download size={15} /> {busy === 'pdf' ? 'Preparing…' : 'PDF'}
+                        </Button>
+                    </>
+                )}
+                primary={{ label: busy === 'save' ? 'Saving…' : 'Save & close', shortLabel: 'Save', icon: Save, onClick: () => saveAndClose(), disabled: Boolean(busy), busy: busy === 'save' }}
+                summary={{
+                    label: (formData.showAdvance && advance > 0) || paymentsReceived > 0 ? 'Balance due' : 'Total',
+                    value: rupees((formData.showAdvance && advance > 0) || paymentsReceived > 0 ? balanceDue : amounts.total),
+                }}
+                preview={(
+                    <>
+                        {previewToolbar}
+                        <PaperFrame key={expanded ? 'page' : 'width'} fit={expanded ? 'page' : 'width'} zoom={zoom} className="min-h-0 flex-1">{paper}</PaperFrame>
+                    </>
+                )}
+                previewExpanded={expanded}
+                previewOpen={mobilePreview}
+                onPreviewOpen={setMobilePreview}
+                previewSubtitle={`${formData.invoiceNumber || 'Invoice'} · ${rupees(amounts.total)}`}
+                previewFooter={(
+                    <div className="flex gap-2">
+                        <Button variant="secondary" onClick={() => setMobilePreview(false)} className="flex-1">Keep editing</Button>
+                        <Button variant="primary" onClick={() => downloadPdf()} disabled={Boolean(busy)} className="flex-1"><Download size={15} /> PDF</Button>
                     </div>
-                    <Button variant="secondary" onClick={() => setMobilePreview(true)} className="h-10 w-10 px-0 lg:hidden" aria-label="Preview"><Eye size={16} /></Button>
-                    {shareMenu}
-                    <Button variant="secondary" onClick={() => saveAndClose()} disabled={Boolean(busy)} className="hidden h-10 sm:inline-flex">
-                        <Save size={15} /> {busy === 'save' ? 'Saving…' : 'Save & close'}
-                    </Button>
-                    <Button variant="accent" onClick={() => downloadPdf()} disabled={Boolean(busy)} className="hidden h-10 sm:inline-flex">
-                        <Download size={15} /> {busy === 'pdf' ? 'Preparing…' : 'Download PDF'}
-                    </Button>
-                </div>
-                <nav aria-label="Invoice steps" className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
-                    {STEPS.map((s, i) => {
-                        const active = step === s.id;
-                        const errs = stepErrors(s.id);
-                        return (
-                            <button
-                                key={s.id}
-                                type="button"
-                                onClick={() => goStep(s.id)}
-                                aria-current={active ? 'step' : undefined}
-                                className={cn('flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
-                                    active ? a.solid : 'text-gray-600 hover:bg-black/5 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white')}
-                            >
-                                <span className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold', active ? 'bg-white/25 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10')}>{i + 1}</span>
-                                {s.label}
-                                {errs > 0 && !active && <span className="h-2 w-2 rounded-full bg-red-500" aria-label={`${errs} to fix`} />}
-                            </button>
-                        );
-                    })}
-                </nav>
-            </header>
-
-            <main className="flex min-h-0 flex-1 overflow-hidden">
-                {/* Editor */}
-                <section ref={editorRef} className={cn('invoice-builder min-w-0 flex-1 overflow-y-auto overscroll-contain', expanded && 'lg:hidden')}>
-                    <div className="mx-auto max-w-3xl px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:pb-12">
-                        <div className="mb-5">
-                            <h2 className="text-[22px] font-extrabold tracking-tight">{STEPS[stepIndex].label}</h2>
-                            <p className="text-[13px] text-gray-500">{STEPS[stepIndex].desc}</p>
-                        </div>
-
+                )}
+            >
+                <div className="invoice-builder">
                         {step === 'details' && (
                             <div className="space-y-5">
                                 <BuilderCard title="Company" hint="Its logo heads the invoice">
@@ -1019,7 +1014,7 @@ const InvoiceGenerator = () => {
                                             </Field>
                                         </div>
                                         {stateOfGstin(formData.clientGst) && gstinProblem(formData.clientGst) !== 'shape' ? (
-                                            <p className="text-[12.5px] text-gray-500">Place of supply: <span className="font-semibold text-gray-800 dark:text-zinc-200">{supply?.name} ({supply?.code})</span>, from the GSTIN</p>
+                                            <p className="text-[13px] text-gray-500">Place of supply: <span className="font-semibold text-gray-800 dark:text-zinc-200">{supply?.name} ({supply?.code})</span>, from the GSTIN</p>
                                         ) : (
                                             <Field label="Client's state" optional hint="Printed as the place of supply. Decides CGST + SGST or IGST.">
                                                 <ThemedSelect className={fieldCls} value={formData.clientState || ''} onChange={e => set({ clientState: e.target.value })}>
@@ -1060,7 +1055,7 @@ const InvoiceGenerator = () => {
                                     <Toggle label="Show an HSN/SAC column" checked={hasHsn} onChange={toggleHsn} />
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
                                         {customColumns.filter(c => c.id !== HSN_COLUMN.id).map(col => (
-                                            <span key={col.id} className={cn('inline-flex h-9 items-center gap-1 rounded-full pl-3 pr-1 text-[12.5px] font-semibold', a.chip)}>
+                                            <span key={col.id} className={cn('inline-flex h-9 items-center gap-1 rounded-full pl-3 pr-1 text-[13px] font-semibold', a.chip)}>
                                                 {col.label}
                                                 <button type="button" onClick={() => setCustomColumns(prev => prev.filter(c => c.id !== col.id))} aria-label={`Remove the ${col.label} column`} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"><X size={13} /></button>
                                             </span>
@@ -1118,7 +1113,7 @@ const InvoiceGenerator = () => {
                                         );
                                     })}
                                     <button type="button" onClick={addItem}
-                                        className={cn('flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-[13.5px] font-bold transition-colors', a.border, a.text, 'hover:opacity-80')}>
+                                        className={cn('flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-[14px] font-bold transition-colors', a.border, a.text, 'hover:opacity-80')}>
                                         <Plus size={16} /> Add item
                                     </button>
                                 </div>
@@ -1205,14 +1200,14 @@ const InvoiceGenerator = () => {
                                             )}
                                             <div className="flex flex-wrap items-center gap-1">
                                                 {bank ? (
-                                                    <button type="button" onClick={() => setBankAsText(true)} className="h-10 px-2 text-[12.5px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">Write it as text instead</button>
+                                                    <button type="button" onClick={() => setBankAsText(true)} className="h-10 px-2 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">Write it as text instead</button>
                                                 ) : (
-                                                    <button type="button" onClick={() => { if (parseBankDetails(formData.paymentDetails)) setBankAsText(false); else addToast('Keep it as text, or clear it to use the form.', 'info', { title: "The form can't read some of these lines" }); }} className="h-10 px-2 text-[12.5px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">Use the form</button>
+                                                    <button type="button" onClick={() => { if (parseBankDetails(formData.paymentDetails)) setBankAsText(false); else addToast('Keep it as text, or clear it to use the form.', 'info', { title: "The form can't read some of these lines" }); }} className="h-10 px-2 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">Use the form</button>
                                                 )}
                                                 {savedBank ? (
                                                     <>
                                                         {!savedBank.isDefault && <SaveDefaultButton onClick={() => makeDefaultBank(savedBank)}>Start new invoices with this account</SaveDefaultButton>}
-                                                        <button type="button" onClick={() => removeBankAccount(savedBank)} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2 text-[12.5px] font-semibold text-gray-500 hover:text-red-600 dark:hover:text-red-400">
+                                                        <button type="button" onClick={() => removeBankAccount(savedBank)} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-gray-500 hover:text-red-600 dark:hover:text-red-400">
                                                             <Trash2 size={13} /> Remove from saved
                                                         </button>
                                                     </>
@@ -1286,7 +1281,7 @@ const InvoiceGenerator = () => {
                                                     <li key={att.id} className="flex items-center gap-3 px-3 py-2.5">
                                                         <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent(tone).chip)}>{att.type === 'link' ? <Link2 size={15} /> : <FileText size={15} />}</span>
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="truncate text-[13.5px] font-semibold">{att.name}</p>
+                                                            <p className="truncate text-[14px] font-semibold">{att.name}</p>
                                                             <p className="text-[12px] text-gray-500">{att.type === 'link' ? 'Link' : formatBytes(att.size) || 'File'}</p>
                                                         </div>
                                                         <a href={att.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${att.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 dark:hover:bg-white/10"><ExternalLink size={15} /></a>
@@ -1332,7 +1327,7 @@ const InvoiceGenerator = () => {
                                                         ? <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-500" />
                                                         : <AlertTriangle size={15} className={cn('mt-0.5 shrink-0', accent('amber').text)} />}
                                                     <span className="min-w-0 flex-1">{issue.text}</span>
-                                                    {issue.step !== step && <button type="button" onClick={() => goStep(issue.step)} className={cn('shrink-0 text-[12.5px] font-bold', a.text)}>Fix</button>}
+                                                    {issue.step !== step && <button type="button" onClick={() => goStep(issue.step)} className={cn('shrink-0 text-[13px] font-bold', a.text)}>Fix</button>}
                                                 </li>
                                             ))}
                                         </ul>
@@ -1342,63 +1337,8 @@ const InvoiceGenerator = () => {
                             </div>
                         )}
 
-                        {/* Step navigation (desktop) */}
-                        <div className="mt-8 hidden items-center justify-between lg:flex">
-                            <Button variant="ghost" onClick={() => stepIndex > 0 && goStep(STEPS[stepIndex - 1].id)} className={cn('h-11', stepIndex === 0 && 'invisible')}>
-                                <ChevronLeft size={16} /> {STEPS[stepIndex - 1]?.label}
-                            </Button>
-                            {stepIndex < STEPS.length - 1 ? (
-                                <Button variant="accent" onClick={() => goStep(STEPS[stepIndex + 1].id)} className="h-11 px-5">Next: {STEPS[stepIndex + 1].label} <ChevronRight size={16} /></Button>
-                            ) : (
-                                <Button variant="primary" onClick={() => saveAndClose()} disabled={Boolean(busy)} className="h-11 px-5"><Save size={16} /> {busy === 'save' ? 'Saving…' : 'Save & close'}</Button>
-                            )}
-                        </div>
-                    </div>
-                </section>
-
-                {/* Phone footer: total and steps */}
-                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/95 lg:hidden">
-                    <div className="flex h-16 items-center gap-2 px-3">
-                        <button type="button" onClick={() => setMobilePreview(true)} className="min-w-0 flex-1 text-left">
-                            <span className="block text-[11.5px] text-gray-500">{(formData.showAdvance && advance > 0) || paymentsReceived > 0 ? 'Balance due' : 'Total'}</span>
-                            <span className="block truncate text-[17px] font-extrabold tabular-nums">{rupees((formData.showAdvance && advance > 0) || paymentsReceived > 0 ? balanceDue : amounts.total)}</span>
-                        </button>
-                        {stepIndex > 0 && (
-                            <Button variant="secondary" onClick={() => goStep(STEPS[stepIndex - 1].id)} aria-label="Previous step" className="h-11 w-11 px-0"><ChevronLeft size={18} /></Button>
-                        )}
-                        {stepIndex < STEPS.length - 1 ? (
-                            <Button variant="accent" onClick={() => goStep(STEPS[stepIndex + 1].id)} className="h-11">Next <ChevronRight size={16} /></Button>
-                        ) : (
-                            <Button variant="primary" onClick={() => saveAndClose()} disabled={Boolean(busy)} className="h-11"><Save size={15} /> Save</Button>
-                        )}
-                    </div>
                 </div>
-
-                {/* Paper preview (desktop) */}
-                <section className={cn('hidden flex-col overflow-hidden border-l border-black/[0.06] dark:border-white/[0.06] lg:flex', expanded ? 'flex-1 border-l-0' : 'lg:w-[440px] 2xl:w-[620px]')}>
-                    {previewToolbar}
-                    <PaperFrame key={expanded ? 'page' : 'width'} fit={expanded ? 'page' : 'width'} zoom={zoom} className="flex-1">{paper}</PaperFrame>
-                </section>
-            </main>
-
-            {/* Paper preview (phones) */}
-            <Sheet
-                open={mobilePreview}
-                onClose={() => setMobilePreview(false)}
-                title="Preview"
-                subtitle={`${formData.invoiceNumber || 'Invoice'} · ${rupees(amounts.total)}`}
-                size="xl"
-                bodyClassName="flex flex-col p-0"
-                footer={(
-                    <div className="flex gap-2">
-                        <Button variant="secondary" onClick={() => setMobilePreview(false)} className="h-11 flex-1">Keep editing</Button>
-                        <Button variant="accent" onClick={() => downloadPdf()} disabled={Boolean(busy)} className="h-11 flex-1"><Download size={15} /> PDF</Button>
-                    </div>
-                )}
-            >
-                {previewToolbar}
-                <PaperFrame zoom={zoom} className="h-[62dvh] flex-1">{paper}</PaperFrame>
-            </Sheet>
+            </EditorFrame>
 
             {/* Checks before sharing or downloading */}
             <Sheet
@@ -1470,8 +1410,8 @@ const InvoiceGenerator = () => {
                     ))}
                 </div>
             )}
-        </div>
+        </>
     );
 };
 
-export default InvoiceGenerator;
+export default withLinkSources(InvoiceGenerator);

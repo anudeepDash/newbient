@@ -176,7 +176,7 @@ const SiteContentManager = ({ view = 'site' }) => {
     const sticky = dirty && changed.length > 0;
 
     return (
-        <AdminCommunityHubLayout studioHeader={VIEWS[view] || VIEWS.site} hideTabs>
+        <AdminCommunityHubLayout studioHeader={VIEWS[view] || VIEWS.site}>
             <div className="space-y-5">
                 {tab === 'brands' && (
                     <>

@@ -23,6 +23,7 @@
 import { FieldValue, nowIso } from './db.js';
 import { cleanAmbient } from '../../src/lib/ambientColor.js';
 import { eventTiers } from '../../src/lib/ticketing.js';
+import { reserveSeats } from './eventSeats.js';
 import { PassError, makePassRef, passUrl, orderPassDates, _sheetHelpers } from './passes.js';
 
 export const SHEETS = 'ticket_sheets';
@@ -231,7 +232,13 @@ export const createSheet = async (db, body, { staffEmail = null } = {}) => {
         createdAt: now,
         createdBy: issuedBy,
     });
-    await sheetRef.set({ ...sheet, status: 'making' });
+    // Its tickets come out of the event's ticket sale: they're taken as the sheet is saved, before the QR codes are made.
+    await db.runTransaction(async (tx) => {
+        const seats = await reserveSeats(db, tx, { eventId: target.eventId, lines: rows.map(r => ({ id: r.tierId, name: r.category, count: r.count })) });
+        if (seats.shortage && body.allowOver !== true) throw new PassError('SOLD_OUT', seats.shortage, 409);
+        seats.commit();
+        tx.set(sheetRef, { ...sheet, status: 'making' });
+    });
     try {
         for (let i = 0; i < passDocs.length; i += BATCH) {
             const batch = db.batch();
@@ -265,13 +272,21 @@ const cancelAction = async (db, body, caller) => {
     const now = nowIso();
     let cancelled = 0;
     let kept = 0;
+    // Tickets already scanned stay valid, so they keep their seats: counted per row.
+    const place = new Map((sheet.rows || []).flatMap((r, i) => (r.refs || []).map((ref, k) => [ref, { row: i, tickets: (r.sizes || [])[k] || 1 }])));
+    const keptTickets = {};
     for (let i = 0; i < refs.length; i += BATCH) {
         const docs = await db.getAll(...refs.slice(i, i + BATCH).map(r => db.collection('passes').doc(r)));
         const batch = db.batch();
         docs.forEach(d => {
             if (!d.exists) return;
             const p = d.data();
-            if (p.status === 'checked_in') { kept++; return; }
+            if (p.status === 'checked_in') {
+                kept++;
+                const at = place.get(d.id);
+                if (at) keptTickets[at.row] = (keptTickets[at.row] || 0) + at.tickets;
+                return;
+            }
             if (p.status === 'revoked') return;
             batch.update(d.ref, { status: 'revoked', revokedAt: now, revokedBy: caller.email || 'staff', revokeReason: 'Ticket sheet cancelled' });
             cancelled++;
@@ -281,6 +296,7 @@ const cancelAction = async (db, body, caller) => {
     const patch = { updatedAt: now };
     if (rowIndex === null) patch.cancelledAt = now;
     else patch[`cancelledRows.${rowIndex}`] = now;
+    Object.entries(keptTickets).forEach(([row, count]) => { patch[`keptTickets.${row}`] = count; });
     await sheetRef.update({ ...patch, cancelCount: FieldValue.increment(cancelled) });
     return { success: true, cancelled, kept };
 };

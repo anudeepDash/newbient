@@ -1,8 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Download from 'lucide-react/dist/esm/icons/download';
 import Eye from 'lucide-react/dist/esm/icons/eye';
 import Save from 'lucide-react/dist/esm/icons/save';
@@ -25,6 +22,8 @@ import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 
 import { useStore } from '../../lib/store';
+import { startLinks } from '../../lib/links';
+import { withLinkSources } from '../../hooks/useLinkSources';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { copyToClipboard } from '../../lib/clipboard';
@@ -36,8 +35,8 @@ import useContractGenerator, { normalizeContract, paginateContract, newAgreement
 import ClauseMarketplace from '../../components/admin/ClauseMarketplace';
 import ContractPreview from '../../components/admin/ContractPreview';
 import RichEditor from '../../components/admin/RichEditor';
-import Sheet from '../../components/admin/Sheet';
 import { Button, Badge } from '../../components/admin/ui';
+import EditorFrame from '../../components/admin/EditorFrame';
 import { useAccent } from '../../components/admin/theme';
 import { BuilderCard } from '../../components/admin/events/EditorParts';
 import { fieldCls, areaCls, Field, Toggle, Choice, SignatureField } from '../../components/admin/uploads/UploadKit';
@@ -102,6 +101,12 @@ const ContractGenerator = () => {
     const { addAgreement, updateAgreement, agreements, user, addToast } = useStore();
     const agreementsLoaded = useStore(s => Boolean(s.subscriptionsLoaded?.agreements));
 
+    // Started from a campaign or an event: its details carry over and the contract stays linked to it.
+    // Worked out again for each new one: this screen stays mounted from one document to the next.
+    const start = useMemo(() => (id ? { fields: {} } : startLinks(window.location.search, useStore.getState())), [id]);
+    const startClient = start.campaign?.brand || '';
+    const startProject = start.campaign?.title || start.event?.title || '';
+
     const live = useMemo(() => (id ? (agreements || []).find(x => x.id === id) : null), [agreements, id]);
     const locked = live?.status === CONTRACT_STATUS.EXECUTED;
     const lockedRef = useRef(false);
@@ -151,11 +156,15 @@ const ContractGenerator = () => {
         setFormData(prev => ({
             ...prev,
             showSignatures: true,
-            parties: { ...prev.parties, firstParty: { ...prev.parties.firstParty, ...(saved?.firstParty || {}) } },
+            parties: {
+                ...prev.parties,
+                firstParty: { ...prev.parties.firstParty, ...(saved?.firstParty || {}) },
+                ...(startClient ? { secondParty: { ...prev.parties.secondParty, name: startClient } } : {}),
+            },
             providerName: saved?.providerName || prev.providerName,
             providerDesignation: saved?.providerDesignation || prev.providerDesignation,
             providerSignature: saved?.providerSignature || prev.providerSignature,
-            details: { ...prev.details, deliverables: [] },
+            details: { ...prev.details, deliverables: [], ...(startProject ? { projectName: startProject } : {}) },
             commercials: { ...prev.commercials, gstMode: 'extra', gstRate: 18, milestones: [] },
         }));
         initialDataLoadedRef.current = true;
@@ -203,8 +212,8 @@ const ContractGenerator = () => {
     }, [formData.parties?.firstParty, formData.providerName, formData.providerDesignation, formData.providerSignature, locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const hasContent = Boolean(
-        String(formData.parties?.secondParty?.name || '').trim() ||
-        String(formData.details?.projectName || '').trim() ||
+        (String(formData.parties?.secondParty?.name || '').trim() && formData.parties.secondParty.name !== startClient) ||
+        (String(formData.details?.projectName || '').trim() && formData.details.projectName !== startProject) ||
         plain(formData.details?.purpose)
     );
 
@@ -228,7 +237,7 @@ const ContractGenerator = () => {
             if (written && JSON.stringify(sent).includes(';base64,')) setFormData(prev => swapUploaded(prev, sent, written));
         } else {
             if (!createPromiseRef.current) {
-                createPromiseRef.current = addAgreement(sent).catch(err => { createPromiseRef.current = null; throw err; });
+                createPromiseRef.current = addAgreement({ ...start.fields, ...sent }).catch(err => { createPromiseRef.current = null; throw err; });
             }
             savedId = await createPromiseRef.current;
             justCreatedIdRef.current = savedId;
@@ -315,7 +324,6 @@ const ContractGenerator = () => {
         if (previewPage >= previewPages.length) setPreviewPage(Math.max(0, previewPages.length - 1));
     }, [previewPages.length, previewPage]);
 
-    const stepIndex = STEPS.findIndex(s => s.id === step);
     const goStep = (sid) => {
         setStep(sid);
         if (sid === 'review') setShowIssues(true);
@@ -541,68 +549,47 @@ const ContractGenerator = () => {
     const approval = live?.approvalMetadata;
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white admin-hub-content-container">
+        <>
             <style dangerouslySetInnerHTML={{ __html: `
                 .font-signature { font-family: 'Caveat', cursive; }
                 .font-formal { font-family: 'Crimson Pro', serif; }
             `}} />
 
-            {/* Header */}
-            <header className="relative z-30 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/90">
-                <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
-                    <button type="button" onClick={leave} disabled={busy === 'leave'} aria-label="Back to contracts" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
-                        {busy === 'leave' ? <RefreshCw size={16} className="animate-spin" /> : <ArrowLeft size={18} />}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 truncate text-[15px] font-bold leading-tight">
-                            <span className="truncate">{id ? (sp.name || 'Edit contract') : 'New contract'}</span>
-                            <Badge tone={stateCfg.tone} className="hidden sm:inline-flex">{stateCfg.label}</Badge>
-                        </p>
-                        <p className={cn('truncate text-[11px] font-medium', autosaveStatus === 'error' ? 'text-red-500' : 'text-gray-500')}>
-                            {formData.agreementNumber ? `${formData.agreementNumber} · ` : ''}{locked ? 'Signed. Edits are locked.' : saveLabel}
-                        </p>
-                    </div>
-                    {!locked && (
-                        <Button variant="ghost" onClick={() => setAiOpen(true)} className="hidden sm:inline-flex" aria-label="Draft with AI">
-                            <Sparkles size={15} className="text-violet-500" /> AI draft
+            <EditorFrame
+                className="admin-hub-content-container"
+                title={id ? (sp.name || 'Edit contract') : 'New contract'}
+                subtitle={formData.agreementNumber}
+                badge={<Badge tone={stateCfg.tone}>{stateCfg.label}</Badge>}
+                status={locked ? 'Signed. Edits are locked.' : saveLabel}
+                statusError={autosaveStatus === 'error'}
+                onBack={leave}
+                backLabel="Back to contracts"
+                backBusy={busy === 'leave'}
+                navLabel="Contract sections"
+                steps={locked ? null : STEPS.map(s => ({ ...s, alert: showIssues && (issuesByStep[s.id] || []).some(x => x.blocking) }))}
+                step={step}
+                onStep={goStep}
+                contentRef={editorScrollRef}
+                actions={(
+                    <>
+                        {!locked && (
+                            <Button variant="secondary" onClick={() => setAiOpen(true)} className="w-11 px-0 sm:w-auto sm:px-4" aria-label="Draft with AI">
+                                <Sparkles size={15} className={a.text} /> <span className="hidden sm:inline">AI</span>
+                            </Button>
+                        )}
+                        <Button variant="secondary" onClick={generatePDF} disabled={busy === 'pdf'} className="hidden sm:inline-flex">
+                            {busy === 'pdf' ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} PDF
                         </Button>
-                    )}
-                    <Button variant="secondary" onClick={() => setPreviewOpen(true)} className="lg:hidden" aria-label="Preview contract">
-                        <Eye size={15} /> <span className="hidden sm:inline">Preview</span>
-                    </Button>
-                    <Button variant="secondary" onClick={generatePDF} disabled={busy === 'pdf'} className="hidden sm:inline-flex">
-                        {busy === 'pdf' ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} PDF
-                    </Button>
-                    {!locked && (
-                        <Button variant="accent" onClick={handleSave} disabled={Boolean(busy)} className="hidden md:inline-flex">
-                            <Save size={15} /> Save & close
-                        </Button>
-                    )}
-                </div>
-                {!locked && (
-                    <nav aria-label="Contract sections" className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
-                        {STEPS.map((s, i) => {
-                            const active = step === s.id;
-                            const stepBlocking = showIssues && (issuesByStep[s.id] || []).some(x => x.blocking);
-                            return (
-                                <button key={s.id} type="button" onClick={() => goStep(s.id)} aria-current={active ? 'step' : undefined}
-                                    className={cn('flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
-                                        active ? a.solid : 'text-gray-500 hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/5 dark:hover:text-white')}>
-                                    <span className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold', active ? 'bg-white/25 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10')}>{i + 1}</span>
-                                    {s.label}
-                                    {stepBlocking && <span className="h-2 w-2 rounded-full bg-red-500" aria-label="Needs attention" />}
-                                </button>
-                            );
-                        })}
-                    </nav>
+                    </>
                 )}
-            </header>
-
-            <main className="flex min-h-0 flex-1 overflow-hidden">
-                {/* Editor column */}
-                <section className="flex min-w-0 flex-1 flex-col">
-                    <div ref={editorScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                        <div className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-6">
+                primary={locked ? null : { label: 'Save & close', shortLabel: 'Save', icon: Save, onClick: handleSave, disabled: Boolean(busy), busy: busy === 'save' }}
+                summary={{ label: gst.mode === 'extra' ? 'Value + GST' : 'Contract value', value: total > 0 ? formatMoney(gst.grand, currency) : '—' }}
+                preview={<PaperViewer formData={previewData} pages={previewPages} page={previewPage} onPage={setPreviewPage} className="min-h-0 flex-1" />}
+                previewOpen={previewOpen}
+                onPreviewOpen={setPreviewOpen}
+                previewSubtitle={formData.agreementNumber}
+                previewFooter={<Button variant="secondary" onClick={generatePDF} disabled={busy === 'pdf'} className="w-full">{busy === 'pdf' ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} Download PDF</Button>}
+            >
                             {locked ? (
                                 <div className="space-y-5">
                                     <div className={cn('rounded-2xl border p-4 sm:p-5', 'border-emerald-500/30 bg-emerald-500/[0.06]')}>
@@ -634,11 +621,6 @@ const ContractGenerator = () => {
                                 </div>
                             ) : (
                                 <>
-                                    <div className="mb-6">
-                                        <h2 className="text-2xl font-extrabold tracking-tight">{STEPS[stepIndex]?.label}</h2>
-                                        <p className="text-[13px] text-gray-500">{STEPS[stepIndex]?.desc}</p>
-                                    </div>
-
                                     {step === 'parties' && (
                                         <div className="space-y-5">
                                             {stepIssues("parties")}
@@ -943,48 +925,7 @@ const ContractGenerator = () => {
                                     )}
                                 </>
                             )}
-                        </div>
-                    </div>
-
-                    {/* Sticky save bar */}
-                    {!locked && (
-                        <div className="shrink-0 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/95">
-                            <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3 sm:px-6">
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] text-gray-500">{gst.mode === 'extra' ? 'Value + GST' : 'Contract value'}</p>
-                                    <p className="truncate text-[16px] font-extrabold tabular-nums">{total > 0 ? formatMoney(gst.grand, currency) : '—'}</p>
-                                </div>
-                                <Button variant="ghost" onClick={() => setAiOpen(true)} className="h-11 w-11 px-0 sm:hidden" aria-label="Draft with AI"><Sparkles size={17} className="text-violet-500" /></Button>
-                                {stepIndex > 0 && (
-                                    <Button variant="secondary" onClick={() => goStep(STEPS[stepIndex - 1].id)} className="h-11 w-11 px-0 sm:w-auto sm:px-4" aria-label="Previous section">
-                                        <ChevronLeft size={17} /> <span className="hidden sm:inline">{STEPS[stepIndex - 1].label}</span>
-                                    </Button>
-                                )}
-                                {stepIndex < STEPS.length - 1 ? (
-                                    <Button variant="accent" onClick={() => goStep(STEPS[stepIndex + 1].id)} className="h-11">
-                                        <span>Next<span className="hidden sm:inline">: {STEPS[stepIndex + 1].label}</span></span> <ChevronRight size={17} />
-                                    </Button>
-                                ) : (
-                                    <Button variant="accent" onClick={handleSave} disabled={Boolean(busy)} className="h-11">
-                                        <Save size={16} /> Save & close
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </section>
-
-                {/* Live preview on wide screens */}
-                <aside className="hidden w-[440px] shrink-0 flex-col border-l border-black/[0.06] dark:border-white/[0.06] lg:flex xl:w-[520px] 2xl:w-[620px]">
-                    <PaperViewer formData={previewData} pages={previewPages} page={previewPage} onPage={setPreviewPage} className="h-full" />
-                </aside>
-            </main>
-
-            {/* Preview on phones and tablets */}
-            <Sheet open={previewOpen} onClose={() => setPreviewOpen(false)} size="xl" title="Preview" subtitle={formData.agreementNumber} bodyClassName="p-0 flex flex-col"
-                footer={<Button variant="accent" onClick={generatePDF} disabled={busy === 'pdf'} className="w-full">{busy === 'pdf' ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} Download PDF</Button>}>
-                <PaperViewer formData={previewData} pages={previewPages} page={previewPage} onPage={setPreviewPage} className="min-h-[60dvh] flex-1" />
-            </Sheet>
+            </EditorFrame>
 
             {/* All pages, off screen, for the PDF */}
             <div ref={pdfRef} aria-hidden="true" className="pointer-events-none fixed left-[-9999px] top-0 flex flex-col gap-10 bg-white">
@@ -995,8 +936,8 @@ const ContractGenerator = () => {
 
             <AIDraftSheet open={aiOpen} onClose={() => setAiOpen(false)} hasContent={hasContent} busy={aiBusy} onSubmit={runAiDraft} />
             <AIRefineSheet target={refineTarget} onClose={() => setRefineTarget(null)} busy={refineBusy} onSubmit={runRefine} />
-        </div>
+        </>
     );
 };
 
-export default ContractGenerator;
+export default withLinkSources(ContractGenerator);

@@ -26,6 +26,7 @@ import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput, SegmentedTabs, Select, StatTile, ViewToggle, useViewMode } from '../../components/admin/ui';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import GiveawayEditor from '../../components/admin/giveaways/GiveawayEditor';
 import WinnerDrawSheet from '../../components/admin/giveaways/WinnerDrawSheet';
 import { GIVEAWAY_STATE, entryPoints, giveawayEndsAt, giveawayState } from '../../components/admin/giveaways/giveawayUtils';
@@ -219,7 +220,7 @@ const GiveawayManager = () => {
     const editing = editId ? giveaways.find(g => g.id === editId) : null;
     if (isNew || editing) {
         return (
-            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New giveaway' : 'Edit giveaway', icon: Gift, description: 'Entries, tasks and the winner draw' }} hideTabs>
+            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New giveaway' : 'Edit giveaway', icon: Gift, description: 'Entries, tasks and the winner draw' }} hideTabs action={editing ? <ConnectedMenu kind="giveaway" item={editing} /> : null}>
                 <GiveawayEditor key={editId || 'new'} giveaway={editing} giveaways={giveaways} onDone={() => setParam({ edit: null, new: null })} />
             </AdminCommunityHubLayout>
         );
@@ -248,7 +249,6 @@ const GiveawayManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Giveaways', icon: Gift, description: 'Entries, tasks and fair winner draws' }}
-            hideTabs
             action={<Button variant="primary" onClick={() => setParam({ new: '1' })} className="h-11 w-full sm:w-auto"><Plus size={15} /> New giveaway</Button>}
         >
             <div className="space-y-5">

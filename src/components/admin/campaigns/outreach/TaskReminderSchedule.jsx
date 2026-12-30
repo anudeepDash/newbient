@@ -75,7 +75,7 @@ const TaskReminderSchedule = ({ campaign, task, saved = [], log = [], viaTaskMes
             <div className="flex items-start gap-2.5">
                 <AlarmClock size={16} className="mt-0.5 shrink-0 text-amber-500" />
                 <div className="min-w-0">
-                    <h4 className="text-[13.5px] font-bold">Remind automatically</h4>
+                    <h4 className="text-[14px] font-bold">Remind automatically</h4>
                     <p className="text-[12px] leading-snug text-gray-500">At each time, everyone approved who still hasn’t sent this task gets a reminder. Anyone who sent it, or replied STOP, is skipped. Up to {MAX_TIMES} times; they go out within about 15 minutes of each.</p>
                 </div>
             </div>
@@ -83,13 +83,13 @@ const TaskReminderSchedule = ({ campaign, task, saved = [], log = [], viaTaskMes
             {times.length ? (
                 <ul className="flex flex-wrap gap-2">
                     {times.map(t => (
-                        <li key={t} className={cn('flex h-9 items-center gap-1.5 rounded-full pl-3 pr-1 text-[12.5px] font-semibold', saved.includes(t) ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-gray-900 text-white dark:bg-white dark:text-black')}>
+                        <li key={t} className={cn('flex h-9 items-center gap-1.5 rounded-full pl-3 pr-1 text-[13px] font-semibold', saved.includes(t) ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-gray-900 text-white dark:bg-white dark:text-black')}>
                             {whenLabel(t)}
                             <button type="button" aria-label={`Remove ${whenLabel(t)}`} onClick={() => setTimes(x => x.filter(y => y !== t))} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/15"><X size={13} /></button>
                         </li>
                     ))}
                 </ul>
-            ) : <p className="text-[12.5px] text-gray-500">No reminders set for this task.</p>}
+            ) : <p className="text-[13px] text-gray-500">No reminders set for this task.</p>}
 
             {!full && (
                 <div className="space-y-2">
@@ -108,7 +108,7 @@ const TaskReminderSchedule = ({ campaign, task, saved = [], log = [], viaTaskMes
                 </div>
             )}
 
-            {viaTaskMessage && <p className="text-[11.5px] leading-snug text-amber-700 dark:text-amber-300">The reminder template (campaign_task_reminder) is waiting for Meta, so until then a reminder goes as the task message again, with the same link.</p>}
+            {viaTaskMessage && <p className="text-[12px] leading-snug text-amber-700 dark:text-amber-300">The reminder template (campaign_task_reminder) is waiting for Meta, so until then a reminder goes as the task message again, with the same link.</p>}
 
             {(dirty || saved.length > 0) && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +120,7 @@ const TaskReminderSchedule = ({ campaign, task, saved = [], log = [], viaTaskMes
 
             {log.length > 0 && (
                 <div className="border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
-                    <p className="mb-1 text-[11.5px] font-bold text-gray-500">Earlier reminders</p>
+                    <p className="mb-1 text-[12px] font-bold text-gray-500">Earlier reminders</p>
                     <ul className="space-y-0.5">
                         {[...log].reverse().slice(0, 5).map(l => (
                             <li key={`${l.at}-${l.ranAt}`} className="text-[12px] text-gray-600 dark:text-zinc-300">{whenLabel(l.at)} · {l.note}</li>

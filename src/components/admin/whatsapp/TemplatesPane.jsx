@@ -96,7 +96,7 @@ const TemplatesPane = ({ state, reload, onUse, onClose }) => {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {missing.map(m => (
-                    <div key={m.name} className={cn('mb-3 flex items-center gap-3 rounded-3xl border p-3.5', LINE)}>
+                    <div key={m.name} className={cn('mb-3 flex items-center gap-3 rounded-2xl border p-3.5', LINE)}>
                         <div className="min-w-0 flex-1">
                             <p className="font-heading text-[14px] font-bold text-gray-900 dark:text-white">{m.title}</p>
                             <p className={cn('text-[12px]', MUTED)}>{m.note}</p>
@@ -109,7 +109,7 @@ const TemplatesPane = ({ state, reload, onUse, onClose }) => {
                 {!state.loading && !list.length && <EmptyState icon={LayoutTemplate} title={state.templates.length ? 'Nothing matches' : 'No templates yet'} description={state.templates.length ? 'Try another filter or search.' : 'Create them in WhatsApp Manager; they show up here with Meta’s review status.'} />}
                 <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                     {list.map(t => (
-                        <article key={`${t.name}|${t.language}`} className={cn('flex flex-col rounded-3xl border p-3', LINE)}>
+                        <article key={`${t.name}|${t.language}`} className={cn('flex flex-col rounded-2xl border p-3', LINE)}>
                             <div className="flex items-start gap-2 px-1 pb-2.5 pt-1">
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-heading text-[15px] font-bold text-gray-900 dark:text-white" title={t.name}>{templateTitle(t.name)}</p>
@@ -122,7 +122,7 @@ const TemplatesPane = ({ state, reload, onUse, onClose }) => {
                                 <TemplateBubble tpl={t} clamp />
                             </PreviewWell>
                             <div className="flex items-center justify-between gap-2 px-1 pt-3">
-                                <code className={cn('truncate text-[11.5px]', MUTED)}>{t.name}</code>
+                                <code className={cn('truncate text-[12px]', MUTED)}>{t.name}</code>
                                 {t.status === 'APPROVED' && <Button size="sm" variant="primary" onClick={() => onUse(t)}><Send size={13} /> Use</Button>}
                             </div>
                         </article>

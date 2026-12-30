@@ -23,7 +23,7 @@ import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Card, Button, Badge, StatTile, SearchInput, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
-import { CONTENT_TABS, ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet, framedBackground } from '../../components/admin/content/ContentKit';
 import AnnouncementComposer, { sendAnnouncementNotification } from '../../components/admin/content/AnnouncementComposer';
 import NotificationComposer from '../../components/admin/notifications/NotificationComposer';
 import {
@@ -266,7 +266,6 @@ const AnnouncementsManager = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Announcements', icon: Radio, description: 'The website banner, and notifications on the app’s notification page' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setComposer({})} className="flex-1 sm:flex-none"><Plus size={15} /> New announcement</Button>

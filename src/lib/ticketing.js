@@ -199,12 +199,13 @@ const capacityOrNull = numOrNull;
 
 /**
  * Capacity per tier and overall, from the event and every order for it.
- * `remaining` is null when there is no limit.
+ * `remaining` is null when there is no limit. `issued` is the event's tickets
+ * without an order (eventTickets.js): they take seats, but aren't sales.
  */
-export const computeAvailability = (event, orders, now = new Date()) => {
+export const computeAvailability = (event, orders, now = new Date(), issued = []) => {
     const tiers = eventTiers(event);
     const byTier = {};
-    tiers.forEach(t => { byTier[t.id] = { ...t, held: 0, sold: 0, checkedIn: 0, revenue: 0 }; });
+    tiers.forEach(t => { byTier[t.id] = { ...t, held: 0, sold: 0, issued: 0, checkedIn: 0, revenue: 0 }; });
 
     let totalHeld = 0;
     let totalSold = 0;
@@ -236,6 +237,17 @@ export const computeAvailability = (event, orders, now = new Date()) => {
         }
     });
 
+    let totalIssued = 0;
+    issued.forEach(line => {
+        const name = String(line.tier || '').toLowerCase();
+        // A category of the campaign's own (like Creator Pass) takes a seat of the event, but of no ticket type.
+        const tier = byTier[line.tierId] || Object.values(byTier).find(t => String(t.name).toLowerCase() === name)
+            || (!name && tiers.length === 1 ? byTier[tiers[0].id] : null);
+        if (tier) { tier.issued += line.count; tier.held += line.count; }
+        totalIssued += line.count;
+        totalHeld += line.count;
+    });
+
     Object.values(byTier).forEach(t => {
         t.remaining = t.capacity === null ? null : Math.max(0, t.capacity - t.held);
         t.revenue = round2(t.revenue);
@@ -248,6 +260,7 @@ export const computeAvailability = (event, orders, now = new Date()) => {
             capacity: totalCapacity,
             held: totalHeld,
             sold: totalSold,
+            issued: totalIssued,
             remaining: totalCapacity === null ? null : Math.max(0, totalCapacity - totalHeld),
         },
     };

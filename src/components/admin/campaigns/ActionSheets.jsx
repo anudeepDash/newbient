@@ -9,13 +9,15 @@ import { sendTemplateEmail } from '../../../lib/mailApi';
 import { creatorCampaignPath } from '../../../lib/campaignLinks';
 import Sheet from '../Sheet';
 import { Button, Avatar } from '../ui';
-import { Field, fieldCls, areaCls, Toggle } from '../uploads/UploadKit';
+import { Choice, Field, fieldCls, areaCls, Toggle } from '../uploads/UploadKit';
+import { PAYOUT_METHODS } from '../../../lib/outreach/deliverables';
 import { Spinner } from './parts';
 import { callOutreach } from './outreach/outreachApi';
+import { todayIST } from '../finance/money';
 import { useWhatsAppTemplate, WhatsAppTemplateFields } from '../whatsapp/TemplateFields';
 import { creatorPhotoOf, creatorRef, inr, payoutDefault, toDayInput, waNumber } from './campaignModel';
 
-const todayInput = () => toDayInput(new Date());
+const todayInput = todayIST;
 
 const Recipients = ({ entries }) => (
     <div className="flex items-center gap-3 rounded-xl bg-black/[0.03] px-3 py-2.5 dark:bg-white/[0.04]">
@@ -180,6 +182,8 @@ export const PayoutSheet = ({ open, onClose, campaign, entries, onSave }) => {
     const [amount, setAmount] = useState('');
     const [date, setDate] = useState(todayInput());
     const [note, setNote] = useState('');
+    const [method, setMethod] = useState('upi');
+    const [accountType, setAccountType] = useState('newbi');
     const [notify, setNotify] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -191,19 +195,24 @@ export const PayoutSheet = ({ open, onClose, campaign, entries, onSave }) => {
             const existing = entries.length === 1 ? entries[0].payout : null;
             const base = existing?.amount || payoutDefault(campaign);
             setAmount(base ? String(base) : '');
-            setDate(existing?.paidAt ? toDayInput(existing.paidAt) : todayInput());
+            // Older payouts can have no date: the day it was recorded is the closest.
+            setDate(toDayInput(existing?.paidAt || String(existing?.recordedAt || '').slice(0, 10)) || todayInput());
             setNote(existing?.note || '');
+            setMethod(existing?.method || 'upi');
+            setAccountType(existing?.accountType || 'newbi');
             setNotify(true);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, entryKey, campaign?.id]);
 
     const value = Math.max(0, Number(amount) || 0);
+    // Paid before Spends were kept in step: finance checks those from the Spends page, so a change here adds nothing.
+    const older = entries.filter(e => e.payout?.status === 'paid' && !e.payout.spendId && Number(e.payout.amount) > 0).length;
     const save = async () => {
         if (saving) return;
         setSaving(true);
         try {
-            await onSave({ amount: value, paidAt: date || todayInput(), note: note.trim() }, notify);
+            await onSave({ amount: value, paidAt: date || todayInput(), note: note.trim(), method, accountType }, notify);
             onClose();
         } catch {
             // The caller already showed what went wrong; keep the sheet open to retry.
@@ -217,7 +226,7 @@ export const PayoutSheet = ({ open, onClose, campaign, entries, onSave }) => {
             open={open}
             onClose={saving ? () => {} : onClose}
             title="Mark as paid"
-            subtitle="Keeps a record of what each creator was paid for this campaign."
+            subtitle="Saved on this campaign and in Spends."
             size="sm"
             footer={(
                 <Button variant="success" onClick={save} disabled={saving} className="h-11 w-full">
@@ -236,6 +245,13 @@ export const PayoutSheet = ({ open, onClose, campaign, entries, onSave }) => {
                         <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                     </Field>
                 </div>
+                <Field label="How"><Choice value={method} onChange={setMethod} options={PAYOUT_METHODS} /></Field>
+                <Field label="Paid from"><Choice value={accountType} onChange={setAccountType} options={[{ value: 'newbi', label: 'Newbi account' }, { value: 'personal', label: 'Personal account', hint: 'To reimburse' }]} /></Field>
+                {(older > 0 || value === 0) && (
+                    <p className="rounded-xl bg-black/[0.03] px-3.5 py-2.5 text-[13px] text-gray-600 dark:bg-white/[0.04] dark:text-zinc-300">
+                        {value === 0 ? 'With no amount, nothing is added to Spends.' : `${older === entries.length ? 'This was' : `${older} of these were`} paid before payouts went to Spends, so no Spend is added or changed.`}
+                    </p>
+                )}
                 <Field label="Reference or note" optional>
                     <input className={fieldCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. UPI ref 4321… or 'paid in products'" />
                 </Field>

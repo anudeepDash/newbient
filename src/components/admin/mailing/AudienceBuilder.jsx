@@ -140,7 +140,7 @@ const CustomList = ({ value, onChange, knownPeople }) => {
             {value.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                     {value.slice(0, 40).map(c => (
-                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-teal-500/10 py-1 pl-2.5 pr-1 text-[12.5px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-200">
+                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-teal-500/10 py-1 pl-2.5 pr-1 text-[13px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-200">
                             <span className="truncate">{c.name ? `${c.name} · ${c.email}` : c.email}</span>
                             <button type="button" onClick={() => onChange(value.filter(v => v.email !== c.email))} aria-label={`Remove ${c.email}`} className="-my-1 -mr-1 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10"><X size={14} /></button>
                         </span>

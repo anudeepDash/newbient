@@ -341,7 +341,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                                     form.selectedLogo === b.id ? 'border-emerald-500 ring-2 ring-neon-green/30' : 'border-black/10 dark:border-white/10')}
                             >
                                 <img src={b.path} alt="" className="h-5 w-auto max-w-full object-contain" />
-                                <span className="text-[10px] font-bold text-zinc-300">{b.label}</span>
+                                <span className="text-[11px] font-bold text-zinc-300">{b.label}</span>
                                 {form.selectedLogo === b.id && <Check size={12} className="absolute right-1.5 top-1.5 text-neon-green" />}
                             </button>
                         ))}

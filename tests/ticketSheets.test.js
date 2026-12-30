@@ -34,6 +34,12 @@ const fakeDb = (seed = {}) => {
                 commit: async () => ops.forEach(op => op()),
             };
         },
+        runTransaction: async (fn) => {
+            const writes = [];
+            const out = await fn({ get: r => r.get(), set: (ref, v, opts) => writes.push(() => ref.set(v, opts)) });
+            for (const write of writes) await write();
+            return out;
+        },
         getAll: async (...refs) => Promise.all(refs.map(r => r.get())),
     };
     return db;

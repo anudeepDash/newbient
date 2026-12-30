@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
 import Pencil from 'lucide-react/dist/esm/icons/pencil';
@@ -22,8 +21,8 @@ import { SOLD_STATUSES } from '../../../lib/ticketing';
 
 /*
  * Settings for one event in Ticketing. Each thing is edited in one place:
- * payments here; event details, ticket types and capacity in Events; a
- * standalone guestlist (made here, not in Events) here. "Tell pass holders"
+ * payments here; event details, ticket types and capacity in their editors; a
+ * standalone guestlist (made in Guestlists) here. "Tell pass holders"
  * messages everyone with a pass about a change, or cancels the event. "Delete"
  * takes the ticket sale down or deletes the event, with its orders.
  */
@@ -185,7 +184,7 @@ const TellPassHolders = ({ event }) => {
         title: 'Tell pass holders about a change',
         body: (
             <>
-                <p>Goes to {who} as a WhatsApp, a push and an in-app note. Their passes keep working. Change the event itself in Events first.</p>
+                <p>Goes to {who} as a WhatsApp, a push and an in-app note. Their passes keep working. Change the event itself first.</p>
                 <SheetText into={text} label="What changed" placeholder="Doors now open at 5:00 PM (was 4:00 PM)" hint="One line, said the way you'd tell a friend." />
             </>
         ),
@@ -202,7 +201,7 @@ const TellPassHolders = ({ event }) => {
         title: `Cancel ${event.title || 'this event'}?`,
         body: (
             <>
-                <p>Every pass for it stops working, the guestlist closes to new sign-ups, and {who} {count === 1 ? 'is' : 'are'} told. Refunds are still sent by hand. Hide or delete the event page in Events afterwards.</p>
+                <p>Every pass for it stops working, the guestlist closes to new sign-ups, and {who} {count === 1 ? 'is' : 'are'} told. Refunds are still sent by hand. Hide or delete the event afterwards, from its menu.</p>
                 <SheetText into={text} label="Refund" placeholder="₹1,499 back to your UPI in 5–7 working days" hint="Leave it empty for free passes: they're told there's nothing to refund." />
             </>
         ),
@@ -231,7 +230,7 @@ const TellPassHolders = ({ event }) => {
 };
 
 /*
- * Taking a sale down (the event stays in Events) or deleting the event. Either
+ * Taking a sale down (the event stays, without tickets) or deleting the event. Either
  * way its orders are deleted too, so no order is left pointing at nothing, and
  * their passes stop working. Nobody is messaged: "Cancel the event" does that.
  */
@@ -257,7 +256,7 @@ const DeleteSale = ({ event, orders, onDeleted }) => {
         title: 'Take down the ticket sale?',
         body: (
             <>
-                <p>The tickets page for {name} goes away and nobody can book.{ordersLine} The event itself stays in Events. This can't be undone.</p>
+                <p>The tickets page for {name} goes away and nobody can book.{ordersLine} The event itself stays, without tickets. This can't be undone.</p>
                 {soldWarning}
             </>
         ),
@@ -304,7 +303,7 @@ const DeleteSale = ({ event, orders, onDeleted }) => {
     );
 };
 
-const SettingsPanel = ({ event, orders = [], onEditGuestlist, onDeleted, onEditSale }) => {
+const SettingsPanel = ({ event, orders = [], onEditGuestlist, onDeleted, onEditSale, onEditEvent }) => {
     const fromEvents = event.source === 'event';
     return (
         <div className="space-y-5">
@@ -326,10 +325,10 @@ const SettingsPanel = ({ event, orders = [], onEditGuestlist, onDeleted, onEditS
                     <PanelTitle icon={Calendar} tone="green" title="Event details"
                         hint={event.isTicketed
                             ? 'The event page, ticket types, venue map and payments are edited in the sale editor.'
-                            : `Name, date${hasGuestlist(event) && !event.guestlistDoc ? ', guestlist rules' : ''} and the page people see are edited in Events.`}
+                            : `Name, date${hasGuestlist(event) && !event.guestlistDoc ? ', guestlist rules' : ''} and the page people see are set in the event’s editor.`}
                         action={event.isTicketed && onEditSale
                             ? <Button variant="secondary" className="h-11" onClick={() => onEditSale()}><Pencil size={14} /> Edit sale</Button>
-                            : <Button as={Link} to={`/admin/upcoming-events?edit=${encodeURIComponent(event.id)}`} variant="secondary" className="h-11"><Pencil size={14} /> Edit in Events</Button>} />
+                            : onEditEvent && <Button onClick={onEditEvent} variant="secondary" className="h-11"><Pencil size={14} /> Edit event</Button>} />
                     {hasGuestlist(event) && !event.guestlistDoc && (
                         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                             <Row label="Spots per person">{event.perUserLimit || 5}</Row>

@@ -89,7 +89,7 @@ const AddEmail = ({ account, onSaved }) => {
                 />
                 <Button type="submit" size="md" variant="secondary" disabled={busy || !email.trim()}>{busy ? 'Saving…' : 'Add'}</Button>
             </div>
-            {error && <p role="alert" className="text-[12.5px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
         </form>
     );
 };
@@ -229,7 +229,7 @@ const AccountFixes = ({ member, open, onConfirm, notify }) => {
                         </Button>
                     )}
                     {!canFix && (plan.merges.length > 0 || plan.link) && (
-                        <p className="text-[12.5px] text-amber-800/80 dark:text-amber-200/80">A founder or super admin can fix this from here.</p>
+                        <p className="text-[13px] text-amber-800/80 dark:text-amber-200/80">A founder or super admin can fix this from here.</p>
                     )}
                 </div>
             )}

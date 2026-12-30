@@ -39,6 +39,7 @@ import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import MailCheck from 'lucide-react/dist/esm/icons/mail-check';
 import { cn, getCampaignSpotsInfo, normalizePhoneNumber } from '../../../lib/utils';
+import ConnectedMenu from '../ConnectedMenu';
 import { useStore } from '../../../lib/store';
 import { notifySpecificUser } from '../../../lib/notificationTriggers';
 import { notifyEvent } from '../../../lib/mailApi';
@@ -319,14 +320,14 @@ const CampaignManage = ({
 
     const savePayout = async (entries, payout, notify) => {
         try {
-            const record = { status: 'paid', amount: payout.amount, paidAt: payout.paidAt, note: payout.note, recordedAt: new Date().toISOString() };
-            const result = await useStore.getState().setCampaignApplicantMeta(campaign.id, entries.map(e => e.key), { payout: record });
+            const result = await useStore.getState().setCampaignPayout(campaign.id, entries.map(e => e.key), payout);
             if (notify) {
                 await Promise.allSettled(result.done.map(k => notifySpecificUser(
                     k, 'Payment sent', `We've sent ${payout.amount ? inr(payout.amount) : 'your payment'} for "${campaign.title}". Thanks for the great work!`, creatorCampaignPath(campaign.id), 'campaign'
                 )));
             }
-            reportPartial(result, entries.length === 1 ? 'Marked as paid.' : `${result.done.length} marked as paid.`);
+            const added = result.spends.filter(s => s === 'added' || s === 'updated').length;
+            reportPartial(result, `${entries.length === 1 ? 'Marked as paid' : `${result.done.length} marked as paid`}${added ? ', and in Spends' : ''}.`);
             setChecked(new Set());
         } catch {
             addToast('Check your connection and try again.', 'error', { title: 'Payment not saved' });
@@ -336,8 +337,8 @@ const CampaignManage = ({
 
     const unpay = (entry) => guard(async () => {
         try {
-            await useStore.getState().setCampaignApplicantMeta(campaign.id, [entry.key], { payout: null });
-            addToast('Payment undone.', 'success');
+            const { spends } = await useStore.getState().setCampaignPayout(campaign.id, [entry.key], null);
+            addToast(spends.includes('cancelled') ? 'Payment undone. Its Spend is marked cancelled.' : 'Payment undone.', 'success');
         } catch {
             addToast('Check your connection and try again.', 'error', {
                 title: "Couldn't undo the payment",
@@ -1013,6 +1014,7 @@ const CampaignManage = ({
                     <ChevronLeft size={16} /> Campaigns
                 </button>
                 <div className="ml-auto flex items-center gap-2">
+                    <ConnectedMenu kind="campaign" item={campaign} buttonClassName="h-10" compact />
                     <Button variant="secondary" onClick={() => onCopyLink(campaign.id)} className="h-10"><Share2 size={14} /><span className="hidden sm:inline">Copy link</span></Button>
                     <Button variant="secondary" onClick={() => onEdit(campaign)} className="h-10"><Pencil size={14} /> Edit</Button>
                     <Menu trigger={({ toggle }) => (

@@ -72,7 +72,7 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
                 </div>
             )}
         >
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-gray-500">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-500">
                 <span>{formatDateTime(message.createdAt) || 'Date unknown'}</span>
                 <span aria-hidden="true">·</span>
                 <span>{relativeTime(message.createdAt)}</span>
@@ -85,7 +85,7 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
             </div>
 
             {message.repliedAt && (
-                <p className="text-[12.5px] text-gray-500">
+                <p className="text-[13px] text-gray-500">
                     Last reply {formatDateTime(message.repliedAt)}{message.repliedBy ? ` by ${message.repliedBy}` : ''}{message.lastReplySubject ? ` · "${message.lastReplySubject}"` : ''}
                 </p>
             )}

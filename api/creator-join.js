@@ -10,6 +10,7 @@ import { CREATOR_APP_ACTIONS, handleCreatorAppAction } from './_lib/creatorApp.j
 import { verifyIdTokenSafe } from './_lib/auth.js';
 import { buildCreatorReferrals, loadReferralPool, callerForReferrals } from './_lib/referrals.js';
 import { OUTREACH_ACTIONS, handleOutreachAction } from './_lib/outreach.js';
+import { CREATOR_PAYOUT_ACTIONS, handleCreatorPayoutAction } from './_lib/creatorPayouts.js';
 import { HANDOFF_ACTIONS, handleHandoffAction } from './_lib/adminHandoff.js';
 import { OTP_ACTIONS, handleOtpAction } from './_lib/phoneOtp.js';
 import { WA_VERIFY_ACTIONS, handleWaVerifyAction } from './_lib/waVerify.js';
@@ -490,6 +491,11 @@ export default async function handler(req, res) {
     // The app's creator module: apply, Instagram verification, campaign apply and submissions.
     if (CREATOR_APP_ACTIONS.has(action)) {
         return handleCreatorAppAction(action, req, res, { decodedToken });
+    }
+
+    // Creators marked paid in a campaign, kept in step with Spends (api/_lib/creatorPayouts.js).
+    if (CREATOR_PAYOUT_ACTIONS.has(action)) {
+        return handleCreatorPayoutAction(action, req, res, { db: adminDb, decodedToken, isStaff, role });
     }
 
     // Campaign outreach: the public application form and the admin shortlist (api/_lib/outreach.js).

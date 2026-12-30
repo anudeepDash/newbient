@@ -38,8 +38,8 @@ const Row = ({ r, checked, onToggle }) => (
                 {r.by === 'ref' && <Badge tone="blue">Found by booking ref</Badge>}
                 {r.outcome === 'wrongAmount' && r.amount !== null && <Badge tone="amber">Statement shows {inr(r.amount)}</Badge>}
             </span>
-            <span className="block truncate font-mono text-[11.5px] text-gray-500">UTR {r.order.paymentRef || '—'} · {r.order.bookingRef}</span>
-            {r.line && <span className="mt-0.5 block truncate text-[11.5px] text-gray-400">{r.line}</span>}
+            <span className="block truncate font-mono text-[12px] text-gray-500">UTR {r.order.paymentRef || '—'} · {r.order.bookingRef}</span>
+            {r.line && <span className="mt-0.5 block truncate text-[12px] text-gray-400">{r.line}</span>}
         </span>
     </label>
 );

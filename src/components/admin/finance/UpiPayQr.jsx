@@ -92,7 +92,7 @@ const UpiPayQr = ({ upiId, name, amount, note, size = 196, className }) => {
                 <div className="min-w-0 flex-1 text-center sm:text-left">
                     <p className="text-[13px] font-bold text-gray-500">Scan with any UPI app</p>
                     <p className="mt-1 truncate text-[15px] font-extrabold">{name || 'Payee'}</p>
-                    <p className="truncate font-mono text-[12.5px] text-gray-500">{cleanUpiId(upiId)}</p>
+                    <p className="truncate font-mono text-[13px] text-gray-500">{cleanUpiId(upiId)}</p>
                     <p className="mt-2 text-[22px] font-extrabold tabular-nums">{am ? inrText(am) : <span className="text-[13px] font-semibold text-gray-500">No amount set: type it in your app</span>}</p>
                     {note && <p className="mt-0.5 truncate text-[12px] text-gray-500">Note: {note}</p>}
                     <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
@@ -102,7 +102,7 @@ const UpiPayQr = ({ upiId, name, amount, note, size = 196, className }) => {
                     </div>
                 </div>
             </div>
-            <p className="mt-3 text-[11.5px] leading-relaxed text-gray-500">You confirm the payment with your PIN in your UPI app. Nothing is paid from here. Check the name your app shows before you pay.</p>
+            <p className="mt-3 text-[12px] leading-relaxed text-gray-500">You confirm the payment with your PIN in your UPI app. Nothing is paid from here. Check the name your app shows before you pay.</p>
         </div>
     );
 };

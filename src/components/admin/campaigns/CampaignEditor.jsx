@@ -1,7 +1,14 @@
+import { Link } from 'react-router-dom';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
+import Target from 'lucide-react/dist/esm/icons/target';
+import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Mic2 from 'lucide-react/dist/esm/icons/mic-2';
+import Users from 'lucide-react/dist/esm/icons/users';
+import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
+import ImageIcon from 'lucide-react/dist/esm/icons/image';
+import Send from 'lucide-react/dist/esm/icons/send';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import Layers from 'lucide-react/dist/esm/icons/layers';
 import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
@@ -15,6 +22,7 @@ import { accent } from '../theme';
 import { Button, EmptyState, Card } from '../ui';
 import { Field, fieldCls, Toggle, Choice } from '../uploads/UploadKit';
 import { BuilderCard, ImageSlot } from '../events/EditorParts';
+import EditorFrame, { StepPanel, CardPreview, revealField } from '../EditorFrame';
 import RichEditor from '../RichEditor';
 import LivePreview from '../LivePreview';
 import TaskCard from './TaskCard';
@@ -40,24 +48,24 @@ import { applyCampaignFormat, parseCampaignFormat, CAMPAIGN_FORMAT, CAMPAIGN_FOR
 /*
  * Create / edit a campaign. Sections follow the order an admin thinks in:
  * what it is, what creators must do, who can apply, what they get, when,
- * how it looks, and who can see it. Save from the top bar (desktop) or the
- * bottom bar (phone).
+ * how it looks, and who can see it. Drawn in the shared editor layout
+ * (EditorFrame); every step stays mounted, so uploads survive a switch.
  */
 
-const SECTIONS = [
-    { id: 'cm-basics', label: 'Basics' },
-    { id: 'cm-brief', label: 'Brief' },
-    { id: 'cm-lineup', label: 'Artists' },
-    { id: 'cm-deliverables', label: 'Deliverables' },
-    { id: 'cm-eligibility', label: 'Who can apply' },
-    { id: 'cm-pay', label: 'Pay and spots' },
-    { id: 'cm-tickets', label: 'Event passes' },
-    { id: 'cm-dates', label: 'Deadlines' },
-    { id: 'cm-open-form', label: 'Open form' },
-    { id: 'cm-images', label: 'Images' },
-    { id: 'cm-media', label: 'Videos and credits' },
-    { id: 'cm-visibility', label: 'Visibility' },
+const STEPS = [
+    { id: 'cm-basics', label: 'Basics', icon: Target, desc: 'What the campaign is and whose it is', errors: ['title'] },
+    { id: 'cm-brief', label: 'Brief', icon: FileText, desc: 'What the brand wants and the vibe. Creators read this before applying.', errors: ['description'] },
+    { id: 'cm-lineup', label: 'Artists', icon: Mic2, desc: 'Optional: who the campaign is about, with a photo, a short bio and their Spotify. Creators see them under the brief.', errors: ['lineup'] },
+    { id: 'cm-deliverables', label: 'Deliverables', icon: Layers, desc: 'What each selected creator has to post or do, and by when', errors: [] },
+    { id: 'cm-eligibility', label: 'Who can apply', icon: Users, desc: 'Applicants who meet these are marked as a match, and can be auto-selected', errors: [] },
+    { id: 'cm-pay', label: 'Pay and spots', icon: IndianRupee, desc: 'What creators get, and how many you need', errors: ['reward', 'spotsLeft'] },
+    { id: 'cm-tickets', label: 'Event and passes', icon: Ticket, desc: 'Optional: the event this campaign is for, and passes for selected creators. You send them from the campaign (Send tickets); they go out in the app, by email and on WhatsApp.', errors: [] },
+    { id: 'cm-open', label: 'Open form', icon: ClipboardList, desc: 'A public link anyone can apply from, without the app', errors: null },
+    { id: 'cm-look', label: 'Images and video', icon: ImageIcon, desc: 'How the campaign looks, and who made it', errors: ['media'] },
+    { id: 'cm-visibility', label: 'Publish', icon: Send, desc: 'Who sees it and what happens when people apply', errors: ['applyFormUrl'] },
 ];
+// Errors no other step claims come from the open form's own checks.
+const CLAIMED = new Set(STEPS.flatMap(x => x.errors || []));
 
 const toStr = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? '' : String(v));
 
@@ -230,19 +238,30 @@ const firstImageFrom = (e) => {
     return null;
 };
 
-const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, onCancel, onCopyTaskLink }) => {
+// A campaign started from an event begins with its name, picture and link to it.
+const formForEvent = (uid, eventId) => {
+    const form = blankForm(uid);
+    if (!eventId) return form;
+    const e = (useStore.getState().upcomingEvents || []).find(x => x.id === eventId);
+    return { ...form, eventId, title: e?.title || '', thumbnail: e?.image || e?.hubImage || '' };
+};
+
+const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creators, onSave, onCancel, onCopyTaskLink }) => {
     useStoreSubscription(['upcomingEvents']);
     const user = useStore(s => s.user);
     const addToast = useStore(s => s.addToast);
     const upcomingEvents = useStore(s => s.upcomingEvents);
-    const [form, setForm] = useState(() => blankForm(user?.uid));
+    const [form, setForm] = useState(() => formForEvent(user?.uid, startEventId));
     const [readyFor, setReadyFor] = useState(isEdit ? null : 'new');
-    const baseline = useRef(JSON.stringify(blankForm(user?.uid)));
+    const baseline = useRef(JSON.stringify(form));
     const [openTask, setOpenTask] = useState(null);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState({});
-    const [showPreviewMobile, setShowPreviewMobile] = useState(false);
+    const [step, setStep] = useState('cm-basics');
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const scrollRef = useRef(null);
+    const goStep = (id) => { setStep(id); scrollRef.current?.scrollTo({ top: 0 }); };
     const [announce, setAnnounce] = useState(true);
     const [removeTask, setRemoveTask] = useState(null);
     const [leaving, setLeaving] = useState(false);
@@ -396,7 +415,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
         setErrors(blocking);
         if (Object.keys(blocking).length) {
             const firstKey = Object.keys(blocking)[0];
-            document.getElementById(`cm-field-${firstKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            revealField(`cm-field-${firstKey}`, setStep);
             addToast('Fix the highlighted fields, then save again.', 'warning', { title: 'Campaign not saved yet' });
             return;
         }
@@ -408,7 +427,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                 const taken = await getDocs(query(collection(db, 'campaigns'), where('slug', '==', slug)));
                 if (taken.docs.some(d => d.id !== campaign?.id)) {
                     setErrors({ slug: 'Another campaign already uses this link name.' });
-                    document.getElementById('cm-field-slug')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    revealField('cm-field-slug', setStep);
                     addToast('Another campaign already uses this link name. Pick a different one.', 'warning', { title: 'Link name taken' });
                     return;
                 }
@@ -467,53 +486,61 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
     const pickableCities = PREDEFINED_CITIES.filter(c => !isCampaignCityMatch(c, ''));
     const typedCities = form.targetCities.filter(c => !pickableCities.includes(c));
 
+    const busyUploading = Object.values(uploading).some(Boolean);
+    const steps = STEPS.map(({ errors: keys, ...x }) => ({
+        ...x,
+        count: x.id === 'cm-deliverables' ? form.tasks.length : undefined,
+        alert: keys ? keys.some(k => errors[k]) : Object.keys(errors).some(k => !CLAIMED.has(k)),
+    }));
+    // What the main button does, said on every step: the switch for telling creators is on the last one.
+    const saveSummary = goingLive
+        ? (announce ? 'Goes live and tells matching creators' : 'Goes live without telling creators')
+        : ({ Draft: 'Saved as a draft, hidden from creators', Open: 'Stays open for creators', Live: 'Event is on, applications closed' }[form.status] || 'Closed to new applicants');
+
     return (
-        <div className="pb-28 sm:pb-10">
-            {/* Top bar */}
-            <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 mb-4 flex items-center gap-2 border-b border-black/[0.06] bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/90 sm:-mx-6 sm:px-6 lg:top-0">
-                <button type="button" onClick={cancel} className="flex h-10 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">
-                    <ChevronLeft size={16} /> Campaigns
-                </button>
-                <p className="min-w-0 flex-1 truncate text-[15px] font-bold">
-                    {isEdit ? (form.title || 'Edit campaign') : source ? 'Duplicate campaign' : 'New campaign'}
-                    {dirty && <span className="ml-2 text-[12px] font-semibold text-amber-600 dark:text-amber-300">Unsaved</span>}
-                </p>
-                <Button variant="secondary" onClick={() => setShowPreviewMobile(v => !v)} className="h-10 xl:hidden">
-                    {showPreviewMobile ? <EyeOff size={14} /> : <Eye size={14} />} {showPreviewMobile ? 'Edit' : 'Preview'}
-                </Button>
-                {!isEdit && form.status !== 'Draft' && (
-                    <Button variant="ghost" onClick={() => save('Draft')} disabled={saving} className="hidden h-10 sm:inline-flex">Save as draft</Button>
+        <>
+            <EditorFrame
+                overlay
+                title={isEdit ? (form.title || 'Edit campaign') : source ? 'Duplicate campaign' : 'New campaign'}
+                status={dirty ? <span className="text-amber-600 dark:text-amber-300">Unsaved changes</span> : isEdit ? 'All changes saved' : 'Nothing saved yet'}
+                onBack={cancel}
+                backLabel="Back to campaigns"
+                primary={{ label: primaryLabel, shortLabel: saving ? 'Saving…' : isEdit ? 'Save' : form.status === 'Open' ? 'Publish' : 'Save', onClick: () => save(), disabled: saving || !editReady || busyUploading, busy: saving }}
+                footerActions={!isEdit && form.status !== 'Draft' ? <Button variant="ghost" onClick={() => save('Draft')} disabled={saving || busyUploading}><span className="sm:hidden">Draft</span><span className="hidden sm:inline">Save as draft</span></Button> : null}
+                steps={steps}
+                step={step}
+                onStep={goStep}
+                contentRef={scrollRef}
+                summary={{ label: busyUploading ? 'Uploading…' : 'When you save', value: saveSummary, text: true }}
+                preview={(
+                    <CardPreview caption="Live preview · how creators see the card">
+                        <LivePreview type="campaign" data={previewData} hideDecorations />
+                        <div className="rounded-2xl border border-black/[0.06] p-4 text-[13px] dark:border-white/[0.08]">
+                            <p className="font-bold">Checklist</p>
+                            <ul className="mt-2 space-y-1.5 text-gray-600 dark:text-zinc-300">
+                                {[
+                                    [Boolean(form.title.trim()), 'Title'],
+                                    [Boolean(stripHtml(form.description) || form.briefFiles.length), 'Brief'],
+                                    [form.tasks.length > 0, 'At least one deliverable'],
+                                    [Boolean(form.reward.trim()), 'Reward'],
+                                    [Boolean(form.thumbnail), 'Campaign image'],
+                                ].map(([ok, label]) => (
+                                    <li key={label} className="flex items-center gap-2">
+                                        <span className={cn('h-2 w-2 rounded-full', ok ? accent('green').dot : 'bg-black/15 dark:bg-white/20')} />
+                                        <span className={ok ? '' : 'text-gray-400'}>{label}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </CardPreview>
                 )}
-                <Button variant="primary" onClick={() => save()} disabled={saving || !editReady || Object.values(uploading).some(Boolean)} className="hidden h-10 sm:inline-flex">
-                    {saving && <Spinner />} {primaryLabel}
-                </Button>
-            </div>
-
-            {/* Section jump */}
-            <div className={cn('-mx-4 mb-5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden', showPreviewMobile && 'hidden xl:block')}>
-                <div className="flex gap-1.5">
-                    {SECTIONS.map(s => (
-                        <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                            className="h-9 shrink-0 rounded-full border border-black/10 px-3.5 text-[12.5px] font-semibold text-gray-600 hover:border-black/25 hover:text-gray-900 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25 dark:hover:text-white"
-                        >
-                            {s.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-                <form
-                    id="campaign-editor"
-                    onSubmit={(e) => { e.preventDefault(); save(); }}
-                    noValidate
-                    className={cn('space-y-5', showPreviewMobile && 'hidden xl:block')}
-                >
+                previewOpen={previewOpen}
+                onPreviewOpen={setPreviewOpen}
+            >
+                <form id="campaign-editor" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate className="space-y-5">
                     {editReady && <FormatFillBar text="Have the brief in a message, a PDF or notes? Paste it once and fill the whole campaign." onClick={() => setFormatOpen(true)} />}
-                    <BuilderCard id="cm-basics" title="Basics" hint="What the campaign is and whose it is">
+                    <StepPanel id="cm-basics" step={step}>
+                    <BuilderCard>
                         <div className="space-y-4">
                             <Field label="Campaign title">
                                 <input id="cm-field-title" className={cn(fieldCls, errors.title && 'border-rose-500/60')} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Red Bull campus takeover" />
@@ -550,8 +577,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             </div>
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-brief" title="Brief" hint="What the brand wants and the vibe. Creators read this before applying.">
+                    <StepPanel id="cm-brief" step={step}>
+                    <BuilderCard>
                         <div className="space-y-4">
                             <div id="cm-field-description">
                                 <RichEditor value={form.description} onChange={(v) => set({ description: v })} placeholder="The brand, the goal, the tone, do's and don'ts…" minHeight={180} label="Campaign brief" stripStyles />
@@ -569,8 +598,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             </Field>
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-lineup" title="Artists" hint="Optional: who the campaign is about, with a photo, a short bio and their Spotify. Creators see them under the brief.">
+                    <StepPanel id="cm-lineup" step={step}>
+                    <BuilderCard>
                         <div id="cm-field-lineup">
                             <LineupEditor
                                 rows={form.lineup}
@@ -580,12 +611,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             {err('lineup')}
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard
-                        id="cm-deliverables"
-                        title={`Deliverables${form.tasks.length ? ` · ${form.tasks.length}` : ''}`}
-                        hint="What each selected creator has to post or do"
-                    >
+                    <StepPanel id="cm-deliverables" step={step}>
+                    <BuilderCard>
                         <div className="space-y-3">
                             {form.tasks.length === 0 && (
                                 <div className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center dark:border-white/10">
@@ -633,7 +662,35 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                         </div>
                     </BuilderCard>
 
-                    <BuilderCard id="cm-eligibility" title="Who can apply" hint="Applicants who meet these are marked as a match, and can be auto-selected">
+                    <BuilderCard id="cm-dates" title="Deadlines" hint="When each deliverable is due. Creators see these on their tasks.">
+                        {form.tasks.length === 0 ? (
+                            <p className="text-[13px] text-gray-500">Add deliverables first, then set their due dates here.</p>
+                        ) : (
+                            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                                {form.tasks.map((t, i) => {
+                                    const d = daysUntil(t.deadline);
+                                    return (
+                                        <li key={t.id || i} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-[14px] font-semibold">{t.title || `Deliverable ${i + 1}`}</p>
+                                                <p className={cn('text-[12px]', d !== null && d < 0 ? 'font-semibold text-rose-600 dark:text-rose-300' : 'text-gray-500')}>
+                                                    {d === null ? 'No deadline' : d < 0 ? `Was due ${formatDay(t.deadline)}` : d === 0 ? 'Due today' : `Due ${formatDay(t.deadline)} · in ${d} day${d === 1 ? '' : 's'}`}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2 sm:w-[220px]">
+                                                <input className={cn(fieldCls, 'h-11')} type="date" value={toDayInput(t.deadline)} onChange={(e) => setTask(i, { deadline: e.target.value })} aria-label={`Deadline for ${t.title || `deliverable ${i + 1}`}`} />
+                                                {t.deadline && <Button variant="ghost" onClick={() => setTask(i, { deadline: '' })} className="h-11 px-3">Clear</Button>}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </BuilderCard>
+                    </StepPanel>
+
+                    <StepPanel id="cm-eligibility" step={step}>
+                    <BuilderCard>
                         <div className="space-y-4">
                             <div>
                                 <span className="mb-1 block text-[12px] font-bold text-gray-500">Cities</span>
@@ -647,7 +704,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                                 type="button"
                                                 aria-pressed={on}
                                                 onClick={() => (id ? toggleCity(id) : setCities([]))}
-                                                className={cn('h-9 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                                                className={cn('h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors',
                                                     on ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                                             >
                                                 {label}
@@ -693,7 +750,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                                 type="button"
                                                 aria-pressed={on}
                                                 onClick={() => set({ preferredNiches: on ? form.preferredNiches.filter(x => nicheKey(x) !== nicheKey(n)) : [...form.preferredNiches, n] })}
-                                                className={cn('h-9 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                                                className={cn('h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors',
                                                     on ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                                             >
                                                 {n}
@@ -704,8 +761,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             </div>
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-pay" title="Pay and spots" hint="What creators get, and how many you need">
+                    <StepPanel id="cm-pay" step={step}>
+                    <BuilderCard>
                         <div className="space-y-4">
                             <Field label="Reward shown to creators">
                                 <input id="cm-field-reward" className={cn(fieldCls, errors.reward && 'border-rose-500/60')} value={form.reward} onChange={(e) => set({ reward: e.target.value })} placeholder="e.g. ₹5,000 + product hamper" />
@@ -730,8 +789,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             )}
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-tickets" title="Event passes" hint="Optional: passes for selected creators. You send them from the campaign (Send tickets); they go out in the app, by email and on WhatsApp.">
+                    <StepPanel id="cm-tickets" step={step}>
+                    <BuilderCard>
                         <div className="space-y-4">
                             <Field label="Pass" hint="A QR pass is scanned at the gate. A confirmation tells them they're in, with no QR code. Guestlist tells them their name is on the list. This is the default; you can pick another when you send.">
                                 <Choice
@@ -749,6 +810,11 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                                     <option value="">No linked event</option>
                                     {eventOptions.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
                                 </ThemedSelect>
+                                <p className="mt-1.5 text-[12px] text-gray-500">
+                                    {form.eventId
+                                        ? <Link to={`/admin/ticketing?eventId=${encodeURIComponent(form.eventId)}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Open its tickets, guestlist and check-in</Link>
+                                        : 'No event yet? Save the campaign, then start one from the Connected button on its page: the details carry over.'}
+                                </p>
                             </Field>
                             <Field
                                 label="Ticket categories for creators"
@@ -866,35 +932,13 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             </Field>
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-dates" title="Deadlines" hint="When each deliverable is due. Creators see these on their tasks.">
-                        {form.tasks.length === 0 ? (
-                            <p className="text-[13px] text-gray-500">Add deliverables first, then set their due dates here.</p>
-                        ) : (
-                            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                                {form.tasks.map((t, i) => {
-                                    const d = daysUntil(t.deadline);
-                                    return (
-                                        <li key={t.id || i} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4">
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-[14px] font-semibold">{t.title || `Deliverable ${i + 1}`}</p>
-                                                <p className={cn('text-[12px]', d !== null && d < 0 ? 'font-semibold text-rose-600 dark:text-rose-300' : 'text-gray-500')}>
-                                                    {d === null ? 'No deadline' : d < 0 ? `Was due ${formatDay(t.deadline)}` : d === 0 ? 'Due today' : `Due ${formatDay(t.deadline)} · in ${d} day${d === 1 ? '' : 's'}`}
-                                                </p>
-                                            </div>
-                                            <div className="flex items-center gap-2 sm:w-[220px]">
-                                                <input className={cn(fieldCls, 'h-11')} type="date" value={toDayInput(t.deadline)} onChange={(e) => setTask(i, { deadline: e.target.value })} aria-label={`Deadline for ${t.title || `deliverable ${i + 1}`}`} />
-                                                {t.deadline && <Button variant="ghost" onClick={() => setTask(i, { deadline: '' })} className="h-11 px-3">Clear</Button>}
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </BuilderCard>
-
+                    <StepPanel id="cm-open" step={step}>
                     <OpenFormCard form={form} set={set} title={form.title} targetCity={form.targetCity} errors={errors} err={err} />
+                    </StepPanel>
 
+                    <StepPanel id="cm-look" step={step}>
                     <BuilderCard id="cm-images" title="Images" hint="Upload, paste (Ctrl/Cmd+V) or link">
                         <ImageSlot
                             label={uploading.thumbnail ? 'Campaign image · uploading…' : 'Campaign image (16:9)'}
@@ -920,8 +964,10 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             {err('media')}
                         </div>
                     </BuilderCard>
+                    </StepPanel>
 
-                    <BuilderCard id="cm-visibility" title="Visibility" hint="Who sees it and what happens when people apply">
+                    <StepPanel id="cm-visibility" step={step}>
+                    <BuilderCard>
                         <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                             <div className="py-2"><Toggle label="Apply from the website" hint="Creators can apply from the public campaign page" checked={form.websiteApplyEnabled} onChange={(v) => set({ websiteApplyEnabled: v })} /></div>
                             {form.websiteApplyEnabled && (
@@ -968,44 +1014,9 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                             )}
                         </div>
                     </BuilderCard>
+                    </StepPanel>
                 </form>
-
-                <aside className={cn('mx-auto w-full max-w-sm space-y-3 xl:sticky xl:top-24 xl:max-w-none xl:self-start', !showPreviewMobile && 'hidden xl:block')}>
-                    <p className="text-[12px] font-bold text-gray-500">Live preview · how creators see the card</p>
-                    <LivePreview type="campaign" data={previewData} hideDecorations />
-                    <div className="rounded-2xl border border-black/[0.06] p-4 text-[13px] dark:border-white/[0.08]">
-                        <p className="font-bold">Checklist</p>
-                        <ul className="mt-2 space-y-1.5 text-gray-600 dark:text-zinc-300">
-                            {[
-                                [Boolean(form.title.trim()), 'Title'],
-                                [Boolean(stripHtml(form.description) || form.briefFiles.length), 'Brief'],
-                                [form.tasks.length > 0, 'At least one deliverable'],
-                                [Boolean(form.reward.trim()), 'Reward'],
-                                [Boolean(form.thumbnail), 'Campaign image'],
-                            ].map(([ok, label]) => (
-                                <li key={label} className="flex items-center gap-2">
-                                    <span className={cn('h-2 w-2 rounded-full', ok ? accent('green').dot : 'bg-black/15 dark:bg-white/20')} />
-                                    <span className={ok ? '' : 'text-gray-400'}>{label}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </aside>
-            </div>
-
-            {/* Phone save bar */}
-            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-black/[0.06] bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/95 sm:hidden">
-                <div className="flex gap-2">
-                    {!isEdit && form.status !== 'Draft' ? (
-                        <Button variant="secondary" onClick={() => save('Draft')} disabled={saving} className="h-12">Draft</Button>
-                    ) : (
-                        <Button variant="ghost" onClick={cancel} className="h-12">Cancel</Button>
-                    )}
-                    <Button variant="primary" onClick={() => save()} disabled={saving || !editReady || Object.values(uploading).some(Boolean)} className="h-12 flex-1">
-                        {saving && <Spinner />} {primaryLabel}
-                    </Button>
-                </div>
-            </div>
+            </EditorFrame>
 
             <FormatFillSheet
                 open={formatOpen}
@@ -1019,7 +1030,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                 parse={parseCampaignFormat}
                 onFill={(patch) => { setForm(prev => applyCampaignFormat(prev, patch, { editing: isEdit })); setErrors({}); }}
                 needs={formatOpen ? Object.values(validate()) : []}
-                onDone={() => document.getElementById('cm-basics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                onDone={() => goStep('cm-basics')}
             />
             <ConfirmSheet
                 open={removeTask !== null}
@@ -1043,7 +1054,7 @@ const CampaignEditor = ({ campaign, source, isEdit, loaded, creators, onSave, on
                 message="Your changes to this campaign haven't been saved."
                 onConfirm={() => { setLeaving(false); onCancel(); }}
             />
-        </div>
+        </>
     );
 };
 

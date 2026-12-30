@@ -44,7 +44,7 @@ export const Field = ({ label, optional, hint, auto, children, className }) => (
             {label}
             {optional && <span className="font-medium">(optional)</span>}
             {auto && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-neon-green/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-neon-green">
+                <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-neon-green/10 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-neon-green">
                     <Sparkles size={10} /> From PDF
                 </span>
             )}

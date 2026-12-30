@@ -19,7 +19,7 @@ import { StatusBadge, Handle, STATUS_ACTIONS, when } from './parts';
 /* One application: every field, status actions and its own history. */
 
 const Row = ({ label, children }) => (children === null || children === undefined || children === '' ? null : (
-    <div className="flex justify-between gap-4 py-2 text-[13.5px]">
+    <div className="flex justify-between gap-4 py-2 text-[14px]">
         <dt className="shrink-0 text-gray-500">{label}</dt>
         <dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{children}</dd>
     </div>

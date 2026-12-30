@@ -6,20 +6,9 @@
  * Firestore Timestamps or {seconds}. Everything is bucketed by the day in
  * India (IST), so a payout saved at 1am IST never slides into the day before.
  */
-import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Coins from 'lucide-react/dist/esm/icons/coins';
-import Users from 'lucide-react/dist/esm/icons/users';
 import {
     INVOICE_STATUS, invoiceAdvance, invoiceBalance, invoiceCollected, invoicePayments, invoiceTotal,
 } from '../../../lib/invoicing';
-
-export const FINANCE_TABS = [
-    { name: 'Overview', path: '/admin/finance', icon: LayoutGrid },
-    { name: 'Spends', path: '/admin/spends', icon: IndianRupee },
-    { name: 'Other income', path: '/admin/other-income', icon: Coins },
-    { name: 'Payees', path: '/admin/payees', icon: Users },
-];
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 export const amountOf = (n) => {

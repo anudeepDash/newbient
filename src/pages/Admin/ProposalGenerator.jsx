@@ -1,12 +1,8 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Eye from 'lucide-react/dist/esm/icons/eye';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import Send from 'lucide-react/dist/esm/icons/send';
 import Save from 'lucide-react/dist/esm/icons/save';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Download from 'lucide-react/dist/esm/icons/download';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import Lock from 'lucide-react/dist/esm/icons/lock';
@@ -25,12 +21,14 @@ import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
 import ScrollText from 'lucide-react/dist/esm/icons/scroll-text';
 
 import { useStore } from '../../lib/store';
+import { startLinks } from '../../lib/links';
+import { withLinkSources } from '../../hooks/useLinkSources';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { isProposalClosed, nextProposalNumber, proposalState, PROPOSAL_STATE_LABEL, PROPOSAL_STATUS } from '../../lib/proposals';
 import { useAccent } from '../../components/admin/theme';
 import { Badge, Button, EmptyState } from '../../components/admin/ui';
-import Sheet from '../../components/admin/Sheet';
+import EditorFrame from '../../components/admin/EditorFrame';
 import {
     V2CoverEditor, V2StrategyEditor, V2BlueprintEditor, V2DeliverablesEditor, V2PricingEditor, V2DeepDiveEditor, V2ClosingEditor,
 } from '../../components/admin/V2ProposalEditorSections';
@@ -90,30 +88,6 @@ const LEGACY_SECTIONS = [
 
 const timeNow = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-const SectionNavButton = ({ s, index, active, onClick, compact }) => {
-    const a = useAccent();
-    if (compact) {
-        return (
-            <button type="button" onClick={onClick} aria-current={active ? 'step' : undefined}
-                className={cn('flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
-                    active ? a.solid : 'text-gray-500 hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/5 dark:hover:text-white')}>
-                <s.icon size={14} /> {s.label}
-            </button>
-        );
-    }
-    return (
-        <button type="button" onClick={onClick} aria-current={active ? 'step' : undefined}
-            className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                active ? cn(a.soft, 'text-gray-900 dark:text-white') : 'text-gray-600 hover:bg-black/[0.04] dark:text-zinc-400 dark:hover:bg-white/[0.04]')}>
-            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? a.chip : 'bg-black/[0.04] dark:bg-white/[0.06]')}><s.icon size={15} /></span>
-            <span className="min-w-0">
-                <span className="block truncate text-[13px] font-bold">{s.label}</span>
-                <span className="block text-[11px] tabular-nums text-gray-400">Step {index + 1}</span>
-            </span>
-        </button>
-    );
-};
-
 const ProposalGenerator = () => {
     useStoreSubscription(['proposals']);
     const { id } = useParams();
@@ -124,7 +98,14 @@ const ProposalGenerator = () => {
     const activeModel = useStore(s => s.activeModel);
     const addToast = useStore(s => s.addToast);
 
-    const [formData, setFormData] = useState(newProposalData);
+    // Started from a campaign or an event: its details carry over and the proposal stays linked to it.
+    // Worked out again for each new one: this screen stays mounted from one document to the next.
+    const start = useMemo(() => (id ? { fields: {} } : startLinks(window.location.search, useStore.getState())), [id]);
+    const [formData, setFormData] = useState(() => {
+        const blank = newProposalData();
+        const name = start.campaign?.title || start.event?.title;
+        return { ...blank, ...(start.campaign?.brand ? { clientName: start.campaign.brand } : {}), ...(name ? { campaignName: name } : {}) };
+    });
     const [items, setItems] = useState([]);
     const [section, setSection] = useState('client');
     const [previewPage, setPreviewPage] = useState(0);
@@ -239,7 +220,7 @@ const ProposalGenerator = () => {
                 setFormData(prev => (!prev.proposalNumber || prev.proposalNumber === old ? { ...prev, proposalNumber: fresh } : prev));
             }
             if (!createPromiseRef.current) {
-                createPromiseRef.current = useStore.getState().addProposal(data).catch(err => { createPromiseRef.current = null; throw err; });
+                createPromiseRef.current = useStore.getState().addProposal({ ...start.fields, ...data }).catch(err => { createPromiseRef.current = null; throw err; });
             }
             const newId = await createPromiseRef.current;
             justCreatedIdRef.current = newId;
@@ -354,12 +335,6 @@ const ProposalGenerator = () => {
     }, [pages.length, previewPage]);
 
     const scrollRef = useRef(null);
-    const pillsRef = useRef(null);
-    useEffect(() => {
-        const nav = pillsRef.current;
-        const pill = nav?.querySelector('[aria-current="step"]');
-        if (nav && pill) nav.scrollTo({ left: pill.offsetLeft - nav.clientWidth / 2 + pill.clientWidth / 2, behavior: 'smooth' });
-    }, [section]);
     const goTo = (sectionId) => {
         const s = sections.find(x => x.id === sectionId) || sections[0];
         setSection(s.id);
@@ -373,8 +348,6 @@ const ProposalGenerator = () => {
         if (!sections.some(s => s.id === section)) setSection('client');
     }, [sections, section]);
 
-    const index = Math.max(0, sections.findIndex(s => s.id === section));
-    const current = sections[index];
 
     const download = async () => {
         if (downloading) return;
@@ -479,61 +452,50 @@ const ProposalGenerator = () => {
     const waiting = Boolean(id && loadedIdRef.current !== id);
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white">
+        <>
             {/* Fonts the document paper uses. */}
             <style dangerouslySetInnerHTML={{ __html: ".font-signature{font-family:'Caveat',cursive;}" }} />
 
-            <header className="relative z-30 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/90">
-                <div className="flex h-14 items-center gap-1.5 px-2 sm:gap-2 sm:px-4">
-                    <button type="button" onClick={leave} aria-label="Back to proposals" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
-                        <ArrowLeft size={18} />
-                    </button>
-                    <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <p className="truncate text-[15px] font-bold leading-tight">
-                                {waiting ? 'Loading…' : currentId ? (formData.clientName || 'Untitled proposal') : 'New proposal'}
-                                {!waiting && formData.proposalNumber && <span className="font-medium text-gray-500"> · {formData.proposalNumber}</span>}
-                            </p>
-                            <Badge tone={stateCfg.tone} className="hidden sm:inline-flex">{stateCfg.label}</Badge>
-                        </div>
-                        <p className={cn('truncate text-[11.5px] font-medium', autosaveStatus === 'error' ? 'text-red-500' : 'text-gray-500')}>{saveText}</p>
-                    </div>
-                    {!locked && (
-                        <Button variant="secondary" size="sm" className="h-10" onClick={() => setAiOpen(true)} aria-label="Write with AI">
-                            <Sparkles size={15} className={a.text} /> <span className="hidden sm:inline">AI</span>
+            <EditorFrame
+                title={waiting ? 'Loading…' : currentId ? (formData.clientName || 'Untitled proposal') : 'New proposal'}
+                subtitle={waiting ? '' : formData.proposalNumber}
+                badge={<Badge tone={stateCfg.tone}>{stateCfg.label}</Badge>}
+                status={saveText}
+                statusError={autosaveStatus === 'error'}
+                onBack={leave}
+                backLabel="Back to proposals"
+                navLabel="Proposal sections"
+                steps={sections}
+                step={section}
+                onStep={goTo}
+                contentRef={scrollRef}
+                actions={(
+                    <>
+                        {!locked && (
+                            <Button variant="secondary" onClick={() => setAiOpen(true)} className="w-11 px-0 sm:w-auto sm:px-4" aria-label="Write with AI">
+                                <Sparkles size={15} className={a.text} /> <span className="hidden sm:inline">AI</span>
+                            </Button>
+                        )}
+                        <Button variant="secondary" className="hidden sm:inline-flex" onClick={download} disabled={downloading}>
+                            {downloading ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} PDF
                         </Button>
-                    )}
-                    <Button variant="secondary" size="sm" className="h-10 lg:hidden" onClick={() => setPreviewOpen(true)} aria-label="Preview">
-                        <Eye size={15} /> <span className="hidden sm:inline">Preview</span>
+                    </>
+                )}
+                primary={{ label: locked ? 'Share' : 'Review & send', shortLabel: locked ? 'Share' : 'Send', icon: Send, onClick: () => goTo('review'), inFooter: false }}
+                summary={{ label: isV2 ? 'Deal value' : 'Total', value: totals.totalAmount ? `₹${totals.totalAmount.toLocaleString('en-IN')}` : '—' }}
+                footerActions={!locked && (
+                    <Button variant="secondary" onClick={() => save()} disabled={saving}>
+                        {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />} Save
                     </Button>
-                    <Button variant="secondary" size="sm" className="hidden h-10 lg:inline-flex" onClick={download} disabled={downloading}>
-                        {downloading ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} PDF
-                    </Button>
-                    <Button variant="accent" size="sm" className="h-10" onClick={() => goTo('review')}>
-                        <Send size={15} /> <span className="hidden sm:inline">{locked ? 'Share' : 'Review & send'}</span>
-                    </Button>
-                </div>
-                <nav ref={pillsRef} aria-label="Proposal sections" className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] sm:px-4 xl:hidden [&::-webkit-scrollbar]:hidden">
-                    {sections.map((s, i) => <SectionNavButton key={s.id} s={s} index={i} active={s.id === section} onClick={() => goTo(s.id)} compact />)}
-                </nav>
-            </header>
-
-            <main className="flex min-h-0 flex-1 overflow-hidden">
-                <aside className="hidden w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-black/[0.06] p-3 dark:border-white/[0.06] xl:flex">
-                    <p className="px-3 pb-1 pt-1 text-[12px] font-bold text-gray-500">{isV2 ? 'Proposal' : 'Classic proposal'}</p>
-                    {sections.map((s, i) => <SectionNavButton key={s.id} s={s} index={i} active={s.id === section} onClick={() => goTo(s.id)} />)}
-                </aside>
-
-                <section ref={scrollRef} className="relative flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-                    <div className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5 sm:px-6">
-                        <div className="mb-5 flex items-start gap-3">
-                            <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', a.chip)}><current.icon size={20} /></span>
-                            <div className="min-w-0">
-                                <h1 className="text-[22px] font-extrabold leading-tight tracking-tight">{current.label}</h1>
-                                <p className="text-[13px] text-gray-500">{current.desc}</p>
-                            </div>
-                        </div>
-
+                )}
+                preview={waiting ? <div className="w-full flex-1 bg-gray-200/70 dark:bg-[#050608]" /> : (
+                    <PreviewPane className="min-h-0 w-full flex-1" pages={pages} page={previewPage} onPage={setPreviewPage} formData={deferredForm} totals={previewTotals} />
+                )}
+                previewOpen={previewOpen}
+                onPreviewOpen={setPreviewOpen}
+                previewSubtitle={formData.proposalNumber}
+                previewFooter={<Button variant="secondary" className="w-full" onClick={download} disabled={downloading}>{downloading ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} Download PDF</Button>}
+            >
                         {locked && (
                             <div className={cn('mb-5 rounded-2xl border p-4', live.status === PROPOSAL_STATUS.ACCEPTED ? 'border-emerald-500/30 bg-emerald-500/[0.06]' : 'border-red-500/30 bg-red-500/[0.06]')}>
                                 <p className="flex items-center gap-2 text-[14px] font-bold"><Lock size={15} /> {live.status === PROPOSAL_STATUS.ACCEPTED ? 'Accepted. This proposal is locked.' : 'Declined. This proposal is locked.'}</p>
@@ -557,47 +519,13 @@ const ProposalGenerator = () => {
                                 {renderSection()}
                             </div>
                         )}
-                    </div>
-
-                    {/* Sticky save bar */}
-                    <div className="sticky bottom-0 z-20 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b0f]/95">
-                        <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3 sm:px-6">
-                            <div className="min-w-0 flex-1">
-                                <p className="text-[11px] text-gray-500">{isV2 ? 'Deal value' : 'Total'}</p>
-                                <p className="truncate text-[16px] font-extrabold tabular-nums">{totals.totalAmount ? `₹${totals.totalAmount.toLocaleString('en-IN')}` : '—'}</p>
-                            </div>
-                            <button type="button" onClick={() => goTo(sections[index - 1]?.id)} disabled={index === 0} aria-label="Previous section" className="flex h-11 w-11 items-center justify-center rounded-xl border border-black/10 disabled:opacity-30 dark:border-white/10"><ChevronLeft size={18} /></button>
-                            {index < sections.length - 1 ? (
-                                <button type="button" onClick={() => goTo(sections[index + 1].id)} className="flex h-11 items-center gap-1 rounded-xl border border-black/10 px-3 text-[13px] font-bold dark:border-white/10">
-                                    <span className="hidden sm:inline">{sections[index + 1].label}</span><span className="sm:hidden">Next</span> <ChevronRight size={16} />
-                                </button>
-                            ) : null}
-                            {!locked && (
-                                <Button variant="primary" className="h-11" onClick={() => save()} disabled={saving}>
-                                    {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />} Save
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                </section>
-
-                <aside className="hidden w-[420px] shrink-0 border-l border-black/[0.06] dark:border-white/[0.06] lg:flex 2xl:w-[560px]">
-                    {waiting ? <div className="w-full bg-gray-200/70 dark:bg-[#050608]" /> : (
-                        <PreviewPane className="w-full" pages={pages} page={previewPage} onPage={setPreviewPage} formData={deferredForm} totals={previewTotals} />
-                    )}
-                </aside>
-            </main>
-
-            <Sheet open={previewOpen} onClose={() => setPreviewOpen(false)} size="xl" title="Preview" subtitle={formData.proposalNumber || undefined} bodyClassName="flex flex-col p-0"
-                footer={<Button variant="secondary" className="h-11 w-full" onClick={download} disabled={downloading}>{downloading ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />} Download PDF</Button>}>
-                <PreviewPane className="h-[70dvh]" pages={pages} page={previewPage} onPage={setPreviewPage} formData={deferredForm} totals={previewTotals} />
-            </Sheet>
+            </EditorFrame>
 
             <AiSheet open={aiOpen} onClose={() => setAiOpen(false)} onApply={applyAi} getDoc={getAiDoc} activeModel={activeModel}
                 hasContent={Boolean(currentId || dirtyRef.current)} />
             <RefineSheet target={refineTarget} onClose={() => setRefineTarget(null)} />
-        </div>
+        </>
     );
 };
 
-export default ProposalGenerator;
+export default withLinkSources(ProposalGenerator);

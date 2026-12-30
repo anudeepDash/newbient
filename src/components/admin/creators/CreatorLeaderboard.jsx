@@ -61,7 +61,7 @@ const PodiumCard = ({ row, leader, onOpen, tall }) => {
         <button
             type="button"
             onClick={() => onOpen(c)}
-            className={cn('relative flex w-full flex-col items-center rounded-3xl border p-5 text-center transition-transform hover:-translate-y-0.5',
+            className={cn('relative flex w-full flex-col items-center rounded-2xl border p-5 text-center transition-transform hover:-translate-y-0.5',
                 medal.card.border, medal.card.soft, tall ? 'sm:pb-8 sm:pt-7' : 'sm:mt-8')}
         >
             {row.rank === 1 && <Crown size={22} className="absolute -top-3 rounded-full bg-white p-0.5 text-amber-500 dark:bg-[#0d0f15]" />}

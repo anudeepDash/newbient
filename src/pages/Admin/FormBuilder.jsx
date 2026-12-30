@@ -8,6 +8,7 @@ import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import FileSearch from 'lucide-react/dist/esm/icons/file-search';
 import { useStore } from '../../lib/store';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
 import { copyToClipboard } from '../../lib/clipboard';
@@ -190,7 +191,8 @@ const FormBuilder = () => {
             if (!ok) return;
         }
 
-        const { id: _id, createdAt, responseCount, lastResponseAt, ...rest } = form;
+        // Links to a campaign or an event are changed under Connected, not here.
+        const { id: _id, createdAt, responseCount, lastResponseAt, relatedCampaignId, relatedEventId, ...rest } = form;
         const payload = {
             ...rest,
             title: form.title.trim(),
@@ -252,7 +254,7 @@ const FormBuilder = () => {
     const saveLabel = saving ? 'Saving…' : id ? 'Save changes' : 'Publish form';
 
     return (
-        <AdminCommunityHubLayout studioHeader={{ title: id ? 'Edit form' : 'New form', icon: ClipboardList, description: 'Build the questions, preview, publish' }} hideTabs>
+        <AdminCommunityHubLayout studioHeader={{ title: id ? 'Edit form' : 'New form', icon: ClipboardList, description: 'Build the questions, preview, publish' }} hideTabs action={existing ? <ConnectedMenu kind="form" item={existing} /> : null}>
             <div className="pb-28 sm:pb-10">
                 <EditorBar backLabel="Forms" onBack={leave} title={form.title || (id ? 'Edit form' : 'New form')}>
                     <Button variant="secondary" onClick={() => setShowPreviewMobile(v => !v)} className="h-10 xl:hidden">

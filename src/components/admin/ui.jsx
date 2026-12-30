@@ -5,7 +5,6 @@ import Search from 'lucide-react/dist/esm/icons/search';
 import X from 'lucide-react/dist/esm/icons/x';
 import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import { cn } from '../../lib/utils';
 import { accent, useAccent } from './theme';
 import ThemedSelect from './ThemedSelect';
@@ -16,8 +15,8 @@ export { MobileActionSheet };
 
 /*
  * Shared building blocks for every admin screen: hairline-bordered surfaces,
- * sentence-case labels, neon-green primary actions, and colour from the
- * current module's accent (see ./theme.js). Use these instead of one-off styles
+ * sentence-case labels, one neon-green main button, and colour from the
+ * current section's accent (see ./theme.js). Use these instead of one-off styles
  * so every module looks the same.
  */
 
@@ -27,7 +26,7 @@ export const SURFACE = 'rounded-2xl border border-black/[0.06] bg-white dark:bor
 export const Card = ({ className, children, ...rest }) => (
     <div
         className={cn(
-            'rounded-3xl border border-black/[0.06] bg-white/70 shadow-[0_8px_32px_rgba(0,0,0,0.02)] backdrop-blur-2xl dark:border-white/[0.08] dark:bg-[#0c0e14]/80 dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
+            SURFACE,
             className
         )}
         {...rest}
@@ -52,6 +51,29 @@ export const Panel = ({ title, hint, action, children, className, ...rest }) => 
     </section>
 );
 
+/** Pick one of a few short options (payment method, category…). */
+export const ChipGroup = ({ value, onChange, options, label }) => (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+        {options.map(opt => (
+            <button
+                key={opt}
+                type="button"
+                role="radio"
+                aria-checked={value === opt}
+                onClick={() => onChange(opt)}
+                className={cn(
+                    'h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
+                    value === opt
+                        ? 'border-emerald-500/60 bg-neon-green/[0.08] text-gray-900 dark:border-neon-green/50 dark:text-white'
+                        : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/20'
+                )}
+            >
+                {opt}
+            </button>
+        ))}
+    </div>
+);
+
 const BUTTON_VARIANTS = {
     primary: 'bg-neon-green text-black hover:bg-[#5dff3f] shadow-sm shadow-emerald-500/20',
     secondary: 'border border-black/10 bg-white text-gray-800 hover:border-black/20 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:border-white/20',
@@ -61,11 +83,16 @@ const BUTTON_VARIANTS = {
 };
 
 const BUTTON_SIZES = {
-    sm: 'h-9 px-3 text-[12.5px] gap-1.5 rounded-lg',
-    md: 'h-10 px-4 text-[13.5px] gap-2 rounded-xl',
+    sm: 'h-9 px-3 text-[13px] gap-1.5 rounded-lg',
+    md: 'h-11 px-4 text-[14px] gap-2 rounded-xl',
 };
 
-/** variant: primary (brand green) | accent (this module's colour) | secondary | ghost | danger | success */
+/**
+ * variant: primary | accent | secondary | ghost | danger | success.
+ * The main button is brand green on every page. `accent` is the same button; at
+ * size sm (repeated on each card of a list) it's a quiet tint of the section colour,
+ * so a grid of cards isn't a wall of green.
+ */
 export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', className, children, as: Comp = 'button', ...rest }, ref) => {
     const moduleAccent = useAccent();
     return (
@@ -74,7 +101,9 @@ export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', cl
             type={Comp === 'button' ? (rest.type || 'button') : undefined}
             className={cn(
                 'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-semibold transition-all active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:pointer-events-none disabled:opacity-40',
-                variant === 'accent' ? cn(moduleAccent.solid, 'hover:opacity-90') : BUTTON_VARIANTS[variant],
+                variant === 'accent'
+                    ? (size === 'sm' ? cn(moduleAccent.chip, 'hover:opacity-80') : BUTTON_VARIANTS.primary)
+                    : BUTTON_VARIANTS[variant],
                 BUTTON_SIZES[size],
                 className
             )}
@@ -117,7 +146,6 @@ export const CampaignStatusBadge = ({ status }) => {
     return <Badge tone={isOpen ? 'green' : 'red'}>{isOpen ? 'Open' : (status || 'Closed')}</Badge>;
 };
 
-// Mirrors the compact StatCard used across admin hubs.
 /**
  * A number with a label. tone defaults to the module accent. Pass `to` (link),
  * `onClick` (filter) and `active` for clickable tiles.
@@ -142,8 +170,9 @@ export const StatTile = ({ label, value, hint, to, onClick, active, tone, icon: 
         </div>
     );
     const cls = cn(
-        'block w-full rounded-2xl border bg-white p-3.5 text-left transition-all dark:bg-white/[0.03] sm:p-4',
-        active ? cn(a.border, a.soft) : 'border-black/[0.06] dark:border-white/[0.08]',
+        SURFACE,
+        'block h-full w-full p-3.5 text-left transition-all sm:p-4',
+        active && cn(a.border, a.soft),
         (to || onClick) && 'hover:-translate-y-0.5 hover:border-black/15 dark:hover:border-white/20',
         className
     );
@@ -404,7 +433,7 @@ export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'butto
         {Icon && <Icon size={14} className={cn('mt-0.5 shrink-0', danger ? 'text-red-500' : 'text-gray-400')} />}
         <span className="min-w-0 flex-1">
             <span className="block">{children}</span>
-            {hint && <span className="mt-0.5 block truncate text-[11.5px] font-medium text-gray-500 dark:text-zinc-400">{hint}</span>}
+            {hint && <span className="mt-0.5 block truncate text-[12px] font-medium text-gray-500 dark:text-zinc-400">{hint}</span>}
         </span>
     </Comp>
 );

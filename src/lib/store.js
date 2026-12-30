@@ -2831,6 +2831,9 @@ export const useStore = create((set, get) => ({
             status: INVOICE_STATUS.PENDING,
             selectedLogo: p.selectedLogo || 'entertainment',
             sourceProposalId: p.id,
+            // Keeps the campaign and event the proposal was linked to.
+            relatedCampaignId: p.relatedCampaignId || null,
+            relatedEventId: p.relatedEventId || null,
             note: p.proposalNumber ? `As per proposal ${p.proposalNumber}.` : '',
             createdAt: new Date().toISOString(),
         });
@@ -4905,6 +4908,44 @@ export const useStore = create((set, get) => ({
         }));
         if (!done.length && failed.length) throw new Error("Couldn't save that change.");
         return { done, failed };
+    },
+
+    /**
+     * Marks creators paid for a campaign, or undoes it (payout null). The server
+     * keeps Spends in step (api/_lib/creatorPayouts.js), so this only goes through it.
+     * Returns { done, failed, spends }: spends says what happened to each one's Spend.
+     */
+    setCampaignPayout: async (campaignId, uidArray, payout) => {
+        const keys = uidArray || [];
+        const results = [];
+        for (let i = 0; i < keys.length; i += 100) {
+            const batch = keys.slice(i, i + 100);
+            try {
+                const res = await fetch('/api/creator-join?action=creator-payout', {
+                    method: 'POST',
+                    headers: await authJsonHeaders(),
+                    body: JSON.stringify({ campaignId, creatorIds: batch, payout }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || `HTTP ${res.status}`);
+                results.push(...data.results);
+            } catch (e) {
+                console.error('[store] setCampaignPayout failed:', e.message);
+                results.push(...batch.map(id => ({ id, ok: false })));
+            }
+        }
+        const done = results.filter(r => r.ok).map(r => r.id);
+        const failed = results.filter(r => !r.ok).map(r => r.id);
+        if (!done.length && failed.length) throw new Error("Couldn't save that payment.");
+        const spendIds = Object.fromEntries(results.filter(r => r.spendId).map(r => [r.id, r.spendId]));
+        set(state => ({
+            creators: (state.creators || []).map(c => {
+                if (!(done.includes(c.uid) || done.includes(c.id))) return c;
+                const was = c.campaignPayouts?.[campaignId] || {};
+                return { ...c, campaignPayouts: { ...(c.campaignPayouts || {}), [campaignId]: payout ? { ...was, status: 'paid', ...payout, ...(spendIds[c.id] || spendIds[c.uid] ? { spendId: spendIds[c.id] || spendIds[c.uid] } : {}) } : null } };
+            })
+        }));
+        return { done, failed, spends: results.filter(r => r.ok).map(r => r.spend) };
     },
 
     verifyInstagramFollowers: async (uid, accessToken) => {

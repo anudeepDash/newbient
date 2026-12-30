@@ -158,7 +158,7 @@ export const AutomaticMessages = ({ api }) => {
             <div className="mb-3 flex flex-wrap items-center gap-2">
                 <Zap size={15} className="text-amber-500" />
                 <h4 className="mr-auto text-[14px] font-bold">Goes out by itself</h4>
-                <span className="flex items-center gap-1.5 text-[11.5px] text-gray-500"><span className="h-2 w-2 rounded-full bg-emerald-500" /> On <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" /> Waiting for Meta</span>
+                <span className="flex items-center gap-1.5 text-[12px] text-gray-500"><span className="h-2 w-2 rounded-full bg-emerald-500" /> On <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" /> Waiting for Meta</span>
             </div>
             <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
                 {AUTOMATIC.map(a => (
@@ -166,13 +166,13 @@ export const AutomaticMessages = ({ api }) => {
                         <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', live(a.kind) ? 'bg-emerald-500' : 'bg-amber-400')} />
                         <span className="min-w-0">
                             <span className="block text-[13px] font-semibold">{a.label}</span>
-                            <span className="block text-[11.5px] leading-snug text-gray-500">{a.when}</span>
-                            {a.short && taskTemplateOf(on) === 'posts_open' && <span className="block text-[11.5px] leading-snug text-amber-600 dark:text-amber-300">{a.short}</span>}
+                            <span className="block text-[12px] leading-snug text-gray-500">{a.when}</span>
+                            {a.short && taskTemplateOf(on) === 'posts_open' && <span className="block text-[12px] leading-snug text-amber-600 dark:text-amber-300">{a.short}</span>}
                         </span>
                     </li>
                 ))}
             </ul>
-            <p className="mt-3 text-[11.5px] text-gray-500">Submit waiting templates from <Link to="/admin/whatsapp" className="underline">WhatsApp → Templates</Link>.</p>
+            <p className="mt-3 text-[12px] text-gray-500">Submit waiting templates from <Link to="/admin/whatsapp" className="underline">WhatsApp → Templates</Link>.</p>
         </Card>
     );
 };
@@ -320,7 +320,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                         );
                     })}
                 </div>
-                <p className="text-[12.5px] text-gray-500">{meta.hint}.</p>
+                <p className="text-[13px] text-gray-500">{meta.hint}.</p>
             </div>
 
             {pick === 'invite' ? (
@@ -442,7 +442,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                                             <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5">
                                                 <input type="checkbox" checked={picked.has(a.id)} onChange={() => setPicked(s => { const n = new Set(s); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })} className="h-4 w-4 accent-emerald-600" />
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-[13.5px] font-semibold">{a.fullName}</span>
+                                                    <span className="block truncate text-[14px] font-semibold">{a.fullName}</span>
                                                     <span className="block truncate text-[12px] text-gray-500">{a.instagramHandle ? <><Handle handle={a.instagramHandle} /> · </> : null}{a.phone}</span>
                                                 </span>
                                                 {a.interestedAt && <Badge tone="teal">Interested</Badge>}
@@ -456,7 +456,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                                 <p className="px-4 py-6 text-center text-[13px] text-gray-500">{inSegment.length ? 'Nobody matches that search.' : pick === 'reach_out' ? 'No imported numbers yet. Use Import a sheet on the People tab.' : 'Nobody in this group yet.'}</p>
                             )}
                         </div>
-                        {applications.some(a => a.whatsappOptOut || !a.phone) && <p className="text-[11.5px] text-gray-500">People with no WhatsApp number, or who replied STOP, aren’t listed.</p>}
+                        {applications.some(a => a.whatsappOptOut || !a.phone) && <p className="text-[12px] text-gray-500">People with no WhatsApp number, or who replied STOP, aren’t listed.</p>}
                     </div>
                 </Card>
 
@@ -464,7 +464,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                     <Card className="space-y-3 p-4">
                         <p className="text-[12px] font-bold text-gray-500">What {sample ? (sample.fullName || '').split(' ')[0] || 'they' : 'they'} will get</p>
                         {preview ? <Bubble text={preview} image={campaign.image || campaign.coverImage || campaign.bannerImage || campaign.thumbnail} buttons={buttonsOf(shownKind)} /> : <p className="text-[13px] text-gray-500">Pick a task to see the message.</p>}
-                        {missing && <p className="text-[12.5px] font-semibold text-amber-600 dark:text-amber-300">{missing}</p>}
+                        {missing && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">{missing}</p>}
                         <Button variant="success" className="h-11 w-full" disabled={!canSend} onClick={() => setConfirm(true)}>
                             {sending ? <Spinner /> : <Send size={14} />} {!isLive ? 'Waiting for Meta approval' : recipients.length ? `${kind === 'task_reminder' ? 'Remind' : 'Send to'} ${recipients.length}${kind === 'task_reminder' ? ' now' : ''}` : 'Nobody picked'}
                         </Button>

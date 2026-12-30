@@ -22,7 +22,7 @@ const Maintenance = () => {
 
     return (
         <div className="flex min-h-[80dvh] items-center justify-center px-4 py-16 font-heading">
-            <div className="w-full max-w-md rounded-3xl border border-black/[0.06] bg-white p-6 text-center shadow-sm dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-10">
+            <div className="w-full max-w-md rounded-2xl border border-black/[0.06] bg-white p-6 text-center shadow-sm dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-10">
                 <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300">
                     <Construction size={28} />
                 </span>

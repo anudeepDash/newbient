@@ -233,7 +233,7 @@ const BrandPartnersManager = () => {
                             <div className="relative">
                                 <LogoTile client={client} className="h-20" />
                                 <span className={cn('absolute left-1.5 top-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums', accent('green').chip)}>{i + 1}</span>
-                                {!client.logoUrl && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">No logo</span>}
+                                {!client.logoUrl && <span className="absolute bottom-1.5 right-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">No logo</span>}
                             </div>
                             <div className="mt-2 flex items-start gap-1">
                                 <div className="min-w-0 flex-1">

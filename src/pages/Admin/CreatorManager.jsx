@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { HeaderActions } from '../../components/admin/AdminCommunityHubLayout';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useStore } from '../../lib/store';
@@ -598,6 +599,9 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
 
     return (
         <div className={cn('space-y-5', showBulkBar && 'pb-32 lg:pb-24')}>
+            <HeaderActions>
+                <Button variant="primary" onClick={() => setIsAddModalOpen(true)} className="w-full sm:w-auto"><Plus size={15} /> Add creator</Button>
+            </HeaderActions>
             {detailNotFound && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 sm:flex-row sm:items-center">
                     <AlertTriangle size={18} className="shrink-0 text-amber-600 dark:text-amber-300" />
@@ -664,9 +668,6 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
                             </MenuItem>
                         )}
                     </Menu>
-                    <Button variant="primary" onClick={() => setIsAddModalOpen(true)} className="h-11 flex-1 sm:flex-none">
-                        <Plus size={16} /> Add creator
-                    </Button>
                 </div>
             </div>
 

@@ -41,7 +41,7 @@ export const PaneHeader = ({ icon: Icon, title, subtitle, onClose, children }) =
         {Icon && <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', G.chip)}><Icon size={18} /></span>}
         <div className="min-w-0 flex-1">
             <p className="truncate font-heading text-[16px] font-bold text-gray-900 dark:text-white">{title}</p>
-            {subtitle && <p className={cn('truncate text-[12.5px]', MUTED)}>{subtitle}</p>}
+            {subtitle && <p className={cn('truncate text-[13px]', MUTED)}>{subtitle}</p>}
         </div>
         {children}
         <button type="button" onClick={onClose} aria-label="Close" className="hidden h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-black/5 hover:text-gray-900 lg:flex dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"><X size={19} /></button>
@@ -52,7 +52,7 @@ export const PaneHeader = ({ icon: Icon, title, subtitle, onClose, children }) =
 export const Pills = ({ items, value, onChange }) => (
     <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
         {items.map(f => (
-            <button key={f.value} type="button" role="tab" aria-selected={value === f.value} onClick={() => onChange(f.value)} className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-bold transition-colors', value === f.value ? G.solid : 'bg-black/[0.04] text-gray-600 hover:bg-black/[0.07] dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.09]')}>
+            <button key={f.value} type="button" role="tab" aria-selected={value === f.value} onClick={() => onChange(f.value)} className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors', value === f.value ? G.solid : 'bg-black/[0.04] text-gray-600 hover:bg-black/[0.07] dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.09]')}>
                 {f.label}
                 {f.count !== undefined && <span className={cn('text-[11px] tabular-nums', value === f.value ? 'opacity-75' : 'opacity-60')}>{f.count}</span>}
             </button>
@@ -62,14 +62,14 @@ export const Pills = ({ items, value, onChange }) => (
 
 /* How a template looks on the person's phone: a message from Newbi. */
 export const TemplateBubble = ({ tpl, body, headerText, headerImage, clamp = false, className }) => (
-    <div className={cn('w-full max-w-[300px] overflow-hidden rounded-2xl rounded-tl-md bg-white text-[13.5px] leading-[1.42] text-gray-900 shadow-sm ring-1 ring-black/[0.05] dark:bg-[#171a21] dark:text-zinc-100 dark:ring-white/[0.06]', className)}>
+    <div className={cn('w-full max-w-[300px] overflow-hidden rounded-2xl rounded-tl-md bg-white text-[14px] leading-[1.42] text-gray-900 shadow-sm ring-1 ring-black/[0.05] dark:bg-[#171a21] dark:text-zinc-100 dark:ring-white/[0.06]', className)}>
         {tpl.header?.format === 'IMAGE' && (
             <div className="m-1 mb-0 flex aspect-[1.91/1] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 text-[12px] font-semibold text-gray-600 dark:from-neon-green/15 dark:to-neon-blue/10 dark:text-zinc-300">
                 <ImageIcon size={15} /> {headerImage || 'Newbi card'}
             </div>
         )}
         {tpl.header?.format === 'DOCUMENT' && (
-            <div className="m-1 mb-0 flex items-center gap-2 rounded-xl bg-black/[0.04] px-3 py-3 text-[12.5px] font-semibold dark:bg-white/[0.05]"><FileText size={16} /> PDF document</div>
+            <div className="m-1 mb-0 flex items-center gap-2 rounded-xl bg-black/[0.04] px-3 py-3 text-[13px] font-semibold dark:bg-white/[0.05]"><FileText size={16} /> PDF document</div>
         )}
         {tpl.header?.format === 'TEXT' && <p className="px-3 pt-2.5 font-bold">{headerText ?? tpl.header.text}</p>}
         <p className={cn('whitespace-pre-wrap px-3 pb-1 pt-2 [overflow-wrap:anywhere]', clamp && 'line-clamp-6')}>{waText(body ?? tpl.body)}</p>

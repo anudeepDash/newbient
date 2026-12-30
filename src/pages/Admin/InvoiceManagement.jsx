@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import Upload from 'lucide-react/dist/esm/icons/upload';
 import Wallet from 'lucide-react/dist/esm/icons/wallet';
@@ -32,18 +30,12 @@ import {
     daysOverdue, nextInvoiceNumber, todayKey, INVOICE_NON_COPYABLE_FIELDS, invoiceCollectedSince,
 } from '../../lib/invoicing';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
-import { Card, Button, Badge, SearchInput, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
+import { Card, Button, Badge, SearchInput, StatTile, SegmentedTabs, EmptyState, Select, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import InvoiceEmailModal from '../../components/admin/InvoiceEmailModal';
 import InvoiceDetailPanel from '../../components/admin/invoices/InvoiceDetailPanel';
 import RecordPaymentModal from '../../components/admin/invoices/RecordPaymentModal';
 import QuickUploadModal from '../../components/admin/invoices/QuickUploadModal';
 import { inr, toDate } from '../../components/admin/ticketing/format';
-
-const VAULT_TABS = [
-    { name: 'Invoices', path: '/admin/invoices', icon: FileText },
-    { name: 'Proposals', path: '/admin/proposals', icon: FileSpreadsheet },
-    { name: 'Contracts', path: '/admin/agreements', icon: ShieldCheck },
-];
 
 const FILTERS = ['all', 'unpaid', 'overdue', 'verifying', 'partial', 'paid'];
 const FILTER_LABEL = { all: 'All', unpaid: 'Unpaid', overdue: 'Overdue', verifying: 'Claimed paid', partial: 'Part paid', paid: 'Paid' };
@@ -51,25 +43,6 @@ const PAGE = 50;
 
 const issuedOf = (inv) => toDate(inv.issueDate ? `${String(inv.issueDate).slice(0, 10)}T00:00:00` : inv.createdAt);
 const formatDay = (d) => (d ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-
-const Kpi = ({ icon: Icon, label, value, hint, tone, active, onClick }) => {
-    const tones = {
-        gray: 'bg-black/5 text-gray-700 dark:bg-white/5 dark:text-zinc-300',
-        red: 'bg-red-500/10 text-red-600 dark:text-red-400',
-        amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-        green: 'bg-neon-green/10 text-emerald-700 dark:text-neon-green',
-    };
-    return (
-        <button type="button" onClick={onClick} className="text-left">
-            <Card className={cn('h-full rounded-2xl p-4 transition-colors hover:border-black/15 dark:hover:border-white/15', active && 'border-gray-900 dark:border-white/60')}>
-                <span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', tones[tone])}><Icon size={17} /></span>
-                <p className="mt-3 truncate text-[20px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[24px]">{value}</p>
-                <p className="mt-1.5 truncate text-[12px] font-bold text-gray-700 dark:text-zinc-300">{label}</p>
-                <p className="line-clamp-2 text-[11px] text-gray-500 sm:line-clamp-1">{hint}</p>
-            </Card>
-        </button>
-    );
-};
 
 const InvoiceManagement = () => {
     useStoreSubscription(['invoices']);
@@ -270,8 +243,7 @@ const InvoiceManagement = () => {
 
     return (
         <AdminCommunityHubLayout
-            studioHeader={{ title: 'Invoices', icon: FileText, accentClass: 'text-sky-600 dark:text-neon-blue', description: 'Billing, payments and who has opened what' }}
-            tabs={VAULT_TABS}
+            studioHeader={{ title: 'Invoices', icon: FileText, description: 'Billing, payments and who has opened what' }}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" onClick={() => setUploadOpen(true)} className="flex-1 sm:flex-none"><Upload size={14} /> Add PDF</Button>
@@ -281,10 +253,10 @@ const InvoiceManagement = () => {
         >
             <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <Kpi icon={Wallet} tone="gray" label="Outstanding" value={inr(kpis.outstanding)} hint={`${counts.unpaid + counts.verifying} unpaid invoices`} active={filter === 'unpaid'} onClick={() => setParam('filter', filter === 'unpaid' ? null : 'unpaid')} />
-                    <Kpi icon={AlertCircle} tone={counts.overdue ? 'red' : 'gray'} label="Overdue" value={inr(kpis.overdue)} hint={counts.overdue ? `${counts.overdue} past their due date` : 'Nothing overdue'} active={filter === 'overdue'} onClick={() => setParam('filter', filter === 'overdue' ? null : 'overdue')} />
-                    <Kpi icon={Clock} tone={counts.verifying ? 'amber' : 'gray'} label="Claimed paid" value={counts.verifying} hint={counts.verifying ? 'Check your bank, then confirm' : 'No claims waiting'} active={filter === 'verifying'} onClick={() => setParam('filter', filter === 'verifying' ? null : 'verifying')} />
-                    <Kpi icon={TrendingUp} tone="green" label="Collected this month" value={inr(kpis.collectedMonth)} hint="Payments and invoices marked paid" active={false} onClick={() => setParam('filter', 'paid')} />
+                    <StatTile icon={Wallet} tone="gray" label="Outstanding" value={inr(kpis.outstanding)} hint={`${counts.unpaid + counts.verifying} unpaid invoices`} active={filter === 'unpaid'} onClick={() => setParam('filter', filter === 'unpaid' ? null : 'unpaid')} />
+                    <StatTile icon={AlertCircle} tone={counts.overdue ? 'red' : 'gray'} label="Overdue" value={inr(kpis.overdue)} hint={counts.overdue ? `${counts.overdue} past their due date` : 'Nothing overdue'} active={filter === 'overdue'} onClick={() => setParam('filter', filter === 'overdue' ? null : 'overdue')} />
+                    <StatTile icon={Clock} tone={counts.verifying ? 'amber' : 'gray'} label="Claimed paid" value={counts.verifying} hint={counts.verifying ? 'Check your bank, then confirm' : 'No claims waiting'} active={filter === 'verifying'} onClick={() => setParam('filter', filter === 'verifying' ? null : 'verifying')} />
+                    <StatTile icon={TrendingUp} tone="green" label="Collected this month" value={inr(kpis.collectedMonth)} hint="Payments and invoices marked paid" active={false} onClick={() => setParam('filter', 'paid')} />
                 </div>
 
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

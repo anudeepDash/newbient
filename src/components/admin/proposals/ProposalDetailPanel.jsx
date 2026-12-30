@@ -18,6 +18,7 @@ import {
     proposalState, PROPOSAL_STATE_LABEL, proposalValue, proposalViews, lastViewedAt, proposalExpiry, isProposalClosed,
 } from '../../../lib/proposals';
 import Sheet from '../Sheet';
+import ConnectedMenu from '../ConnectedMenu';
 import { Button, Badge } from '../ui';
 import { inr, formatDateTime, toDate } from '../ticketing/format';
 
@@ -162,6 +163,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
                         {canInvoice && proposal.status !== 'Accepted' && !proposal.convertedInvoiceId && (
                             <Button variant="secondary" onClick={() => onConvert(proposal)}><Receipt size={14} /> Invoice</Button>
                         )}
+                        <ConnectedMenu kind="proposal" item={proposal} canEdit={canManage} className="w-full" buttonClassName="w-full" />
                         {canManage && <Button variant="ghost" onClick={() => onDelete(proposal)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 

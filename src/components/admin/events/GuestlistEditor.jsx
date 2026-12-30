@@ -183,7 +183,7 @@ const GuestlistEditor = ({ open, onClose, guestlist, onSaved }) => {
             onClose={saving ? () => {} : onClose}
             size="xl"
             title={editing ? 'Edit guestlist' : 'New guestlist'}
-            subtitle="Sign-ups for a show. No event in Events needed."
+            subtitle="Sign-ups for a show. No ticket sale needed."
             bodyClassName="space-y-7"
             footer={(
                 <div className="space-y-2">

@@ -9,13 +9,15 @@ import { fieldCls } from '../uploads/UploadKit';
 
 export const BuilderCard = ({ id, title, hint, action, children, className }) => (
     <section id={id} className={cn('scroll-mt-24 rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-5', className)}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-                <h3 className="text-[15px] font-bold">{title}</h3>
-                {hint && <p className="text-[12px] text-gray-500">{hint}</p>}
+        {(title || action) && (
+            <div className="mb-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h3 className="text-[15px] font-bold">{title}</h3>
+                    {hint && <p className="text-[12px] text-gray-500">{hint}</p>}
+                </div>
+                {action}
             </div>
-            {action}
-        </div>
+        )}
         {children}
     </section>
 );

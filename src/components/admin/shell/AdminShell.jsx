@@ -19,7 +19,7 @@ import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import { isAdminRole } from '../../../constants/roles';
 import {
-    getAdminNav, getQuickActions, isNavItemActive, findActiveNavItem, isImmersiveAdminPath,
+    getAdminNav, getNavPages, getQuickActions, findActiveNavItem, findActiveTab, isImmersiveAdminPath,
 } from '../../../constants/adminNavigation';
 import CommandPalette from './CommandPalette';
 import { AccentContext, accent } from '../theme';
@@ -32,7 +32,7 @@ const COLLAPSE_KEY = 'nb_admin_sidebar_collapsed';
 
 // Bottom-tab candidates on phones, in priority order. Dashboard is always first
 // and "More" always last, so three of these make it in.
-const MOBILE_TAB_PRIORITY = ['proposals', 'invoices', 'upcoming', 'ticketing', 'creators', 'scanner', 'blog', 'inbox'];
+const MOBILE_TAB_PRIORITY = ['proposals', 'invoices', 'tickets-hub', 'creators-hub', 'scanner', 'blog', 'inbox'];
 
 const roleLabel = (role) => String(role || '').replace(/_/g, ' ');
 
@@ -62,7 +62,7 @@ const NavLinkRow = ({ item, active, collapsed, badge, onNavigate }) => {
             title={collapsed ? item.name : undefined}
             aria-current={active ? 'page' : undefined}
             className={cn(
-                'group relative flex h-10 items-center gap-3 rounded-xl text-[13px] font-semibold transition-colors',
+                'group relative flex h-9 items-center gap-3 rounded-xl text-[13px] font-semibold transition-colors',
                 collapsed ? 'justify-center px-0' : 'px-3',
                 active
                     ? cn(a.soft, 'text-gray-900 dark:text-white')
@@ -110,8 +110,9 @@ const AdminShell = () => {
 
     const nav = useMemo(() => getAdminNav(role, cards), [role, cards]);
     const quickActions = useMemo(() => getQuickActions(nav), [nav]);
-    const navIds = useMemo(() => new Set(nav.flatMap(g => g.items.map(i => i.id))), [nav]);
+    const navIds = useMemo(() => new Set(getNavPages(nav).map(p => p.id)), [nav]);
     const activeItem = findActiveNavItem(nav, location.pathname);
+    const pageName = findActiveTab(activeItem, location.pathname)?.name || activeItem?.name || 'Admin';
 
     useStoreSubscription(isAdmin && navIds.has('inbox') ? ['messages'] : []);
     const unread = useMemo(() => (messages || []).filter(m => m.status === 'new').length, [messages]);
@@ -201,17 +202,17 @@ const AdminShell = () => {
                         {!collapsed && (
                             <>
                                 <span className="flex-1 text-left">Search</span>
-                                <kbd className="rounded-md border border-black/10 px-1.5 font-sans text-[10px] font-bold dark:border-white/10">⌘K</kbd>
+                                <kbd className="rounded-md border border-black/10 px-1.5 font-sans text-[11px] font-bold dark:border-white/10">⌘K</kbd>
                             </>
                         )}
                     </button>
                 </div>
 
-                <nav aria-label="Admin" className={cn('flex-1 space-y-5 overflow-y-auto overscroll-contain pb-6', collapsed ? 'px-3' : 'px-4')}>
+                <nav aria-label="Admin" className={cn('flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6', collapsed ? 'px-3' : 'px-4')}>
                     {nav.map(group => (
-                        <div key={group.id} className="space-y-1">
+                        <div key={group.id} className="space-y-0.5">
                             {!collapsed ? (
-                                <p className="px-3 pb-1 text-[11.5px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
+                                <p className="px-3 pb-1 text-[12px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
                             ) : (
                                 group.id !== 'overview' && <div className="mx-auto mb-2 h-px w-6 bg-black/[0.08] dark:bg-white/[0.08]" />
                             )}
@@ -271,7 +272,7 @@ const AdminShell = () => {
                         <Menu size={20} />
                     </button>
                     <div className="min-w-0 flex-1 text-center">
-                        <p className="truncate text-[15px] font-bold tracking-tight">{activeItem?.name || 'Admin'}</p>
+                        <p className="truncate text-[15px] font-bold tracking-tight">{pageName}</p>
                     </div>
                     <button
                         type="button"
@@ -321,7 +322,7 @@ const AdminShell = () => {
                                 to={item.path}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                    'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors',
+                                    'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors',
                                     active ? accent(item.accent).text : 'text-gray-400 dark:text-zinc-500'
                                 )}
                             >
@@ -338,7 +339,7 @@ const AdminShell = () => {
                         type="button"
                         onClick={() => setSheetOpen(true)}
                         className={cn(
-                            'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-bold',
+                            'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold',
                             !activeInTabs || sheetOpen ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-zinc-500'
                         )}
                     >
@@ -422,7 +423,7 @@ const AdminShell = () => {
                                         <div className="grid grid-cols-2 gap-2">
                                             {group.items.map(item => {
                                                 const Icon = item.icon;
-                                                const active = isNavItemActive(item, location.pathname) && activeItem === item;
+                                                const active = activeItem === item;
                                                 return (
                                                     <Link
                                                         key={item.id}

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { HeaderActions } from '../AdminCommunityHubLayout';
 import { Link, useSearchParams } from 'react-router-dom';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import Target from 'lucide-react/dist/esm/icons/target';
@@ -199,6 +200,9 @@ const CampaignList = ({
 
     return (
         <div className="space-y-5">
+            <HeaderActions>
+                <Button variant="primary" onClick={onCreate} className="w-full sm:w-auto"><Plus size={15} /> New campaign</Button>
+            </HeaderActions>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile icon={Zap} tone="pink" label="Open campaigns" value={counts.open} hint={`${counts.all} in total${counts.draft ? ` · ${counts.draft} draft${counts.draft === 1 ? '' : 's'}` : ''}`} active={filter === 'open'} onClick={() => setParam('status', filter === 'open' ? null : 'open')} />
                 <StatTile icon={Users} tone={kpis.undecided ? 'blue' : 'gray'} label="Applications to decide" value={kpis.undecided} hint={kpis.undecided ? `In ${counts.decide} open campaign${counts.decide === 1 ? '' : 's'}` : 'Nobody waiting'} active={filter === 'decide'} onClick={() => setParam('status', filter === 'decide' ? null : 'decide')} />
@@ -212,7 +216,6 @@ const CampaignList = ({
                     <Select value={sort} onChange={(v) => setParam('sort', v)} label="Sort" options={SORTS} className="min-w-0 flex-1 xl:w-56 xl:flex-none" />
                     <ExportMenu getSpec={exportSpec} />
                     <ViewToggle value={view} onChange={setView} />
-                    <Button variant="primary" onClick={onCreate} className="hidden h-11 xl:ml-auto xl:inline-flex"><Plus size={15} /> New campaign</Button>
                 </div>
             </div>
 
@@ -231,7 +234,6 @@ const CampaignList = ({
                         ]}
                     />
                 </div>
-                <Button variant="primary" onClick={onCreate} className="h-11 xl:hidden" aria-label="New campaign"><Plus size={16} /><span className="hidden sm:inline">New campaign</span></Button>
             </div>
 
             {!loaded && rows.length === 0 ? (

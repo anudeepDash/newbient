@@ -32,7 +32,7 @@ import Sheet from '../../components/admin/Sheet';
 import { Card, Button, Badge, StatTile, SearchInput, Select, SegmentedTabs, EmptyState, Menu, MenuItem, ViewToggle, useViewMode } from '../../components/admin/ui';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { fieldCls, Field } from '../../components/admin/uploads/UploadKit';
-import { CONTENT_TABS, ConfirmSheet } from '../../components/admin/content/ContentKit';
+import { ConfirmSheet } from '../../components/admin/content/ContentKit';
 import {
     BLOG_CATEGORIES, blogCategoryTone, postState, POST_STATE_LABEL, postPath, toDate, formatDay, formatDayTime,
     relativeTime, stripHtml, uniqueSlug, toDateInput,
@@ -236,7 +236,6 @@ const ConcertZoneStudio = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'ConcertZone', icon: PenSquare, description: 'Stories on Concert Zone, from draft to published, and the newsletter' }}
-            tabs={CONTENT_TABS}
             action={(
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <Button variant="accent" as={Link} to="/admin/blog/create" className="col-span-2 sm:order-last"><Plus size={15} /> New post</Button>

@@ -60,7 +60,7 @@ const ReviewItem = ({ campaignId, app, item, onDone }) => {
                 {sub?.link && <Button as="a" size="sm" href={sub.link} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Open post</Button>}
                 {sub?.note && <p className="text-[13px] text-gray-600 dark:text-zinc-400">“{sub.note}”</p>}
             </div>
-            {status === 'rejected' && sub?.reason && <p className="text-[12.5px] text-gray-500">Asked: {sub.reason}</p>}
+            {status === 'rejected' && sub?.reason && <p className="text-[13px] text-gray-500">Asked: {sub.reason}</p>}
             {status === 'submitted' && !asking && (
                 <div className="flex flex-wrap gap-2">
                     <Button variant="success" size="sm" disabled={busy} onClick={() => review('approve')}><Check size={14} /> Approve</Button>
@@ -76,7 +76,7 @@ const ReviewItem = ({ campaignId, app, item, onDone }) => {
                     </div>
                 </div>
             )}
-            {status === 'approved' && sub?.reviewedBy && <p className="text-[12.5px] text-gray-500">Approved by {sub.reviewedBy} {when(sub.reviewedAt)}</p>}
+            {status === 'approved' && sub?.reviewedBy && <p className="text-[13px] text-gray-500">Approved by {sub.reviewedBy} {when(sub.reviewedAt)}</p>}
         </div>
     );
 };

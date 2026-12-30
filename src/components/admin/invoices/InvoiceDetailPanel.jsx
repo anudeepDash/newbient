@@ -16,6 +16,7 @@ import {
     invoiceTotal, invoiceAdvance, invoiceReceived, invoiceBalance, invoiceState, INVOICE_STATE_LABEL, daysOverdue,
 } from '../../../lib/invoicing';
 import Sheet from '../Sheet';
+import ConnectedMenu from '../ConnectedMenu';
 import { Button, Badge, SegmentedTabs } from '../ui';
 import PaymentClaimReview from '../PaymentClaimReview';
 import { inr, formatDateTime, toDate } from '../ticketing/format';
@@ -96,6 +97,7 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
                         <Button variant="secondary" onClick={() => onEmail(invoice)}><Mail size={14} /> Email</Button>
                         <Button variant="secondary" onClick={() => onShare(invoice)}><Share2 size={14} /> Share</Button>
                         {canManage && <Button variant="secondary" onClick={() => onDuplicate(invoice)}><CopyPlus size={14} /> Duplicate</Button>}
+                        <ConnectedMenu kind="invoice" item={invoice} canEdit={canManage} className="w-full" buttonClassName="w-full" />
                         {canManage && <Button variant="ghost" onClick={() => onDelete(invoice)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 

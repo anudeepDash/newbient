@@ -13,6 +13,7 @@ import Send from 'lucide-react/dist/esm/icons/send';
 import { useStore } from '../../../lib/store';
 import { contractState, CONTRACT_STATE_LABEL, contractValue, contractViews, contractLastViewed, contractParty, contractTitle } from '../../../lib/contracts';
 import Sheet from '../Sheet';
+import ConnectedMenu from '../ConnectedMenu';
 import { Button, Badge } from '../ui';
 import { inr, formatDateTime, toDate } from '../ticketing/format';
 import { contractIssues } from './contractRules';
@@ -132,6 +133,7 @@ const ContractDetailPanel = ({ contractId, onClose, canManage, onEdit, onEmail, 
                         <Button variant="secondary" onClick={() => onWhatsApp(contract)}><MessageCircle size={14} /> WhatsApp</Button>
                         <Button variant="secondary" onClick={() => onShare(contract)}><Share2 size={14} /> Share</Button>
                         {canManage && <Button variant="secondary" onClick={() => onDuplicate(contract)}><CopyPlus size={14} /> Duplicate</Button>}
+                        <ConnectedMenu kind="contract" item={contract} canEdit={canManage} className="w-full" buttonClassName="w-full" />
                         {canManage && <Button variant="ghost" onClick={() => onDelete(contract)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 

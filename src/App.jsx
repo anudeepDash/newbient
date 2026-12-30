@@ -50,17 +50,14 @@ const AgreementGenerator = lazy(() => import('./pages/Admin/AgreementGenerator')
 const FormManager = lazy(() => import('./pages/Admin/FormManager'));
 const FormBuilder = lazy(() => import('./pages/Admin/FormBuilder'));
 const AdminManager = lazy(() => import('./pages/Admin/AdminManager'));
-const ActiveUsers = lazy(() => import('./pages/Admin/ActiveUsers'));
 const VolunteerGigManager = lazy(() => import('./pages/Admin/VolunteerGigManager'));
 const CreatorPortalLayout = lazy(() => import('./pages/Admin/CreatorPortalLayout'));
 const CreatorManager = lazy(() => import('./pages/Admin/CreatorManager'));
 const CampaignManager = lazy(() => import('./pages/Admin/CampaignManager'));
-const UpcomingEventsManager = lazy(() => import('./pages/Admin/UpcomingEventsManager'));
 const GiveawayManager = lazy(() => import('./pages/Admin/GiveawayManager'));
 const GiveawayParticipants = lazy(() => import('./pages/Admin/GiveawayParticipants'));
 const DevSettings = lazy(() => import('./pages/Admin/DevSettings'));
 const MailingManager = lazy(() => import('./pages/Admin/MailingManager'));
-const BlogManager = lazy(() => import('./pages/Admin/BlogManager'));
 const ConcertZoneStudio = lazy(() => import('./pages/Admin/ConcertZoneStudio'));
 const BlogPostEditor = lazy(() => import('./pages/Admin/BlogPostEditor'));
 const AgreementManagement = lazy(() => import('./pages/Admin/AgreementManagement'));
@@ -71,7 +68,6 @@ const GhumiAdmin = lazy(() => import('./pages/Admin/GhumiAdmin'));
 const GuestlistManager = lazy(() => import('./pages/Admin/GuestlistManager'));
 const CreatorSettingsPage = lazy(() => import('./pages/Admin/CreatorSettingsPage'));
 const CreatorGroupsPage = lazy(() => import('./pages/Admin/CreatorGroupsPage'));
-const CityGroupPage = lazy(() => import('./pages/Admin/CityGroupPage'));
 const SiteContentManager = lazy(() => import('./pages/Admin/SiteContentManager'));
 const NewsletterStudio = lazy(() => import('./pages/Admin/NewsletterStudio'));
 const AdminShell = lazy(() => import('./components/admin/shell/AdminShell'));
@@ -103,6 +99,16 @@ function RedirectKeepQuery({ to }) {
   const params = useParams();
   const target = to.replace(/:([A-Za-z]+)/g, (_, key) => encodeURIComponent(params[key] || ''));
   return <Navigate to={`${target}${location.search}${location.hash}`} replace />;
+}
+
+// The Events page is part of Ticket sales now. Its links keep working: an event's editor, a new event, drafts.
+function OldEventsRedirect() {
+  const old = new URLSearchParams(useLocation().search);
+  const next = new URLSearchParams();
+  if (old.get('edit')) { next.set('eventId', old.get('edit')); next.set('edit', 'show'); }
+  else if (old.get('new')) next.set('new', 'event');
+  else if (['draft', 'past', 'all'].includes(old.get('filter'))) next.set('when', old.get('filter'));
+  return <Navigate to={`/admin/ticketing${next.toString() ? `?${next}` : ''}`} replace />;
 }
 
 // The landing pages (newbi.live: /, /creator, /contact, /terms, /privacy) are their own
@@ -309,7 +315,7 @@ function AppContent() {
       <Route path="admin/artistant" element={<Navigate to="/admin" replace />} />
       <Route path="admin/volunteer-gigs" element={<AdminGuard><MaintenanceGuard featureId="community"><VolunteerGigManager /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/guestlists" element={<AdminGuard><MaintenanceGuard featureId="guestlists"><GuestlistManager /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/upcoming-events" element={<AdminGuard><MaintenanceGuard featureId="upcoming_events"><UpcomingEventsManager /></MaintenanceGuard></AdminGuard>} />
+      <Route path="admin/upcoming-events" element={<OldEventsRedirect />} />
       <Route element={<AdminGuard><MaintenanceGuard featureId="influencer"><CreatorPortalLayout /></MaintenanceGuard></AdminGuard>}>
         <Route path="admin/creators" element={<CreatorManager isEmbedded />} />
         <Route path="admin/creators/leaderboard" element={<CreatorManager showLeaderboardOnly={true} isEmbedded />} />
@@ -332,7 +338,7 @@ function AppContent() {
       <Route path="admin/giveaways" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayManager /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/giveaways/:giveawayId/participants" element={<AdminGuard><MaintenanceGuard featureId="giveaways"><GiveawayParticipants /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/blog" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><ConcertZoneStudio /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/concertzone/studio" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><ConcertZoneStudio /></MaintenanceGuard></AdminGuard>} />
+      <Route path="admin/concertzone/studio" element={<RedirectKeepQuery to="/admin/blog" />} />
       <Route path="admin/blog/create" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/blog/edit/:id" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><BlogPostEditor /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/newsletter/studio" element={<AdminGuard><MaintenanceGuard featureId="blog_announcements"><NewsletterStudio /></MaintenanceGuard></AdminGuard>} />

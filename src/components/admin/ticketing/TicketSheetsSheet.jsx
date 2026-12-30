@@ -76,6 +76,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
     const [rows, setRows] = useState(() => [newRow(firstCat)]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [full, setFull] = useState(false); // the event's ticket sale has no room for them
 
     const catOf = (row) => (freeCategory
         ? categories.find(c => c.name.toLowerCase() === row.category.trim().toLowerCase()) || null
@@ -106,7 +107,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
         return '';
     })();
 
-    const submit = async () => {
+    const submit = async (allowOver = false) => {
         if (busy) return;
         if (problem) { setError(problem); return; }
         setBusy(true);
@@ -115,6 +116,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
             ...(campaignId ? { campaignId } : { eventId }),
             title: title.trim(),
             total: totalNum || undefined,
+            allowOver,
             rows: filled.map(r => ({
                 name: r.name.trim(),
                 count: Math.floor(Number(r.count)),
@@ -123,6 +125,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
             })),
         }, { timeoutMs: 60000 });
         setBusy(false);
+        setFull(res.code === 'SOLD_OUT');
         if (!res.ok) { setError(res.error || "Couldn't make the tickets."); return; }
         toast(`${plural(res.data.ticketCount, 'ticket')} on ${plural(res.data.qrCount, 'QR code')}. The sheet is downloading.`);
         onCreated(res.data.sheetId);
@@ -180,9 +183,10 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                     Each QR gets its own link that opens straight to the QR code, good for the tickets on it. The sheet downloads as soon as they're made, one line per QR. Nothing is sent to anyone, and these tickets don't count against the sale's capacity.
                 </p>
                 {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && full && <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => submit(true)}>Make them anyway, over the limit</Button>}
             </div>
         ),
-        footer: <Button variant="accent" className="h-12 w-full" onClick={submit} disabled={busy || !tickets}>{busy ? 'Making tickets…' : qrs ? `Make ${plural(qrs, 'QR code')} and download` : 'Make tickets'}</Button>,
+        footer: <Button variant="accent" className="h-12 w-full" onClick={() => submit()} disabled={busy || !tickets}>{busy ? 'Making tickets…' : qrs ? `Make ${plural(qrs, 'QR code')} and download` : 'Make tickets'}</Button>,
     };
 };
 

@@ -80,7 +80,7 @@ export const StatusDot = ({ status, size = 'h-2.5 w-2.5' }) => (
 
 const Fact = ({ label, value }) => (value ? (
     <div className="rounded-2xl bg-black/[0.03] px-4 py-3 dark:bg-white/[0.04]">
-        <p className={cn('text-[11.5px] font-semibold', MUTED)}>{label}</p>
+        <p className={cn('text-[12px] font-semibold', MUTED)}>{label}</p>
         <p className="mt-0.5 font-heading text-[15px] font-bold text-gray-900 dark:text-white">{value}</p>
     </div>
 ) : null);
@@ -99,11 +99,11 @@ const NumberPane = ({ status, onClose }) => {
                     {!status.error && !v && <p className={cn('p-4 text-[13px]', MUTED)}>Checking the number with Meta…</p>}
                     {v && (
                         <>
-                            <section className={cn('flex items-start gap-4 rounded-3xl p-5', a.soft)}>
+                            <section className={cn('flex items-start gap-4 rounded-2xl p-5', a.soft)}>
                                 <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', a.chip)}><StatusDot status={status} size="h-3.5 w-3.5" /></span>
                                 <div className="min-w-0 flex-1">
                                     <p className="font-heading text-[19px] font-bold text-gray-900 dark:text-white">{v.title}</p>
-                                    <p className={cn('text-[13.5px]', MUTED)}>{v.detail}</p>
+                                    <p className={cn('text-[14px]', MUTED)}>{v.detail}</p>
                                     {(n.phone || n.verifiedName) && <p className="mt-2 text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{[n.verifiedName, n.phone].filter(Boolean).join(' · ')}</p>}
                                 </div>
                             </section>

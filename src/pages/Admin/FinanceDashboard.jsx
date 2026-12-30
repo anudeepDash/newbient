@@ -13,7 +13,6 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Plus from 'lucide-react/dist/esm/icons/plus';
 import Activity from 'lucide-react/dist/esm/icons/activity';
 import Inbox from 'lucide-react/dist/esm/icons/inbox';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 
@@ -22,12 +21,12 @@ import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { callTicketApi } from '../../lib/ticketApi';
 import { cn } from '../../lib/utils';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
-import { Card, Button, Badge, Select, StatTile, EmptyState } from '../../components/admin/ui';
+import { Panel, Card, Button, Badge, Select, StatTile, EmptyState } from '../../components/admin/ui';
 import { accent } from '../../components/admin/theme';
 import { inr } from '../../components/admin/ticketing/format';
 import { isInvoiceOverdue, invoiceBalance, invoiceState, todayKey } from '../../lib/invoicing';
 import {
-    FINANCE_TABS, SPEND_TYPES, OUT_TYPES, GATEWAY_KINDS, buildLedger, sumRange, monthRange, shiftMonth, monthLabel, todayIST,
+    SPEND_TYPES, OUT_TYPES, GATEWAY_KINDS, buildLedger, sumRange, monthRange, shiftMonth, monthLabel, todayIST,
     change, dayOf, formatDay, isSpendPending, isIncomePending, amountOf, spendDay, spendType, spendPayee,
 } from '../../components/admin/finance/money';
 import { CashflowBars, BreakdownBars, SplitBar, Legend, IN_TONE, OUT_TONE } from '../../components/admin/finance/Charts';
@@ -51,21 +50,6 @@ const Delta = ({ now, before, goodWhenUp = true, label }) => {
         </span>
     );
 };
-
-const Panel = ({ title, subtitle, action, children, className }) => (
-    <section className={cn('rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-5', className)}>
-        {(title || action) && (
-            <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h3 className="text-[15px] font-bold text-gray-900 dark:text-white">{title}</h3>
-                    {subtitle && <p className="mt-0.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{subtitle}</p>}
-                </div>
-                {action}
-            </div>
-        )}
-        {children}
-    </section>
-);
 
 const SOURCE_META = {
     invoice: { tone: 'blue', label: 'Invoice' },
@@ -266,7 +250,6 @@ const FinanceDashboard = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Finance board', icon: TrendingUp, description: 'Money in, money out and what is still owed' }}
-            tabs={FINANCE_TABS}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Select
@@ -308,7 +291,7 @@ const FinanceDashboard = () => {
 
                     {/* Compared with last month */}
                     {prevTotals && (
-                        <Panel title={`${periodName} vs ${monthLabel(prevMonth, { month: 'long' })}`} subtitle="Money that actually moved, by the day it was paid or received">
+                        <Panel title={`${periodName} vs ${monthLabel(prevMonth, { month: 'long' })}`} hint="Money that actually moved, by the day it was paid or received">
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 {[
                                     { label: 'Money in', now: totals.income, before: prevTotals.income, tone: IN_TONE, good: true },
@@ -337,7 +320,7 @@ const FinanceDashboard = () => {
                     {/* Cashflow */}
                     <Panel
                         title="Cashflow"
-                        subtitle="Six months of money in and out. Tap a month to see it."
+                        hint="Six months of money in and out. Tap a month to see it."
                         action={<Legend items={[{ label: 'In', tone: IN_TONE }, { label: 'Out', tone: OUT_TONE }]} className="hidden sm:flex" />}
                     >
                         <CashflowBars months={chart} selected={period} onSelect={setPeriod} />
@@ -346,7 +329,7 @@ const FinanceDashboard = () => {
 
                     <Panel
                         title="Razorpay payments"
-                        subtitle={`${periodName} · tickets, trips, payment pages and resale links. Invoice payments are counted under invoices.`}
+                        hint={`${periodName} · tickets, trips, payment pages and resale links. Invoice payments are counted under invoices.`}
                         action={(
                             <div className="flex shrink-0 gap-1.5">
                                 <Button size="sm" variant="ghost" onClick={gateway.refresh} disabled={gateway.status === 'loading'} aria-label="Refresh Razorpay payments">
@@ -359,7 +342,7 @@ const FinanceDashboard = () => {
                         )}
                     >
                         {gateway.status === 'error' && (
-                            <p className={cn('mb-3 rounded-xl px-3 py-2 text-[12.5px] font-semibold', accent('red').soft, accent('red').text)}>
+                            <p className={cn('mb-3 rounded-xl px-3 py-2 text-[13px] font-semibold', accent('red').soft, accent('red').text)}>
                                 {gateway.error} {gatewayPayments.length ? 'Showing what was loaded before.' : 'Razorpay payments aren’t in the totals right now.'}
                             </p>
                         )}
@@ -396,7 +379,7 @@ const FinanceDashboard = () => {
                     </Panel>
 
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                        <Panel title="Where money came from" subtitle={periodName}>
+                        <Panel title="Where money came from" hint={periodName}>
                             {incomeBreakdown.length > 0 && (
                                 <div className="mb-4">
                                     <SplitBar parts={incomeBreakdown} />
@@ -404,7 +387,7 @@ const FinanceDashboard = () => {
                             )}
                             <BreakdownBars items={incomeBreakdown} empty="Nothing received in this period." />
                         </Panel>
-                        <Panel title="Where money went" subtitle={periodName}>
+                        <Panel title="Where money went" hint={periodName}>
                             {spendBreakdown.length > 0 && (
                                 <div className="mb-4">
                                     <SplitBar parts={spendBreakdown} />
@@ -416,7 +399,7 @@ const FinanceDashboard = () => {
 
                     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                         {/* Needs attention */}
-                        <Panel title="Needs attention" subtitle="Open right now">
+                        <Panel title="Needs attention" hint="Open right now">
                             {now.pendingSpends.length === 0 && now.overdueList.length === 0 && personal.held === 0 ? (
                                 <p className="py-6 text-center text-[13px] text-gray-500">All clear. Nothing waiting on you.</p>
                             ) : (
@@ -426,10 +409,10 @@ const FinanceDashboard = () => {
                                             <Link to={`/admin/invoices?invoice=${inv.id}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
                                                 <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('red').chip)}><AlertCircle size={15} /></span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-[13.5px] font-semibold">{inv.clientName || 'Client'}</span>
+                                                    <span className="block truncate text-[14px] font-semibold">{inv.clientName || 'Client'}</span>
                                                     <span className="block truncate text-[12px] text-gray-500">Overdue · {inv.invoiceNumber || 'invoice'}</span>
                                                 </span>
-                                                <span className="shrink-0 text-[13.5px] font-bold tabular-nums">{inr(invoiceBalance(inv))}</span>
+                                                <span className="shrink-0 text-[14px] font-bold tabular-nums">{inr(invoiceBalance(inv))}</span>
                                             </Link>
                                         </li>
                                     ))}
@@ -438,10 +421,10 @@ const FinanceDashboard = () => {
                                             <Link to={`/admin/spends?month=all&status=Pending&q=${encodeURIComponent(sp.title || spendPayee(sp))}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
                                                 <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('orange').chip)}><Wallet size={15} /></span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-[13.5px] font-semibold">{spendPayee(sp) || sp.title || 'Payout'}</span>
+                                                    <span className="block truncate text-[14px] font-semibold">{spendPayee(sp) || sp.title || 'Payout'}</span>
                                                     <span className="block truncate text-[12px] text-gray-500">To pay · {SPEND_TYPES[spendType(sp)].label}{spendDay(sp) ? ` · ${formatDay(spendDay(sp))}` : ''}</span>
                                                 </span>
-                                                <span className="shrink-0 text-[13.5px] font-bold tabular-nums">{inr(amountOf(sp.amount))}</span>
+                                                <span className="shrink-0 text-[14px] font-bold tabular-nums">{inr(amountOf(sp.amount))}</span>
                                             </Link>
                                         </li>
                                     ))}
@@ -450,10 +433,10 @@ const FinanceDashboard = () => {
                                             <Link to={`/admin/other-income?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
                                                 <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('violet').chip)}><HandCoins size={15} /></span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-[13.5px] font-semibold">Income in personal accounts</span>
+                                                    <span className="block truncate text-[14px] font-semibold">Income in personal accounts</span>
                                                     <span className="block truncate text-[12px] text-gray-500">{personal.heldCount} {personal.heldCount === 1 ? 'entry' : 'entries'} to move to Newbi</span>
                                                 </span>
-                                                <span className="shrink-0 text-[13.5px] font-bold tabular-nums">{inr(personal.held)}</span>
+                                                <span className="shrink-0 text-[14px] font-bold tabular-nums">{inr(personal.held)}</span>
                                             </Link>
                                         </li>
                                     )}
@@ -468,7 +451,7 @@ const FinanceDashboard = () => {
                         </Panel>
 
                         {/* Recent */}
-                        <Panel title="Recent money movements" subtitle={periodName} className="xl:col-span-2">
+                        <Panel title="Recent money movements" hint={periodName} className="xl:col-span-2">
                             {recent.length === 0 ? (
                                 <EmptyState icon={Inbox} title="Nothing moved" description="No payments in or out in this period." />
                             ) : (
@@ -487,7 +470,7 @@ const FinanceDashboard = () => {
                                                     </span>
                                                     <span className="min-w-0 flex-1">
                                                         <span className="flex min-w-0 items-center gap-2">
-                                                            <span className="truncate text-[13.5px] font-semibold">{r.source === 'invoice' ? r.who : (isOut ? (r.who || r.title) : r.title)}</span>
+                                                            <span className="truncate text-[14px] font-semibold">{r.source === 'invoice' ? r.who : (isOut ? (r.who || r.title) : r.title)}</span>
                                                             {!r.settled && <Badge tone="amber">To pay</Badge>}
                                                             {r.account === 'personal' && <Badge tone="violet">Personal</Badge>}
                                                             {r.source === 'razorpay' && r.refunded > 0 && <Badge tone="red">{inr(r.refunded)} refunded</Badge>}
@@ -496,7 +479,7 @@ const FinanceDashboard = () => {
                                                             {meta.label}{r.source === 'spend' || r.source === 'razorpay' ? ` · ${r.category}` : r.source === 'invoice' ? ` · ${r.title}` : r.category !== r.title ? ` · ${r.category}` : ''}{r.day ? ` · ${formatDay(r.day)}` : ''}
                                                         </span>
                                                     </span>
-                                                    <span className={cn('shrink-0 text-[13.5px] font-bold tabular-nums', isOut ? accent(OUT_TONE).text : accent(IN_TONE).text)}>
+                                                    <span className={cn('shrink-0 text-[14px] font-bold tabular-nums', isOut ? accent(OUT_TONE).text : accent(IN_TONE).text)}>
                                                         {isOut ? '−' : '+'}{inr(r.amount)}
                                                     </span>
                                                 </RowLink>
@@ -509,14 +492,14 @@ const FinanceDashboard = () => {
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                        <Panel title="Biggest payees" subtitle={periodName} action={<Button as={Link} to="/admin/payees" size="sm" variant="ghost">Payees <ChevronRight size={13} /></Button>}>
+                        <Panel title="Biggest payees" hint={periodName} action={<Button as={Link} to="/admin/payees" size="sm" variant="ghost">Payees <ChevronRight size={13} /></Button>}>
                             {topPayees.length === 0 ? (
                                 <p className="py-6 text-center text-[13px] text-gray-500">No payouts in this period.</p>
                             ) : (
                                 <BreakdownBars items={topPayees.map((p, i) => ({ label: p.name, amount: p.amount, tone: ['rose', 'orange', 'amber', 'violet', 'pink'][i], hint: `${p.count} ${p.count === 1 ? 'payout' : 'payouts'}` }))} total={totals.out} />
                             )}
                         </Panel>
-                        <Panel title="Personal accounts" subtitle={`${periodName} · money that went through a team member's own account`}>
+                        <Panel title="Personal accounts" hint={`${periodName} · money that went through a team member's own account`}>
                             <div className="grid grid-cols-2 gap-3">
                                 <Link to={`/admin/spends?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className={cn('rounded-xl p-3.5 transition-colors hover:opacity-90', accent('violet').soft)}>
                                     <p className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">Paid by the team</p>

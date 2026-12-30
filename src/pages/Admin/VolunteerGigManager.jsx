@@ -33,6 +33,7 @@ import { exportSubtitle, fileDate } from '../../lib/xlsx';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import ExportMenu from '../../components/admin/ExportMenu';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput, SegmentedTabs, Select, StatTile, ViewToggle, useViewMode } from '../../components/admin/ui';
+import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import GigEditor, { gigDates, syncGigForm } from '../../components/admin/gigs/GigEditor';
 import { ensureGigForm } from '../../components/admin/gigs/gigForm';
 import ResponsesSheet from '../../components/admin/forms/ResponsesSheet';
@@ -298,7 +299,7 @@ const VolunteerGigManager = () => {
     const editingGig = editId ? gigs.find(g => g.id === editId) : null;
     if (isNew || editingGig) {
         return (
-            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New gig' : 'Edit gig', icon: Briefcase, description: 'Volunteer roles on the community page' }} hideTabs>
+            <AdminCommunityHubLayout studioHeader={{ title: isNew ? 'New gig' : 'Edit gig', icon: Briefcase, description: 'Volunteer roles on the community page' }} hideTabs action={editingGig ? <ConnectedMenu kind="gig" item={editingGig} /> : null}>
                 <GigEditor key={editId || 'new'} gig={editingGig} forms={forms} onDone={() => setParam({ edit: null, new: null })} />
             </AdminCommunityHubLayout>
         );

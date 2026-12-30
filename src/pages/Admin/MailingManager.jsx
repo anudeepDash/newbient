@@ -742,7 +742,6 @@ const MailingManager = () => {
 
     return (
         <AdminCommunityHubLayout
-            hideTabs
             studioHeader={{ title: 'Mailing', icon: Megaphone, description: 'Write, test and send campaign emails, and see who opened them' }}
             action={tab !== 'compose' && (
                 <Button variant="accent" onClick={() => setParams({ tab: null, campaign: null })} className="w-full sm:w-auto"><MailPlus size={15} /> Write an email</Button>

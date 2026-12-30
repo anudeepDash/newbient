@@ -79,14 +79,14 @@ const PayoutFormCard = ({ campaign, onChanged }) => {
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-[220px] flex-1">
                     <p className="flex items-center gap-2 text-[14px] font-bold"><Link2 size={15} /> Payout form for everyone on this campaign {toCheck.length > 0 && <Badge tone="amber">{toCheck.length} to check</Badge>}</p>
-                    <p className="text-[12.5px] text-gray-500">One link for creators who didn’t apply on the website. Share it in a group, a chat or your sheet; what they send shows here for you to check before paying.</p>
+                    <p className="text-[13px] text-gray-500">One link for creators who didn’t apply on the website. Share it in a group, a chat or your sheet; what they send shows here for you to check before paying.</p>
                 </div>
                 <Toggle label={form.enabled ? 'On' : 'Off'} checked={form.enabled} onChange={(v) => (v ? run('enable') : setConfirm('disable'))} />
             </div>
 
             {form.enabled && (
                 <div className="space-y-2">
-                    <p className="truncate rounded-xl bg-black/[0.03] px-3 py-2 font-mono text-[12.5px] dark:bg-white/[0.04]" title={form.url}>{form.url}</p>
+                    <p className="truncate rounded-xl bg-black/[0.03] px-3 py-2 font-mono text-[13px] dark:bg-white/[0.04]" title={form.url}>{form.url}</p>
                     <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" onClick={() => copy(false)}><Copy size={13} /> Copy link</Button>
                         <Button size="sm" variant="secondary" onClick={() => copy(true)}><Copy size={13} /> Copy message</Button>
@@ -105,7 +105,7 @@ const PayoutFormCard = ({ campaign, onChanged }) => {
                         <div key={s.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
                             <div className="min-w-[200px] flex-1">
                                 <p className="text-[14px] font-bold">{s.fullName} <span className="font-normal text-gray-500">· {s.phone}{s.instagramHandle ? ' · ' : ''}</span>{s.instagramHandle && <Handle handle={s.instagramHandle} />}</p>
-                                <p className="font-mono text-[12.5px]">{detailsText(s.details)}</p>
+                                <p className="font-mono text-[13px]">{detailsText(s.details)}</p>
                                 <p className="text-[12px] text-gray-500">{matchLine(s)} · sent {when(s.updatedAt)}{s.count > 1 ? ` (${s.count} times)` : ''}</p>
                             </div>
                             <div className="ml-auto flex gap-1.5">
@@ -117,7 +117,7 @@ const PayoutFormCard = ({ campaign, onChanged }) => {
                 </div>
             )}
             {done.length > 0 && (
-                <div className="text-[12.5px] text-gray-500">
+                <div className="text-[13px] text-gray-500">
                     <button type="button" className="font-semibold hover:underline" onClick={() => setShowDone(v => !v)}>{showDone ? 'Hide' : 'Show'} {done.length} already handled</button>
                     {showDone && (
                         <ul className="mt-1.5 space-y-1">

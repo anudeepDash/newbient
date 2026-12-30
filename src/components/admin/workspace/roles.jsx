@@ -3,7 +3,7 @@ import Check from 'lucide-react/dist/esm/icons/check';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 import { Badge } from '../ui';
-import { getAdminNav } from '../../../constants/adminNavigation';
+import { getAdminNav, getNavPages } from '../../../constants/adminNavigation';
 
 /*
  * Team roles: one label, colour and plain explanation per role. What each role
@@ -38,8 +38,7 @@ export const assignableRoles = (actorRole, currentRole) => {
 };
 
 /** The admin modules a role can open (dashboard left out: everyone has it). */
-export const roleModules = (role) => getAdminNav(role, {})
-    .flatMap(g => g.items)
+export const roleModules = (role) => getNavPages(getAdminNav(role, {}))
     .filter(item => item.id !== 'dashboard');
 
 export const RoleBadge = ({ role, className }) => {

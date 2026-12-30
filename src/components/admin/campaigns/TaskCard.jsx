@@ -54,7 +54,7 @@ const CityDetails = ({ task, cities, set }) => {
                         role="tab"
                         aria-selected={c === current}
                         onClick={() => setCity(c)}
-                        className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors',
+                        className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors',
                             c === current ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                     >
                         {c}

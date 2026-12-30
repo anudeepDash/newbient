@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
-import { pollPasses, staffPassList } from '../../../lib/passesApi';
+import { passesPost, pollPasses, staffPassList } from '../../../lib/passesApi';
 import { useStore } from '../../../lib/store';
+import { passIsFor } from '../../../lib/eventTickets';
 import { toDate } from './format';
 
 /*
@@ -18,7 +19,8 @@ export const hasGuestlist = (e) => Boolean(e?.isGuestlistEnabled || e?.guestlist
 
 const uniq = (list) => [...new Set(list.filter(Boolean))];
 
-export const useOperationalEvents = () => {
+/** `all` adds events that only get listed (no tickets, no guestlist), for the Ticket sales page. The gate scanner leaves them out. */
+export const useOperationalEvents = ({ all = false } = {}) => {
     const upcomingEvents = useStore(s => s.upcomingEvents);
     const portfolio = useStore(s => s.portfolio);
     const guestlists = useStore(s => s.guestlists);
@@ -78,8 +80,11 @@ export const useOperationalEvents = () => {
             }
         });
 
+        // After the guestlists are matched up, so nothing above changes because of them.
+        if (all) (upcomingEvents || []).filter(e => !merged.has(e.id)).forEach(e => merged.set(e.id, { ...e, source: 'event', guestlistIds: [] }));
+
         return Array.from(merged.values()).map(e => ({ ...e, when: toDate(e.date) }));
-    }, [upcomingEvents, portfolio, guestlists, volunteerGigs]);
+    }, [upcomingEvents, portfolio, guestlists, volunteerGigs, all]);
 };
 
 /**
@@ -123,11 +128,16 @@ export const useGuestEntries = (guestlistIds, enabled = true) => {
 /**
  * Live passes (passes/{ref}) for an event: guestlist passes, creator campaign
  * tickets and confirmed orders, so the gate scanner can check them offline.
- * Matches the event id and the event's guestlist ids (staff can read passes).
+ * Matches the event id, the event's guestlist ids and its campaigns' (tickets sent
+ * before the campaign was linked to the event don't carry the event id). Staff can read passes.
  */
 export const useEventPasses = (eventId, guestlistIds = [], enabled = true) => {
-    const key = [eventId, ...(guestlistIds || [])].filter(Boolean).join('|');
-    const [passes, setPasses] = useState([]);
+    const campaigns = useStore(s => s.campaigns);
+    const campaignIds = useMemo(() => (eventId ? (campaigns || []).filter(c => c.eventId === eventId).map(c => c.id) : []), [campaigns, eventId]);
+    const key = [eventId, ...(guestlistIds || []), ...campaignIds].filter(Boolean).join('|');
+    const [found, setPasses] = useState([]);
+    // A linked campaign's tickets can be for an event it was linked to before: those stay with that one.
+    const passes = useMemo(() => found.filter(p => !campaignIds.includes(p.sourceId) || passIsFor(p, eventId, campaignIds)), [found, campaignIds, eventId]);
     useEffect(() => {
         const ids = key ? [...new Set(key.split('|'))].slice(0, 30) : [];
         if (!enabled || !ids.length) {
@@ -164,4 +174,17 @@ export const useEventPasses = (eventId, guestlistIds = [], enabled = true) => {
         return () => { alive = false; unsubs.forEach(u => u()); stopPoll?.(); };
     }, [key, enabled]);
     return passes;
+};
+
+/** Tickets without an order for each event in the list, from the server: { [eventId]: lines }. */
+export const useIssuedByEvent = (eventIds, enabled = true) => {
+    const key = [...(eventIds || [])].sort().slice(0, 60).join('|');
+    const [issued, setIssued] = useState({});
+    useEffect(() => {
+        if (!enabled || !key) return undefined;
+        let alive = true;
+        passesPost('event-issued', { eventIds: key.split('|') }).then(res => { if (alive && res.ok) setIssued(res.data.events || {}); });
+        return () => { alive = false; };
+    }, [key, enabled]);
+    return issued;
 };

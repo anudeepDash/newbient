@@ -66,7 +66,7 @@ const MessageCard = ({ app, text, canSend: canSendIn, capReached, onQueue, onMar
                 </button>
                 <StatusBadge status={app.status} />
             </div>
-            <div className={cn('relative whitespace-pre-wrap rounded-2xl bg-emerald-500/[0.06] p-3 text-[13.5px] leading-relaxed ring-1 ring-inset ring-emerald-500/15', !expanded && 'max-h-28 overflow-hidden')}>
+            <div className={cn('relative whitespace-pre-wrap rounded-2xl bg-emerald-500/[0.06] p-3 text-[14px] leading-relaxed ring-1 ring-inset ring-emerald-500/15', !expanded && 'max-h-28 overflow-hidden')}>
                 {text}
                 {!expanded && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-b-2xl bg-gradient-to-t from-white dark:from-[#0c0e14]" />}
             </div>
@@ -74,7 +74,7 @@ const MessageCard = ({ app, text, canSend: canSendIn, capReached, onQueue, onMar
                 <ChevronDown size={14} className={cn('transition-transform', expanded && 'rotate-180')} /> {expanded ? 'Show less' : 'Show the whole message'}
             </button>
             <div className="flex flex-wrap gap-2">
-                {TO_MESSAGE.has(app.status) && blockedNote && <p className="flex min-h-10 items-center text-[12.5px] text-gray-500">{blockedNote}</p>}
+                {TO_MESSAGE.has(app.status) && blockedNote && <p className="flex min-h-10 items-center text-[13px] text-gray-500">{blockedNote}</p>}
                 {TO_MESSAGE.has(app.status) && !blockedNote && (
                     <>
                         <Button
@@ -101,7 +101,7 @@ const MessageCard = ({ app, text, canSend: canSendIn, capReached, onQueue, onMar
                     </>
                 )}
                 {MESSAGED.has(app.status) && (
-                    <p className="flex h-10 items-center text-[12.5px] text-gray-500">Sent {when(app.messageSentAt)}{app.messageSentBy ? ` by ${app.messageSentBy}` : ''}</p>
+                    <p className="flex h-10 items-center text-[13px] text-gray-500">Sent {when(app.messageSentAt)}{app.messageSentBy ? ` by ${app.messageSentBy}` : ''}</p>
                 )}
                 {later.length > 0 && (
                     <Menu trigger={({ toggle }) => <Button variant="ghost" onClick={toggle}>More</Button>} title={app.fullName}>
@@ -140,19 +140,19 @@ const MessagesPanel = ({ campaign, applications, settings, api, wame, onStatus, 
         <div className="space-y-4">
             {linkMissing && (
                 <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-500/30 p-4">
-                    <p className="text-[13.5px] font-semibold">Add the WhatsApp group link before messaging: the template uses {'{group_link}'}.</p>
+                    <p className="text-[14px] font-semibold">Add the WhatsApp group link before messaging: the template uses {'{group_link}'}.</p>
                     <Button variant="accent" onClick={onSetup}>Set it up</Button>
                 </Card>
             )}
             <ApiSendCard api={api} campaign={campaign} settings={settings} sendable={linkMissing ? [] : sendable} appOnly={linkMissing ? [] : appOnly} onSend={onSendApi} onStop={onStopApi} onSentNow={onSentNow} />
             {wame && byHand.length > 0 && (
-                <Card className={cn('p-4 text-[13.5px]', capReached && 'border-amber-500/30')}>
+                <Card className={cn('p-4 text-[14px]', capReached && 'border-amber-500/30')}>
                     <p className="font-semibold">{byHand.length} {byHand.length === 1 ? 'person has' : 'people have'} no Newbi account, so only you can message them.</p>
                     <p className="text-gray-600 dark:text-zinc-400">{wame.usedToday} of {wame.cap} chats opened by hand today. The limit keeps your WhatsApp number from being restricted.</p>
                 </Card>
             )}
             {openedRecently >= PACE_WARN_AT && (
-                <Card className="border-amber-500/30 p-4 text-[13.5px]">
+                <Card className="border-amber-500/30 p-4 text-[14px]">
                     <p className="font-semibold">You’ve opened {openedRecently} chats in the last 10 minutes.</p>
                     <p className="text-gray-600 dark:text-zinc-400">WhatsApp Web can sign you out after many quick sends. Take a short break before the next batch.</p>
                 </Card>

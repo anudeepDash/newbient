@@ -392,7 +392,6 @@ const TicketResale = () => {
     return (
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Resale links', icon: Link2, description: 'Payment links and pages for tickets you resell by hand' }}
-            hideTabs
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
                     <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={load} disabled={refreshing}>

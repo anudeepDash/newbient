@@ -34,7 +34,7 @@ export const HistoryRow = ({ entry, active, onOpen, onRemove }) => {
                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(cfg.tone).chip)}><Icon size={17} /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-bold text-gray-900 dark:text-white">{documentTitle(entry.kind, entry.doc)}</span>
-                    <span className="block truncate text-[12.5px] text-gray-500">
+                    <span className="block truncate text-[13px] text-gray-500">
                         {[cfg.label, documentSubtitle(entry.kind, entry.doc), timeAgo(entry.updatedAt || entry.createdAt)].filter(Boolean).join(' · ')}
                     </span>
                 </span>

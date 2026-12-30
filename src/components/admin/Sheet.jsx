@@ -82,7 +82,7 @@ const Sheet = ({ open, onClose, title, subtitle, header, children, footer, varia
                             asBottomSheet
                                 ? 'max-h-[92dvh] rounded-t-[1.75rem] border-t'
                                 : variant === 'dialog'
-                                    ? cn('max-h-[85dvh] rounded-3xl border', widths[size])
+                                    ? cn('max-h-[85dvh] rounded-2xl border', widths[size])
                                     : cn('h-dvh border-l', widths[size]),
                             className
                         )}

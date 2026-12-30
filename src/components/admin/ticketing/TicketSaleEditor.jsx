@@ -13,9 +13,22 @@ import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import Images from 'lucide-react/dist/esm/icons/images';
-import Sheet from '../Sheet';
+import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
+import Mic2 from 'lucide-react/dist/esm/icons/mic-2';
+import Info from 'lucide-react/dist/esm/icons/info';
+import MapIcon from 'lucide-react/dist/esm/icons/map';
+import Route from 'lucide-react/dist/esm/icons/route';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
+import Users from 'lucide-react/dist/esm/icons/users';
+import Send from 'lucide-react/dist/esm/icons/send';
+import EditorFrame, { StepPanel, CardPreview } from '../EditorFrame';
+import LivePreview from '../LivePreview';
+import Placements from '../events/Placements';
+import GuestlistOptions from '../events/GuestlistOptions';
+import { afterSave } from '../events/publish';
 import ThemedSelect from '../ThemedSelect';
-import { Button, Badge } from '../ui';
+import { Panel, Button, Badge } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { ImageSlot } from '../events/EditorParts';
 import LineupEditor from '../events/LineupEditor';
@@ -27,7 +40,8 @@ import { computeAvailability, TICKET_DELIVERY, SALE_KINDS, TRIP_BRAND } from '..
 import { tierColor } from '../../../lib/venueMap';
 import { APP_ORIGIN } from '../../../app/host';
 import VenueMapBuilder from './VenueMapBuilder';
-import { AmbientColorField } from '../forms/kit';
+import { AmbientColorField, useConfirm, useUnsavedWarning } from '../forms/kit';
+import { guestlistProblem, saleOptions, saleOptionsPayload } from './saleOptions';
 import {
     AGE_LIMITS, SEATING, TIER_BADGES, VENUE_TYPES, EMPTY_SALE, MAX_CAROUSEL, MAX_ITINERARY_DAYS, blankTier, fromEvent, newRowId, saleProblems, toPayload, tripDefaults,
 } from './saleModel';
@@ -47,50 +61,42 @@ import { applySaleFormat, parseSaleFormat, SALE_FORMAT, SALE_FORMAT_EXAMPLE, SAL
  * packages (duration, what's included, what isn't) and the single date for
  * start and end days; the line-up and venue map don't apply and are hidden.
  *
- * It edits any ticketed event (made here or in Events). Saving writes only
- * the fields in saleModel.js, so guestlist settings and the Events editor's
- * own fields stay as they are.
+ * It edits any ticketed event, along with what used to be set in Events: a
+ * draft, a pin, a poster and venue picture, a guestlist on the same event, and
+ * telling people about it (saleOptions.js). Saving writes only the fields in
+ * those two models. Drawn in the shared editor layout (EditorFrame).
  */
 
-const SECTIONS = [
-    ['show', 'The show'],
-    ['when', 'Date and time'],
-    ['where', 'Venue'],
-    ['lineup', 'Line-up'],
-    ['media', 'Videos and credits'],
-    ['know', 'Good to know'],
-    ['tickets', 'Tickets'],
-    ['map', 'Venue map'],
-    ['payments', 'Payments'],
-    ['faqs', 'FAQs and terms'],
-    ['listing', 'Who can find it'],
+const STEPS = [
+    { id: 'show', label: 'The show', icon: Sparkles, desc: "The name, banner and what it's about" },
+    { id: 'when', label: 'When and where', icon: CalendarClock, desc: 'Date, times (India time) and the venue' },
+    { id: 'lineup', label: 'Line-up and videos', icon: Mic2, desc: 'Who is playing, teasers and credits' },
+    { id: 'know', label: 'Good to know', icon: Info, desc: "Quick facts, FAQs and terms. Anything left blank isn't shown." },
+    { id: 'tickets', label: 'Tickets', icon: Ticket, desc: 'Ticket types, sale dates and payments' },
+    { id: 'map', label: 'Venue map', icon: MapIcon, desc: 'Optional: buyers tap a zone to pick it, like BookMyShow and District' },
+    { id: 'guestlist', label: 'Guestlist', icon: Users, desc: 'Optional: free sign-ups for the same event, next to the tickets' },
+    { id: 'listing', label: 'Where it shows', icon: Send, desc: 'Who can find it, and who gets told' },
 ];
 
-// The same sections for a trip, in a traveller's words; no line-up or venue map.
-const TRIP_SECTIONS = [
-    ['show', 'The trip'],
-    ['photos', 'Photos'],
-    ['when', 'Dates'],
-    ['where', 'Where'],
-    ['plan', 'The plan'],
-    ['know', 'Good to know'],
-    ['tickets', 'Packages'],
-    ['payments', 'Payments'],
-    ['faqs', 'FAQs and terms'],
-    ['listing', 'Who can find it'],
+// The same steps for a trip, in a traveller's words; no line-up, venue map or guestlist.
+const TRIP_STEPS = [
+    { id: 'show', label: 'The trip', icon: Sparkles, desc: "The name, cover picture and what it's about" },
+    { id: 'photos', label: 'Photos', icon: Images, desc: `Travellers swipe through them at the top of the trip page. Portrait 4:5 (1080 × 1350) fits best. Up to ${MAX_CAROUSEL}.` },
+    { id: 'when', label: 'When and where', icon: CalendarClock, desc: 'Dates (India time), the destination and the pickup point' },
+    { id: 'plan', label: 'The plan', icon: Route, desc: 'Day by day. Day 1 is the start date.' },
+    { id: 'know', label: 'Good to know', icon: Info, desc: "Quick facts, FAQs and terms. Anything left blank isn't shown." },
+    { id: 'tickets', label: 'Packages', icon: Ticket, desc: 'Packages, booking dates and payments' },
+    { id: 'listing', label: 'Who can find it', icon: Send, desc: 'Public, or only with the link' },
 ];
 
-const Card = ({ id, title, hint, action, children }) => (
-    <section id={`sale-${id}`} data-section={id} className="scroll-mt-4 rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-5">
-        <div className="mb-4 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-                <h3 className="text-[16px] font-extrabold tracking-tight">{title}</h3>
-                {hint && <p className="mt-0.5 text-[12.5px] text-gray-500">{hint}</p>}
-            </div>
-            {action}
-        </div>
+// Problems and links name a part of the sale; some parts share a step.
+const STEP_OF = { where: 'when', media: 'lineup', faqs: 'know', payments: 'tickets' };
+const stepOf = (id) => STEP_OF[id] || id;
+
+const Card = ({ title, hint, action, children }) => (
+    <Panel title={title} hint={hint} action={action}>
         <div className="space-y-4">{children}</div>
-    </section>
+    </Panel>
 );
 
 const IconButton = ({ label, onClick, disabled, children, danger }) => (
@@ -262,7 +268,7 @@ const PresenterRow = ({ presenter, index, count, onChange, onMove, onRemove, onU
     <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
         <label className="relative flex h-16 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#14171f] p-2 text-zinc-400" aria-label="Logo" title="As it looks on the ticket">
             {presenter.logo ? <img src={sizedImage(presenter.logo, 240)} alt="" className="h-full w-full object-contain" /> : <span className="flex flex-col items-center text-[11px] font-semibold"><Upload size={15} />Logo</span>}
-            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
+            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-bold text-white">…</span>}
             <input type="file" accept="image/*" className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
         </label>
         <input className={cn(fieldCls, 'min-w-0 flex-1')} value={presenter.name} maxLength={60} onChange={(e) => onChange({ ...presenter, name: e.target.value })} placeholder="Astrohm" aria-label="Presenter name" />
@@ -288,7 +294,7 @@ const PlanRow = ({ day, index, count, date, onChange, onMove, onRemove, onUpload
     <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
         <label className="relative flex h-20 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-black/5 text-gray-400 dark:bg-white/5" aria-label={`Photo for day ${index + 1}`}>
             {day.image ? <img src={sizedImage(day.image, 320)} alt="" className="h-full w-full object-cover" /> : <span className="flex flex-col items-center text-[11px] font-semibold"><Upload size={15} />Photo</span>}
-            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-bold text-white">…</span>}
+            {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-bold text-white">…</span>}
             <input type="file" accept="image/*" className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
         </label>
         <div className="min-w-0 flex-1 space-y-2">
@@ -305,7 +311,7 @@ const PlanRow = ({ day, index, count, date, onChange, onMove, onRemove, onUpload
     </div>
 );
 
-const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind = 'event', lockKind = false, saveWith = null }) => {
+const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind = 'event', lockKind = false, saveWith = null, prefill = null, issued = null }) => {
     const addToast = useStore(s => s.addToast);
     const ticketOrders = useStore(s => s.ticketOrders);
     // The raw event document (the Ticketing list hands over a merged view).
@@ -316,6 +322,12 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
     const [showProblems, setShowProblems] = useState(false);
     const [gatewayReady, setGatewayReady] = useState(null);
     const [active, setActive] = useState('show');
+    const [options, setOptions] = useState(() => saleOptions(null));
+    const [notify, setNotify] = useState(false);
+    const [announce, setAnnounce] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [start, setStart] = useState('');
+    const [confirm, confirmEl] = useConfirm();
     const [formatOpen, setFormatOpen] = useState(false);
     const bodyRef = useRef(null);
     const savingRef = useRef(false);
@@ -323,27 +335,39 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
 
     useEffect(() => {
         if (!open) return;
-        setForm(raw ? fromEvent(raw) : EMPTY_SALE(kind));
+        const first = raw ? fromEvent(raw) : { ...EMPTY_SALE(kind), ...Object.fromEntries(Object.entries(prefill || {}).filter(([, v]) => v)) };
+        const firstOptions = saleOptions(raw);
+        setForm(first);
+        setOptions(firstOptions);
+        setStart(JSON.stringify([first, firstOptions]));
+        setNotify(false);
+        setAnnounce(false);
+        setPreviewOpen(false);
         setShowProblems(false);
         setFormatOpen(false);
-        setActive(initialSection || 'show');
+        setActive(stepOf(initialSection) || 'show');
         callTicketApi('ticket-config', {}).then(res => setGatewayReady(res.ok ? Boolean(res.data.gatewayReady) : null));
-        if (initialSection) setTimeout(() => jump(initialSection), 350);
     }, [open, event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const soldByTier = useMemo(() => {
         if (!editing) return {};
         const orders = (ticketOrders || []).filter(o => o.eventId === event.id);
-        const av = computeAvailability(raw, orders);
+        const av = computeAvailability(raw, orders, new Date(), issued || []);
         return Object.fromEntries(Object.entries(av.tiers).map(([id, t]) => [id, t.held || 0]));
-    }, [editing, ticketOrders, raw, event?.id]);
+    }, [editing, ticketOrders, raw, event?.id, issued]);
 
     const set = (patch) => setForm(f => ({ ...f, ...patch }));
     const setInfo = (patch) => setForm(f => ({ ...f, info: { ...f.info, ...patch } }));
     const setList = (key, fn) => setForm(f => ({ ...f, [key]: fn(f[key]) }));
 
     const trip = form.kind === 'trip';
-    const sections = trip ? TRIP_SECTIONS : SECTIONS;
+    // Trips keep to the sale itself; everything else can be a draft, have a guestlist, and so on.
+    const extras = !trip && !saveWith;
+    const setOption = (patch) => setOptions(o => ({ ...o, ...patch }));
+    const wasDraft = extras && saleOptions(raw).draft;
+    const offerDraft = extras && (!editing || wasDraft);
+    const dirty = open && Boolean(start) && JSON.stringify([form, options]) !== start;
+    useUnsavedWarning(dirty && !saving);
     // Switching what's sold on a new sale: a trip starts with Ghumi Ghumi's defaults; back to an event undoes only those.
     const setKind = (next) => {
         if (next === form.kind) return;
@@ -362,26 +386,18 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
     if (!form.payments.free && gatewayReady === false && form.tiers.some(t => Number(t.price) > 0)) {
         problems.push({ section: 'payments', message: 'Razorpay isn’t set up yet, so buyers can’t pay. Add the Razorpay keys in Vercel first.' });
     }
-    const problemsBy = problems.reduce((m, p) => ({ ...m, [p.section]: (m[p.section] || 0) + 1 }), {});
+    if (extras && guestlistProblem(options)) problems.push({ section: 'guestlist', message: guestlistProblem(options) });
+    const problemsBy = problems.reduce((m, p) => ({ ...m, [stepOf(p.section)]: true }), {});
 
     const jump = (id) => {
-        setActive(id);
-        const el = bodyRef.current?.querySelector(`[data-section="${id}"]`) || document.getElementById(`sale-${id}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActive(stepOf(id));
+        bodyRef.current?.scrollTo({ top: 0 });
     };
-
-    // Which section is on screen, for the side menu.
-    useEffect(() => {
-        if (!open) return undefined;
-        const root = document.getElementById('sale-show')?.closest('.overflow-y-auto');
-        if (!root) return undefined;
-        const io = new IntersectionObserver((entries) => {
-            const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-            if (top) setActive(top.target.dataset.section);
-        }, { root, rootMargin: '0px 0px -70% 0px' });
-        root.querySelectorAll('[data-section]').forEach(el => io.observe(el));
-        return () => io.disconnect();
-    }, [open, form.tiers.length, form.kind]);
+    const steps = (trip ? TRIP_STEPS : STEPS).filter(x => x.id !== 'guestlist' || extras).map(x => ({
+        ...x,
+        count: x.id === 'tickets' ? form.tiers.length : x.id === 'lineup' ? form.lineup.length : undefined,
+        alert: showProblems && Boolean(problemsBy[x.id]),
+    }));
 
     const upload = async (file, key, apply) => {
         if (!file?.type?.startsWith('image/')) { addToast('Pick an image file, like a JPG or PNG.', 'warning'); return; }
@@ -449,11 +465,18 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
         upload(item.getAsFile(), key, apply);
     };
 
-    const save = async (e) => {
-        e?.preventDefault();
-        if (savingRef.current) return;
-        if (problems.length) { setShowProblems(true); jump(problems[0].section); return; }
-        const data = toPayload(form);
+    const save = async (asDraft = false) => {
+        if (savingRef.current || uploading) return;
+        // A draft only needs a name.
+        const blocking = asDraft ? problems.filter(p => p.section === 'show') : problems;
+        if (blocking.length) { setShowProblems(true); jump(blocking[0].section); addToast(blocking[0].message, 'warning'); return; }
+        if (extras && editing && raw?.isGuestlistEnabled && !options.isGuestlistEnabled && !(await confirm({
+            title: 'Turn off the guestlist?',
+            body: 'People can’t sign up any more. Everyone already on the list keeps their spot, and you still see them in Guestlists.',
+            confirmLabel: 'Turn off',
+        }))) return;
+        const data = { ...toPayload(form), ...(extras ? saleOptionsPayload(options, raw, { asDraft }) : {}) };
+        const publishing = extras && !asDraft && (!editing || wasDraft);
         savingRef.current = true;
         setSaving(true);
         try {
@@ -467,13 +490,15 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                 id = await useStore.getState().addUpcomingEvent({
                     ...data,
                     createdIn: 'ticketing',
-                    isGuestlistEnabled: false,
+                    isGuestlistEnabled: Boolean(data.isGuestlistEnabled),
                     buttonText: trip ? 'Book this trip' : 'Get tickets',
                     createdAt: new Date().toISOString(),
-                }, false);
+                }, publishing && announce && data.listed);
             }
-            addToast(editing ? (trip ? 'Trip saved.' : 'Ticket sale saved.') : (data.listed ? 'It’s live in the app’s Explore.' : 'It’s live. Only people with the link can buy.'), 'success', editing ? undefined : { title: trip ? 'Trip created' : 'Ticket sale created' });
-            onSaved?.(id, { created: !editing });
+            if (extras) await afterSave({ id, payload: data, event: editing ? raw : null, asDraft, wasDraft, publishing, notify: notify && data.listed, announce: announce && data.listed });
+            if (asDraft) addToast('Draft saved. It stays hidden until you publish.', 'success');
+            else addToast(editing && !wasDraft ? (trip ? 'Trip saved.' : 'Ticket sale saved.') : (data.listed ? 'It’s live in the app’s Explore.' : 'It’s live. Only people with the link can buy.'), 'success', editing && !wasDraft ? undefined : { title: trip ? 'Trip created' : 'Ticket sale published' });
+            onSaved?.(id, { created: !editing, draft: asDraft });
             onClose();
         } catch (err) {
             console.error(err);
@@ -507,60 +532,67 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
         }
     };
 
+    const leave = async () => {
+        if (saving) return;
+        if (dirty && !(await confirm({ title: 'Leave without saving?', body: `Your changes to this ${trip ? 'trip' : 'sale'} will be lost.`, confirmLabel: 'Leave', cancelLabel: 'Keep editing' }))) return;
+        onClose();
+    };
+
+    // What the main button does, said on every step: the switches for it are on the last one.
+    const tells = extras && offerDraft && form.listed && notify;
+    const outcome = editing && !wasDraft
+        ? (form.salesPaused ? 'Updates the page. Sales are paused.' : 'Updates the live page')
+        : `${form.listed ? 'Goes live in Explore' : 'Goes live, link only'}${tells ? ' and notifies everyone' : ''}`;
+
     // Ticket types without a price are free, so after filling they're called out next to what can't be saved yet.
     const stillNeeded = [
         ...problems.map(p => p.message),
         ...form.tiers.filter(t => t.name.trim() && String(t.price).trim() === '').map(t => `${t.name.trim()} has no price, so it would be free.`),
     ];
 
+    if (!open) return null;
+
     return (
         <>
-        <Sheet
-            open={open}
-            onClose={saving ? () => {} : onClose}
-            size="full"
-            title={editing ? `Edit ${form.title || (trip ? 'trip' : 'ticket sale')}` : trip ? 'New Ghumi Ghumi trip' : 'New ticket sale'}
-            subtitle={trip ? 'Everything travellers see on the trip page and at checkout' : 'Everything buyers see on the event page and at checkout'}
-            bodyClassName="px-0 py-0"
-            footer={(
-                <div className="space-y-2">
-                    {showProblems && problems.length > 0 && (
-                        <button type="button" onClick={() => jump(problems[0].section)} className="flex w-full items-start gap-2 rounded-xl bg-red-500/[0.07] px-3 py-2 text-left text-[13px] font-semibold text-red-700 dark:text-red-300">
-                            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-                            <span>{problems[0].message}{problems.length > 1 ? ` (+${problems.length - 1} more)` : ''}</span>
-                        </button>
-                    )}
-                    <div className="flex gap-2">
-                        {previewUrl && <Button as="a" href={previewUrl} target="_blank" rel="noopener noreferrer" variant="ghost" className="hidden h-12 sm:inline-flex"><ExternalLink size={14} /> View page</Button>}
-                        <Button variant="secondary" className="h-12 sm:ml-auto" onClick={onClose} disabled={saving}>Cancel</Button>
-                        <Button variant="accent" type="submit" form="ticket-sale-editor" className="h-12 flex-1 sm:flex-none sm:px-8" disabled={saving || Boolean(uploading)}>
-                            {saving ? 'Saving…' : uploading ? 'Uploading…' : editing ? 'Save changes' : trip ? 'Create trip' : 'Create ticket sale'}
-                        </Button>
-                    </div>
-                </div>
+        <EditorFrame
+            overlay
+            title={form.title || (editing ? (trip ? 'Edit trip' : 'Edit ticket sale') : trip ? 'New Ghumi Ghumi trip' : 'New ticket sale')}
+            badge={options.draft && extras ? <Badge tone="gray">Draft</Badge> : null}
+            status={dirty ? <span className="text-amber-600 dark:text-amber-300">Unsaved changes</span> : editing ? 'All changes saved' : 'Nothing saved yet'}
+            onBack={leave}
+            backLabel="Close the editor"
+            actions={previewUrl && !wasDraft ? <Button as="a" href={previewUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="hidden sm:inline-flex"><ExternalLink size={14} /> View page</Button> : null}
+            primary={{
+                label: saving ? 'Saving…' : uploading ? 'Uploading…' : editing && !wasDraft ? 'Save changes' : trip ? 'Create trip' : 'Publish sale',
+                shortLabel: saving ? 'Saving…' : uploading ? 'Uploading…' : editing && !wasDraft ? 'Save' : trip ? 'Create' : 'Publish',
+                onClick: () => save(false), disabled: saving || Boolean(uploading), busy: saving,
+            }}
+            footerActions={offerDraft ? <Button variant="ghost" onClick={() => save(true)} disabled={saving || Boolean(uploading)}><span className="sm:hidden">Draft</span><span className="hidden sm:inline">Save as draft</span></Button> : null}
+            steps={steps}
+            step={active}
+            onStep={jump}
+            contentRef={bodyRef}
+            summary={{ label: editing && !wasDraft ? 'When you save' : 'When you publish', value: outcome, text: true }}
+            banner={showProblems && problems.length > 0 ? (
+                <button type="button" onClick={() => jump(problems[0].section)} className="mb-5 flex w-full items-start gap-2 rounded-xl bg-red-500/[0.07] px-3 py-2.5 text-left text-[13px] font-semibold text-red-700 dark:text-red-300">
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                    <span>{problems[0].message}{problems.length > 1 ? ` (+${problems.length - 1} more)` : ''}</span>
+                </button>
+            ) : null}
+            preview={(
+                <CardPreview caption="Live preview · the card in the app">
+                    <LivePreview type="event" data={{ ...toPayload(form), ...(extras && options.poster ? { image: options.poster } : {}), id: event?.id || 'preview' }} />
+                    {extras && <Placements draft={offerDraft} form={{ ...form, isTicketed: true, isGuestlistEnabled: options.isGuestlistEnabled }} />}
+                </CardPreview>
             )}
+            previewOpen={previewOpen}
+            onPreviewOpen={setPreviewOpen}
         >
-            <div ref={bodyRef} className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)]">
-                {/* Section menu: a chip row on phones, a side list on desktop. */}
-                <nav aria-label="Sections" className="sticky top-0 z-10 border-b border-black/[0.06] bg-white/95 backdrop-blur dark:border-white/[0.06] dark:bg-[#0d0f15]/95 lg:h-fit lg:border-b-0 lg:bg-transparent lg:p-4 lg:backdrop-blur-none">
-                    <ul className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] lg:flex-col lg:px-0 lg:py-0 [&::-webkit-scrollbar]:hidden">
-                        {sections.map(([id, label]) => (
-                            <li key={id} className="shrink-0">
-                                <button type="button" onClick={() => jump(id)}
-                                    className={cn('flex h-10 w-full items-center gap-2 whitespace-nowrap rounded-xl px-3 text-left text-[13px] font-bold transition-colors',
-                                        active === id ? 'bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green' : 'text-gray-500 hover:bg-black/[0.04] dark:hover:bg-white/[0.04]')}>
-                                    {label}
-                                    {showProblems && problemsBy[id] > 0 && <span className="ml-auto h-2 w-2 rounded-full bg-red-500" aria-label="Needs a fix" />}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-
-                <form id="ticket-sale-editor" onSubmit={save} noValidate className="space-y-4 px-4 py-4 sm:px-5 lg:pl-0 lg:pr-6">
+                <form id="ticket-sale-editor" onSubmit={(e) => { e.preventDefault(); save(false); }} noValidate>
+                    <StepPanel id="show" step={active}>
                     {/* Trips have their own format, in the Ghumi Ghumi builder. */}
                     {!trip && <FormatFillBar text="Have the show’s details in a message, a PDF or notes? Paste them once and fill the whole sale." onClick={() => setFormatOpen(true)} />}
-                    <Card id="show" title={trip ? 'The trip' : 'The show'} hint={trip ? "The name, cover picture and what it's about" : "The name, banner and what it's about"}>
+                    <Card>
                         {!lockKind && (
                             <div className="space-y-2">
                                 <p className="text-[13px] font-bold">What are you selling?</p>
@@ -590,6 +622,19 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                                 onPaste={pasteInto('image', (url) => set({ image: url }))}
                             />
                         </div>
+                        {extras && (
+                            <div className="max-w-md">
+                                <ImageSlot
+                                    label={uploading === 'poster' ? 'Poster · uploading…' : 'Different picture for cards (optional)'}
+                                    hint="Blank uses the banner everywhere"
+                                    aspect="aspect-video"
+                                    previewUrl={options.poster} url={options.poster}
+                                    onFile={(f) => upload(f, 'poster', (url) => setOption({ poster: url }))}
+                                    onUrl={(v) => setOption({ poster: v })} onClear={() => setOption({ poster: '' })}
+                                    onPaste={pasteInto('poster', (url) => setOption({ poster: url }))}
+                                />
+                            </div>
+                        )}
                         <AmbientColorField image={form.image} value={form.ambientColor} onChange={(v) => set({ ambientColor: v })} />
                         <Field label={trip ? 'About the trip' : 'About the event'} optional>
                             <textarea className={cn(areaCls, 'min-h-[140px]')} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder={trip ? 'Where you go, what each day looks like, who it’s for…' : "What's the night about, the vibe, the music…"} />
@@ -613,9 +658,11 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             ))}
                         </div>
                     </Card>
+                    </StepPanel>
 
+                    <StepPanel id="photos" step={active}>
                     {trip && (
-                        <Card id="photos" title="Photos" hint={`Like an Instagram carousel: travellers swipe through them at the top of the trip page. Portrait 4:5 (1080 × 1350) fits best. Up to ${MAX_CAROUSEL}.`}
+                        <Card title="Trip photos"
                             action={form.carousel.length > 0 && <Badge tone="gray">{form.carousel.length} / {MAX_CAROUSEL}</Badge>}>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5" onPaste={pastePhotos}>
                                 {form.carousel.map((url, i) => (
@@ -643,8 +690,10 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             {form.carousel.length === 0 && <p className="text-[12px] text-gray-500">No photos yet. Without them the trip page opens with the cover picture.</p>}
                         </Card>
                     )}
+                    </StepPanel>
 
-                    <Card id="when" title={trip ? 'Dates' : 'Date and time'} hint="India time">
+                    <StepPanel id="when" step={active}>
+                    <Card title={trip ? 'Dates' : 'Date and time'} hint="India time">
                         {trip ? (
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 <Field label="Starts on">
@@ -677,8 +726,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         </div>
                         )}
                     </Card>
-
-                    <Card id="where" title={trip ? 'Where' : 'Venue'}>
+                    <Card title={trip ? 'Where' : 'Venue'}>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <Field label={trip ? 'Destination' : 'Venue name'}>
                                 <input className={fieldCls} value={form.location} onChange={(e) => set({ location: e.target.value })} placeholder={trip ? 'Coorg · Gokarna · Spiti Valley' : 'Phoenix Arena (or TBA)'} />
@@ -694,9 +742,11 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             <input className={fieldCls} type="url" inputMode="url" autoCapitalize="off" value={form.locationUrl} onChange={(e) => set({ locationUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" />
                         </Field>
                     </Card>
+                    </StepPanel>
 
+                    <StepPanel id="plan" step={active}>
                     {trip && (
-                        <Card id="plan" title="The plan" hint="Day by day: what happens on each day of the trip. Day 1 is the start date. Travellers see it on the trip page."
+                        <Card title="The plan" hint="Travellers see it on the trip page."
                             action={form.itinerary.length < MAX_ITINERARY_DAYS && (
                                 <Button variant="secondary" size="sm" className="h-10" onClick={() => setList('itinerary', l => [...l, { id: newRowId('day'), title: '', text: '', image: '' }])}><Plus size={14} /> Add day</Button>
                             )}>
@@ -718,20 +768,23 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             })()}
                         </Card>
                     )}
+                    </StepPanel>
 
+                    <StepPanel id="lineup" step={active}>
                     {!trip && (
-                        <Card id="lineup" title="Line-up" hint="Artists, DJs and hosts, with a photo, a short bio and their Spotify. The event page lists them in this order; use the arrows to move them.">
+                        <Card title="Line-up" hint="Artists, DJs and hosts, with a photo, a short bio and their Spotify. The event page lists them in this order; use the arrows to move them.">
                             <LineupEditor rows={form.lineup} onChange={(fn) => setList('lineup', fn)} onBusyChange={(busy) => setUploading(busy ? 'artist' : '')} />
                         </Card>
                     )}
-
                     {!trip && (
-                        <Card id="media" title="Videos, master image and credits" hint="Teasers and artwork on the event page, and who made them.">
+                        <Card title="Videos, master image and credits" hint="Teasers and artwork on the event page, and who made them.">
                             <MediaEditor value={form.media} onChange={(fn) => setForm(f => ({ ...f, media: fn(f.media) }))} onBusyChange={(busy) => setUploading(busy ? 'media' : '')} />
                         </Card>
                     )}
+                    </StepPanel>
 
-                    <Card id="know" title="Good to know" hint="Shown as quick facts on the page. Anything left blank isn't shown.">
+                    <StepPanel id="know" step={active}>
+                    <Card title="Good to know" hint="Shown as quick facts on the page. Anything left blank isn't shown.">
                         <Toggle label="Show quick facts on the page" hint={trip ? 'Age, how long, reporting time, language and the rest. Off: the page skips them.' : 'Age, duration, gates open, seating, language and the rest. Off: the page skips them.'} checked={form.info.showFacts} onChange={(v) => setInfo({ showFacts: v })} />
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <Field label="Age limit"><Select value={form.info.ageLimit} onChange={(v) => setInfo({ ageLimit: v })} options={AGE_LIMITS} /></Field>
@@ -754,8 +807,25 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             <textarea className={cn(areaCls, 'min-h-[110px]')} value={form.thingsToKnow} onChange={(e) => set({ thingsToKnow: e.target.value })} placeholder={trip ? 'Carry a valid photo ID\nPack a rain jacket and trekking shoes\nOne backpack per person' : 'Carry a valid photo ID\nNo outside food or drinks\nNo re-entry'} />
                         </Field>
                     </Card>
+                    <Card title="FAQs and terms"
+                        action={<Button variant="secondary" size="sm" className="h-10" onClick={() => setList('faqs', l => [...l, { id: newRowId('faq'), q: '', a: '' }])}><Plus size={14} /> Add question</Button>}>
+                        {form.faqs.map((f, i) => (
+                            <div key={f.id} className="flex items-start gap-2 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
+                                <div className="min-w-0 flex-1 space-y-2">
+                                    <input className={fieldCls} value={f.q} onChange={(e) => setList('faqs', l => l.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} placeholder="Is there an age limit?" aria-label="Question" />
+                                    <textarea className={areaCls} rows={2} value={f.a} onChange={(e) => setList('faqs', l => l.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder="Yes, 18+. Carry a valid ID." aria-label="Answer" />
+                                </div>
+                                <IconButton label="Remove question" onClick={() => setList('faqs', l => l.filter((_, j) => j !== i))} danger><Trash2 size={15} /></IconButton>
+                            </div>
+                        ))}
+                        <Field label="Terms and conditions" optional hint="Buyers agree to these before paying">
+                            <textarea className={cn(areaCls, 'min-h-[120px]')} value={form.ticketingRules} onChange={(e) => set({ ticketingRules: e.target.value })} placeholder={trip ? 'Cancel 7 days before for a full refund\nThe plan can change with the weather\nCarry a government photo ID' : 'Tickets are non-refundable\nEntry is at the organiser’s discretion\nRight of admission reserved'} />
+                        </Field>
+                    </Card>
+                    </StepPanel>
 
-                    <Card id="tickets" title={trip ? 'Packages' : 'Tickets'} hint={trip ? 'One card per package, with what it includes. Travellers see them in this order.' : 'One card per ticket type. Buyers see them in this order.'}
+                    <StepPanel id="tickets" step={active}>
+                    <Card title={trip ? 'Packages' : 'Tickets'} hint={trip ? 'One card per package, with what it includes. Travellers see them in this order.' : 'One card per ticket type. Buyers see them in this order.'}
                         action={<Button variant="secondary" size="sm" className="h-10" onClick={() => setList('tiers', l => [...l, blankTier()])}><Plus size={14} /> {trip ? 'Add package' : 'Add type'}</Button>}>
                         <div className="space-y-3">
                             {form.tiers.map((t, i) => (
@@ -806,14 +876,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             <input className={fieldCls} value={form.ticketingDescription} onChange={(e) => set({ ticketingDescription: e.target.value })} placeholder={trip ? 'Prices are per person. Book by 20 Dec to hold your seat.' : 'Prices go up on 1 Nov. Kids under 5 enter free.'} />
                         </Field>
                     </Card>
-
-                    {!trip && <Card id="map" title="Venue map" hint="Like BookMyShow and District: buyers tap a zone to pick it. Optional.">
-                        <Toggle label="Show a venue map" hint="Off: the event page and checkout skip the map and list the ticket types. Your map is kept for later."
-                            checked={form.showVenueMap} onChange={(v) => set({ showVenueMap: v })} />
-                        {form.showVenueMap && <VenueMapBuilder value={form.venueMap} onChange={(m) => set({ venueMap: m })} tiers={form.tiers} />}
-                    </Card>}
-
-                    <Card id="payments" title="Payments" hint={trip ? 'Razorpay takes every payment: UPI, cards and netbanking. A booking is confirmed the moment its payment goes through.' : 'Razorpay takes every payment: UPI, cards and netbanking. Tickets are issued the moment a payment goes through.'}>
+                    <Card title="Payments" hint={trip ? 'Razorpay takes every payment: UPI, cards and netbanking. A booking is confirmed the moment its payment goes through.' : 'Razorpay takes every payment: UPI, cards and netbanking. Tickets are issued the moment a payment goes through.'}>
                         <Toggle label="Take bookings without payment" hint="Every ticket becomes free: buyers skip payment and get their pass straight away. Your ticket prices are kept, so turning this off brings them back."
                             checked={form.payments.free} onChange={(v) => set({ payments: { ...form.payments, free: v } })} />
                         {!form.payments.free && (
@@ -827,24 +890,33 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             ? <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-400">Payments are off: every ticket is free for buyers.</p>
                             : !paidTiers && <p className="text-[12px] text-gray-500">Every ticket type is free right now, so nobody pays.</p>}
                     </Card>
+                    </StepPanel>
 
-                    <Card id="faqs" title="FAQs and terms"
-                        action={<Button variant="secondary" size="sm" className="h-10" onClick={() => setList('faqs', l => [...l, { id: newRowId('faq'), q: '', a: '' }])}><Plus size={14} /> Add question</Button>}>
-                        {form.faqs.map((f, i) => (
-                            <div key={f.id} className="flex items-start gap-2 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
-                                <div className="min-w-0 flex-1 space-y-2">
-                                    <input className={fieldCls} value={f.q} onChange={(e) => setList('faqs', l => l.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} placeholder="Is there an age limit?" aria-label="Question" />
-                                    <textarea className={areaCls} rows={2} value={f.a} onChange={(e) => setList('faqs', l => l.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder="Yes, 18+. Carry a valid ID." aria-label="Answer" />
-                                </div>
-                                <IconButton label="Remove question" onClick={() => setList('faqs', l => l.filter((_, j) => j !== i))} danger><Trash2 size={15} /></IconButton>
+                    <StepPanel id="map" step={active}>
+                    {!trip && <Card>
+                        <Toggle label="Show a venue map" hint="Off: the event page and checkout skip the map and list the ticket types. Your map is kept for later."
+                            checked={form.showVenueMap} onChange={(v) => set({ showVenueMap: v })} />
+                        {form.showVenueMap && <VenueMapBuilder value={form.venueMap} onChange={(m) => set({ venueMap: m })} tiers={form.tiers} />}
+                        {extras && (
+                            <div className="max-w-md">
+                                <ImageSlot label={uploading === 'layout' ? 'Venue picture · uploading…' : 'Venue picture (optional)'} hint="A floor plan image, shown when there’s no drawn map" aspect="aspect-[16/10]" contain
+                                    previewUrl={options.venueLayout} url={options.venueLayout}
+                                    onFile={(f) => upload(f, 'layout', (url) => setOption({ venueLayout: url }))}
+                                    onUrl={(v) => setOption({ venueLayout: v })} onClear={() => setOption({ venueLayout: '' })}
+                                    onPaste={pasteInto('layout', (url) => setOption({ venueLayout: url }))} />
                             </div>
-                        ))}
-                        <Field label="Terms and conditions" optional hint="Buyers agree to these before paying">
-                            <textarea className={cn(areaCls, 'min-h-[120px]')} value={form.ticketingRules} onChange={(e) => set({ ticketingRules: e.target.value })} placeholder={trip ? 'Cancel 7 days before for a full refund\nThe plan can change with the weather\nCarry a government photo ID' : 'Tickets are non-refundable\nEntry is at the organiser’s discretion\nRight of admission reserved'} />
-                        </Field>
-                    </Card>
+                        )}
+                    </Card>}
+                    </StepPanel>
 
-                    <Card id="listing" title="Who can find it">
+                    <StepPanel id="guestlist" step={active}>
+                    {extras && (
+                        <Card><div><GuestlistOptions form={options} set={setOption} error={showProblems ? guestlistProblem(options) : ''} /></div></Card>
+                    )}
+                    </StepPanel>
+
+                    <StepPanel id="listing" step={active}>
+                    <Card>
                         <Choice
                             value={form.listed ? 'public' : 'link'}
                             // Back to public: both Upcoming switches on again (link only saved them off).
@@ -858,6 +930,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             <>
                                 <Toggle label="newbi.live home · Upcoming" hint="In the Upcoming section on the website's home page" checked={form.showOnSite} onChange={(v) => set({ showOnSite: v })} />
                                 <Toggle label="App home · Upcoming" hint="In the Upcoming rail on the app's Home" checked={form.showInApp} onChange={(v) => set({ showInApp: v })} />
+                                {extras && <Toggle label="Pin to the top" hint="Shown first in lists" checked={options.isPinned} onChange={(v) => setOption({ isPinned: v })} />}
                             </>
                         ) : (
                             <p className="text-[12px] text-gray-500">Off Explore, the app’s Home and the website. The link works as usual: share it on WhatsApp, Instagram or by email.</p>
@@ -875,12 +948,21 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                             <p className="text-[12px] text-gray-500">The link to share appears here once the sale is saved.</p>
                         )}
                     </Card>
-                    <div className="h-2" />
+                    {offerDraft && (
+                        <Card title="When you publish" hint={form.listed ? 'Both are off until you turn them on' : undefined}>
+                            {form.listed ? (
+                                <>
+                                    <Toggle label="Notify everyone" hint="An in-app and push notification to every app user" checked={notify} onChange={setNotify} />
+                                    <Toggle label="Post to Announcements" hint="Adds it to the announcements feed" checked={announce} onChange={setAnnounce} />
+                                </>
+                            ) : <p className="text-[13px] text-gray-500">A link-only sale isn’t announced to anyone.</p>}
+                        </Card>
+                    )}
+                    </StepPanel>
                 </form>
-            </div>
-        </Sheet>
+        </EditorFrame>
         <FormatFillSheet
-            open={open && formatOpen}
+            open={formatOpen}
             onClose={() => setFormatOpen(false)}
             thing="ticket sale"
             format={SALE_FORMAT} example={SALE_FORMAT_EXAMPLE} prompt={SALE_FORMAT_PROMPT} fileName="newbi-ticket-sale-format.txt"
@@ -893,6 +975,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
             needs={stillNeeded}
             onDone={() => jump('show')}
         />
+        {confirmEl}
         </>
     );
 };

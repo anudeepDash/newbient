@@ -4,7 +4,7 @@ import Mail from 'lucide-react/dist/esm/icons/mail';
 import Copy from 'lucide-react/dist/esm/icons/copy';
 import Check from 'lucide-react/dist/esm/icons/check';
 import Sheet from '../Sheet';
-import { Button } from '../ui';
+import { Button, SURFACE } from '../ui';
 import { accent } from '../theme';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
@@ -19,7 +19,7 @@ export const friendlyError = (err) => {
     return "That didn't go through. Please try again.";
 };
 
-export const panelCls = 'rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]';
+export const panelCls = SURFACE;
 
 export const Panel = ({ className, children, ...rest }) => (
     <div className={cn(panelCls, className)} {...rest}>{children}</div>

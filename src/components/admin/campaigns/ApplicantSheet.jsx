@@ -148,7 +148,7 @@ const ApplicantSheet = ({
                             {scriptSources(campaign).map((source) => {
                                 const pick = scriptPickFor(appSubmissions, campaign.id, creator, source.taskId);
                                 return (
-                                    <li key={source.taskId || 'campaign'} className="flex flex-wrap items-center gap-2 text-[13.5px]">
+                                    <li key={source.taskId || 'campaign'} className="flex flex-wrap items-center gap-2 text-[14px]">
                                         {scriptSources(campaign).length > 1 && <span className="w-full text-[12px] text-gray-500">{source.label}</span>}
                                         {pick ? (
                                             <>
