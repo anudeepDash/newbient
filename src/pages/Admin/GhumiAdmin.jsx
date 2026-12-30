@@ -133,7 +133,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             {b.coupon && <Badge tone="gray">Coupon {b.coupon}</Badge>}
                         </div>
                         <Line label="Packages">{b.items.map(i => `${i.count}× ${i.name}`).join(', ')}</Line>
-                        {b.platformFee > 0 && <Line label="Platform fee">{inr(b.platformFee)}</Line>}
+                        {b.platformFee > 0 && <Line label={b.platformFeeWith === 'balance' ? 'Platform fee, with the balance' : 'Platform fee'}>{inr(b.platformFee)}</Line>}
                         <Line label="Trip total">{inr(b.total)}</Line>
                         <Line label="Paid">{inr(b.paid)}</Line>
                         <Line label="Balance">{b.balance > 0 ? inr(b.balance) : 'Nothing left'}</Line>

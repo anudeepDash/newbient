@@ -22,7 +22,7 @@ import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import { GhumiMark, GHUMI } from '../../app/GhumiBrand';
 import { useStore } from '../../../lib/store';
-import { ONLY_GENDERS, MAX_PLATFORM_FEE } from '../../../lib/trips';
+import { ONLY_GENDERS, MAX_PLATFORM_FEE, TRIP_PLATFORM_FEE } from '../../../lib/trips';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';
 import {
@@ -297,6 +297,9 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
         }
     };
 
+    // '0' is off. Blank stays on, so the box doesn't vanish while the amount is being retyped (it saves as no fee).
+    const feeOn = String(form.platformFeePerPerson) !== '0';
+    const feeLater = form.platformFeeWhen === 'balance';
     const days = tripLength(form);
     const dueQuick = form.date ? [3, 5, 7, 10].map(n => [n, iso(addDays(form.date, -n))]).filter(([, d]) => d > iso(new Date())) : [];
     const stepProblems = problems.filter(p => p.step === step);
@@ -508,7 +511,7 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                             <F label="Price per person (₹)"><input className={fieldCls} type="number" inputMode="decimal" min="0" value={t.price} onChange={(e) => patchRow('tiers', i, { price: e.target.value })} placeholder="9999" /></F>
                                             <F label="Spots"><input className={fieldCls} type="number" inputMode="numeric" min="0" value={t.capacity} onChange={(e) => patchRow('tiers', i, { capacity: e.target.value })} placeholder="12" /></F>
                                             <F label="What’s different about it" optional className="col-span-2"><input className={fieldCls} value={t.description} maxLength={300} onChange={(e) => patchRow('tiers', i, { description: e.target.value })} placeholder="Three to a room" /></F>
-                                            <F label="Pay now to book (₹)" className="col-span-2" hint={Number(t.bookingAmount) > 0 && Number(t.price) > Number(t.bookingAmount) ? `${Number(form.platformFeePerPerson) > 0 ? 'Plus the platform fee. ' : ''}Then ${inr(Number(t.price) - Number(t.bookingAmount))} by the due date` : 'Blank: the full price up front'}>
+                                            <F label="Pay now to book (₹)" className="col-span-2" hint={Number(t.bookingAmount) > 0 && Number(t.price) > Number(t.bookingAmount) ? feeOn && feeLater ? `Then ${inr(Number(t.price) - Number(t.bookingAmount))} and the platform fee by the due date` : `${feeOn ? 'Plus the platform fee. ' : ''}Then ${inr(Number(t.price) - Number(t.bookingAmount))} by the due date` : 'Blank: the full price up front'}>
                                                 <input className={fieldCls} type="number" inputMode="decimal" min="0" value={t.bookingAmount} onChange={(e) => patchRow('tiers', i, { bookingAmount: e.target.value })} placeholder="2000" />
                                             </F>
                                         </div>
@@ -538,13 +541,28 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                     </div>
                                 );
                             })}
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
                                 <F label="Total spots on the trip" optional hint="Across every package. The trip shows as full when these are gone.">
                                     <input className={fieldCls} type="number" inputMode="numeric" min="0" value={form.ticketCapacity} onChange={(e) => set({ ticketCapacity: e.target.value })} placeholder="No limit" />
                                 </F>
-                                <F label="Platform fee per person (₹)" hint={Number(form.platformFeePerPerson) > 0 ? 'Added once, when they book. Applies to new bookings on every date of this trip. 0 for no fee.' : 'No platform fee on this trip.'}>
-                                    <input className={fieldCls} type="number" inputMode="decimal" min="0" max={MAX_PLATFORM_FEE} value={form.platformFeePerPerson} onChange={(e) => set({ platformFeePerPerson: e.target.value })} placeholder="0 for no fee" />
-                                </F>
+                            </div>
+                            {/* Off, or on with one of the two payments. Turning it on starts at the usual fee. */}
+                            <div className="space-y-3 border-t border-black/[0.07] pt-4 dark:border-white/[0.08]">
+                                <Label>Platform fee</Label>
+                                <div className="flex flex-wrap gap-2">
+                                    <Chip on={!feeOn} onClick={() => set({ platformFeePerPerson: '0' })}>No fee</Chip>
+                                    <Chip on={feeOn && !feeLater} onClick={() => set({ platformFeeWhen: 'booking', ...(feeOn ? {} : { platformFeePerPerson: String(TRIP_PLATFORM_FEE) }) })}>With the first payment</Chip>
+                                    <Chip on={feeOn && feeLater} onClick={() => set({ platformFeeWhen: 'balance', ...(feeOn ? {} : { platformFeePerPerson: String(TRIP_PLATFORM_FEE) }) })}>With the final payment</Chip>
+                                </div>
+                                {feeOn && (
+                                    <F label="Fee per person (₹)" hint={Number(form.platformFeePerPerson) > 0 ? undefined : 'Blank saves as no fee'} className="sm:max-w-xs">
+                                        <input className={fieldCls} type="number" inputMode="decimal" min="0" max={MAX_PLATFORM_FEE} value={form.platformFeePerPerson} onChange={(e) => set({ platformFeePerPerson: e.target.value })} />
+                                    </F>
+                                )}
+                                <p className="text-[12.5px] text-gray-500 dark:text-zinc-400">
+                                    {!feeOn ? 'Travellers pay the package price and nothing else.'
+                                        : `Charged once per person. ${feeLater ? 'It’s added to the balance; anyone paying in full pays it then.' : 'It’s added to the amount paid when booking; the balance has no fee.'}`} New bookings only, on every date of this trip.
+                                </p>
                             </div>
                         </Block>
                     )}

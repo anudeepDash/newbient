@@ -99,15 +99,17 @@ export const balanceDueDay = (event) => {
 
 /*
  * Newbi's platform fee on a Ghumi Ghumi trip: a flat amount per traveller, on
- * top of the package price and after any coupon. Charged once per booking, with the
- * first payment: on top of the booking amount when they pay part now, else with
- * the full price. The balance never has it. A booking that costs nothing has no fee.
+ * top of the package price and after any coupon. Charged once per booking. When
+ * they pay part now, the trip's platformFeeWhen says which payment has it:
+ * 'booking' (the first one, the usual) or 'balance' (the final one). Paying in
+ * full pays it there and then. A booking that costs nothing has no fee.
  * Fixed on the booking (platformFee, and inside totalAmount) when it's made,
  * so changing it never changes bookings already taken.
  *
  * Each trip has its own, set in the trip builder (the trip's
  * platformFeePerPerson, 0 for none). A trip that never had one set uses
- * TRIP_PLATFORM_FEE, which is also what a new trip starts with.
+ * TRIP_PLATFORM_FEE, which is also what a new trip starts with. Saved blank
+ * (null) is no fee.
  */
 export const TRIP_PLATFORM_FEE = 129;
 export const MAX_PLATFORM_FEE = 5000;
@@ -115,9 +117,12 @@ export const MAX_PLATFORM_FEE = 5000;
 export const tripFeePerPerson = (event) => {
     if (!isTrip(event)) return 0;
     const set = event.platformFeePerPerson;
-    if (set === null || set === undefined || set === '' || !(Number(set) >= 0)) return TRIP_PLATFORM_FEE;
+    if (set === undefined) return TRIP_PLATFORM_FEE;
+    if (!(Number(set) >= 0)) return TRIP_PLATFORM_FEE;
     return Math.min(MAX_PLATFORM_FEE, money(set));
 };
+/** Which payment has the fee when a trip is paid in two parts: 'booking' (the first) or 'balance' (the final one). */
+export const platformFeeWhen = (event) => (event?.platformFeeWhen === 'balance' ? 'balance' : 'booking');
 /** The fee on a booking. people: travellers on it, total: the packages after any coupon. */
 export const tripPlatformFee = (event, people, total) => (isTrip(event) && Number(total) > 0
     ? money(tripFeePerPerson(event) * Math.max(0, Math.floor(Number(people) || 0)))
@@ -125,7 +130,7 @@ export const tripPlatformFee = (event, people, total) => (isTrip(event) && Numbe
 
 /**
  * What a cart costs now and later. lines: [{ id, count, price }] (priceCart), total: after any coupon,
- * without the platform fee. fee: the platform fee (tripPlatformFee), which is paid now, never with the balance.
+ * without the platform fee. fee: the platform fee (tripPlatformFee), which goes with the payment platformFeeWhen says.
  * { available, payNow, balance, dueDate }: available is false when the trip takes no part payment, the
  * due date has passed, or the booking amounts add up to the whole price anyway.
  */
@@ -144,7 +149,13 @@ export const tripDeposit = (event, lines = [], total = 0, now = new Date(), fee 
     }
     const payNow = Math.min(money(now_), whole);
     if (!(payNow > 0) || payNow >= whole) return none;
-    return { available: true, payNow: money(payNow + money(fee)), balance: money(whole - payNow), dueDate };
+    const withBalance = platformFeeWhen(event) === 'balance';
+    return {
+        available: true,
+        payNow: money(payNow + (withBalance ? 0 : money(fee))),
+        balance: money(whole - payNow + (withBalance ? money(fee) : 0)),
+        dueDate,
+    };
 };
 
 /** The lowest booking amount among a trip's packages on sale (for "Book with ₹2,000"), or null. */

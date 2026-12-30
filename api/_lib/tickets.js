@@ -32,7 +32,7 @@ import {
     cartProblem, eventIsFree, eventSaleState, linesAdmit, AWAITING_PAYMENT, GATEWAY_HOLD_MINUTES, ticketDeliveryOf,
     isTrip,
 } from '../../src/lib/ticketing.js';
-import { tripDeposit, tripPlatformFee, tripFeePerPerson, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
+import { tripDeposit, tripPlatformFee, tripFeePerPerson, platformFeeWhen, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
 
@@ -312,6 +312,8 @@ const placeOrder = async (db, body, decodedToken, method) => {
                 // Part of totalAmount. Fixed at booking time, so a later change of fee leaves this booking alone.
                 platformFee,
                 platformFeePerPerson: platformFee > 0 ? tripFeePerPerson(freshEvent) : 0,
+                // Which payment had it: the first ('booking') or, on a part-paid booking, the final one ('balance').
+                platformFeeWith: platformFee > 0 && part?.available ? platformFeeWhen(freshEvent) : 'booking',
                 balanceDue: 0,
                 // Traveller details are due by this day too, even on a booking paid in full.
                 balanceDueDate: String(freshEvent.balanceDueDate || '').slice(0, 10) || null,

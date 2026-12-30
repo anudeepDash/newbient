@@ -91,6 +91,7 @@ export const bookingSummary = (order, id) => {
         items: (order.items || []).map(i => ({ name: i.name, count: Number(i.count) || 1, price: Number(i.price) || 0 })),
         // Newbi's platform fee, already inside total (0 on bookings from before there was one).
         platformFee: money(order.platformFee),
+        platformFeeWith: order.platformFeeWith === 'balance' ? 'balance' : 'booking',
         total: money(order.totalAmount),
         paid: money(order.amountPaid ?? (SOLD_STATUSES.includes(order.status) ? order.totalAmount : 0)),
         balance: st.balance,

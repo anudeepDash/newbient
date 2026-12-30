@@ -14,7 +14,7 @@ import { dayLabel, timeRange, venueName } from './eventDetails';
 import { PriceLine, rupees } from './ticketParts';
 import { sizedImage } from '../../lib/image';
 import { format } from 'date-fns';
-import { tripFeePerPerson } from '../../lib/trips';
+import { platformFeeWhen, tripFeePerPerson } from '../../lib/trips';
 
 /*
  * Booking step 3, paying. Razorpay is the only way to pay: UPI, cards,
@@ -71,7 +71,7 @@ const PayOnline = ({ event, co, onPay }) => {
                     </div>
                     <p className="text-[12px] text-gray-500 dark:text-zinc-500">
                         {co.platformFee > 0
-                            ? (co.part && co.payPlan === 'part' ? t('Includes the platform fee. The balance has no extra fee.') : t('Platform fee included. Nothing else is added.'))
+                            ? (co.part && co.payPlan === 'part' ? (platformFeeWhen(event) === 'balance' ? t('The platform fee is in the balance, not in this payment.') : t('Includes the platform fee. The balance has no extra fee.')) : t('Platform fee included. Nothing else is added.'))
                             : t('No booking fee. This is all you pay.')}{co.bookingRef && <> · {t('Booking')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{co.bookingRef}</span></>}
                     </p>
                 </div>

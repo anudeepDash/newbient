@@ -185,6 +185,13 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         <span className="text-[15px] font-extrabold">{t('Total')}</span>
                         <span className="text-[22px] font-black tabular-nums">{co.total > 0 ? rupees(co.total) : t('Free')}</span>
                     </div>
+                    {co.split && (
+                        <div className="space-y-1.5 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
+                            <PriceLine label={t('Pay now to book')} value={rupees(co.split.payNow)} />
+                            <PriceLine label={t('Balance, due by {date}', { date: dayLabel({ date: co.split.dueDate }) })} value={rupees(co.split.balance)} />
+                            <p className="text-[12px] text-gray-500 dark:text-zinc-500">{t('Or pay it all at once on the next step.')}</p>
+                        </div>
+                    )}
                     {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
                 </div>
             </Box>

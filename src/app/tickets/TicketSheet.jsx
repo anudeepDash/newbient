@@ -112,6 +112,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
         ? [['tickets', pickLabel], ['review', t('Review')]]
         : [['tickets', pickLabel], ['review', t('Review')], ['pay', t('Pay')]];
 
+    // Paying part now: the bar leads with what's due now, not the whole trip.
+    const dueNow = !co.split ? null : co.step === 'pay' ? (co.payNow < (co.amountDue || co.total) ? co.payNow : null) : co.split.payNow;
+
     const Summary = () => (
         co.count ? (
             <div className="min-w-0 flex-1">
@@ -121,8 +124,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         : `${co.count} ${co.count === 1 ? t('ticket') : t('tickets')}${co.people > co.count ? ` · ${t('admits {n}', { n: co.people })}` : ''}`}
                 </p>
                 <p className="flex items-baseline gap-2 text-[22px] font-black leading-tight tabular-nums">
-                    {free ? t('Free') : rupees(co.total)}
-                    {co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal + co.platformFee)}</span>}
+                    {free ? t('Free') : rupees(dueNow ?? co.total)}
+                    {!free && dueNow !== null && <span className="text-[13px] font-bold text-gray-500 dark:text-zinc-400">{t('now, of {total}', { total: rupees(co.total) })}</span>}
+                    {dueNow === null && co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal + co.platformFee)}</span>}
                 </p>
             </div>
         ) : (

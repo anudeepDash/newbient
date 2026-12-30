@@ -5,7 +5,8 @@ import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
     isTrip, normalizeCouponCode, priceCart, tierMaxPerOrder, tierMinPerOrder, tierSaleState,
 } from '../../lib/ticketing';
-import { cleanTravellerGenders, cleanTravellerNames, onlyGenderOf, tripPlatformFee } from '../../lib/trips';
+import { cleanTravellerGenders, cleanTravellerNames, onlyGenderOf, tripDeposit, tripPlatformFee } from '../../lib/trips';
+import { freshenTicketedEvents } from './useTicketedEvents';
 
 /*
  * The ticket checkout for one event, without any UI.
@@ -103,6 +104,7 @@ export function useTicketCheckout(event, { open }) {
         if (!open || !eventId) return undefined;
         setAvailability(null);
         refreshAvailability();
+        freshenTicketedEvents();
         preloadRazorpay();
         // Sale windows open and close while the page is open.
         const timer = setInterval(() => setNow(new Date()), 30000);
@@ -131,6 +133,9 @@ export function useTicketCheckout(event, { open }) {
     // A Ghumi Ghumi trip adds a platform fee per traveller (the server works out the same one).
     const platformFee = tripPlatformFee(event, people, ticketsTotal);
     const total = Math.round((ticketsTotal + platformFee) * 100) / 100;
+    // What a trip that takes part payment asks for now and later, to show before the pay step (the server's answer decides there).
+    const deposit = isTrip(event) ? tripDeposit(event, lines, ticketsTotal, now, platformFee) : null;
+    const split = deposit?.available ? deposit : null;
     const orderMax = event ? eventMaxPerOrder(event) : 10;
 
     // A trip asks every traveller's name: one box per spot, kept as the count changes.
@@ -290,6 +295,8 @@ export function useTicketCheckout(event, { open }) {
             setAvailability(res.data.availability);
             setBookingRef(res.data.bookingRef || '');
             setAmountDue(res.data.total);
+            // Priced differently from what's on screen: the sale changed while they were booking, so show the new one.
+            if (res.data.total !== total) await freshenTicketedEvents(0);
             setPart(res.data.part || null);
             // Offered part payment: that's the default, as on District.
             setPayPlan(res.data.part ? 'part' : 'full');
@@ -434,7 +441,7 @@ export function useTicketCheckout(event, { open }) {
         travellerGenders: genders, setTravellerGender, onlyGender, bookerGenderConfirmed, setBookerGenderConfirmed,
         coupon, couponInput, setCouponInput, couponBusy, couponError, applyCode, removeCoupon, offers,
         amountDue, bookingRef,
-        part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),
+        split, part, payPlan, setPayPlan, payNow: part && payPlan === 'part' ? part.payNow : (amountDue || total),
         agreed, setAgreed,
         payments,
         busy, error, setError,

@@ -1,4 +1,4 @@
-import { cleanOnlyGender, MAX_PLATFORM_FEE, TRIP_PLATFORM_FEE, tripFeePerPerson } from '../../../lib/trips.js';
+import { cleanOnlyGender, MAX_PLATFORM_FEE, platformFeeWhen, TRIP_PLATFORM_FEE, tripFeePerPerson } from '../../../lib/trips.js';
 import { MAX_PER_ORDER_CAP, ticketDeliveryOf, presentersOf, saleKindOf, carouselOf, itineraryOf, includedOf, notIncludedOf, placesOf, TRIP_BRAND } from '../../../lib/ticketing.js';
 import { normalizeVenueMap } from '../../../lib/venueMap.js';
 import { cleanAmbient } from '../../../lib/ambientColor.js';
@@ -112,6 +112,8 @@ export const fromEvent = (e = {}) => {
         onlyGender: cleanOnlyGender(e.onlyGender),
         // Newbi's fee per traveller on this trip, as typed ('0' for none). Starts at the usual one.
         platformFeePerPerson: String(saleKindOf(e) === 'trip' ? tripFeePerPerson(e) : TRIP_PLATFORM_FEE),
+        // Part payment: the fee goes with the first payment ('booking') or the final one ('balance').
+        platformFeeWhen: platformFeeWhen(e),
         title: str(e.title),
         category: str(e.category),
         genres: (Array.isArray(e.genres) ? e.genres : []).join(', '),
@@ -266,7 +268,7 @@ export const saleProblems = (form, { soldByTier = {} } = {}) => {
     if (partPay && !form.balanceDueDate) add('tickets', 'Add the date the balance is due by.');
     if (partPay && form.balanceDueDate && form.date && form.balanceDueDate > form.date) add('tickets', 'The balance should be due on or before the day the trip starts.');
     const fee = str(form.platformFeePerPerson).trim();
-    if (trip && (!fee || !(Number(fee) >= 0) || Number(fee) > MAX_PLATFORM_FEE)) add('tickets', !fee ? 'Add the platform fee per person, or 0 for no fee.' : `The platform fee must be between 0 and ${MAX_PLATFORM_FEE}.`);
+    if (trip && fee && (!(Number(fee) >= 0) || Number(fee) > MAX_PLATFORM_FEE)) add('tickets', `The platform fee must be between 0 and ${MAX_PLATFORM_FEE}.`);
     if (!form.location.trim()) add('where', trip ? 'Add where the trip goes.' : 'Add the venue (write TBA if it isn’t fixed yet).');
     if (form.locationUrl.trim() && !/^https:\/\/\S+$/i.test(form.locationUrl.trim())) add('where', 'The map link should start with https://');
     const tiers = cleanTiers(form.tiers);
@@ -310,8 +312,9 @@ export const toPayload = (form) => {
         // The balance and every traveller's details are due by the end of this day.
         balanceDueDate: trip ? (form.balanceDueDate || '') : '',
         onlyGender: trip ? cleanOnlyGender(form.onlyGender) : '',
-        // null (left blank on a draft): the usual fee.
-        platformFeePerPerson: trip && str(form.platformFeePerPerson).trim() && Number(form.platformFeePerPerson) >= 0 ? Math.min(MAX_PLATFORM_FEE, Number(form.platformFeePerPerson)) : null,
+        // Left blank is no fee.
+        platformFeePerPerson: trip ? Math.min(MAX_PLATFORM_FEE, Math.max(0, Number(form.platformFeePerPerson) || 0)) : null,
+        platformFeeWhen: trip ? platformFeeWhen(form) : null,
         title: form.title.trim(),
         category: form.category.trim(),
         genres: form.genres.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8),
