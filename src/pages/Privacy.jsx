@@ -67,6 +67,7 @@ const sections = [
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
                     'Your picks for shows: city, the types you like, and whether you asked for the weekend note on WhatsApp, with the date you turned it on or off.',
+                    'What Home learns: when you’re signed in and open a show, the kind of show and the artists on it, as scores that fade with time, so Home can suggest more like it on every phone you sign in on. We tell you on Home before it starts. We don’t keep a list of pages you visited beyond the date a show last counted, our team can’t browse it in our tools, and we never sell or share it. Turn it off or clear it in “Your picks” on Home: turning it off deletes what was learned. It doesn’t count shows opened in a browser that sends Global Privacy Control.',
                     'Squads: when you start or join a squad for a show, everyone with its link sees your first name. You can leave at any time.',
                     'Shows you say you’re going to, and problems you report on a show’s page. Other people see only how many are going, never who. If you ask for a reminder, we keep that too, send it the day before, and tell you if the show changes.',
                     'Creators’ show links: when a creator shares their own link to a show, we count how many people went on to the ticket page from it. We don’t keep who they were.',
@@ -80,7 +81,7 @@ const sections = [
                 <UL items={[
                     'When you open or click a marketing email or one of our short links, we record that it happened, with the time, your IP address and browser details. Ticket, pass and account emails are not tracked.',
                     'When you sign or view a proposal, agreement or invoice we share with you, we record your IP address as part of the record.',
-                    'Your rough city, worked out from your internet connection when you open Explore in the app, so things near you come first. We don’t store it. If you tap “Use my location”, your browser asks you first, and your phone or computer turns your position into a city name itself: your exact location is never sent to us.',
+                    'Your rough city, worked out from your internet connection when you open Home or Explore in the app, so things near you come first. We don’t store it. If you tap “Use my location”, your browser asks you first, and your phone or computer turns your position into a city name itself: your exact location is never sent to us.',
                     'When you tap through to a ticket site from a show on Newbi, we add one to that show’s count and note where the tap came from (such as Explore or WhatsApp). We don’t record who tapped.',
                     'Push notification tokens for the devices where you turned on notifications.',
                     'Basic technical logs kept by our hosting provider for security and troubleshooting.',
@@ -98,6 +99,7 @@ const sections = [
                     'To run your account, sign you in and verify your phone number.',
                     'To issue and deliver tickets, passes and guestlist entries, confirm payments, and check people in at the door.',
                     'To review creator applications, match creators to campaigns, run those campaigns with brands, review deliverables and pay creators.',
+                    'To put what fits you first on Home in the app: your tickets, your campaigns, and shows and campaigns chosen from your city, your picks, your passes, the shows you say you’re going to, your creator profile and the shows you open (see “What we collect”). Suggestions chosen for you say why. A paid placement always says “Promoted”.',
                     'To send you messages about what you signed up for: by email, WhatsApp, push notification and in the app. Marketing emails only go out if you haven’t unsubscribed.',
                     'To prevent fraud and abuse: duplicate accounts, fake payment references, referral manipulation and spam. This includes rate limits on codes and forms.',
                     'To answer your enquiries and support requests, and to keep records we need for accounting, tax and legal reasons.',
@@ -281,7 +283,7 @@ const sections = [
                 <UL items={[
                     'Keeping you signed in (Firebase stores this in your browser).',
                     'Your theme choice, shared across newbi.live so the site and the app agree.',
-                    'The city you picked on Explore.',
+                    'The city you picked on Explore, and when you said “not now” to the weekend note.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',

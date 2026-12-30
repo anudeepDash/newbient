@@ -11,6 +11,7 @@
  */
 import { useAppStore } from '../lib/store/appStore';
 import { toProfile } from '../lib/store/profile';
+import { learn } from '../lib/taste';
 import { sampleTripPass, sampleTrips } from './sampleTrip';
 
 export const SAMPLE_UID = 'preview-user';
@@ -448,6 +449,23 @@ const sampleServer = (name, { signedOut = false } = {}) => {
         if (url.pathname === '/api/forms') {
             const type = url.searchParams.get('type');
             const sampleId = url.searchParams.get('id') || url.searchParams.get('slug') || '';
+            // Picks and "I'm going", kept in this tab: change them with sessionStorage 'nb-sample-picks' / 'nb-sample-going' / 'nb-sample-taste'.
+            if (type === 'shows' && !signedOut && ['picks', 'mine', 'taste'].includes(action)) {
+                const kept = (key, empty) => { try { return JSON.parse(sessionStorage.getItem(key)) || empty; } catch { return empty; } };
+                if (action === 'mine') return json({ success: true, ids: kept('nb-sample-going', []), remind: [] });
+                const taste = kept('nb-sample-taste', { on: true, told: false, tags: {}, seen: {} });
+                if (action === 'taste') {
+                    const body = JSON.parse(init?.body || '{}');
+                    if (body.told || body.on === true) taste.told = true;
+                    if (typeof body.on === 'boolean') taste.on = body.on;
+                    if (body.forget || body.on === false) Object.assign(taste, { tags: {}, seen: {} });
+                    const next = (body.opened || []).reduce((log, item) => learn(log, item), taste);
+                    sessionStorage.setItem('nb-sample-taste', JSON.stringify(next));
+                    return json({ success: true, taste: next });
+                }
+                if (init?.method === 'POST') sessionStorage.setItem('nb-sample-picks', JSON.stringify({ ...JSON.parse(init.body || '{}'), saved: true }));
+                return json({ success: true, picks: kept('nb-sample-picks', { city: 'Hyderabad', types: [], note: false, saved: false }), phone: '••0000', stopped: false, taste });
+            }
             if (type === 'passes' && action === 'guestlist' && sampleId.startsWith('sample-gl')) {
                 const guestlist = guestlistFor(sampleId);
                 return guestlist ? json({ success: true, guestlist }) : json({ success: false, error: 'We couldn’t find this guestlist.' }, 404);

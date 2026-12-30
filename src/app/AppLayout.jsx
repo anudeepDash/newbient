@@ -16,6 +16,7 @@ import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
 import NotificationsSheet from './NotificationsSheet';
 import SignInSheet from './auth/SignInSheet';
+import { WeekendWish } from './picks/WeekendCard';
 import NewbiLogo from '../components/brand/NewbiLogo';
 import SplashHold from '../components/ui/SplashHold';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -250,6 +251,7 @@ const AppLayout = () => {
 
             <NotificationsSheet open={bellOpen} onClose={() => setBellOpen(false)} />
             <SignInSheet />
+            <WeekendWish />
         </div>
     );
 };

@@ -1,0 +1,118 @@
+import { describe, it, expect } from 'vitest';
+import { hasTaste, learn, rankCampaigns, rankForYou, tagsOf, tasteFrom } from '../src/lib/taste.js';
+import { campaignRows, ticketRows } from '../src/app/home/homeRows.js';
+import { greetingFor } from '../src/app/pages/greeting.js';
+
+const NOW = new Date('2027-01-05T10:00:00').getTime();
+const DAY = 86400000;
+const show = (key, extra = {}) => ({ key, kind: 'shows', title: key, city: 'Bengaluru', when: new Date(NOW + 10 * DAY), onSale: true, ...extra });
+const keys = (ranked) => ranked.map(r => r.item.key);
+
+describe('what someone likes', () => {
+    it('reads the type and the artists of a show', () => {
+        expect(tagsOf({ title: 'Punjabi hip-hop night', lineup: ['Karan', { name: 'Raftaar' }] })).toEqual(expect.arrayContaining(['type:Hip-hop', 'type:Punjabi', 'artist:karan', 'artist:raftaar']));
+        expect(tagsOf({ title: 'A night out', genre: 'Other' })).toEqual([]);
+        expect(tagsOf({ title: 'Spiti', kind: 'trips' })).toEqual(['type:Group trips']);
+    });
+
+    it('needs more than one look to call it a taste, counts a show once a day, and lets it fade', () => {
+        const techno = (n) => show(`t${n}`, { genre: 'Techno' });
+        let log = learn(null, techno(1), { now: NOW });
+        expect(learn(log, techno(1), { now: NOW + 1000 })).toBe(log);
+        expect(hasTaste(tasteFrom({ learned: log, now: NOW }))).toBe(false);
+        log = learn(log, techno(2), { now: NOW });
+        expect(tasteFrom({ learned: log, now: NOW })['type:Techno'].why).toBe('opened');
+        expect(hasTaste(tasteFrom({ learned: log, now: NOW + 60 * DAY }))).toBe(false);
+    });
+
+    it('gives the strongest source as the reason, and ignores cancelled passes', () => {
+        const pass = (status) => ({ status, event: { title: 'Techno Warehouse' } });
+        expect(tasteFrom({ picks: { types: ['Techno'] }, passes: [pass('issued')] })['type:Techno'].why).toBe('picked');
+        expect(tasteFrom({ passes: [pass('issued')] })['type:Techno'].why).toBe('went');
+        expect(hasTaste(tasteFrom({ passes: [pass('revoked')] }))).toBe(false);
+    });
+});
+
+describe('For you', () => {
+    const taste = tasteFrom({ picks: { types: ['Techno'] } });
+
+    it('puts a match first and says why; the rest carry no reason', () => {
+        const ranked = rankForYou([show('comedy', { genre: 'Comedy', when: new Date(NOW + DAY) }), show('techno', { genre: 'Techno' })], { taste, city: 'Bengaluru', now: NOW });
+        expect(keys(ranked)).toEqual(['techno', 'comedy']);
+        expect(ranked[0].reason).toEqual({ tag: 'type:Techno', why: 'picked' });
+        expect(ranked[1].reason).toBe(null);
+    });
+
+    it('keeps to near you, except for a strong match elsewhere', () => {
+        const near = [1, 2, 3].map(n => show(`near${n}`, { genre: 'Pop' }));
+        const ranked = rankForYou([...near, show('far-pop', { city: 'Delhi', genre: 'Pop' }), show('far-techno', { city: 'Delhi', genre: 'Techno' })], { taste, city: 'Bengaluru', now: NOW });
+        expect(keys(ranked)).toContain('far-techno');
+        expect(keys(ranked)).not.toContain('far-pop');
+        // With nothing near, other cities fill in.
+        expect(keys(rankForYou([show('far-pop', { city: 'Delhi' })], { city: 'Bengaluru', now: NOW }))).toEqual(['far-pop']);
+    });
+
+    it('mixes types, drops what can’t be booked, and never lifts a paid placement', () => {
+        const items = [...[1, 2, 3, 4, 5].map(n => show(`rock${n}`, { genre: 'Rock and metal' })), show('techno', { genre: 'Techno' }), show('gone', { genre: 'Techno', onSale: false })];
+        const both = tasteFrom({ picks: { types: ['Techno', 'Rock and metal'] } });
+        expect(keys(rankForYou(items, { taste: both, city: 'Bengaluru', max: 3, now: NOW }))).toContain('techno');
+        expect(keys(rankForYou(items, { taste: both, now: NOW }))).not.toContain('gone');
+        const paid = rankForYou([show('a'), show('b', { promoted: true })], { now: NOW });
+        expect(paid[0].score).toBe(paid[1].score);
+    });
+});
+
+describe('campaigns for a creator', () => {
+    it('orders by niche, then city, and puts ones they fall short of last', () => {
+        const list = [
+            { id: 'big', targetCity: 'Pune', preferredNiches: ['Food & Beverage'], minInstagramFollowers: 90000 },
+            { id: 'any', targetCity: 'Any' },
+            { id: 'city', targetCity: 'Pune' },
+            { id: 'niche', targetCity: 'Any', preferredNiches: ['Food & Beverage'] },
+        ];
+        const ranked = rankCampaigns(list, { creator: { niches: ['Food & Beverage'], instagramFollowers: 5000 }, city: 'Pune' });
+        expect(ranked.map(r => r.campaign.id)).toEqual(['niche', 'city', 'any', 'big']);
+        expect(ranked.map(r => r.reason)).toEqual(['niche', 'city', null, null]);
+    });
+
+    it('puts your move first, and leaves out tasks that aren’t open and campaigns that are done', () => {
+        const item = (status, task = {}) => ({ status, required: true, task: { id: 't', ...task } });
+        const mine = (id, shortlisted, items, extra = {}) => ({ campaign: { id, title: id }, shortlisted, progress: { items, submitted: 0, requiredDone: false, ...extra } });
+        const rows = campaignRows({
+            mine: [
+                mine('applied', false, [item('not_started')]),
+                mine('waiting', true, [item('not_started', { submissionsOpen: false })]),
+                mine('later', true, [item('not_started', { deadline: '2027-01-20' })]),
+                mine('sooner', true, [item('not_started', { deadline: '2027-01-08' })]),
+                mine('fix', true, [item('rejected')]),
+                mine('done', true, [], { requiredDone: true }),
+            ],
+            outreach: [{ campaignId: 'fix', appId: '1', status: 'joined' }, { campaignId: 'form', appId: '2', title: 'form', status: 'applied' }, { campaignId: 'old', appId: '3', status: 'paid' }],
+        });
+        expect(rows.map(r => [r.title, r.turn, r.tasks])).toEqual([['fix', 'fix', 1], ['sooner', 'post', 1], ['later', 'post', 1], ['waiting', 'wait', 0], ['applied', 'applied', 0], ['form', 'applied', 0]]);
+    });
+});
+
+describe('your tickets', () => {
+    it('lists passes and shows you’re going to, soonest first, each once', () => {
+        const now = new Date();
+        const day = (n) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+        const at = (n) => new Date(`${day(n)}T00:00:00`);
+        const rows = ticketRows({
+            passes: [{ ref: 'B', status: 'issued', event: { title: 'Gig B', date: day(9) } }, { ref: 'A', status: 'issued', event: { title: 'Gig A', date: `${day(1)}T20:00:00` } }, { ref: 'X', status: 'revoked', event: { title: 'Gone', date: day(2) } }, { ref: 'P', status: 'issued', event: { title: 'Past', date: day(-3) } }],
+            going: [{ key: 'listing:1', title: 'gig b', when: at(9) }, { key: 'listing:2', title: 'Gig C', when: at(4) }],
+            now,
+        });
+        expect(rows.map(r => [r.key, r.days])).toEqual([['A', 1], ['listing:2', 4], ['B', 9]]);
+    });
+});
+
+describe('the greeting', () => {
+    const now = new Date('2027-01-05T10:00:00');
+    const pass = (days) => ({ title: 'Gig', when: new Date(now.getTime() + days * DAY) });
+    it('says a ticket for tomorrow first, then tasks, then a ticket later in the week', () => {
+        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(1) }).line).toContain('tomorrow');
+        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(4) }).line).toContain('2 tasks');
+        expect(greetingFor({ signedIn: true, now, nextPass: pass(4) }).line).toContain('in 4 days');
+    });
+});

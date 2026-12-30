@@ -12,6 +12,7 @@ import ProfileDetailsForm from '../profile/ProfileDetailsForm';
 import { missingFields, fieldLabel } from '../profile/requirements';
 import { landingUrl } from '../host';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
+import { wantWeekend, useWeekendWish } from '../picks/weekendNote';
 import { useT, t as tNow } from '../../i18n';
 
 /*
@@ -28,6 +29,9 @@ import { useT, t as tNow } from '../../i18n';
  *            needs (accountRequire: a verified phone, an email, a city),
  *            with the reason in the title. A signed-out action resumes
  *            after sign-in and opens this step if anything is missing.
+ *
+ * A box on the first step asks for the weekend note on WhatsApp. It starts empty:
+ * people have to ask for it themselves (picks/weekendNote).
  *
  * It opens and closes on the same `isAuthOpen` flag as AuthOverlay, so
  * useAuthGate().requestSignIn() and every existing "Sign in" button work.
@@ -87,6 +91,7 @@ const SignInSheet = () => {
     const accountRequire = useAppStore(s => s.accountRequire);
     const takeAccountAction = useAppStore(s => s.takeAccountAction);
 
+    const weekend = useWeekendWish();
     const [step, setStep] = useState('start');
     const [emailMode, setEmailMode] = useState('signIn'); // signIn | signUp | forgot
     const [form, setForm] = useState({ email: '', password: '', name: '' });
@@ -216,6 +221,13 @@ const SignInSheet = () => {
                         {isInAppBrowser() && (
                             <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Google sign-in opens in this window and brings you back here.')}</p>
                         )}
+                        <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl bg-black/[0.04] p-4 dark:bg-white/[0.06]">
+                            <input type="checkbox" checked={weekend} onChange={e => wantWeekend(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#39FF14]" />
+                            <span>
+                                <span className="block text-[15px] font-bold">{t('Send me the weekend on WhatsApp')}</span>
+                                <span className="mt-0.5 block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t('Up to three shows near you, every Thursday. Reply STOP any time.')}</span>
+                            </span>
+                        </label>
                         <p className="px-1 pt-2 text-[12px] leading-relaxed text-gray-600 dark:text-zinc-400">
                             {t('By continuing you agree to Newbi’s')} <a href={landingUrl('/terms')} className="underline">{t('Terms')}</a> {t('and')} <a href={landingUrl('/privacy')} className="underline">{t('Privacy Policy')}</a>.
                         </p>

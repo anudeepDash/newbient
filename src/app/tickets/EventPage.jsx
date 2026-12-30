@@ -41,6 +41,7 @@ import { Notice } from '../creator/ui';
 import { shareLink } from '../community/communityParts';
 import { isUpcomingPass } from '../passes/passCards';
 import SquadRow from '../squads/SquadRow';
+import { useLearnFrom } from '../home/useLearnFrom';
 import { useTicketEvent, useTicketedEvents } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
 import { useDarkMode } from './PickTickets';
@@ -129,6 +130,7 @@ const EventPage = ({ overlay = false }) => {
     const gate = useAuthGate();
     const close = useCloseExpanded(appPath('/explore'));
 
+    useLearnFrom(event ? { key: `show:${event.id}`, kind: isTrip(event) ? 'trips' : 'shows', title: event.title, category: event.category || event.performanceType, words: event.genres, lineup: lineupOf(event) } : null);
     useDynamicMeta({
         page: 'ticket-event',
         title: event?.title ? `${event.title}${event.city ? ` · ${event.city}` : ''}` : undefined,

@@ -32,6 +32,7 @@ import { ROW } from '../pages/DetailLayout';
 import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, ExpandedPage, ExpandedSkeleton, ExpandedTitle, useCloseExpanded } from '../pages/ExpandedCard';
 import { useT } from '../../i18n';
 import SquadRow from '../squads/SquadRow';
+import { useLearnFrom } from '../home/useLearnFrom';
 import CreatorLink, { useCameBy } from './CreatorLink';
 import { useGoing, useShowDetails, useShowListings } from './useShowListings';
 
@@ -125,6 +126,7 @@ const ShowPage = ({ overlay = false }) => {
     const close = useCloseExpanded(appPath('/explore'));
     const { run } = useAuthGate();
     const { going, count, setGoing, remind, setRemind } = useGoing(show);
+    useLearnFrom(show ? { key: `listing:${id}`, kind: 'shows', title: show.title, genre: show.type, lineup: show.lineup } : null);
     useDynamicMeta({ page: 'show', ...(show ? { title: show.title } : {}) });
 
     const change = async (on) => { const r = await setGoing(on); if (!r.ok) toast(r.error, 'error'); };
