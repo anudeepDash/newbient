@@ -20,7 +20,6 @@ import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, Expand
 import { Notice } from '../creator/ui';
 import { plainText, shareLink } from './communityParts';
 import { useT } from '../../i18n';
-import { useLocalizedField } from '../../i18n/useHinglish';
 import { MAX_CODE_TRIES, winChance } from '../../lib/giveawayRules';
 import SpinWheel from './giveaway/SpinWheel';
 import { DailyBonus, EntryPass, FairPlay, HowItWorks, InviteCard, Leaderboard, PrizeVault, QuestProgress, QuestRow, fireConfetti, lookOf, useNow } from './giveaway/parts';
@@ -97,7 +96,6 @@ const GiveawayPage = ({ overlay = false }) => {
     useDynamicMeta({ page: 'giveaway', title: g?.name ? t('{name} | Giveaway', { name: g.name }) : undefined, description: g ? plainText(g.description).slice(0, 160) || undefined : undefined, image: g?.posterUrl || undefined });
 
     const me = g?.me || null;
-    const hiDescription = useLocalizedField('giveaway', g?.id, 'description', g?.description);
     const needed = useMemo(() => (g?.askCollege ? ['city', 'college'] : ['city']).filter(f => missingFields(profile, [f]).length), [g?.askCollege, profile]);
     const needsSheet = needed.length > 0 || Boolean(g?.question) || Boolean(g?.askInstagram);
 
@@ -254,7 +252,7 @@ const GiveawayPage = ({ overlay = false }) => {
         if (how === 'failed') toast(t('Couldn’t make the picture. Share the link instead.'), 'info');
     };
 
-    const description = plainText(hiDescription);
+    const description = plainText(g?.description);
     const winners = board?.winners || (board?.winner ? [board.winner] : []);
     const tasks = g.tasks || [];
     const doneCount = me ? tasks.filter(task => me.completedTasks?.[task.id]).length : 0;

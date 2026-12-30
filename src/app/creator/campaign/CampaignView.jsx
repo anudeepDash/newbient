@@ -39,7 +39,6 @@ import ApplyPanel from './ApplyPanel';
 import GoogleFormSheet from './GoogleFormSheet';
 import { applyMethodOf, formValuesFor, googleFormUrl } from './applyMethod';
 import { useT, t as translateNow } from '../../../i18n';
-import { useLocalizedCampaign } from '../../../i18n/useHinglish';
 import { sizedImage } from '../../../lib/image';
 import { cleanBriefFiles, pickableScripts } from '../../../lib/campaignBrief';
 import { BriefFiles, ScriptPicker } from './BriefExtras';
@@ -117,11 +116,9 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     const t = useT();
     const profile = useAppStore(s => s.profile);
     const creator = useAppStore(s => s.creatorProfile);
-    // Hinglish title, brief and task text when the site is in Hinglish (English until it's ready),
-    // and each deliverable as your city has it (a campaign in several cities can differ by city).
-    const localized = useLocalizedCampaign(source);
+    // Each deliverable as your city has it (a campaign in several cities can differ by city).
     const myCity = creatorCity(creator, profile);
-    const campaign = useMemo(() => campaignForCity(localized, myCity), [localized, myCity]);
+    const campaign = useMemo(() => campaignForCity(source, myCity), [source, myCity]);
     const location = useLocation();
     const navigate = useNavigate();
     const gate = useAuthGate();

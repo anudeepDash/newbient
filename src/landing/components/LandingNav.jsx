@@ -10,7 +10,6 @@ import Logo from './Logo';
 import { useTheme } from '../../hooks/useTheme';
 import { APP_LINKS } from '../links';
 import { readSessionHint } from '../../lib/sessionHint';
-import LangToggle from '../../i18n/LangToggle';
 import { useT } from '../../i18n';
 import { sizedImage } from '../../lib/image';
 
@@ -92,7 +91,6 @@ export default function LandingNav() {
                 </nav>
 
                 <div className="flex items-center gap-1 sm:gap-1.5">
-                    <LangToggle className="hidden md:block" />
                     <ThemeToggle className="hidden sm:flex" />
                     {/* Into the app: sign in, passes, campaigns. Signed in already: their photo and Open app, straight in. */}
                     {signedIn ? (
@@ -137,7 +135,6 @@ export default function LandingNav() {
                         <a href={APP_LINKS.home} className="flex-1 h-12 inline-flex items-center justify-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-sm font-semibold text-gray-900 dark:text-white">
                             {signedIn ? t('Open the app') : t('Sign in')} <ArrowUpRight size={15} aria-hidden="true" />
                         </a>
-                        <LangToggle className="shrink-0" />
                         <ThemeToggle className="bg-black/5 dark:bg-white/10 h-12 w-12" />
                     </div>
                 </nav>

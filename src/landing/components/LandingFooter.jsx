@@ -5,7 +5,6 @@ import Mail from 'lucide-react/dist/esm/icons/mail';
 import Logo from './Logo';
 import { usePublicFeed } from '../feed';
 import { ADMIN_URL } from '../links';
-import LangToggle from '../../i18n/LangToggle';
 import { useT } from '../../i18n';
 import { openConsentSettings } from '../../lib/consent';
 
@@ -76,7 +75,6 @@ export default function LandingFooter() {
                     <p>© <span suppressHydrationWarning>{new Date().getFullYear()}</span> newbi.live. All rights reserved.</p>
                     <p>newbi.live is owned and operated by Newbi Entertainment &amp; Marketing LLP.</p>
                 </div>
-                <LangToggle up />
                 {/* Staff only, kept quiet: same size as the copyright, fainter until hovered. */}
                 <a href={ADMIN_URL} rel="nofollow" className="-my-3 inline-flex min-h-[44px] items-center px-2 -mr-2 font-mono text-[11px] uppercase tracking-[0.2em] text-gray-400/70 dark:text-zinc-600 hover:text-gray-700 dark:hover:text-zinc-300 transition-colors">
                     {t('Team')}

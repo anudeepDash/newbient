@@ -21,7 +21,6 @@ import { feedCard } from '../cards';
 import { ticketCard } from '../tickets/ticketCard';
 import { appPath } from '../host';
 import { useT, t as tNow } from '../../i18n';
-import { useLocalizedFeed } from '../../i18n/useHinglish';
 import FeaturedCarousel from '../explore/FeaturedCarousel';
 import { KIND_ICON } from '../explore/exploreParts';
 import { askNewbi } from '../explore/aiSearch';
@@ -124,7 +123,7 @@ const ExplorePage = () => {
     const profileCity = useAppStore(s => s.profile?.city || '');
 
     const { events: ticketed, loaded: showsLoaded } = useTicketedEvents();
-    const feed = useLocalizedFeed(useAppStore(s => s.communityFeed));
+    const feed = useAppStore(s => s.communityFeed);
     const feedLoaded = useAppStore(s => s.communityFeedLoaded);
     const loaded = showsLoaded && feedLoaded;
 

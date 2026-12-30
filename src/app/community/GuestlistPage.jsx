@@ -28,7 +28,6 @@ import { VenueField, passWhen } from '../passes/passParts';
 import GuestlistTaskFields, { validateTask } from './GuestlistTaskFields';
 import { plainText, shareLink } from './communityParts';
 import { useT } from '../../i18n';
-import { useLocalizedField } from '../../i18n/useHinglish';
 
 /*
  * /community/g/:id: a guestlist (or an event with its guestlist on). Replaces
@@ -192,8 +191,7 @@ const GuestlistPage = ({ overlay = false }) => {
     }, [signInOpen, uid]);
 
     const when = gl ? passWhen({ date: gl.date, time: gl.time }) : null;
-    const hiDescription = useLocalizedField('guestlist', id, 'description', gl?.description);
-    const description = useMemo(() => plainText(hiDescription), [hiDescription]);
+    const description = useMemo(() => plainText(gl?.description), [gl?.description]);
 
     const close = useCloseExpanded(appPath('/explore'));
     const back = !overlay ? <BackButton to={appPath('/explore')}>{t('Explore')}</BackButton> : null;

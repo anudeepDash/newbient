@@ -20,7 +20,6 @@ import NewbiLogo from '../components/brand/NewbiLogo';
 import SplashHold from '../components/ui/SplashHold';
 import ErrorBoundary from '../components/ErrorBoundary';
 import AppFooter from './AppFooter';
-import LangToggle from '../i18n/LangToggle';
 import { useT } from '../i18n';
 
 /*
@@ -171,7 +170,6 @@ const AppLayout = () => {
                                 {t('Admin')}
                             </Link>
                         )}
-                        <LangToggle />
                         <button
                             type="button"
                             onClick={() => toggleTheme()}

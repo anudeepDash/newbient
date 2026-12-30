@@ -13,7 +13,6 @@ import { useAppContent } from '../../useAppContent';
 import useDynamicMeta from '../../../hooks/useDynamicMeta';
 import { campaignCard } from '../../cards';
 import { useT } from '../../../i18n';
-import { useLocalizedCampaigns } from '../../../i18n/useHinglish';
 import PageHeader, { PageBody } from '../../pages/PageHeader';
 import { greetingFor } from '../../pages/greeting';
 import { CardGrid, CardSkeleton, EmptyState, HeroPanel, SectionHeader } from '../../pages/parts';
@@ -196,8 +195,7 @@ const BecomeCreator = () => {
     const location = useLocation();
     const openCampaigns = useAppStore(s => s.openCampaigns);
     const city = useAppStore(s => s.profile?.city) || null;
-    const localized = useLocalizedCampaigns(openCampaigns, { fields: ['title', 'reward', 'description'] });
-    const campaigns = useMemo(() => localized.filter(c => showsInCity(c, city)), [localized, city]);
+    const campaigns = useMemo(() => openCampaigns.filter(c => showsInCity(c, city)), [openCampaigns, city]);
     const loaded = useAppStore(s => s.campaignsLoaded);
     return (
         <>

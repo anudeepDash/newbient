@@ -174,7 +174,7 @@ const sections = [
                     ['Cloudinary', 'Storing images and files you upload, such as profile photos, post screenshots and payment screenshots.'],
                     ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
-                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, translating our public listings into Hinglish, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
+                    ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and ConcertZone pages. On ConcertZone they load only if you allow embedded videos; teaser videos on event and campaign pages load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
                     ['Spotify', 'The music player on some event and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
@@ -274,7 +274,7 @@ const sections = [
                 <P>These make the site work, so they don’t need your consent:</P>
                 <UL items={[
                     'Keeping you signed in (Firebase stores this in your browser).',
-                    'Your language and theme choice, shared across newbi.live so the site and the app agree.',
+                    'Your theme choice, shared across newbi.live so the site and the app agree.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',
