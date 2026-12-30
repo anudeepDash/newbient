@@ -179,7 +179,7 @@ const withDetails = (l, read) => {
         age: l.age || more.age,
         gates: l.gates || more.gates,
         endTime: l.endTime || (l.endDate ? '' : sitting?.end || ''),
-        ticketTypes: more.ticketTypes,
+        ticketTypes: more.ticketTypes.length ? more.ticketTypes : l.ticketTypes || [],
         detailsAt: nowIso(),
     };
 };
@@ -349,6 +349,8 @@ const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
     // Spotify pages named in the list, for artists who don't have one yet.
     const links = new Map((sent.artists || []).filter(a => a.spotify).map(a => [artistKey(a.name), a.spotify]));
     const linked = (l) => ({ ...l, artists: (l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }))).map(a => (!a.spotify && links.has(artistKey(a.name)) ? { ...a, spotify: links.get(artistKey(a.name)) } : a)) });
+    // What the list says about the show itself fills blanks only, after whatever its page said.
+    const filled = (l) => ({ ...l, ...Object.fromEntries(['address', 'endTime', 'gates', 'age', 'know', 'ticketTypes'].filter(k => !l[k]?.length && sent[k]?.length).map(k => [k, sent[k]])), info: { ...sent.info, ...(l.info || {}) } });
     const read = page ? readPage(page, first.ticketUrl) : { found: false };
     const image = !first.image && read.banner ? await banner(read.banner) : '';
     const saved = await savedFor(db, withDetails(first, read));
@@ -356,7 +358,7 @@ const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
         const l = (await tx.get(ref)).data();
         if (!l) return null;
         const seen = !page ? l : l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
-        const next = { ...withSaved(linked(seen), saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+        const next = { ...withSaved(linked(filled(seen)), saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
         tx.set(ref, next);
         return { id: ref.id, ...next };
     });
@@ -364,7 +366,7 @@ const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
 
 /* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
 const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
-    const sent = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(b => ({ l: readListing(b), given: givenPage(b?.page, https(b?.ticketUrl)), only: b?.detailsOnly === true })).filter(x => x.l.title && x.l.ticketUrl);
+    const sent = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(b => ({ l: { ...readListing(b), ticketTypes: ticketTypes(b?.ticketTypes) }, given: givenPage(b?.page, https(b?.ticketUrl)), only: b?.detailsOnly === true })).filter(x => x.l.title && x.l.ticketUrl);
     const list = sent.map(x => x.l);
     if (!list.length) throw new ShowError('VALIDATION', 'There’s nothing to add.');
     const today = istDate();
@@ -388,7 +390,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
             db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(1).get(),
         ]);
         const here = byLink.empty ? null : byLink.docs[0];
-        if (here && (sent[i].given || raw.artists.some(a => a.spotify)) && here.data().status !== 'hidden') {
+        if (here && (sent[i].given || raw.artists.some(a => a.spotify) || ['address', 'endTime', 'know', 'ticketTypes'].some(k => raw[k]?.length) || Object.keys(raw.info).length) && here.data().status !== 'hidden') {
             const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner, sent: raw });
             if (show) updated.push(show);
             continue;

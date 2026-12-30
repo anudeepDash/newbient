@@ -8,7 +8,7 @@ import ThemedDate from './ThemedDate';
 import { Button } from './ui';
 import { Field, areaCls, fieldCls } from './uploads/UploadKit';
 import { copyToClipboard } from '../../lib/clipboard';
-import { readShowList, showListPrompt } from '../../lib/showList';
+import { bringsDetails, readShowList, showListPrompt } from '../../lib/showList';
 import { showsApi } from '../../lib/showsApi';
 import { useStore } from '../../lib/store';
 
@@ -64,7 +64,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
         if (out.added.length || out.updated.length) onAdded([...out.added, ...out.updated], out.added.length > 0);
         setResult(out);
     };
-    const fills = picked.filter(s => s.page && listed.includes(s.ticketUrl)).length;
+    const fills = picked.filter(s => bringsDetails(s) && listed.includes(s.ticketUrl)).length;
     const fresh = picked.length - fills;
     const addLabel = [fresh > 0 || !fills ? `Add ${fresh} as ${fresh === 1 ? 'a draft' : 'drafts'}` : '', fills > 0 ? `${fresh > 0 ? 'fill' : 'Fill'} in ${fills} already listed` : ''].filter(Boolean).join(', ');
     const matched = result?.added.filter(s => s.check === 'match').length || 0;
@@ -132,7 +132,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
                                             <span className="min-w-0">
                                                 <span className="block text-[14px] font-bold">{s.title}</span>
                                                 <span className="block text-[13px] text-gray-500">{[nice(s.date), s.venue, s.city, s.free ? 'Free' : s.priceFrom ? `from ₹${s.priceFrom.toLocaleString('en-IN')}` : 'No price', s.platform].filter(Boolean).join(' · ')}</span>
-                                                {listed.includes(s.ticketUrl) && <span className="block text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">{s.page ? 'Already listed. Its page gets filled in.' : 'Already listed'}</span>}
+                                                {listed.includes(s.ticketUrl) && <span className="block text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">{bringsDetails(s) ? 'Already listed. Its page gets filled in.' : 'Already listed'}</span>}
                                             </span>
                                         </label>
                                     </li>
