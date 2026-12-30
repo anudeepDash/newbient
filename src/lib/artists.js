@@ -55,6 +55,9 @@ export const cleanSongs = (songs) => (Array.isArray(songs) ? songs : [])
 /** The artist id in an Apple Music artist link, or ''. */
 export const parseAppleArtist = (value) => str(value).trim().match(/^https:\/\/music\.apple\.com\/(?:[a-z]{2}\/)?artist\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/i)?.[1] || '';
 
+/** The same artist however the name is typed: "MC Ravi", "mc ravi", "Anaïs" and "Anais". '' when nothing's left. */
+export const artistKey = (name) => str(name).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 80);
+
 /** An Instagram handle from "@name", "name" or a profile link. */
 export const cleanInstagram = (value) => str(value).trim()
     .replace(/^@/, '')

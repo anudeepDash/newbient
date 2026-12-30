@@ -6,6 +6,7 @@ import ArrowDown from '../../../icons/arrow-down';
 import Music from '../../../icons/music';
 import X from '../../../icons/x';
 import Upload from '../../../icons/upload';
+import Star from '../../../icons/star';
 import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import SongList from '../../app/SongList';
@@ -16,9 +17,12 @@ import { sizedImage } from '../../../lib/image';
 import { MAX_ARTISTS, MAX_BIO, artistRow, parseSpotify } from '../../../lib/artists';
 import { lookupSpotify } from '../../../lib/spotifyLookup';
 import { findSongs } from '../../../lib/songLookup';
+import { canSave, missingFrom, saveArtist, savedFor, useSavedArtists } from '../../../lib/savedArtists';
 
 /*
- * The line-up editor, shared by ticket sales and campaigns (src/lib/artists.js).
+ * The line-up editor, shared by ticket sales, campaigns and listed shows
+ * (src/lib/artists.js). An artist can be saved with everything about them and used
+ * again anywhere (src/lib/savedArtists.js). single: one artist, for editing a saved one.
  * rows are editor rows (artistRow); onChange takes a function of the latest
  * list, because photos finish uploading after other edits.
  */
@@ -31,9 +35,11 @@ const IconButton = ({ label, danger, children, ...props }) => (
     </button>
 );
 
-const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemove, onUpload, onSpotify, onSongs }) => {
+const ArtistRow = ({ artist, index, count, busy, locked, single, saved, onSave, onPatch, onMove, onRemove, onUpload, onSpotify, onSongs }) => {
     const [songsBy, setSongsBy] = useState('');
     const songs = artist.songs || [];
+    const extra = single ? null : missingFrom(artist, saved);
+    const keep = !single && canSave(artist, saved);
     const text = (key, placeholder, label, extra) => (
         <input className={fieldCls} value={artist[key]} onChange={(e) => onPatch({ [key]: e.target.value })} placeholder={placeholder} aria-label={label} {...extra} />
     );
@@ -48,12 +54,18 @@ const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemo
                     <input type="file" accept="image/*" disabled={locked} className="absolute inset-0 opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
                 </label>
                 <p className="min-w-0 flex-1 truncate text-[14px] font-bold">{artist.name || `Artist ${index + 1}`}</p>
-                <div className="flex shrink-0">
+                {!single && <div className="flex shrink-0">
                     <IconButton label="Move up" onClick={() => onMove(-1)} disabled={index === 0}><ArrowUp size={15} /></IconButton>
                     <IconButton label="Move down" onClick={() => onMove(1)} disabled={index === count - 1}><ArrowDown size={15} /></IconButton>
                     <IconButton label="Remove" onClick={onRemove} danger><Trash2 size={15} /></IconButton>
-                </div>
+                </div>}
             </div>
+            {extra && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 py-1.5 pl-3 pr-1.5">
+                    <p className="text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">You’ve saved {saved.name}</p>
+                    <Button variant="secondary" className="h-10" disabled={locked} onClick={() => onPatch(extra)}>Fill in from saved</Button>
+                </div>
+            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 {text('name', 'Name', 'Name', { maxLength: 80 })}
                 {text('role', 'DJ · Headliner · Host', 'Role', { maxLength: 40 })}
@@ -83,11 +95,15 @@ const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemo
                     <p className="pb-2 text-[12px] text-gray-500">Play one to check it’s the right artist. Visitors hear 30-second previews on the page.</p>
                 </div>
             )}
+            {keep && (
+                <Button variant="ghost" className="mt-2 h-11" disabled={locked} onClick={onSave}><Star size={15} /> {saved ? 'Update saved artist' : 'Save artist for next time'}</Button>
+            )}
         </div>
     );
 };
 
-const LineupEditor = ({ rows, onChange, onBusyChange }) => {
+const LineupEditor = ({ rows, onChange, onBusyChange, single = false }) => {
+    const { artists: savedArtists } = useSavedArtists();
     const addToast = useStore(s => s.addToast);
     const [busyId, setBusyId] = useState('');
     const patch = (id, values) => onChange(list => list.map(a => (a.id === id ? { ...a, ...values } : a)));
@@ -141,10 +157,18 @@ const LineupEditor = ({ rows, onChange, onBusyChange }) => {
         if (title && isArtist && !artist.songs?.length) await loadSongs(artist.id, title);
     });
 
+    const keepArtist = (artist) => run(artist.id, 'Artist not saved', async () => {
+        const res = await saveArtist(artist);
+        if (!res.ok) { addToast(res.error, 'error', { title: 'Artist not saved' }); return; }
+        const n = res.data.shows.length;
+        addToast(n ? `${artist.name} is saved, and updated on ${n} listed ${n === 1 ? 'show' : 'shows'}.` : `${artist.name} is saved for next time.`, 'success');
+    });
+
     return (
         <div className="space-y-3">
             {rows.map((a, i) => (
                 <ArtistRow key={a.id} artist={a} index={i} count={rows.length} busy={busyId === a.id} locked={Boolean(busyId)}
+                    single={single} saved={savedFor(savedArtists, a.name)} onSave={() => keepArtist(a)}
                     onPatch={(values) => patch(a.id, values)}
                     onMove={(dir) => move(i, dir)}
                     onRemove={() => onChange(list => list.filter(x => x.id !== a.id))}
@@ -153,7 +177,7 @@ const LineupEditor = ({ rows, onChange, onBusyChange }) => {
                     onSongs={(by) => songsFor(a.id, by)} />
             ))}
             {!rows.length && <p className="text-[13px] text-gray-500">No one added. The line-up is hidden until you add someone.</p>}
-            {rows.length < MAX_ARTISTS && (
+            {!single && rows.length < MAX_ARTISTS && (
                 <Button variant="secondary" className="h-11" onClick={() => onChange(list => [...list, artistRow()])}><Plus size={14} /> Add artist</Button>
             )}
         </div>

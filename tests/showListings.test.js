@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
-import { checkAgainst, handleGo, handleShows, runShowChecks } from '../api/_lib/showListings.js';
+import { checkAgainst, handleGo, handleShows, runShowChecks, runShowReminders } from '../api/_lib/showListings.js';
 import sharp from 'sharp';
 import { setMediaBucketForTests, savePicture } from '../api/_lib/media.js';
 import { fetchPage, fetchPicture, readShowHtml } from '../api/_lib/showPage.js';
@@ -9,9 +9,9 @@ import { isSizedMedia, sizedImage } from '../src/lib/image.js';
 const PAGE = (extra = {}) => `<html><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'MusicEvent', name: 'Nightshift: Hip-hop Live', startDate: '2099-02-13T20:00:00+05:30', endDate: '2099-02-14T01:00:00+05:30', location: { '@type': 'Place', name: 'The Warehouse', address: { addressLocality: 'Delhi' } }, offers: [{ price: '799', availability: 'https://schema.org/InStock' }, { price: '2,499' }], performer: [{ name: 'MC Ravi' }], ...extra })}</script></html>`;
 const SHOW = { title: 'Nightshift', type: 'Hip-hop', date: '2099-02-13', time: '20:00', venue: 'The Warehouse', city: 'Delhi', priceFrom: 799, ticketUrl: 'https://www.district.in/events/nightshift' };
 
-const call = async (db, { method = 'POST', action = '', body, user = null, staff = false, ...deps }) => {
+const call = async (db, { method = 'POST', action = '', body, query, user = null, staff = false, ...deps }) => {
     const res = { headers: {}, code: 200, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
-    await handleShows({ method, query: { action }, body, headers: {} }, res, { db, verify: async () => user, staff: async () => staff, ...deps });
+    await handleShows({ method, query: { action, ...query }, body, headers: {} }, res, { db, verify: async () => user, staff: async () => staff, ...deps });
     return res;
 };
 const team = { uid: 'staff', email: 'team@example.com' };
@@ -137,6 +137,118 @@ describe('Shows sold on other apps', () => {
         expect(shows[0]).toMatchObject({ check: 'match', venue: 'The Warehouse', priceFrom: 799, platform: 'District', image: 'https://firebasestorage.googleapis.com/a', status: 'draft' });
         expect((await again({ status: 0, html: '' })).data.shows[0].check).toBe('match');
         expect(db.store.get(`show_listings/${live.id}`).priceTo).toBeNull();
+    });
+
+    it('reads who’s playing and what to know from a District page, in our own words', () => {
+        const chunk = (o) => `<script>self.__next_f.push([1,${JSON.stringify(o)}])</script>`;
+        const data = [
+            '{"name":"MC Ravi","type":"artist","slug":"mc-ravi","subtitle":"Rapper","apple_music_id":"567072","socials":[{"social_media_type":"instagram","social_following":5,"social_media_identifier":"mcravi"},{"social_media_type":"spotify","social_media_identifier":"3AA28KZvwAUcZuOKwyblJQ"}]}',
+            '{"name":"DJ Tara","type":"artist","slug":"dj-tara","subtitle":"DJ","socials":[{"social_media_type":"spotify","social_following":0,"social_media_identifier":""}]}',
+            '{"section":"park_facilities","entity_data":[{"cta":"View more"},{"name":"Paid parking available"},{"name":"Something new they made up"}]}',
+            '{"section":"park_rules","entity_data":[{"name":"Entry allowed for ages 18 and above"},{"name":"Re-entry not allowed once exited"},{"name":"Event will be held in English, Hindi"},{"name":"Indoor venue with AC with both seated and standing areas"}]} Gates open at 6:30 PM',
+        ].map(chunk).join('');
+        const { more, sessions } = readShowHtml(PAGE({ offers: { '@type': 'AggregateOffer', offers: [{ name: 'Phase 1 | GA', price: 799 }, { name: 'Hold', price: 0 }, { name: 'VIP', price: 2499, availability: 'SoldOut' }] }, location: { name: 'The Warehouse', address: '12 Mill Road, Saket, Delhi 110017, India' } }) + data, 'https://www.district.in/events/x');
+        expect(sessions[0].end).toBe('01:00');
+        expect(more).toMatchObject({
+            age: '18+', gates: '18:30', address: '12 Mill Road, Saket, Delhi 110017', know: ['No re-entry once you leave'],
+            info: { parking: true, languages: 'English, Hindi', venueType: 'indoor', seating: 'mixed' },
+            ticketTypes: [{ name: 'Phase 1 · GA', price: 799, soldOut: false }, { name: 'VIP', price: 2499, soldOut: true }],
+        });
+        expect(more.artists).toEqual([
+            { name: 'MC Ravi', role: 'Rapper', instagram: 'mcravi', spotify: 'https://open.spotify.com/artist/3AA28KZvwAUcZuOKwyblJQ', appleId: '567072' },
+            { name: 'DJ Tara', role: 'DJ', instagram: '', spotify: '', appleId: '' },
+        ]);
+    });
+
+    it('fills a live show’s page, holds back songs found by name, and never changes what the team wrote', async () => {
+        const admin = (action, body, deps) => call(db, { action, body, user: team, staff: true, ...deps });
+        const show = await publish({ artists: [{ name: 'MC Ravi', role: 'Headliner' }], info: { seating: 'standing' } });
+        const song = (n) => ({ title: `Song ${n}`, preview: `https://audio-ssl.itunes.apple.com/${n}.m4a`, link: `https://music.apple.com/in/album/${n}` });
+        const { shows } = (await admin('admin-details', { ids: [show.id] }, { reader: async () => ({ status: 200, html: PAGE({ startDate: '2099-03-01T20:00', offers: { price: 5 } }) }) })).data;
+        expect(shows[0]).toMatchObject({ status: 'live', date: '2099-02-13', priceFrom: 799, lineup: ['MC Ravi'], info: { seating: 'standing' } });
+        expect(shows[0].detailsAt).toBeTruthy();
+        await admin('admin-artists', { id: show.id, artists: [{ name: 'mc ravi', songs: [song(1), { title: 'Bad', preview: 'https://evil.example/a.mp3' }], unsure: true }] });
+        const page = async () => (await call(db, { method: 'GET', action: 'show', query: { id: show.id } })).data.show;
+        expect((await page()).artists[0]).toMatchObject({ name: 'MC Ravi', role: 'Headliner', songs: [] });
+        await admin('admin-songs', { id: show.id, name: 'MC Ravi', ok: true });
+        expect((await page()).artists[0].songs).toEqual([song(1)]);
+        expect((await call(db, { method: 'GET' })).data.shows[0].artists).toBeUndefined();
+        await admin('admin-songs', { id: show.id, name: 'MC Ravi', ok: false });
+        expect((await page()).artists[0].songs).toEqual([]);
+        expect((await call(db, { method: 'GET', action: 'show', query: { id: 'nope' } })).code).toBe(404);
+    });
+
+    it('deletes shows, one or several, with everything kept about them, and only for the team', async () => {
+        const [show, other] = [await publish(), await publish({ title: 'Another one' })];
+        await call(db, { action: 'going', body: { id: show.id, on: true }, user: { uid: 'u1' } });
+        await call(db, { action: 'going', body: { id: other.id, on: true }, user: { uid: 'u1' } });
+        await call(db, { action: 'report', body: { id: show.id, what: 'price' }, user: { uid: 'u1' } });
+        expect((await call(db, { action: 'admin-delete', body: { ids: [show.id] }, user: { uid: 'u1' } })).code).toBe(403);
+        const third = await publish({ title: 'A third' });
+        expect((await call(db, { action: 'admin-delete', body: { ids: [] }, user: team, staff: true })).code).toBe(400);
+        expect((await call(db, { action: 'admin-delete', body: { ids: [show.id, third.id, show.id] }, user: team, staff: true })).data.deleted).toEqual([show.id, third.id]);
+        expect([...db.store.keys()].filter(k => k.includes(show.id) || k.includes(third.id))).toEqual([]);
+        expect((await call(db, { method: 'GET', action: 'mine', user: { uid: 'u1' } })).data.ids).toEqual([other.id]);
+    });
+
+    it('reminds only people who asked, once, and tells them when the show moves', async () => {
+        const now = Date.now();
+        const tomorrow = new Date(now + 86400000 + 330 * 60000).toISOString().slice(0, 10);
+        const show = await publish({ date: tomorrow });
+        const as = (uid, action, body) => call(db, { action, body: { id: show.id, ...body }, user: { uid } });
+        expect((await as('u1', 'remind', { on: true })).data.code).toBe('NOT_GOING');
+        for (const uid of ['u1', 'u2']) await as(uid, 'going', { on: true });
+        expect((await as('u1', 'remind', { on: true })).data.remind).toBe(true);
+        expect((await call(db, { method: 'GET', action: 'mine', user: { uid: 'u1' } })).data.remind).toEqual([show.id]);
+        const sent = [];
+        const send = async (event, uid, data) => { sent.push([event, uid, data.venue]); };
+        expect(await runShowReminders(db, { now, send })).toEqual({ sent: 1 });
+        expect(await runShowReminders(db, { now, send })).toEqual({ sent: 0 });
+        await call(db, { action: 'admin-save', body: { id: show.id, show: { ...show, venue: 'Elsewhere' }, publish: true }, user: team, staff: true, send });
+        await call(db, { action: 'admin-save', body: { id: show.id, show: { ...show, venue: 'Elsewhere', priceFrom: 900 }, publish: true }, user: team, staff: true, send });
+        expect(sent).toEqual([['show-reminder', 'u1', 'The Warehouse, Delhi'], ['show-changed', 'u1', 'Elsewhere, Delhi']]);
+    });
+
+    it('gives an approved creator one link per show, and counts its taps for them', async () => {
+        const show = await publish();
+        db.store.set('creators/c1', { profileStatus: 'approved', name: 'Zoya' });
+        db.store.set('creators/c2', { profileStatus: 'pending' });
+        const link = (uid) => call(db, { action: 'my-link', body: { id: show.id }, user: { uid } });
+        expect((await link('c2')).code).toBe(403);
+        const { code } = (await link('c1')).data;
+        const go = (by) => handleGo({ query: { code: show.go, s: 'show', by }, headers: { 'user-agent': 'Mozilla/5.0 (iPhone)' } }, { setHeader() {}, end() {} }, { db });
+        await go(code);
+        await go('zzzzzz');
+        expect((await link('c1')).data).toMatchObject({ code, taps: 1 });
+        expect((await call(db, { action: 'admin-taps', body: { id: show.id }, user: team, staff: true })).data).toMatchObject({ by: { creator: 1, show: 1 }, creators: [{ name: 'Zoya', taps: 1 }] });
+    });
+
+    it('keeps an artist to use again: new shows fill from it, edits reach the shows using it, other people’s words stay', async () => {
+        const admin = (action, body, deps) => call(db, { action, body, user: team, staff: true, ...deps });
+        const song = (n) => ({ title: `Song ${n}`, preview: `https://audio-ssl.itunes.apple.com/${n}.m4a`, link: '' });
+        const ravi = { name: 'MC Ravi', image: 'https://firebasestorage.googleapis.com/r', bio: 'From Delhi.', songs: [song(1)] };
+        expect((await call(db, { action: 'admin-saved-save', body: { artist: ravi }, user: { uid: 'u1' } })).code).toBe(403);
+        expect((await admin('admin-saved-save', { artist: { name: 'Only a name' } })).code).toBe(400);
+        await admin('admin-saved-save', { artist: ravi });
+        const typed = (await publish({ artists: [{ name: 'mc ravi' }] }));
+        expect(typed.artists[0]).toMatchObject({ name: 'mc ravi', bio: 'From Delhi.', songs: [song(1)] });
+        const own = await publish({ title: 'Another night', artists: [{ name: 'MC Ravi', bio: 'Our own words.' }] });
+        expect(own.artists[0]).toMatchObject({ bio: 'Our own words.', image: ravi.image });
+        const [imported] = (await admin('admin-import', { shows: [{ ...SHOW, title: 'Imported', ticketUrl: 'https://www.skillboxes.com/events/z', lineup: ['MC Ravi', 'DJ Tara'] }] }, { reader: async () => ({ status: 403, html: '' }) })).data.added;
+        expect(imported.artists.map(a => a.songs?.length || 0)).toEqual([1, 0]);
+        const { shows } = (await admin('admin-saved-save', { artist: { ...ravi, name: 'MC Ravi (Live)', bio: 'New words.' }, key: 'mcravi' })).data;
+        expect(shows.map(s => s.title).sort()).toEqual(['Imported', 'Nightshift']);
+        const bio = (id) => db.store.get(`show_listings/${id}`).artists[0].bio;
+        expect([typed, own, imported].map(s => bio(s.id))).toEqual(['New words.', 'Our own words.', 'New words.']);
+        // An edit by hand is left alone, even when it empties something.
+        expect((await admin('admin-save', { id: typed.id, show: { ...typed, artists: [{ name: 'MC Ravi (Live)' }] }, publish: true })).data.show.artists[0].bio).toBe('');
+        // Songs someone says are right are kept too.
+        await admin('admin-artists', { id: imported.id, artists: [{ name: 'DJ Tara', songs: [song(2)], unsure: true }] });
+        await admin('admin-songs', { id: imported.id, name: 'DJ Tara', ok: true });
+        const saved = (await admin('admin-saved', {})).data.artists;
+        expect(saved.map(a => [a.name, a.songs.length])).toEqual([['DJ Tara', 1], ['MC Ravi (Live)', 1]]);
+        await admin('admin-saved-remove', { key: 'djtara' });
+        expect((await admin('admin-saved', {})).data.artists).toHaveLength(1);
     });
 
     it('/go counts the tap and only ever opens a link the team saved', async () => {

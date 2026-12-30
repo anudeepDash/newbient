@@ -162,7 +162,7 @@ const remove = async (db, body, user) => {
     return { squad: publicSquad(ref.id, s, user.uid) };
 };
 
-/* Two accounts becoming one (accountMerge.js): their squads and the shows they're going to, each person counted once. */
+/* Two accounts becoming one (accountMerge.js): their squads, the shows they're going to (each person counted once) and a creator's show links. */
 export const moveSquadsAndGoing = async (db, fromUid, toUid) => {
     let moved = 0;
     for (const d of await squadsOf(db, fromUid)) {
@@ -187,6 +187,14 @@ export const moveSquadsAndGoing = async (db, fromUid, toUid) => {
             else if (l.exists) tx.update(listing, { going: Math.max(0, (l.data().going || 0) - 1) });
             tx.delete(d.ref);
         });
+        moved += 1;
+    }
+    // Links already shared keep counting for the account that stays.
+    const links = await db.collection('show_links').where('uid', '==', fromUid).limit(500).get();
+    for (const d of links.docs) {
+        const theirs = db.collection('show_links').doc(`${d.data().show}_${toUid}`);
+        if ((await theirs.get()).exists) await d.ref.update({ uid: toUid });
+        else { await theirs.set({ ...d.data(), uid: toUid }); await d.ref.delete(); }
         moved += 1;
     }
     return moved;

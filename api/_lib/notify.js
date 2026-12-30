@@ -44,6 +44,8 @@ const eventOf = (d) => d.eventName || d.campaignTitle || 'your event';
 const passDate = (d) => d.dateLabel || formatDate(d.date);
 const when = (d) => passDate(d).replace(/^\w+,\s*/, '');
 const join = (...parts) => parts.filter(Boolean).join(' · ');
+// '20:00' → '8:00 PM'; blank when there's no time.
+const clock12 = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? `${((Number(m[1]) + 11) % 12) + 1}:${m[2]} ${Number(m[1]) >= 12 ? 'PM' : 'AM'}` : ''; };
 const rupees = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-IN') : String(n || '-'));
 // RSVP lists and tickets sold as "name on the guestlist" have no QR code: "You're on the list" once it's approved.
 const rsvpTemplate = (d) => (d.mode === 'rsvp' || d.mode === 'guestlist') && isTemplateLive('guestlist_rsvp_confirmed');
@@ -342,6 +344,15 @@ export const EVENTS = {
             build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), short(d.doors || 'See your pass', 60), short(d.venue || 'See your pass', 80)], buttons: d.ref ? [{ index: 0, param: d.ref }] : [] }),
         },
         push: (d) => ({ title: `Tomorrow: ${short(d.eventName || 'your event', 34)}`, body: `${join(d.doors, d.venue) || 'Your pass is ready'}. Show the QR code at the entrance.`, link: d.passUrl || '', tag: `pass-${d.ref || ''}` }),
+    },
+    // Shows sold on other apps (showListings.js): only for people who said they're going and asked. No WhatsApp or email.
+    'show-reminder': {
+        push: (d) => ({ title: `Tomorrow: ${short(d.eventName || 'your show', 34)}`, body: `${join(clock12(d.time), d.venue) || 'See the details'}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
+        inApp: (d) => ({ title: `Tomorrow: ${d.eventName || 'your show'}`, message: `${join(clock12(d.time), d.venue) || 'See the details'}. You asked us to remind you.`, type: 'ticket', link: `/shows/${d.showId}` }),
+    },
+    'show-changed': {
+        push: (d) => ({ title: `Changed: ${short(d.eventName || 'your show', 34)}`, body: `Now ${join(formatDate(d.date), clock12(d.time), d.venue)}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
+        inApp: (d) => ({ title: `Changed: ${d.eventName || 'your show'}`, message: `It’s now ${join(formatDate(d.date), clock12(d.time), d.venue)}. Check your ticket with whoever sold it.`, type: 'ticket', link: `/shows/${d.showId}` }),
     },
     // Guestlists (api/_lib/passes.js, mail/events.js, passHolders.js). WhatsApp only once each template is approved.
     // Signed up on a list the team reviews.
