@@ -86,7 +86,7 @@ describe('trip messages', () => {
     });
 });
 
-import { tripDeposit, tripPlatformFee, bookingState, cleanTripDetails, tripDetailsProblems, lowestBookingAmount, canRunGhumi } from '../src/lib/trips.js';
+import { tripDeposit, tripPlatformFee, tripFeePerPerson, bookingState, cleanTripDetails, tripDetailsProblems, lowestBookingAmount, canRunGhumi } from '../src/lib/trips.js';
 import { tripBalanceDue } from '../api/_lib/mail/templates/trip-booking.js';
 import { getAdminNav } from '../src/constants/adminNavigation.js';
 
@@ -496,6 +496,23 @@ describe('trip platform fee', () => {
         expect(tripPlatformFee(ev, 3, 19497)).toBe(387);
         expect(tripPlatformFee(ev, 2, 0)).toBe(0);
         expect(tripPlatformFee({ ...ev, saleKind: 'event' }, 2, 12998)).toBe(0);
+    });
+    it('is set per trip: its own amount, 0 for none, the usual one when never set', () => {
+        expect(tripPlatformFee({ ...ev, platformFeePerPerson: 199 }, 2, 12998)).toBe(398);
+        expect(tripPlatformFee({ ...ev, platformFeePerPerson: 0 }, 2, 12998)).toBe(0);
+        for (const v of [null, undefined, '', 'abc', -5]) expect(tripFeePerPerson({ ...ev, platformFeePerPerson: v })).toBe(129);
+        expect(tripFeePerPerson({ platformFeePerPerson: 50 })).toBe(0);
+    });
+    it('is kept by the trip builder', () => {
+        expect(fromEvent(ev).platformFeePerPerson).toBe('129');
+        expect(fromEvent({ ...ev, platformFeePerPerson: 0 }).platformFeePerPerson).toBe('0');
+        const save = (v) => toPayload({ ...fromEvent(ev), platformFeePerPerson: v }).platformFeePerPerson;
+        expect([save('199'), save('0'), save('')]).toEqual([199, 0, null]);
+        expect(toPayload({ ...EMPTY_SALE('event'), title: 'A show' }).platformFeePerPerson).toBe(null);
+        const says = (v) => saleProblems({ ...fromEvent(ev), platformFeePerPerson: v }).map(p => p.message).join(' ');
+        expect(says('')).toMatch(/platform fee/);
+        expect(says('-1')).toMatch(/platform fee/);
+        expect(says('0')).not.toMatch(/platform fee/);
     });
     it('is paid once, with the booking amount, and never with the balance', () => {
         expect(tripDeposit(ev, two, 12998, now, 258)).toEqual({ available: true, payNow: 4258, balance: 8998, dueDate: '2027-01-01' });

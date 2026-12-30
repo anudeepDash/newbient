@@ -20,7 +20,7 @@ import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import { GhumiMark, GHUMI } from '../../app/GhumiBrand';
 import { useStore } from '../../../lib/store';
-import { ONLY_GENDERS, TRIP_PLATFORM_FEE } from '../../../lib/trips';
+import { ONLY_GENDERS, MAX_PLATFORM_FEE } from '../../../lib/trips';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';
 import {
@@ -503,10 +503,10 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                         {/* One grid of four columns for both rows, so every edge lines up. */}
                                         <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                                             <F label="Package" className="col-span-2"><input className={cn(fieldCls, 'font-extrabold')} value={t.name} onChange={(e) => patchRow('tiers', i, { name: e.target.value })} placeholder={['Triple sharing', 'Double sharing', 'Couple room'][i] || 'Package name'} /></F>
-                                            <F label="Price per person (₹)" hint={`Travellers also pay a ${inr(TRIP_PLATFORM_FEE)} platform fee when booking`}><input className={fieldCls} type="number" inputMode="decimal" min="0" value={t.price} onChange={(e) => patchRow('tiers', i, { price: e.target.value })} placeholder="9999" /></F>
+                                            <F label="Price per person (₹)"><input className={fieldCls} type="number" inputMode="decimal" min="0" value={t.price} onChange={(e) => patchRow('tiers', i, { price: e.target.value })} placeholder="9999" /></F>
                                             <F label="Spots"><input className={fieldCls} type="number" inputMode="numeric" min="0" value={t.capacity} onChange={(e) => patchRow('tiers', i, { capacity: e.target.value })} placeholder="12" /></F>
                                             <F label="What’s different about it" optional className="col-span-2"><input className={fieldCls} value={t.description} maxLength={300} onChange={(e) => patchRow('tiers', i, { description: e.target.value })} placeholder="Three to a room" /></F>
-                                            <F label="Pay now to book (₹)" className="col-span-2" hint={Number(t.bookingAmount) > 0 && Number(t.price) > Number(t.bookingAmount) ? `Plus the platform fee. Then ${inr(Number(t.price) - Number(t.bookingAmount))} by the due date` : 'Blank: the full price up front'}>
+                                            <F label="Pay now to book (₹)" className="col-span-2" hint={Number(t.bookingAmount) > 0 && Number(t.price) > Number(t.bookingAmount) ? `${Number(form.platformFeePerPerson) > 0 ? 'Plus the platform fee. ' : ''}Then ${inr(Number(t.price) - Number(t.bookingAmount))} by the due date` : 'Blank: the full price up front'}>
                                                 <input className={fieldCls} type="number" inputMode="decimal" min="0" value={t.bookingAmount} onChange={(e) => patchRow('tiers', i, { bookingAmount: e.target.value })} placeholder="2000" />
                                             </F>
                                         </div>
@@ -536,9 +536,14 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                     </div>
                                 );
                             })}
-                            <F label="Total spots on the trip" optional hint="Across every package. The trip shows as full when these are gone." className="sm:max-w-xs">
-                                <input className={fieldCls} type="number" inputMode="numeric" min="0" value={form.ticketCapacity} onChange={(e) => set({ ticketCapacity: e.target.value })} placeholder="No limit" />
-                            </F>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <F label="Total spots on the trip" optional hint="Across every package. The trip shows as full when these are gone.">
+                                    <input className={fieldCls} type="number" inputMode="numeric" min="0" value={form.ticketCapacity} onChange={(e) => set({ ticketCapacity: e.target.value })} placeholder="No limit" />
+                                </F>
+                                <F label="Platform fee per person (₹)" hint={Number(form.platformFeePerPerson) > 0 ? 'Added once, when they book. Applies to new bookings on every date of this trip. 0 for no fee.' : 'No platform fee on this trip.'}>
+                                    <input className={fieldCls} type="number" inputMode="decimal" min="0" max={MAX_PLATFORM_FEE} value={form.platformFeePerPerson} onChange={(e) => set({ platformFeePerPerson: e.target.value })} placeholder="0 for no fee" />
+                                </F>
+                            </div>
                         </Block>
                     )}
 

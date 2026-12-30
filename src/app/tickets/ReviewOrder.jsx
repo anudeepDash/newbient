@@ -13,7 +13,7 @@ import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
 import Lock from 'lucide-react/dist/esm/icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
 import { isTrip } from '../../lib/ticketing';
-import { GENDERS, onlyGenderShort, TRIP_PLATFORM_FEE } from '../../lib/trips';
+import { GENDERS, onlyGenderShort, tripFeePerPerson } from '../../lib/trips';
 import { Button, TextInput } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
@@ -73,7 +73,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
                     {showOffers ? t('Offers for you on Newbi') : t('You’re booking on Newbi')}
                 </p>
                 <p className="mt-1 text-[13px] text-zinc-400">
-                    {showOffers ? t('Tap Apply and the discount comes off your total.') : trip ? t('Your full price is below, platform fee included.') : t('The price you see is the price you pay.')}
+                    {showOffers ? t('Tap Apply and the discount comes off your total.') : co.platformFee > 0 ? t('Your full price is below, platform fee included.') : t('The price you see is the price you pay.')}
                 </p>
 
                 {showOffers && (
@@ -180,7 +180,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                 <div className="mt-4 space-y-1.5 border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
                     {co.discount > 0 && <PriceLine label={t('Tickets')} value={rupees(co.subtotal)} />}
                     {co.discount > 0 && <PriceLine label={t('Coupon {code}', { code: co.coupon?.code || '' })} value={`− ${rupees(co.discount)}`} tone="accent" />}
-                    {co.platformFee > 0 && <PriceLine label={t('Platform fee ({fee} × {n})', { fee: rupees(TRIP_PLATFORM_FEE), n: co.people })} value={rupees(co.platformFee)} />}
+                    {co.platformFee > 0 && <PriceLine label={t('Platform fee ({fee} × {n})', { fee: rupees(tripFeePerPerson(event)), n: co.people })} value={rupees(co.platformFee)} />}
                     <div className="flex items-baseline justify-between gap-3">
                         <span className="text-[15px] font-extrabold">{t('Total')}</span>
                         <span className="text-[22px] font-black tabular-nums">{co.total > 0 ? rupees(co.total) : t('Free')}</span>

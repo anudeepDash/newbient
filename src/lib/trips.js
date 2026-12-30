@@ -103,12 +103,24 @@ export const balanceDueDay = (event) => {
  * first payment: on top of the booking amount when they pay part now, else with
  * the full price. The balance never has it. A booking that costs nothing has no fee.
  * Fixed on the booking (platformFee, and inside totalAmount) when it's made,
- * so changing it here never changes bookings already taken.
+ * so changing it never changes bookings already taken.
+ *
+ * Each trip has its own, set in the trip builder (the trip's
+ * platformFeePerPerson, 0 for none). A trip that never had one set uses
+ * TRIP_PLATFORM_FEE, which is also what a new trip starts with.
  */
 export const TRIP_PLATFORM_FEE = 129;
+export const MAX_PLATFORM_FEE = 5000;
+/** One traveller's platform fee on this trip (0 for none, and for anything that isn't a trip). */
+export const tripFeePerPerson = (event) => {
+    if (!isTrip(event)) return 0;
+    const set = event.platformFeePerPerson;
+    if (set === null || set === undefined || set === '' || !(Number(set) >= 0)) return TRIP_PLATFORM_FEE;
+    return Math.min(MAX_PLATFORM_FEE, money(set));
+};
 /** The fee on a booking. people: travellers on it, total: the packages after any coupon. */
 export const tripPlatformFee = (event, people, total) => (isTrip(event) && Number(total) > 0
-    ? money(TRIP_PLATFORM_FEE * Math.max(0, Math.floor(Number(people) || 0)))
+    ? money(tripFeePerPerson(event) * Math.max(0, Math.floor(Number(people) || 0)))
     : 0);
 
 /**

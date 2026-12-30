@@ -14,7 +14,7 @@ import { useT } from '../../i18n';
 import { appPath } from '../host';
 import { clock, dayLabel, timeRange } from './eventDetails';
 import { rupees } from './ticketParts';
-import { onlyGenderOf, onlyGenderShort, TRIP_PLATFORM_FEE } from '../../lib/trips';
+import { onlyGenderOf, onlyGenderShort, tripFeePerPerson } from '../../lib/trips';
 import { GSection, STICKER, TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
 
 /*
@@ -163,7 +163,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
                 <GSection title={t('packages')}>
                     {onlyGenderOf(event) && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{onlyGenderOf(event) === 'female' ? t('A women-only trip: only women can book, and every traveller on a booking must be a woman.') : t('A men-only trip: only men can book, and every traveller on a booking must be a man.')}</p>}
                     {hold && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{t('Book with {amount} per person now and pay the rest by {date}.', { amount: rupees(hold), date: dayLabel({ date: event.balanceDueDate }) })}</p>}
-                    {tiers.some(x => x.price > 0) && <p className="px-1 text-[13px] font-semibold leading-snug" style={{ color: 'var(--g-muted)' }}>{t('Plus a {fee} platform fee per person, paid once when you book.', { fee: rupees(TRIP_PLATFORM_FEE) })}</p>}
+                    {tripFeePerPerson(event) > 0 && tiers.some(x => x.price > 0) && <p className="px-1 text-[13px] font-semibold leading-snug" style={{ color: 'var(--g-muted)' }}>{t('Plus a {fee} platform fee per person, paid once when you book.', { fee: rupees(tripFeePerPerson(event)) })}</p>}
                     <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={onBook} partPay={Boolean(hold)} />
                 </GSection>
             )}

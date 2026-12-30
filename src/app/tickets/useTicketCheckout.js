@@ -79,11 +79,12 @@ export function useTicketCheckout(event, { open }) {
         setAmountDue(draft?.amountDue || 0);
         setBookingRef(draft?.bookingRef || '');
         setAgreed(Boolean(draft?.agreed));
-        setStep(draftStep === 'pay' && draft?.amountDue > 0 ? 'pay' : draftStep === 'review' ? 'review' : 'tickets');
+        // A trip picks up at review: the price, its fee and the part-payment choice are asked for again from there.
+        setStep(draftStep === 'pay' && isTrip(event) ? 'review' : draftStep === 'pay' && draft?.amountDue > 0 ? 'pay' : draftStep === 'review' ? 'review' : 'tickets');
         setResult(null);
         setError('');
         setBusy(false);
-    }, [open, eventId]);
+    }, [open, eventId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         if (!open || !eventId || initFor.current !== eventId) return;
