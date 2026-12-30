@@ -21,6 +21,9 @@ export { MobileActionSheet };
  * so every module looks the same.
  */
 
+/** The one card surface: same corner, hairline and fill for cards, tiles and panels. */
+export const SURFACE = 'rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]';
+
 export const Card = ({ className, children, ...rest }) => (
     <div
         className={cn(
@@ -31,6 +34,22 @@ export const Card = ({ className, children, ...rest }) => (
     >
         {children}
     </div>
+);
+
+/** A titled card section. */
+export const Panel = ({ title, hint, action, children, className, ...rest }) => (
+    <section className={cn(SURFACE, 'p-4 sm:p-5', className)} {...rest}>
+        {(title || action) && (
+            <div className="mb-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h3 className="text-[15px] font-bold text-gray-900 dark:text-white">{title}</h3>
+                    {hint && <p className="mt-0.5 text-[13px] text-gray-500 dark:text-zinc-400">{hint}</p>}
+                </div>
+                {action}
+            </div>
+        )}
+        {children}
+    </section>
 );
 
 const BUTTON_VARIANTS = {

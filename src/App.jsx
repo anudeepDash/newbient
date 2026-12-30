@@ -75,6 +75,10 @@ const CityGroupPage = lazy(() => import('./pages/Admin/CityGroupPage'));
 const SiteContentManager = lazy(() => import('./pages/Admin/SiteContentManager'));
 const NewsletterStudio = lazy(() => import('./pages/Admin/NewsletterStudio'));
 const AdminShell = lazy(() => import('./components/admin/shell/AdminShell'));
+// A client's dashboard (src/lib/clientDashboard.js), also shown to the team as a preview. Not staff, so no AdminGuard on /client.
+const ClientDashboard = lazy(() => import('./pages/Client/ClientDashboard'));
+const ClientsManager = lazy(() => import('./pages/Admin/ClientsManager'));
+const ClientWorkspace = lazy(() => import('./pages/Admin/ClientWorkspace'));
 // The brand's POCs: shortlist and review the campaigns shared with them (src/lib/campaignPoc.js). Not staff, so no AdminGuard.
 const CampaignReview = lazy(() => import('./pages/CampaignReview/CampaignReview'));
 
@@ -271,6 +275,10 @@ function AppContent() {
       <Route path="admin/spends" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><SpendsManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/other-income" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><OtherIncomeManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/payees" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><PayeeRegistry /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
+      <Route path="admin/clients" element={<AdminGuard><ClientsManager /></AdminGuard>} />
+      <Route path="admin/clients/:id" element={<AdminGuard><ClientWorkspace /></AdminGuard>} />
+      <Route path="admin/clients/:id/view" element={<AdminGuard><ClientDashboard preview /></AdminGuard>} />
+      <Route path="admin/clients/:id/view/:section" element={<AdminGuard><ClientDashboard preview /></AdminGuard>} />
       <Route path="admin/invoices" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceManagement /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/create-invoice" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceGenerator /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
       <Route path="admin/edit-invoice/:id" element={<AdminGuard><FinanceGuard><MaintenanceGuard featureId="invoices"><InvoiceGenerator /></MaintenanceGuard></FinanceGuard></AdminGuard>} />
@@ -364,6 +372,8 @@ function AppContent() {
           <Routes>
             <Route path="auth/action" element={<ActionHandler />} />
             <Route element={<Layout />}>{adminRoutes}</Route>
+            {/* Client dashboards are on newbi.live. */}
+            <Route path="client/*" element={<ToSite />} />
             <Route path="*" element={<AppRoutes />} />
           </Routes>
         ) : (
@@ -392,6 +402,8 @@ function AppContent() {
           {/* Passes and giveaways live in the app now (Phase 5). */}
           <Route path="giveaway/:slug" element={<ToApp to="/community/giveaways/:slug" />} />
           <Route path="ticket/:id" element={<ToApp to="/p/:id" />} />
+
+          {['client', 'client/:id', 'client/:id/:section'].map(path => <Route key={path} path={path} element={<ClientDashboard />} />)}
 
           <Route path="/" element={<Layout />}>
             <Route path="invoice/:id" element={<Invoice />} />

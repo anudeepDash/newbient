@@ -16,6 +16,7 @@ const getAdminTitle = (pathname) => {
     if (path === '/admin') return 'Dashboard';
     if (path === '/admin/system-command' || path === '/admin/settings' || path === '/admin/dev-settings') return 'System Settings';
     if (path === '/admin/manage-admins') return 'Manage Admins';
+    if (path === '/admin/clients' || path.startsWith('/admin/clients/')) return 'Clients';
     if (path === '/admin/invoices') return 'Invoice Management';
     if (path === '/admin/create-invoice') return 'Create Invoice';
     if (path.startsWith('/admin/edit-invoice/')) return 'Edit Invoice';

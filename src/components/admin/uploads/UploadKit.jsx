@@ -15,7 +15,7 @@ import SignatureModal from '../../ui/SignatureModal';
  * fields that show what was read from the PDF, and the signature box.
  */
 
-export const fieldCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-400 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
+export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-400 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
 export const areaCls = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
 
 export const formatBytes = (bytes) => {

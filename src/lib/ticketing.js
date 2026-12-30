@@ -213,9 +213,10 @@ export const computeAvailability = (event, orders, now = new Date()) => {
         const sold = SOLD_STATUSES.includes(order.status);
         const items = orderItems(order);
         const lines = items.length ? items : [{ id: BASE_TIER_ID, count: 1, price: 0 }];
+        // Orders from before categories existed fall under the first tier.
+        const tierOf = (it) => byTier[it.id] || byTier[tiers.find(t => t.name === it.name)?.id] || byTier[tiers[0].id];
         lines.forEach(it => {
-            // Orders from before categories existed fall under the first tier.
-            const tier = byTier[it.id] || byTier[tiers.find(t => t.name === it.name)?.id] || byTier[tiers[0].id];
+            const tier = tierOf(it);
             tier.held += it.count;
             if (sold) tier.sold += it.count;
             if (sold && isOrderCheckedIn(order)) tier.checkedIn += it.count;
@@ -228,7 +229,7 @@ export const computeAvailability = (event, orders, now = new Date()) => {
             const gross = lines.reduce((a, it) => a + it.count * (Number(it.price) || 0), 0);
             const paid = Number(order.totalAmount) || 0;
             lines.forEach(it => {
-                const tier = byTier[it.id] || byTier[tiers[0].id];
+                const tier = tierOf(it);
                 const share = gross > 0 ? (it.count * (Number(it.price) || 0)) / gross : 1 / lines.length;
                 tier.revenue += paid * share;
             });

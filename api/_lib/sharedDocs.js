@@ -170,7 +170,7 @@ const gatewayClaim = async (db, body, ctx) => {
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 /** What the public invoice page shows as due: the same maths, server side. */
-const invoiceDue = (inv) => {
+export const invoiceDue = (inv) => {
     if (inv.status === INVOICE_STATUS.PAID) return 0;
     const total = Array.isArray(inv.items) && inv.items.length ? invoiceAmounts(inv).total : invoiceTotal(inv);
     const advance = inv.showAdvance ? Number(inv.advancePaid) || 0 : 0;

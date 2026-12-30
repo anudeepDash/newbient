@@ -191,7 +191,7 @@ const handleMyCampaigns = async (req, res, { db, token }) => {
 };
 
 /* The creator docs behind a campaign: applied, shortlisted, or with work under their uid or id. */
-const loadCreators = async (db, campaignId, campaign, appRecords) => {
+export const loadCreators = async (db, campaignId, campaign, appRecords) => {
     const [joined, chosen] = await Promise.all([
         db.collection('creators').where('joinedCampaigns', 'array-contains', campaignId).get(),
         db.collection('creators').where('shortlistedCampaigns', 'array-contains', campaignId).get(),
@@ -213,7 +213,7 @@ const loadCreators = async (db, campaignId, campaign, appRecords) => {
     return [...byId.values()];
 };
 
-const loadAppRecords = async (db, campaignId) => {
+export const loadAppRecords = async (db, campaignId) => {
     const snap = await db.collection('campaigns').doc(campaignId).collection('submissions').get();
     return Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
 };
@@ -291,9 +291,10 @@ const handleShortlist = (deps) => async (req, res, { db, token }) => {
     return send(res, 200, { success: true, done, skipped, welcomed });
 };
 
-const handleReview = (deps) => async (req, res, { db, token }) => {
+/* access: who may review. A client dashboard brings its own check (api/_lib/clientDashboard.js). */
+const handleReview = (deps, access = pocAccess) => async (req, res, { db, token }) => {
     const campaignId = str(req.body?.campaignId, 128);
-    const a = await pocAccess(db, token, campaignId);
+    const a = await access(db, token, campaignId);
     if (!a.campaign) return refuse(res, a);
     const taskIds = new Set((a.campaign.tasks || []).map(t => String(t.id)));
     const raw = (Array.isArray(req.body?.reviews) ? req.body.reviews : []).slice(0, 100)
@@ -370,6 +371,9 @@ const DEFAULT_DEPS = {
     tellReviewed: (campaignId, reviews) => sendSubmissionReviewed(campaignId, reviews),
     emailPoc: (email, data, opts) => sendTransactional('campaign-review-access', email, data, opts),
 };
+
+/** The same review, for someone whose access was checked elsewhere: access → { campaign, email } or { status, code, error }. */
+export const reviewPosts = (req, res, ctx, access, deps = DEFAULT_DEPS) => handleReview(deps, access)(req, res, ctx);
 
 export const handlePocAction = async (action, req, res, { decodedToken, db = getDb(), deps = DEFAULT_DEPS }) => {
     const ctx = { db, token: decodedToken || null };

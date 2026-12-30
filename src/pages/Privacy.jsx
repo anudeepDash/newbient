@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '25 December 2026';
+const UPDATED = '30 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -59,6 +59,10 @@ const sections = [
                     'Campaign applications: the details on the form, your consent to WhatsApp updates (with the time and wording you agreed to), the links and screenshots of the posts you deliver, and your status in each campaign.',
                     'Payouts: the UPI ID or bank account (name on the account, account number, IFSC and bank) you give us to pay you, and the amount, date and reference of each payout. We keep these in our accounts so we can pay you and keep tax records, and we only ask for them when a campaign payout is due.',
                     'Campaign feedback: after a campaign, your rating, comments and, if you write one, your testimonial, with your answer on whether we may publish it. We only show a testimonial on our website if you said yes, in the way you chose (your name and Instagram handle, or your first name only), and you can change that or ask us to take it down from the same link at any time.',
+                ]} />
+                <H3>Client dashboards</H3>
+                <UL items={[
+                    'If you work with us as a client: the name and email of each person given access to your dashboard, when they last opened it, and what they approve, comment or write to us there.',
                 ]} />
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[

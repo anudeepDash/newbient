@@ -38,8 +38,9 @@ import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
 import Receipt from 'lucide-react/dist/esm/icons/receipt';
 import Wallet from 'lucide-react/dist/esm/icons/wallet';
 import WhatsAppLogo from '../components/app/WhatsAppLogo';
+import Handshake from 'lucide-react/dist/esm/icons/handshake';
 import Plane from 'lucide-react/dist/esm/icons/plane';
-import { FINANCE_ROLES, FULL_ACCESS_ROLES, SCANNER_ROLES, CONTENT_ROLES } from './roles';
+import { CLIENT_WORK_ROLES, FINANCE_ROLES, FULL_ACCESS_ROLES, SCANNER_ROLES, CONTENT_ROLES } from './roles';
 import { GHUMI_ROLES, GHUMI_ONLY_ROLE } from '../lib/trips';
 
 const NOT_SCANNER = { deny: [...SCANNER_ROLES] };
@@ -125,6 +126,8 @@ export const ADMIN_NAV_GROUPS = [
         title: 'Finance & documents',
         items: [
             { id: 'finance', accent: 'teal', name: 'Finance board', path: '/admin/finance', icon: TrendingUp, roles: FINANCE_ROLES, card: 'invoices', match: ['/admin/other-income'] },
+            // What each client sees at newbi.live/client. Same roles the server allows (api/_lib/clientDashboard.js).
+            { id: 'clients', accent: 'blue', name: 'Clients', path: '/admin/clients', icon: Handshake, roles: CLIENT_WORK_ROLES },
             { id: 'invoices', accent: 'blue', name: 'Invoices', path: '/admin/invoices', icon: FileText, roles: FINANCE_ROLES, card: 'invoices', match: ['/admin/create-invoice', '/admin/edit-invoice'] },
             { id: 'proposals', accent: 'violet', name: 'Proposals', path: '/admin/proposals', icon: FileSpreadsheet, card: 'docs', ...OPERATIONS, match: ['/admin/create-proposal', '/admin/edit-proposal', '/admin/ai-studio'] },
             { id: 'contracts', accent: 'amber', name: 'Contracts', path: '/admin/agreements', icon: Scale, card: 'docs', ...OPERATIONS },
