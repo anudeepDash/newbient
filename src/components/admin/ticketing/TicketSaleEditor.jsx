@@ -160,12 +160,12 @@ const TierCard = ({ tier, index, count, sold, onChange, onMove, onRemove, trip, 
                 <div className="mt-3 grid gap-3 sm:grid-cols-[112px_minmax(0,1fr)]">
                     <div>
                         <span className="mb-1.5 block text-[12px] font-bold text-gray-500">Photo <span className="font-normal">(optional)</span></span>
-                        <label className="relative flex aspect-[4/5] w-28 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-gray-50 text-gray-400 dark:border-white/10 dark:bg-white/[0.04]" aria-label="Package photo">
+                        <label className="relative flex aspect-[4/5] w-28 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-black/10 bg-gray-50 text-gray-500 dark:border-white/10 dark:bg-white/[0.04]" aria-label="Package photo">
                             {tier.image ? <img src={sizedImage(tier.image, 240)} alt="" className="h-full w-full object-cover" /> : <Upload size={18} />}
                             {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-bold text-white">Uploading…</span>}
                             <input type="file" accept="image/*" className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
                         </label>
-                        {tier.image && <button type="button" onClick={() => set({ image: '' })} className="h-9 text-[12px] font-semibold text-red-500">Remove</button>}
+                        {tier.image && <button type="button" onClick={() => set({ image: '' })} className="h-9 text-[12px] font-semibold text-red-600 dark:text-red-400">Remove</button>}
                     </div>
                     <div className="space-y-3">
                         <div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +295,7 @@ const planDate = (start, i) => {
 // One day of a trip's plan: a photo, a title and a line or two. The arrows reorder the days.
 const PlanRow = ({ day, index, count, date, onChange, onMove, onRemove, onUpload, uploading }) => (
     <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
-        <label className="relative flex h-20 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-black/5 text-gray-400 dark:bg-white/5" aria-label={`Photo for day ${index + 1}`}>
+        <label className="relative flex h-20 w-28 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-black/5 text-gray-500 dark:bg-white/5" aria-label={`Photo for day ${index + 1}`}>
             {day.image ? <img src={sizedImage(day.image, 320)} alt="" className="h-full w-full object-cover" /> : <span className="flex flex-col items-center text-[11px] font-semibold"><Upload size={15} />Photo</span>}
             {uploading && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-bold text-white">…</span>}
             <input type="file" accept="image/*" className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
@@ -561,7 +561,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
             overlay
             title={form.title || (editing ? (trip ? 'Edit trip' : 'Edit ticket sale') : trip ? 'New Ghumi Ghumi trip' : 'New ticket sale')}
             badge={options.draft && extras ? <Badge tone="gray">Draft</Badge> : null}
-            status={dirty ? <span className="text-amber-600 dark:text-amber-300">Unsaved changes</span> : editing ? 'All changes saved' : 'Nothing saved yet'}
+            status={dirty ? <span className="text-amber-700 dark:text-amber-300">Unsaved changes</span> : editing ? 'All changes saved' : 'Nothing saved yet'}
             onBack={leave}
             backLabel="Close the editor"
             actions={previewUrl && !wasDraft ? <Button as="a" href={previewUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="hidden sm:inline-flex"><ExternalLink size={14} /> View page</Button> : null}
@@ -939,7 +939,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         )}
                         {previewUrl ? (
                             <div className="flex items-center gap-2 rounded-xl border border-black/[0.08] p-1.5 pl-3 dark:border-white/[0.1]">
-                                <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-bold text-sky-600 dark:text-neon-blue">
+                                <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-bold text-sky-700 dark:text-neon-blue">
                                     {previewUrl.replace(/^https?:\/\//, '')}
                                 </a>
                                 <Button type="button" variant="secondary" className="h-10 shrink-0" onClick={copyLink}>

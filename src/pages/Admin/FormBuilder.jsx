@@ -397,7 +397,7 @@ const FormBuilder = () => {
                                                 <input className={fieldCls} type="number" min="1" inputMode="numeric" value={form.responseLimit ?? ''} onChange={(e) => set({ responseLimit: e.target.value })} placeholder="No limit" />
                                             </Field>
                                         </div>
-                                        {form.closesAt && <button type="button" onClick={() => set({ closesAt: '' })} className="-mt-2 h-9 text-[12px] font-semibold text-red-500">Remove closing date</button>}
+                                        {form.closesAt && <button type="button" onClick={() => set({ closesAt: '' })} className="-mt-2 h-9 text-[12px] font-semibold text-red-600 dark:text-red-400">Remove closing date</button>}
                                         <Toggle label="One response per person" hint="People sign in and can only send it once" checked={Boolean(form.onePerPerson)} onChange={(v) => set({ onePerPerson: v })} />
                                         <Toggle label="Require sign-in" hint="Responses are linked to people's Newbi accounts" checked={Boolean(form.requireSignIn || form.onePerPerson)} onChange={(v) => set({ requireSignIn: v, ...(v ? {} : { onePerPerson: false }) })} />
                                         <Field label="Message after sending" optional>

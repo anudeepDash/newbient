@@ -207,11 +207,11 @@ const StudioSelect = ({
             searchFocus: 'focus:border-pink-400/50',
         },
         'neon-green': {
-            activeItem: 'bg-emerald-500/15 text-emerald-600 dark:text-neon-green border border-emerald-500/30',
+            activeItem: 'bg-emerald-500/15 text-emerald-700 dark:text-neon-green border border-emerald-500/30',
             hoverItem: 'hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-neon-green',
             border: 'focus:border-emerald-400 border-emerald-500/30',
-            chevron: 'text-emerald-500 dark:text-neon-green',
-            check: 'text-emerald-500 dark:text-neon-green',
+            chevron: 'text-emerald-700 dark:text-neon-green',
+            check: 'text-emerald-700 dark:text-neon-green',
             searchFocus: 'focus:border-emerald-400/50',
         },
         'purple': {
@@ -263,7 +263,7 @@ const StudioSelect = ({
                     <span className={cn(
                         "truncate leading-tight block",
                         uppercase ? "uppercase tracking-wider font-bold text-[10px] sm:text-[11px]" : "text-xs font-semibold",
-                        isPlaceholder ? "text-gray-400 dark:text-zinc-500 font-normal" : "text-gray-900 dark:text-white"
+                        isPlaceholder ? "text-gray-500 dark:text-zinc-400 font-normal" : "text-gray-900 dark:text-white"
                     )}>
                         {getDisplayLabel()}
                     </span>
@@ -273,7 +273,7 @@ const StudioSelect = ({
                     size={13} 
                     className={cn(
                         "transition-transform duration-200 shrink-0", 
-                        isOpen ? cn("rotate-180", currentAccent.chevron) : "text-gray-400 dark:text-zinc-500"
+                        isOpen ? cn("rotate-180", currentAccent.chevron) : "text-gray-500 dark:text-zinc-400"
                     )} 
                 />
             </div>
@@ -306,7 +306,7 @@ const StudioSelect = ({
                                         className={cn(
                                             "w-full h-8 pl-8 pr-7 rounded-lg text-xs outline-none transition-all",
                                             "nb-glass-well",
-                                            "text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500",
+                                            "text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-zinc-400",
                                             currentAccent.searchFocus
                                         )}
                                         onClick={(e) => e.stopPropagation()}
@@ -324,7 +324,7 @@ const StudioSelect = ({
                                                 setSearchQuery('');
                                                 searchInputRef.current?.focus();
                                             }}
-                                            className="absolute right-2 text-gray-400 hover:text-gray-700 dark:hover:text-white p-0.5"
+                                            className="absolute right-2 text-gray-500 hover:text-gray-700 dark:hover:text-white p-0.5"
                                         >
                                             <X size={11} />
                                         </button>
@@ -365,7 +365,7 @@ const StudioSelect = ({
                                                     )}
                                                 </div>
                                                 {option.description && (
-                                                    <p className="text-[10px] text-gray-400 dark:text-zinc-500 truncate mt-0.5">
+                                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400 truncate mt-0.5">
                                                         {option.description}
                                                     </p>
                                                 )}
@@ -380,7 +380,7 @@ const StudioSelect = ({
                             })}
                             
                             {filteredOptions.length === 0 && (
-                                <div className="px-4 py-6 text-xs text-gray-400 dark:text-zinc-500 text-center font-medium">
+                                <div className="px-4 py-6 text-xs text-gray-500 dark:text-zinc-400 text-center font-medium">
                                     No options match "{searchQuery}"
                                 </div>
                             )}

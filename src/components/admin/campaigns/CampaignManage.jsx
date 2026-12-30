@@ -211,7 +211,7 @@ const CampaignManage = ({
                 {loaded ? (
                     <EmptyState icon={AlertCircle} tone="rose" title="Campaign not found" description="It may have been deleted, or the link is wrong." action={<Button onClick={onBack}>Back to campaigns</Button>} />
                 ) : (
-                    <div className="flex justify-center py-16 text-gray-400"><Spinner className="h-6 w-6" /></div>
+                    <div className="flex justify-center py-16 text-gray-500"><Spinner className="h-6 w-6" /></div>
                 )}
             </Card>
         );
@@ -469,7 +469,7 @@ const CampaignManage = ({
                     They can then see and submit the deliverables in the campaign{campaign.whatsappLink ? ', and get the WhatsApp group link' : ''}.
                     {!campaign.whatsappLink && <span className="mt-2 block text-[13px] text-gray-500">No WhatsApp group link yet. Add one in the editor to include it in the welcome.</span>}
                     {spots.hasSpots && spots.totalSpots && selectedCount + entries.length > spots.totalSpots && (
-                        <span className="mt-2 block font-semibold text-amber-600 dark:text-amber-300">
+                        <span className="mt-2 block font-semibold text-amber-700 dark:text-amber-300">
                             That makes {selectedCount + entries.length} selected for {spots.totalSpots} spots{left !== null ? ` (${left} left)` : ''}.
                         </span>
                     )}
@@ -653,9 +653,9 @@ const CampaignManage = ({
                                     <span className="flex flex-wrap items-center gap-x-2.5 text-[12px] text-gray-500">
                                         <span>{platformOf(task.platform).label}</span>
                                         {!isRequiredTask(task) && <span>Optional</span>}
-                                        {task.deadline && <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-600 dark:text-rose-300')}>Due {formatDay(task.deadline)}</span>}
+                                        {task.deadline && <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-700 dark:text-rose-300')}>Due {formatDay(task.deadline)}</span>}
                                         <span>{approved} of {rows.length} approved</span>
-                                        {pending.length > 0 && <span className="font-semibold text-amber-600 dark:text-amber-300">{pending.length} to review</span>}
+                                        {pending.length > 0 && <span className="font-semibold text-amber-700 dark:text-amber-300">{pending.length} to review</span>}
                                         {taskWindow(task) === 'upcoming' && (task.openCities || []).length > 0
                                             ? <Badge tone="green">{`Open in ${task.openCities.join(', ')}`}</Badge>
                                             : { open: <Badge tone="green">Open for submissions</Badge>, upcoming: <Badge tone="gray">Not open yet</Badge>, closed: <Badge tone="gray">Closed</Badge> }[taskWindow(task)]}
@@ -696,7 +696,7 @@ const CampaignManage = ({
                                                     {a.creator.guest ? (a.creator.name || `@${a.creator.instagram}`) : a.orphan ? (sub?.test ? `Test by ${sub.tester || 'a developer'}` : 'No creator profile linked') : a.creator.name || 'Creator'}
                                                 </span>
                                                 {a.creator.guest && <span className="block truncate text-[12px] text-gray-500">{[a.creator.name && a.creator.instagram && `@${a.creator.instagram}`, 'Not on Newbi yet, from a sheet'].filter(Boolean).join(' · ')}</span>}
-                                                {a.orphan && !a.creator.guest && !sub?.test && <span className="block truncate font-mono text-[11px] text-gray-400" title="Their login ID. Run scripts/migrate-creators-to-uid.mjs to link their old profile.">Login {a.key.slice(0, 10)}…</span>}
+                                                {a.orphan && !a.creator.guest && !sub?.test && <span className="block truncate font-mono text-[11px] text-gray-500" title="Their login ID. Run scripts/migrate-creators-to-uid.mjs to link their old profile.">Login {a.key.slice(0, 10)}…</span>}
                                                 <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-gray-500">
                                                     <Badge tone={st === 'approved' ? 'green' : st === 'submitted' ? 'amber' : st === 'rejected' ? 'rose' : 'gray'}>
                                                         {st === 'approved' ? 'Approved' : st === 'submitted' ? 'To review' : st === 'rejected' ? 'Changes asked' : 'Not started'}
@@ -925,10 +925,10 @@ const CampaignManage = ({
                                                 </span>
                                                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-gray-500">
                                                     {handle && <span className="inline-flex items-center gap-1"><Instagram size={11} /> @{handle}</span>}
-                                                    <span className={cn('inline-flex items-center gap-1', !a.criteria.meetsFollowers && 'font-semibold text-amber-600 dark:text-amber-300')}>
+                                                    <span className={cn('inline-flex items-center gap-1', !a.criteria.meetsFollowers && 'font-semibold text-amber-700 dark:text-amber-300')}>
                                                         <Users size={11} /> {formatCount(a.criteria.followers)}
                                                     </span>
-                                                    <span className={cn('inline-flex items-center gap-1', a.criteria.cityTargeted && !a.criteria.meetsCity && 'font-semibold text-amber-600 dark:text-amber-300')}>
+                                                    <span className={cn('inline-flex items-center gap-1', a.criteria.cityTargeted && !a.criteria.meetsCity && 'font-semibold text-amber-700 dark:text-amber-300')}>
                                                         <MapPin size={11} /> {c.city || 'No city'}
                                                     </span>
                                                 </span>
@@ -1052,12 +1052,12 @@ const CampaignManage = ({
                             {campaign.targetCollege && campaign.targetCollege !== 'Any' && <span className="inline-flex items-center gap-1.5"><GraduationCap size={14} className="text-sky-500" /> {campaign.targetCollege}</span>}
                             {campaign.reward && <span className="inline-flex items-center gap-1.5"><Gift size={14} className="text-emerald-500" /> {campaign.reward}</span>}
                             <span className="inline-flex items-center gap-1.5"><Users size={14} className="text-violet-500" /> {Number(campaign.minInstagramFollowers) > 0 ? `${formatCount(campaign.minInstagramFollowers)}+ followers` : 'Any follower count'}</span>
-                            {spots.hasSpots && <span className={cn('inline-flex items-center gap-1.5', spots.isFull && 'font-semibold text-rose-600 dark:text-rose-300')}>{spots.isFull ? 'All spots taken' : `${spots.spotsLeft}${spots.totalSpots ? ` of ${spots.totalSpots}` : ''} spots left`}</span>}
+                            {spots.hasSpots && <span className={cn('inline-flex items-center gap-1.5', spots.isFull && 'font-semibold text-rose-700 dark:text-rose-300')}>{spots.isFull ? 'All spots taken' : `${spots.spotsLeft}${spots.totalSpots ? ` of ${spots.totalSpots}` : ''} spots left`}</span>}
                         </div>
                         {campaign.description && (
                             <div className="mt-3">
                                 <div className={cn('prose prose-sm max-w-none text-[13px] text-gray-600 dark:prose-invert dark:text-zinc-400', !showBrief && 'line-clamp-2')} dangerouslySetInnerHTML={{ __html: stripPastedStyles(campaign.description) }} />
-                                <button type="button" onClick={() => setShowBrief(v => !v)} className="mt-1 h-8 text-[12px] font-semibold text-pink-600 dark:text-neon-pink">{showBrief ? 'Show less' : 'Read the brief'}</button>
+                                <button type="button" onClick={() => setShowBrief(v => !v)} className="mt-1 h-8 text-[12px] font-semibold text-pink-700 dark:text-neon-pink">{showBrief ? 'Show less' : 'Read the brief'}</button>
                             </div>
                         )}
                     </div>

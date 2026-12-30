@@ -329,11 +329,11 @@ const VolunteerGigManager = () => {
         </Menu>
     );
 
-    const badges = (e) => (
+    const badges = (e, onImage) => (
         <>
-            <Badge tone={STATE_BADGE[e.state].tone}>{STATE_BADGE[e.state].label}</Badge>
-            {e.g.isPinned && <Badge tone="amber"><Star size={10} /> Spotlight</Badge>}
-            {e.home && <Badge tone="teal">Home page</Badge>}
+            <Badge tone={STATE_BADGE[e.state].tone} onImage={onImage}>{STATE_BADGE[e.state].label}</Badge>
+            {e.g.isPinned && <Badge tone="amber" onImage={onImage}><Star size={10} /> Spotlight</Badge>}
+            {e.home && <Badge tone="teal" onImage={onImage}>Home page</Badge>}
         </>
     );
 
@@ -427,7 +427,7 @@ const VolunteerGigManager = () => {
                                         <span className="flex h-full w-full items-center justify-center" style={{ backgroundColor: `${e.g.highlightColor || '#39FF14'}1f`, color: e.g.highlightColor || '#39FF14' }}><Zap size={30} /></span>
                                     )}
                                     <span className="absolute inset-x-0 bottom-0 h-1" style={{ backgroundColor: e.g.highlightColor || '#39FF14' }} />
-                                    <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">{badges(e)}</span>
+                                    <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">{badges(e, true)}</span>
                                 </button>
                                 <div className="flex flex-1 flex-col p-4">
                                     <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug">{e.g.title || 'Untitled gig'}</h3>

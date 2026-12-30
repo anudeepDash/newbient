@@ -111,7 +111,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
                                             value={proposal.validUntil ? String(proposal.validUntil).slice(0, 10) : ''}
                                             onChange={(e) => saveValidity(e.target.value)}
                                             disabled={savingValidity}
-                                            className={cn('h-9 w-full rounded-lg border border-black/10 bg-transparent px-2 text-[13px] font-semibold outline-none dark:border-white/10', state === 'expired' && 'text-amber-600 dark:text-amber-400')}
+                                            className={cn('h-9 w-full rounded-lg border border-black/10 bg-transparent px-2 text-[13px] font-semibold outline-none dark:border-white/10', state === 'expired' && 'text-amber-700 dark:text-amber-400')}
                                             aria-label="Valid until"
                                         />
                                     ) : (
@@ -148,7 +148,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
 
                     {proposal.status === 'Rejected' && (
                         <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.05] p-4">
-                            <p className="flex items-center gap-2 text-sm font-bold text-red-600 dark:text-red-400"><XCircle size={16} /> Declined</p>
+                            <p className="flex items-center gap-2 text-sm font-bold text-red-700 dark:text-red-400"><XCircle size={16} /> Declined</p>
                             <p className="mt-2 text-[13px]">{rejection?.reason || 'No reason given.'}</p>
                             {rejection?.rejectedAt && <p className="mt-1 text-[12px] text-gray-500">{formatDateTime(rejection.rejectedAt)}</p>}
                             {canManage && <Button variant="ghost" size="sm" onClick={reopen} className="mt-3"><RotateCcw size={13} /> Reopen</Button>}
@@ -166,7 +166,7 @@ const ProposalDetailPanel = ({ proposalId, onClose, canManage, canInvoice, onEdi
                             <Button variant="secondary" onClick={() => onConvert(proposal)}><Receipt size={14} /> Invoice</Button>
                         )}
                         <ConnectedMenu kind="proposal" item={proposal} canEdit={canManage} className="w-full" buttonClassName="w-full" />
-                        {canManage && <Button variant="ghost" onClick={() => onDelete(proposal)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
+                        {canManage && <Button variant="ghost" onClick={() => onDelete(proposal)} className="text-red-600 dark:text-red-400 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 
                     <div>

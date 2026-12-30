@@ -92,7 +92,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                                 onChange={e => setQuery(e.target.value)}
                                 onKeyDown={onKeyDown}
                                 placeholder="Jump to a page or create something…"
-                                className="h-14 w-full bg-transparent text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400 dark:text-white"
+                                className="h-14 w-full bg-transparent text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-500 dark:text-white"
                                 autoComplete="off"
                                 autoCorrect="off"
                                 autoCapitalize="off"
@@ -119,7 +119,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                                 return (
                                     <React.Fragment key={`${entry.section}-${entry.id}`}>
                                         {showHeader && (
-                                            <p className="px-3 pb-1 pt-3 text-[12px] font-bold text-gray-400 first:pt-1">{entry.section}</p>
+                                            <p className="px-3 pb-1 pt-3 text-[12px] font-bold text-gray-500 first:pt-1">{entry.section}</p>
                                         )}
                                         <button
                                             type="button"

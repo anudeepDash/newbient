@@ -67,7 +67,7 @@ const Settlements = ({ client, save }) => {
                 {rows.map(s => (
                     <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-[14px]">
                         <span className="min-w-0 truncate"><span className="font-bold tabular-nums">{rupees(s.amount)}</span> on {day(s.date)}{s.reference ? ` · ${s.reference}` : ''}</span>
-                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => store(rows.filter(x => x.id !== s.id))} className="h-11 text-red-500">Remove</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => store(rows.filter(x => x.id !== s.id))} className="h-11 text-red-600 dark:text-red-400">Remove</Button>
                     </li>
                 ))}
             </ul>
@@ -91,7 +91,7 @@ const SharedPanel = ({ client, can, save }) => {
         return () => { live = false; };
     }, []);
     if (error) return <Panel title="Couldn’t load"><p className="text-[14px] text-gray-500">{error}</p></Panel>;
-    if (!options) return <div className="flex justify-center py-16 text-gray-400"><Spinner className="h-6 w-6" /></div>;
+    if (!options) return <div className="flex justify-center py-16 text-gray-500"><Spinner className="h-6 w-6" /></div>;
     const kinds = KINDS.filter(k => client.sections.includes(k.section) && (!k.finance || can.finance));
     return (
         <div className="space-y-4">

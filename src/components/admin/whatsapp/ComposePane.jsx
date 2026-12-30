@@ -255,7 +255,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                 {approved.length > 5 && (
                                     <label className="flex h-10 items-center gap-2.5 rounded-xl bg-black/[0.04] px-3 dark:bg-white/[0.05]">
                                         <Search size={16} className="shrink-0 text-gray-400" />
-                                        <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white" aria-label="Search templates" />
+                                        <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white" aria-label="Search templates" />
                                     </label>
                                 )}
                                 <div className="grid max-h-[340px] gap-2 overflow-y-auto sm:grid-cols-2">
@@ -363,7 +363,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                     </div>
                                     {!campaignId && <p className={cn('text-[13px]', MUTED)}><Megaphone size={13} className="mr-1 inline -translate-y-px" />A campaign fills in its own details and lets you message its applicants.</p>}
                                     {campaignId && applicants.loading && <p className={cn('text-[13px]', MUTED)}>Loading applicants…</p>}
-                                    {campaignId && applicants.error && <p className="text-[13px] text-rose-600">{applicants.error}</p>}
+                                    {campaignId && applicants.error && <p className="text-[13px] text-rose-700 dark:text-rose-400">{applicants.error}</p>}
                                     {campaignId && !applicants.loading && !applicants.error && (shownApplicants.length ? (
                                         <>
                                             <div className="flex items-center justify-between gap-2 text-[13px]">
@@ -421,7 +421,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
             <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
             {approved.length > 0 && (
                 <footer className={cn('flex shrink-0 flex-wrap items-center gap-3 border-t px-4 py-3 sm:px-6', LINE)}>
-                    <p className={cn('min-w-0 flex-1 text-[13px]', tooMany ? 'font-semibold text-rose-600' : MUTED)}>
+                    <p className={cn('min-w-0 flex-1 text-[13px]', tooMany ? 'font-semibold text-rose-700 dark:text-rose-400' : MUTED)}>
                         {tooMany ? `Up to ${MAX_RECIPIENTS} people at a time: pick fewer.` : !tpl ? 'Pick a template to start.' : !fieldsReady ? 'Fill in every field.' : !recipients.length ? 'Pick who gets it.' : 'Each message is billed by Meta.'}
                     </p>
                     <Button variant="primary" disabled={!ready || sending} onClick={() => setConfirming(true)}>

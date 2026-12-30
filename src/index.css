@@ -4,6 +4,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Admin: small grey words written as plain text-gray-500 are too dark on the dark admin
+   background, so there they take zinc-400, the grey the rest of dark mode uses. A dark:text-…
+   on the element still wins. Document pages (…-page-render) are always white paper: left alone. */
+:where(.dark.admin-route) .text-gray-500:not(:where([class*="-page-render"] *)) { color: #a1a1aa; }
+/* Admin: hint text in empty boxes. A placeholder:text-… on the box still wins. */
+:where(.admin-route) input::placeholder,
+:where(.admin-route) textarea::placeholder { color: #6b7280; }
+:where(.dark.admin-route) input::placeholder,
+:where(.dark.admin-route) textarea::placeholder { color: #a1a1aa; }
+
 @layer base {
   :root {
     --safe-area-inset-top: env(safe-area-inset-top, 0px);

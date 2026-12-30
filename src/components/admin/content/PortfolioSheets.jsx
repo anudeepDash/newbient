@@ -82,7 +82,7 @@ export const PortfolioEditorSheet = ({ open, onClose, item, categories, onManage
         }
     };
 
-    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-600 dark:text-red-400">{problems[k]}</span> : null;
+    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">{problems[k]}</span> : null;
 
     return (
         <Sheet
@@ -108,13 +108,13 @@ export const PortfolioEditorSheet = ({ open, onClose, item, categories, onManage
                                 {err('title')}
                             </label>
                             <div>
-                                <LabelRow label="Category" right={<button type="button" onClick={onManageCategories} className="h-7 font-semibold text-violet-600 dark:text-violet-300">Manage</button>} />
+                                <LabelRow label="Category" right={<button type="button" onClick={onManageCategories} className="h-7 font-semibold text-violet-700 dark:text-violet-300">Manage</button>} />
                                 <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.category} onChange={(e) => set({ category: e.target.value })}>
                                     {!categories.length && <option value="">No categories yet</option>}
                                     {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                                     {form.category && !categoryKnown && <option value={form.category}>{form.category} (deleted)</option>}
                                 </ThemedSelect>
-                                {!categoryKnown && <span className="mt-1 block text-[12px] font-semibold text-amber-600 dark:text-amber-400">Projects without a current category don't show on the website.</span>}
+                                {!categoryKnown && <span className="mt-1 block text-[12px] font-semibold text-amber-700 dark:text-amber-400">Projects without a current category don't show on the website.</span>}
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <Field label="Date" optional>
@@ -212,7 +212,7 @@ export const PortfolioCategoriesSheet = ({ open, onClose, categories, portfolio 
                             <input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} placeholder="Brand activations" />
                             <Button variant="accent" onClick={add} disabled={!name.trim() || duplicate || busy} className="h-12 shrink-0 px-4"><Plus size={15} /> Add</Button>
                         </div>
-                        {duplicate && <p className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">That category already exists.</p>}
+                        {duplicate && <p className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">That category already exists.</p>}
                     </div>
                     {categories.length === 0 ? (
                         <p className="rounded-xl bg-black/[0.03] p-4 text-[13px] text-gray-500 dark:bg-white/[0.03]">No categories yet. Add one so projects can show on the website.</p>

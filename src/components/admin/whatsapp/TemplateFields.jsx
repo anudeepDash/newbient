@@ -56,7 +56,7 @@ export const useWhatsAppTemplate = ({ active, campaign = false }) => {
 export const WhatsAppTemplateFields = ({ wa, campaign = null, sampleName = '' }) => {
     const { aud, templates, key, setKey, tpl, fields, body, setBody, buttons, setButtons, headerUrl, setHeaderUrl } = wa;
     if (templates.loading || !templates.list) return <p className="text-[13px] text-gray-500">Loading approved templates…</p>;
-    if (templates.error) return <p className="text-[13px] text-rose-600">{templates.error}</p>;
+    if (templates.error) return <p className="text-[13px] text-rose-700 dark:text-rose-400">{templates.error}</p>;
     if (!templates.list.length) return <p className="text-[13px] text-gray-500">No approved templates yet. They show here once Meta approves them.</p>;
 
     const sample = {

@@ -91,7 +91,7 @@ const FormatFillSheet = ({ open, onClose, thing, format, example, prompt, fileNa
                         <Button className="h-11" onClick={download}><Download size={14} /> Download</Button>
                     </div>
                     <textarea className={cn(areaCls, 'min-h-[300px] font-mono text-[13px]')} value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} placeholder={example.split('\n').slice(0, 14).join('\n')} aria-label={`Claude’s reply, or the filled-in ${thing} format`} />
-                    {result && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">Nothing in that could be read. Keep the headings in capitals and write each line as “Label: value”.</p>}
+                    {result && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">Nothing in that could be read. Keep the headings in capitals and write each line as “Label: value”.</p>}
                     <p className="text-[13px] text-gray-500">Only what the format gives is changed. {keeps}</p>
                     <Button variant="accent" className="h-12 w-full" onClick={fill} disabled={!text.trim()}>Fill the {thing}</Button>
                 </div>

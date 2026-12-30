@@ -116,7 +116,7 @@ const CustomList = ({ value, onChange, knownPeople }) => {
                 <Button size="sm" variant="secondary" className="h-10" onClick={() => setShowPaste(v => !v)}>Paste emails</Button>
                 <Button size="sm" variant="secondary" className="h-10" onClick={() => fileRef.current?.click()}><FileUp size={14} /> Import CSV</Button>
                 <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; onFile(f); }} />
-                {value.length > 0 && <Button size="sm" variant="ghost" className="ml-auto h-10 text-red-600 dark:text-red-400" onClick={() => { onChange([]); setNote(null); }}>Clear list</Button>}
+                {value.length > 0 && <Button size="sm" variant="ghost" className="ml-auto h-10 text-red-700 dark:text-red-400" onClick={() => { onChange([]); setNote(null); }}>Clear list</Button>}
             </div>
 
             {showPaste && (

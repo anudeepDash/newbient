@@ -157,7 +157,7 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
         }
     };
 
-    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-600 dark:text-red-400">{problems[k]}</span> : null;
+    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">{problems[k]}</span> : null;
     const primaryLabel = saving ? 'Saving…' : editing ? 'Save changes' : scheduled ? 'Schedule' : 'Publish';
     const state = editing ? announcementState({ ...editing, startsAt, endsAt }) : (scheduled ? 'scheduled' : endPassed ? 'ended' : 'live');
 
@@ -253,7 +253,7 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                                 </div>
                             )}
                             {err('end')}
-                            {!problems.end && endPassed && <p className="mt-1 text-[12px] font-semibold text-amber-600 dark:text-amber-400">That date has passed, so this won't show on the site.</p>}
+                            {!problems.end && endPassed && <p className="mt-1 text-[12px] font-semibold text-amber-700 dark:text-amber-400">That date has passed, so this won't show on the site.</p>}
                         </div>
                     </div>
                 </BuilderCard>
@@ -264,13 +264,13 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                             {editing?.notifiedAt && !form.forceNotify ? (
                                 <div className="rounded-xl bg-black/[0.03] p-3 text-[13px] text-gray-600 dark:bg-white/[0.04] dark:text-zinc-300">
                                     Everyone was notified {formatDayTime(editing.notifiedAt)}{editing.notifyCount > 1 ? ` (${editing.notifyCount} times)` : ''}.
-                                    <button type="button" onClick={() => set({ forceNotify: true, notifyPush: true })} className="ml-1 font-semibold text-amber-600 dark:text-amber-300">Notify again</button>
+                                    <button type="button" onClick={() => set({ forceNotify: true, notifyPush: true })} className="ml-1 font-semibold text-amber-700 dark:text-amber-300">Notify again</button>
                                 </div>
                             ) : (
                                 <>
                                     <Toggle label={editing ? 'Send a notification when I save' : 'Notify everyone'} hint="In-app and phone notification" checked={form.notifyPush} onChange={(v) => set({ notifyPush: v, notifyEmail: v ? form.notifyEmail : false })} />
                                     <Toggle label="Also write an email" hint="Opens Mailing with this filled in, so you pick who gets it" checked={form.notifyEmail} onChange={(v) => set({ notifyEmail: v, notifyPush: v ? true : form.notifyPush })} />
-                                    {form.forceNotify && <p className="text-[12px] font-semibold text-amber-600 dark:text-amber-400">This will notify everyone again.</p>}
+                                    {form.forceNotify && <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-400">This will notify everyone again.</p>}
                                 </>
                             )}
                         </div>

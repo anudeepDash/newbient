@@ -61,7 +61,7 @@ const waNumber = (p) => {
 };
 
 const AnswerValue = ({ field, value }) => {
-    if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return <span className="text-gray-400">No answer</span>;
+    if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return <span className="text-gray-500">No answer</span>;
     if (field.type === 'file' || value?.url || value?.[0]?.url) {
         const files = Array.isArray(value) ? value : [value];
         return (
@@ -77,7 +77,7 @@ const AnswerValue = ({ field, value }) => {
         );
     }
     if (field.type === 'url' && /^https?:\/\//.test(String(value))) {
-        return <a href={value} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-sky-600 dark:text-neon-blue">{value}</a>;
+        return <a href={value} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-sky-700 dark:text-neon-blue">{value}</a>;
     }
     if (Array.isArray(value)) {
         return <div className="flex flex-wrap gap-1.5">{value.map(v => <Badge key={v} tone="violet">{v}</Badge>)}</div>;
@@ -407,7 +407,7 @@ const ResponsesSheet = ({ open, onClose, form, mode = 'form', gig, onCloseGig })
                         <SheetSection title="Answers">
                             <div className="space-y-4">
                                 {fields.map(f => (
-                                    <InfoRow key={f.id} label={<>{f.label || 'Question'}{f.removed && <span className="ml-1.5 font-medium text-gray-400">(removed question)</span>}</>}>
+                                    <InfoRow key={f.id} label={<>{f.label || 'Question'}{f.removed && <span className="ml-1.5 font-medium text-gray-500">(removed question)</span>}</>}>
                                         <AnswerValue field={f} value={detail.r.answers?.[f.id]} />
                                     </InfoRow>
                                 ))}

@@ -182,7 +182,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                 <p className="text-[12px] leading-relaxed text-gray-500 dark:text-zinc-400">
                     Each QR gets its own link that opens straight to the QR code, good for the tickets on it. The sheet downloads as soon as they're made, one line per QR. Nothing is sent to anyone. These tickets take the sale's seats and show under its issued tickets.
                 </p>
-                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                 {error && full && <Button variant="secondary" className="h-11 w-full" disabled={busy} onClick={() => submit(true)}>Make them anyway, over the limit</Button>}
             </div>
         ),
@@ -232,12 +232,12 @@ const SheetRow = ({ sheet, row, index, onCancelRow }) => {
                 <ol className="mt-2 divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.05] dark:border-white/[0.08]">
                     {row.tickets.map((t, i) => (
                         <li key={t.ref} className="flex items-center gap-2 px-3 py-2 text-[12px]">
-                            <span className="w-6 shrink-0 tabular-nums text-gray-400">{i + 1}</span>
-                            <a href={t.url} target="_blank" rel="noopener noreferrer" className={cn('min-w-0 flex-1 truncate font-mono', t.status === 'revoked' ? 'text-gray-400 line-through' : 'text-gray-800 hover:underline dark:text-zinc-200')}>{t.url}</a>
+                            <span className="w-6 shrink-0 tabular-nums text-gray-500">{i + 1}</span>
+                            <a href={t.url} target="_blank" rel="noopener noreferrer" className={cn('min-w-0 flex-1 truncate font-mono', t.status === 'revoked' ? 'text-gray-500 line-through' : 'text-gray-800 hover:underline dark:text-zinc-200')}>{t.url}</a>
                             {(t.count || 1) > 1 && <Badge tone="blue">{t.count} tickets</Badge>}
                             {t.status === 'checked_in' && <Badge tone="green">Scanned</Badge>}
                             {t.status === 'revoked' && <Badge tone="gray">Cancelled</Badge>}
-                            <a href={t.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ticket ${i + 1}`} className="text-gray-400 hover:text-gray-700 dark:hover:text-white"><ExternalLink size={13} /></a>
+                            <a href={t.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ticket ${i + 1}`} className="text-gray-500 hover:text-gray-700 dark:hover:text-white"><ExternalLink size={13} /></a>
                         </li>
                     ))}
                 </ol>
@@ -352,7 +352,7 @@ const TicketSheetsSheet = ({ open, onClose, eventId = null, campaignId = null, l
                     <p className="py-10 text-center text-[13px] text-gray-500">Loading sheets…</p>
                 ) : (
                     <div className="space-y-4">
-                        {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                        {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                         {!sheets.length && !error && (
                             <EmptyState icon={TableIcon} title="No ticket sheets yet" description="Make tickets in bulk for your POCs: a name, a category and a count per row. Each ticket gets a link straight to its QR."
                                 action={<Button variant="accent" className="h-11" onClick={() => setMaking(true)}><Plus size={14} /> New ticket sheet</Button>} />

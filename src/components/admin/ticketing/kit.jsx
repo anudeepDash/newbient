@@ -153,7 +153,7 @@ export const useConfirm = () => {
         >
             <div className="space-y-3 text-[14px] leading-relaxed text-gray-600 dark:text-zinc-300">
                 {typeof state?.body === 'string' ? <p>{state.body}</p> : state?.body}
-                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
             </div>
         </Sheet>
     );

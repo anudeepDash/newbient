@@ -231,7 +231,7 @@ const BriefFilesEditor = ({
                             <Button variant="ghost" size="sm" onClick={() => removeScript(i)} aria-label={`Remove script ${s.no}`}><X size={14} /></Button>
                         </div>
                         <textarea className={cn(areaCls, 'min-h-[88px] text-[14px]')} value={s.text} onChange={(e) => setScript(i, { text: e.target.value })} placeholder="The script as written in the brief" aria-label={`Script ${s.no} text`} />
-                        {duplicateNos.has(Number(s.no)) && <p className="text-[12px] font-semibold text-rose-600 dark:text-rose-300">Two scripts have number {s.no}. Only the first is kept.</p>}
+                        {duplicateNos.has(Number(s.no)) && <p className="text-[12px] font-semibold text-rose-700 dark:text-rose-300">Two scripts have number {s.no}. Only the first is kept.</p>}
                     </div>
                 ))}
                 {scripts.length < MAX_SCRIPTS && (

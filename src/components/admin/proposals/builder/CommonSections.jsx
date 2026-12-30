@@ -248,7 +248,7 @@ const LinkSheet = ({ open, onClose, onAdd }) => {
             <div className="space-y-3">
                 <TextInput label="Link" type="url" inputMode="url" autoCapitalize="off" value={url} onChange={v => { setUrl(v); setError(''); }} placeholder="https://docs.google.com/…" autoFocus />
                 <TextInput label="Name" optional value={name} onChange={setName} placeholder="e.g. Budget sheet" />
-                {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             </div>
         </Sheet>
     );

@@ -126,7 +126,7 @@ const NewLinkSheet = ({ open, onClose, onCreated }) => {
                         <input className={fieldCls} type="number" inputMode="decimal" min="1" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" required />
                     </Field>
                 )}
-                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                 <button type="submit" hidden aria-hidden tabIndex={-1} />
             </form>
         </Sheet>
@@ -157,12 +157,12 @@ const ResaleRow = ({ r, busy, onSync, onCancel }) => {
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                     {paid && r.paymentId && <CopyChip text={r.paymentId} label="Payment ID" prefix="Razorpay" />}
-                    <span className="text-[11px] text-gray-400">
+                    <span className="text-[11px] text-gray-500">
                         {paid && r.paidAt ? `Paid ${formatDateTime(r.paidAt)}${r.paymentMethod ? ` by ${r.paymentMethod}` : ''}` : `Created ${formatDateTime(r.createdAt)}`}
                         {r.createdBy ? ` · ${r.createdBy}` : ''}
                     </span>
                 </div>
-                {r.linkError && <p className="text-[12px] font-semibold text-red-600 dark:text-red-300">{r.linkError}</p>}
+                {r.linkError && <p className="text-[12px] font-semibold text-red-700 dark:text-red-300">{r.linkError}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 <p className="mr-auto text-lg font-extrabold tabular-nums sm:mr-2">{inr(r.paidAmount ?? r.amount)}</p>
@@ -205,7 +205,7 @@ const PictureSheet = ({ page, onClose, onSaved }) => {
             footer={<Button variant="accent" className="h-12 w-full" onClick={save} disabled={busy || image === (page?.image || '')}>{busy ? 'Saving…' : 'Save'}</Button>}>
             <div className="space-y-3">
                 <ImagePicker label="Picture" optional hint="Shown at the top of the page and in the confirmation email." value={image} onChange={setImage} />
-                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
             </div>
         </Sheet>
     );
@@ -231,7 +231,7 @@ const PageRow = ({ r, busy, onResend, onClose, onPicture }) => {
                         <Badge tone={status.tone}>{status.label}</Badge>
                     </div>
                     <p className="truncate font-mono text-[12px] text-gray-500 dark:text-zinc-400">{linkOf(r)}</p>
-                    <span className="block text-[11px] text-gray-400">
+                    <span className="block text-[11px] text-gray-500">
                         {payments.length ? `${payments.length} payment${payments.length === 1 ? '' : 's'} · last ${formatDateTime(r.lastPaidAt || payments[0]?.paidAt)}` : `No payments yet · created ${formatDateTime(r.createdAt)}`}
                         {r.createdBy ? ` · ${r.createdBy}` : ''}
                     </span>
@@ -265,7 +265,7 @@ const PageRow = ({ r, busy, onResend, onClose, onPicture }) => {
                                         <ContactLinks phone={p.phone} email={p.email} />
                                         <div className="flex flex-wrap items-center gap-2">
                                             <CopyChip text={p.paymentId} label="Payment ID" prefix="Razorpay" />
-                                            <span className="text-[11px] text-gray-400">{formatDateTime(p.paidAt)}{p.method ? ` by ${p.method}` : ''}</span>
+                                            <span className="text-[11px] text-gray-500">{formatDateTime(p.paidAt)}{p.method ? ` by ${p.method}` : ''}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -428,7 +428,7 @@ const TicketResale = () => {
                 </div>
 
                 {loadError && (
-                    <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-600 dark:text-red-300">
+                    <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-700 dark:text-red-300">
                         <span>{loadError}</span>
                         <Button variant="secondary" className="h-10" onClick={load}>Try again</Button>
                     </Panel>

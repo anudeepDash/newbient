@@ -161,7 +161,7 @@ const CampaignReport = ({ campaign, onClose, onReuse, onRetry, onDelete }) => {
                     {inQueue && <Button variant="secondary" className="h-12 flex-1" onClick={stopQueued}><CircleStop size={15} /> {state === 'scheduled' ? 'Cancel send' : 'Stop sending'}</Button>}
                     {retryable && <Button variant="primary" className="h-12 flex-1" onClick={() => onRetry(campaign)}><RotateCcw size={15} /> Retry {fmt(pendingCount)}</Button>}
                     {(campaign.messageBody || campaign.headerText) && <Button variant="secondary" className="h-12 flex-1" onClick={() => onReuse(campaign)}><Copy size={15} /> Reuse</Button>}
-                    <Button variant="ghost" className="h-12 text-red-600 dark:text-red-400" onClick={() => onDelete(campaign)}><Trash2 size={15} /> Delete</Button>
+                    <Button variant="ghost" className="h-12 text-red-700 dark:text-red-400" onClick={() => onDelete(campaign)}><Trash2 size={15} /> Delete</Button>
                 </div>
             )}
         >

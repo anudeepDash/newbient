@@ -87,7 +87,7 @@ const IssueTicketsSheet = ({ open, onClose, event, orders, issued = [] }) => {
         </div>
     ) : (
         <div className="space-y-2">
-            {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             {over ? (
                 <div className={cn('space-y-2 rounded-2xl border p-3', accent('amber').border, accent('amber').soft)}>
                     <p role="alert" className="text-[13px] font-semibold">{over} Make {count === 1 ? 'this ticket' : 'these tickets'} anyway? The event will be over capacity.</p>

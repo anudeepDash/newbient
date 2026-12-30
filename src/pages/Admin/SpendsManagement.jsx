@@ -124,7 +124,7 @@ const AttachmentField = ({ url, uploading, onPick, onRemove, label = 'Attach a f
             </a>
             <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold">File attached</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-600 dark:text-neon-blue">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-700 dark:text-neon-blue">
                     Open <ExternalLink size={11} />
                 </a>
             </div>
@@ -2045,7 +2045,7 @@ const SpendsManagement = () => {
                                             {sp.receiptUrl ? (
                                                 <Button size="sm" as="a" href={sp.receiptUrl} target="_blank" rel="noopener noreferrer" variant="secondary"><Eye size={13} /> Proof</Button>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 px-1 text-[11px] text-gray-400"><AlertTriangle size={12} /> No proof</span>
+                                                <span className="inline-flex items-center gap-1 px-1 text-[11px] text-gray-500"><AlertTriangle size={12} /> No proof</span>
                                             )}
                                             {spendMenu(sp)}
                                         </div>
@@ -2071,7 +2071,7 @@ const SpendsManagement = () => {
                                                     {TYPE_LABEL[sp.payoutType || 'General Expense'] || sp.payoutType} · {formatDay(spendDay(sp)) || 'No date'}
                                                     <span className="xl:hidden">{recipientOf(sp) ? ` · ${recipientOf(sp)}` : ''}</span>
                                                 </span>
-                                                {sp.notes && <span className="mt-0.5 hidden truncate text-[12px] text-gray-400 xl:block">{sp.notes}</span>}
+                                                {sp.notes && <span className="mt-0.5 hidden truncate text-[12px] text-gray-500 xl:block">{sp.notes}</span>}
                                             </button>
 
                                             <p className="text-right text-[15px] font-extrabold tabular-nums xl:hidden">{formatINR(sp.amount)}</p>

@@ -66,7 +66,7 @@ const ArtistRow = ({ artist, index, count, busy, locked, onPatch, onMove, onRemo
                 </Button>
             </div>
             {artist.spotify.trim() && !spotifyOk && (
-                <p className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">Use the full link from Spotify (Share, then Copy link): an artist, track, album or playlist.</p>
+                <p className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">Use the full link from Spotify (Share, then Copy link): an artist, track, album or playlist.</p>
             )}
             <textarea className={cn(areaCls, 'mt-2')} rows={2} maxLength={MAX_BIO} value={artist.bio} onChange={(e) => onPatch({ bio: e.target.value })} placeholder="A line or two about them (optional)" aria-label="About the artist" />
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">

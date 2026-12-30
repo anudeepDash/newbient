@@ -39,7 +39,7 @@ const NewClient = ({ onClose }) => {
                     <Choice columns={2} value={type} onChange={setType} options={Object.entries(CLIENT_TYPES).map(([value, t]) => ({ value, label: t.label, hint: t.hint }))} />
                     <p className="mt-2 text-[13px] text-gray-500 dark:text-zinc-400">It decides what they see first. You can switch sections on or off later.</p>
                 </div>
-                {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
             </div>
         </Sheet>
     );
@@ -62,7 +62,7 @@ const ClientsManager = () => {
         <AdminCommunityHubLayout hideTabs studioHeader={{ title: 'Clients', description: 'A dashboard for each client: their work, approvals and invoices.', icon: Handshake }} action={add}>
             <div className="space-y-4">
                 {state.clients.length > 5 && <SearchInput value={q} onChange={setQ} placeholder="Search clients" className="max-w-md" />}
-                {!state.loaded ? <div className="flex justify-center py-20 text-gray-400"><Spinner className="h-6 w-6" /></div>
+                {!state.loaded ? <div className="flex justify-center py-20 text-gray-500"><Spinner className="h-6 w-6" /></div>
                     : state.error ? <Card><EmptyState icon={AlertCircle} tone="rose" title="Couldn’t load clients" description={state.error} action={<Button onClick={load}>Try again</Button>} /></Card>
                         : shown.length === 0 ? <Card><EmptyState icon={Handshake} title={q ? 'No client by that name' : 'No client dashboards yet'} description={q ? undefined : 'Make one, share their campaigns, events and invoices, then invite them.'} action={!q && add} /></Card>
                             : (

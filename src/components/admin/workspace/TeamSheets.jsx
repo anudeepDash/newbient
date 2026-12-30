@@ -23,7 +23,7 @@ const Note = ({ tone = 'gray', icon: Icon = Info, children }) => (
     </div>
 );
 
-const FormError = ({ children }) => children ? <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{children}</p> : null;
+const FormError = ({ children }) => children ? <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{children}</p> : null;
 
 /* ── Invite ─────────────────────────────────────────────────────────────── */
 
@@ -242,7 +242,7 @@ const ActionButton = ({ icon: Icon, children, hint, danger, ...rest }) => (
         type="button"
         className={cn(
             'flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 text-left transition-colors disabled:opacity-40',
-            danger ? 'text-red-600 hover:bg-red-500/[0.07] dark:text-red-400' : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+            danger ? 'text-red-700 hover:bg-red-500/[0.07] dark:text-red-400' : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
         )}
         {...rest}
     >
@@ -292,7 +292,7 @@ export const TeamMemberSheet = ({ open, onClose, admin, isSelf, perms, onChangeR
             </section>
 
             <section className="divide-y divide-black/[0.06] rounded-2xl border border-black/[0.06] px-4 dark:divide-white/[0.06] dark:border-white/[0.08]">
-                <Row label="Email"><a href={`mailto:${admin.email}`} className="text-sky-600 hover:underline dark:text-neon-blue">{admin.email}</a></Row>
+                <Row label="Email"><a href={`mailto:${admin.email}`} className="text-sky-700 hover:underline dark:text-neon-blue">{admin.email}</a></Row>
                 <Row label="Added">{admin.createdAt ? formatDay(admin.createdAt) : 'Unknown'}</Row>
                 {admin.addedBy && <Row label="Added by">{admin.addedBy}</Row>}
                 {admin.requestedBy && !admin.addedBy && <Row label="How">Asked for access</Row>}

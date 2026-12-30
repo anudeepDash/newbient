@@ -120,7 +120,7 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
             footer={(
                 <div className="space-y-3">
                     {busy && <UploadProgress percent={progress} step="Uploading the PDF" />}
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose} disabled={busy} className="h-12">Cancel</Button>
                         <Button variant="primary" type="submit" form="quick-upload-form" disabled={busy || intake.reading} className="h-12 flex-1">
@@ -156,7 +156,7 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
                             <input className={fieldCls} value={form.invoiceNumber} onChange={e => set({ invoiceNumber: e.target.value })} autoCapitalize="characters" />
                         </Field>
                     </div>
-                    {duplicate && <p className="text-[12px] font-semibold text-amber-600">{form.invoiceNumber} already exists. Use the number printed on this PDF.</p>}
+                    {duplicate && <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-400">{form.invoiceNumber} already exists. Use the number printed on this PDF.</p>}
                     <div className="grid grid-cols-2 gap-3">
                         <Field label="Issued" auto={auto.issueDate}>
                             <ThemedDate className={fieldCls} type="date" value={form.issueDate} onChange={e => set({ issueDate: e.target.value })} />

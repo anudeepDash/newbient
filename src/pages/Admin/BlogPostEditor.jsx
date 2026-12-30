@@ -242,7 +242,7 @@ const BlogPostEditor = () => {
         : form.mode === 'draft' ? 'Save draft'
             : form.mode === 'schedule' ? 'Schedule'
                 : wasPublished ? 'Update' : 'Publish';
-    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-600 dark:text-red-400">{problems[k]}</span> : null;
+    const err = (k) => touched && problems[k] ? <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">{problems[k]}</span> : null;
     const jump = (sid) => document.getElementById(`post-${sid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     if (notFound) {
@@ -272,7 +272,7 @@ const BlogPostEditor = () => {
                         </button>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-[15px] font-bold leading-tight">{id ? (form.title || 'Edit post') : 'New post'}</p>
-                            <p className={cn('truncate text-[11px] font-medium', dirty ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500')}>
+                            <p className={cn('truncate text-[11px] font-medium', dirty ? 'text-amber-700 dark:text-amber-400' : 'text-gray-500')}>
                                 {loading ? 'Loading…' : dirty ? 'Unsaved changes' : wasPublished ? `Live since ${formatDay(original?.publishDate || original?.createdAt)}` : original ? 'Saved' : 'Not saved yet'}
                             </p>
                         </div>
@@ -313,7 +313,7 @@ const BlogPostEditor = () => {
                                                     <button type="button" onClick={() => { set({ slug: uniqueSlug(form.title, posts, id) }); setSlugTouched(false); }} className="flex h-7 items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-300"><RefreshCw size={11} /> From headline</button>
                                                 )} />
                                                 <div className={cn('flex h-12 items-center overflow-hidden rounded-xl border bg-white dark:bg-white/[0.04]', touched && problems.slug ? 'border-red-400' : 'border-black/10 dark:border-white/10')}>
-                                                    <span className="hidden shrink-0 pl-3.5 text-[13px] text-gray-400 sm:block">/concertzone/{form.category.toLowerCase().replace(' ', '-')}/</span>
+                                                    <span className="hidden shrink-0 pl-3.5 text-[13px] text-gray-500 sm:block">/concertzone/{form.category.toLowerCase().replace(' ', '-')}/</span>
                                                     <input
                                                         className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[15px] font-semibold outline-none sm:pl-0.5"
                                                         value={form.slug}
@@ -328,13 +328,13 @@ const BlogPostEditor = () => {
                                                         : <Check size={16} className="mr-3 shrink-0 text-emerald-500" />)}
                                                 </div>
                                                 {problems.slug && cleanSlug ? (
-                                                    <span role="alert" className="mt-1 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-red-600 dark:text-red-400">
+                                                    <span role="alert" className="mt-1 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-red-700 dark:text-red-400">
                                                         {problems.slug}
                                                         {slugClash && <button type="button" onClick={() => set({ slug: uniqueSlug(form.slug, posts, id) })} className="text-indigo-600 underline dark:text-indigo-300">Use {uniqueSlug(form.slug, posts, id)}</button>}
                                                     </span>
                                                 ) : err('slug') || (
                                                     <span className="mt-1 block text-[11px] text-gray-500">
-                                                        {slugChangedLive ? <span className="font-semibold text-amber-600 dark:text-amber-400">This post is live: changing the link breaks links people have shared.</span> : slugTouched ? 'Free to use.' : 'Made from the headline. Edit it if you like.'}
+                                                        {slugChangedLive ? <span className="font-semibold text-amber-700 dark:text-amber-400">This post is live: changing the link breaks links people have shared.</span> : slugTouched ? 'Free to use.' : 'Made from the headline. Edit it if you like.'}
                                                     </span>
                                                 )}
                                             </div>
@@ -534,7 +534,7 @@ const CardPreview = ({ form, minutes }) => (
             <div className="relative aspect-[16/10] overflow-hidden bg-black/5 dark:bg-white/5">
                 {form.coverImage
                     ? <img src={sizedImage(form.coverImage, 1280)} alt="" className="h-full w-full object-cover" style={{ transform: `scale(${form.coverImageScale})`, transformOrigin: `${form.coverImagePosX}% ${form.coverImagePosY}%` }} />
-                    : <span className="flex h-full w-full items-center justify-center text-gray-400"><Newspaper size={28} /></span>}
+                    : <span className="flex h-full w-full items-center justify-center text-gray-500"><Newspaper size={28} /></span>}
                 <span className="absolute left-3 top-3 rounded-lg px-2.5 py-1 text-[11px] font-bold text-black" style={{ backgroundColor: form.accentColor }}>{form.category}</span>
             </div>
             <div className="space-y-2 p-4">
@@ -565,7 +565,7 @@ const ArticlePreview = ({ form, minutes }) => (
         <div className="p-5">
             {stripHtml(form.content)
                 ? <div className="article-content" dangerouslySetInnerHTML={{ __html: form.content }} />
-                : <p className="text-[13px] text-gray-400">The story shows here as you write it.</p>}
+                : <p className="text-[13px] text-gray-500">The story shows here as you write it.</p>}
             {form.ticketingLink && (
                 <div className="mt-6 flex items-center justify-center gap-2 rounded-xl py-3 text-[13px] font-bold text-black" style={{ backgroundColor: form.accentColor }}><Ticket size={15} /> {form.ticketingButtonText || 'Get tickets'}</div>
             )}

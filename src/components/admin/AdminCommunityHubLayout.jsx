@@ -63,7 +63,7 @@ const SectionTabs = ({ tabs, activeTab, badges }) => {
                             aria-current={active ? 'page' : undefined}
                             className={cn(
                                 'relative flex h-11 shrink-0 items-center gap-2 px-3 text-[13px] font-semibold transition-colors',
-                                active ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-500 dark:hover:text-white'
+                                active ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                             )}
                         >
                             {Icon && <Icon size={15} className={active ? a.text : ''} />}

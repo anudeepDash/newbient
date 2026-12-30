@@ -44,7 +44,7 @@ const FilesInput = ({ value, onChange, multiple }) => {
                 <span className="text-[13px] text-gray-500">Images, videos, PDFs · up to {MAX_MB} MB each</span>
                 <input type="file" accept={ACCEPT} multiple={multiple} className="sr-only" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
             </label>
-            {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{problem}</p>}
             {value.files.map((f, i) => (
                 <div key={`${f.name}-${i}`} className="flex items-center gap-2 text-[14px]">
                     <span className="min-w-0 flex-1 truncate font-semibold">{f.name}</span><span className="text-[13px] text-gray-500">{formatBytes(f.size)}</span>
@@ -148,7 +148,7 @@ const DetailSheet = ({ creative: c, call, onClose, onDone, ask }) => {
                     <Field label="Needed by" optional><ThemedDate type="date" {...field('due')} /></Field>
                     <div className="flex flex-wrap justify-between gap-2">
                         <Button onClick={() => run('edit', 'client-admin-creative', { op: 'edit', ...form })} disabled={!dirty || Boolean(busy)}>{busy === 'edit' && <Spinner />} Save details</Button>
-                        <Button variant="ghost" className="text-red-500" onClick={() => ask({ title: `Delete ${c.title}?`, body: 'The client won’t see it any more, and its comments are deleted too. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-creative', { op: 'delete', creativeId: c.id })) { onClose(); onDone(); } } })}>Delete</Button>
+                        <Button variant="ghost" className="text-red-600 dark:text-red-400" onClick={() => ask({ title: `Delete ${c.title}?`, body: 'The client won’t see it any more, and its comments are deleted too. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-creative', { op: 'delete', creativeId: c.id })) { onClose(); onDone(); } } })}>Delete</Button>
                     </div>
                 </section>
             </div>

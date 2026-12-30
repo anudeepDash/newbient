@@ -37,7 +37,7 @@ const PERIODS = [
 const MEDALS = {
     1: { label: 'Gold', ring: 'bg-amber-400 text-black', card: accent('amber'), bar: 'bg-amber-400' },
     2: { label: 'Silver', ring: 'bg-zinc-300 text-zinc-900 dark:bg-zinc-400', card: accent('gray'), bar: 'bg-zinc-400' },
-    3: { label: 'Bronze', ring: 'bg-orange-500 text-white dark:bg-orange-400 dark:text-black', card: accent('orange'), bar: 'bg-orange-500 dark:bg-orange-400' },
+    3: { label: 'Bronze', ring: 'bg-orange-700 text-white dark:bg-orange-400 dark:text-black', card: accent('orange'), bar: 'bg-orange-500 dark:bg-orange-400' },
 };
 const ROW_TONES = ['pink', 'violet', 'blue', 'teal', 'fuchsia', 'cyan', 'indigo'];
 
@@ -46,7 +46,7 @@ const RankPill = ({ rank, size = 36 }) => {
     return (
         <span
             className={cn('flex shrink-0 items-center justify-center rounded-full font-extrabold tabular-nums',
-                medal ? medal.ring : rank <= 10 ? accent('pink').chip : 'bg-black/[0.05] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400')}
+                medal ? medal.ring : rank <= 10 ? accent('pink').chip : 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.06] dark:text-zinc-400')}
             style={{ width: size, height: size, fontSize: size > 40 ? 18 : 13 }}
         >
             {rank}

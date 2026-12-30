@@ -39,7 +39,7 @@ const Row = ({ r, checked, onToggle }) => (
                 {r.outcome === 'wrongAmount' && r.amount !== null && <Badge tone="amber">Statement shows {inr(r.amount)}</Badge>}
             </span>
             <span className="block truncate font-mono text-[12px] text-gray-500">UTR {r.order.paymentRef || '—'} · {r.order.bookingRef}</span>
-            {r.line && <span className="mt-0.5 block truncate text-[12px] text-gray-400">{r.line}</span>}
+            {r.line && <span className="mt-0.5 block truncate text-[12px] text-gray-500">{r.line}</span>}
         </span>
     </label>
 );
@@ -114,14 +114,14 @@ const StatementMatchSheet = ({ open, onClose, orders, onVerify }) => {
             {result && (
                 <>
                     {result.linesRead === 0 && <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-300">No UPI references found in that file. Check it's the statement for the right dates.</p>}
-                    <Group title="Found, amount matches" tone="text-emerald-600" icon={Check} count={result.matched.length}>
+                    <Group title="Found, amount matches" tone="text-emerald-700 dark:text-emerald-400" icon={Check} count={result.matched.length}>
                         {result.matched.map(r => <Row key={r.order.id} r={r} checked={chosen.has(r.order.id)} onToggle={(on) => toggle(r.order.id, on)} />)}
                     </Group>
-                    <Group title="Found, but the amount is different" tone="text-amber-600" icon={AlertTriangle} count={result.wrongAmount.length}>
+                    <Group title="Found, but the amount is different" tone="text-amber-700 dark:text-amber-400" icon={AlertTriangle} count={result.wrongAmount.length}>
                         <p className="text-[12px] text-gray-500">Tick one only if you're sure (a part payment, or a coupon applied by hand).</p>
                         {result.wrongAmount.map(r => <Row key={r.order.id} r={r} checked={chosen.has(r.order.id)} onToggle={(on) => toggle(r.order.id, on)} />)}
                     </Group>
-                    <Group title="Not in this statement" tone="text-gray-400" icon={SearchX} count={result.notFound.length}>
+                    <Group title="Not in this statement" tone="text-gray-500" icon={SearchX} count={result.notFound.length}>
                         <p className="text-[12px] text-gray-500">Either not paid yet, paid to another account, or the UTR was typed wrong. Look these up by hand.</p>
                         {result.notFound.slice(0, 30).map(r => <Row key={r.order.id} r={r} />)}
                     </Group>

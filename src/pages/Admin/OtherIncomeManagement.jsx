@@ -95,7 +95,7 @@ const AttachmentField = ({ url, uploading, onPick, onRemove, label = 'Attach pro
             </a>
             <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold">File attached</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-600 dark:text-neon-blue">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-700 dark:text-neon-blue">
                     Open <ExternalLink size={11} />
                 </a>
             </div>
@@ -526,7 +526,7 @@ const OtherIncomeManagement = () => {
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setFilter('date', e.target.value || null)}
-                                    className={cn('h-11 w-full min-w-0 appearance-none rounded-xl border border-black/10 bg-white px-3.5 text-xs font-bold outline-none transition-all hover:border-black/20 focus:border-neon-green/50 dark:border-white/10 dark:bg-white/[0.03] dark:[color-scheme:dark] dark:hover:border-white/20 sm:w-40', dateFilter ? 'text-gray-800 dark:text-zinc-200' : 'text-gray-400')}
+                                    className={cn('h-11 w-full min-w-0 appearance-none rounded-xl border border-black/10 bg-white px-3.5 text-xs font-bold outline-none transition-all hover:border-black/20 focus:border-neon-green/50 dark:border-white/10 dark:bg-white/[0.03] dark:[color-scheme:dark] dark:hover:border-white/20 sm:w-40', dateFilter ? 'text-gray-800 dark:text-zinc-200' : 'text-gray-500')}
                                 />
                             </label>
                             <Select label="Category" value={categoryFilter} onChange={(v) => setFilter('category', v === 'All' ? null : v)} className="sm:w-40" options={[{ value: 'All', label: 'All categories' }, ...incomeCategories.map(c => ({ value: c, label: c }))]} />
@@ -610,7 +610,7 @@ const OtherIncomeManagement = () => {
                                         {inc.attachmentUrl ? (
                                             <Button size="sm" as="a" href={inc.attachmentUrl} target="_blank" rel="noopener noreferrer" variant="secondary" className="flex-1"><Eye size={13} /> View proof</Button>
                                         ) : (
-                                            <span className="inline-flex flex-1 items-center gap-1 text-[11px] text-gray-400"><AlertTriangle size={12} /> No proof</span>
+                                            <span className="inline-flex flex-1 items-center gap-1 text-[11px] text-gray-500"><AlertTriangle size={12} /> No proof</span>
                                         )}
                                         {!isIncomeReceived(inc) && (
                                             <Button size="sm" variant="success" onClick={() => handleToggleStatus(inc)}><CheckCircle size={13} /> Mark received</Button>
@@ -638,7 +638,7 @@ const OtherIncomeManagement = () => {
                                                     {[inc.category, formatDay(incomeDay(inc)) || 'No date'].filter(Boolean).join(' · ')}
                                                     <span className="xl:hidden"> · {accountLabel(inc)}</span>
                                                 </span>
-                                                {inc.notes && <span className="mt-0.5 hidden truncate text-[12px] text-gray-400 xl:block">{inc.notes}</span>}
+                                                {inc.notes && <span className="mt-0.5 hidden truncate text-[12px] text-gray-500 xl:block">{inc.notes}</span>}
                                             </button>
 
                                             <p className="text-right text-[15px] font-extrabold tabular-nums xl:hidden">{formatINR(inc.amount)}</p>
@@ -655,7 +655,7 @@ const OtherIncomeManagement = () => {
                                                             <Copy size={13} />
                                                         </button>
                                                     </>
-                                                ) : <span className="text-[12px] text-gray-400">—</span>}
+                                                ) : <span className="text-[12px] text-gray-500">—</span>}
                                             </div>
                                             <p className="hidden text-right text-[14px] font-extrabold tabular-nums xl:block">{formatINR(inc.amount)}</p>
 

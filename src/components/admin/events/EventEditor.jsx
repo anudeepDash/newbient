@@ -43,7 +43,7 @@ const STEPS = [
 const STEP_OF = { guestlist: 'ev-guestlist' };
 
 const errCls = (on) => (on ? 'border-red-500/60 dark:border-red-500/60' : '');
-const ErrorText = ({ children }) => (children ? <p role="alert" className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">{children}</p> : null);
+const ErrorText = ({ children }) => (children ? <p role="alert" className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">{children}</p> : null);
 
 /** Names as chips: type and press Enter or a comma. */
 const ArtistInput = ({ value, onChange }) => {
@@ -193,7 +193,7 @@ const EventEditor = ({ event, categories = [], guestlist = false, prefill = null
                 overlay
                 title={title}
                 badge={editing ? <Badge tone={wasDraft ? 'gray' : 'green'}>{wasDraft ? 'Draft' : 'Published'}</Badge> : null}
-                status={dirty ? <span className="text-amber-600 dark:text-amber-300">Unsaved changes</span> : editing ? 'All changes saved' : 'Nothing saved yet'}
+                status={dirty ? <span className="text-amber-700 dark:text-amber-300">Unsaved changes</span> : editing ? 'All changes saved' : 'Nothing saved yet'}
                 onBack={leave}
                 backLabel="Close the editor"
                 primary={{ label: primaryLabel, shortLabel: saving ? 'Saving…' : uploading ? 'Uploading…' : offerDraft ? 'Publish' : 'Save', onClick: () => save(offerDraft ? false : form.draft), disabled: saving || uploading, busy: saving }}

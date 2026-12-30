@@ -198,7 +198,7 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
                 )}
             >
                 {label}
-                <span className={cn('rounded-md px-1.5 text-[11px] tabular-nums', active ? 'bg-emerald-500/15 text-emerald-700 dark:text-neon-green' : 'bg-black/5 text-gray-500 dark:bg-white/10')}>{count}</span>
+                <span className={cn('rounded-md px-1.5 text-[11px] tabular-nums', active ? 'bg-emerald-500/15 text-emerald-700 dark:text-neon-green' : 'bg-black/5 text-gray-600 dark:text-zinc-400 dark:bg-white/10')}>{count}</span>
             </button>
         );
     };
@@ -207,7 +207,7 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
         <Button variant="primary" className="h-12 w-full" onClick={onClose}>Done</Button>
     ) : (
         <div className="space-y-3">
-            {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             {!isSending && (
                 <p className="text-[13px] text-gray-500">
                     {n === 0 ? 'Nobody to email with these settings.' : <><strong className="text-gray-900 dark:text-white">{n}</strong> creator{n === 1 ? '' : 's'} will get this email.</>}

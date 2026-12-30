@@ -95,7 +95,7 @@ const EditorFrame = ({
                             </h1>
                             {badge && <span className="hidden shrink-0 sm:inline-flex">{badge}</span>}
                         </div>
-                        {status && <div className={cn('truncate text-[12px] font-medium', statusError ? 'text-red-500' : 'text-gray-500')}>{status}</div>}
+                        {status && <div className={cn('truncate text-[12px] font-medium', statusError ? 'text-red-600 dark:text-red-400' : 'text-gray-500')}>{status}</div>}
                     </div>
                     {actions}
                     {preview && (
@@ -135,7 +135,7 @@ const EditorFrame = ({
                                     <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? a.chip : 'bg-black/[0.04] dark:bg-white/[0.06]')}><s.icon size={15} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[13px] font-bold">{s.label}{s.count ? ` · ${s.count}` : ''}</span>
-                                        <span className="block text-[11px] tabular-nums text-gray-500">Step {i + 1}</span>
+                                        <span className="block text-[11px] tabular-nums text-gray-600 dark:text-zinc-400">Step {i + 1}</span>
                                     </span>
                                     {s.alert && <Alert />}
                                 </button>
@@ -169,7 +169,7 @@ const EditorFrame = ({
                                     ...(summary.onClick ? { type: 'button', onClick: summary.onClick } : {}),
                                 }, (
                                     <>
-                                        <span className="block truncate text-[11px] text-gray-500">{summary.label}</span>
+                                        <span className="block truncate text-[11px] text-gray-600 dark:text-zinc-400">{summary.label}</span>
                                         <span className={cn('block font-extrabold tabular-nums', summary.text ? 'line-clamp-2 text-[13px] leading-tight' : 'truncate text-[16px]')}>{summary.value}</span>
                                     </>
                                 )) : <div className="flex-1" />}

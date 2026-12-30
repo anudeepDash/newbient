@@ -12,7 +12,7 @@ export const StatusBadge = ({ status }) => {
 };
 
 export const Handle = ({ handle, className }) => (handle ? (
-    <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className={className || 'font-semibold text-pink-600 hover:underline dark:text-neon-pink'} onClick={(e) => e.stopPropagation()}>
+    <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className={className || 'font-semibold text-pink-700 hover:underline dark:text-neon-pink'} onClick={(e) => e.stopPropagation()}>
         @{handle}
     </a>
 ) : null);

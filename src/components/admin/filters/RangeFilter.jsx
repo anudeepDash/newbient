@@ -226,14 +226,14 @@ const RangeFilter = ({ label = 'Followers', value, onChange, countFor, noun = 'c
                 </div>
                 <DualSlider lo={lo} hi={hi} onChange={fromSlider} label={label.toLowerCase()} />
                 {/* Scale marks sit where those values are on the stretched scale. */}
-                <div className="relative -mt-2 mx-3.5 h-4 text-[11px] font-semibold text-gray-400" aria-hidden="true">
+                <div className="relative -mt-2 mx-3.5 h-4 text-[11px] font-semibold text-gray-500" aria-hidden="true">
                     {[[0, '0'], [1000, '1K'], [10000, '10K'], [100000, '100K'], [STOPS[TOP], '1M+']].map(([v, t]) => (
                         <span key={t} className="absolute -translate-x-1/2" style={{ left: `${(toPos(v) / TOP) * 100}%` }}>{t}</span>
                     ))}
                 </div>
                 <div className="flex items-end gap-2">
                     {field('min', minText, setMinText, 'No minimum')}
-                    <span className="pb-3 text-gray-400">–</span>
+                    <span className="pb-3 text-gray-500">–</span>
                     {field('max', maxText, setMaxText, 'No maximum')}
                 </div>
                 <p className="-mt-2 px-1 text-[12px] text-gray-500">Type 10k, 1.5m or 2L.</p>

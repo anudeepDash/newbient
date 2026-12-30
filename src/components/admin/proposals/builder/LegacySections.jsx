@@ -237,7 +237,7 @@ export const LegacyPaymentEditor = ({ formData, setFormData, totals, onRefine })
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-[13px] font-bold">Set the subtotal by hand</span>
                             {totals.hasOverride ? (
-                                <button type="button" onClick={() => set({ totalOverride: null })} className="flex h-9 items-center gap-1 rounded-lg px-2 text-[12px] font-bold text-red-500 hover:bg-red-500/10"><RotateCcw size={13} /> Use table total</button>
+                                <button type="button" onClick={() => set({ totalOverride: null })} className="flex h-9 items-center gap-1 rounded-lg px-2 text-[12px] font-bold text-red-600 dark:text-red-400 hover:bg-red-500/10"><RotateCcw size={13} /> Use table total</button>
                             ) : (
                                 <button type="button" onClick={() => set({ totalOverride: totals.subtotal })} className="h-9 rounded-lg border border-black/10 px-3 text-[12px] font-bold dark:border-white/10">Override</button>
                             )}

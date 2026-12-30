@@ -148,7 +148,7 @@ const MediaEditor = ({ value, onChange, onBusyChange }) => {
                                 <input className={fieldCls} value={v.url} onChange={(e) => patch('videos', v.id, { url: e.target.value })} placeholder="https://youtube.com/watch?v=…" aria-label="Video link" inputMode="url" {...plain} />
                                 {canLookupVideo(v.url) && <Button variant="secondary" className="h-12 shrink-0" disabled={locked} onClick={() => fromLink(v)}>Fill title and cover</Button>}
                             </div>
-                            {v.url.trim() && !known && <p className="text-[12px] font-semibold text-red-600 dark:text-red-400">Use a link to one YouTube, Vimeo or Instagram video.</p>}
+                            {v.url.trim() && !known && <p className="text-[12px] font-semibold text-red-700 dark:text-red-400">Use a link to one YouTube, Vimeo or Instagram video.</p>}
                             <input className={fieldCls} value={v.title} maxLength={120} onChange={(e) => patch('videos', v.id, { title: e.target.value })} placeholder="Title (optional)" aria-label="Video title" />
                             <CreditFields of="Video" value={v} onPatch={(x) => patch('videos', v.id, x)} />
                         </div>

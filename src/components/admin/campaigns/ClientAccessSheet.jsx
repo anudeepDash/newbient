@@ -127,7 +127,7 @@ const ClientAccessSheet = ({ open, onClose, campaign }) => {
                             </Button>
                         </div>
                     </Field>
-                    {fieldError && <p className="text-[13px] font-semibold text-rose-600 dark:text-rose-300">{fieldError}</p>}
+                    {fieldError && <p className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">{fieldError}</p>}
                     {full && <p className="text-[13px] text-gray-500">That’s the most for one campaign ({POC_MAX}). Remove someone to add another.</p>}
                 </form>
 
@@ -137,7 +137,7 @@ const ClientAccessSheet = ({ open, onClose, campaign }) => {
                         {state.people.length > 0 && <Badge tone="blue">{state.people.length}</Badge>}
                     </div>
                     {state.loading ? (
-                        <div className="flex justify-center py-8 text-gray-400"><Spinner className="h-5 w-5" /></div>
+                        <div className="flex justify-center py-8 text-gray-500"><Spinner className="h-5 w-5" /></div>
                     ) : state.error ? (
                         <p className="rounded-2xl bg-rose-500/10 p-3 text-[13px] text-rose-700 dark:text-rose-300">{state.error}</p>
                     ) : state.people.length === 0 ? (

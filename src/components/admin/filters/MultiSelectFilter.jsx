@@ -78,7 +78,7 @@ const MultiSelectFilter = ({ label, allLabel = 'All', options, value = [], onCha
                                         {on && <Check size={13} strokeWidth={3} />}
                                     </span>
                                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                                    {o.count !== undefined && <span className="shrink-0 text-[12px] tabular-nums text-gray-400">{o.count.toLocaleString('en-IN')}</span>}
+                                    {o.count !== undefined && <span className="shrink-0 text-[12px] tabular-nums text-gray-500">{o.count.toLocaleString('en-IN')}</span>}
                                 </button>
                             </li>
                         );

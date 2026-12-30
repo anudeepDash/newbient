@@ -256,9 +256,9 @@ const CampaignList = ({
                             <button type="button" onClick={() => onOpen(c)} className="relative block w-full text-left" aria-label={`Manage ${c.title || 'campaign'}`}>
                                 <CampaignThumb campaign={c} className="aspect-video w-full" iconSize={28} />
                                 <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                                    <CampaignStatusPill campaign={c} />
-                                    {c.isPinned && <Badge tone="blue"><Pin size={10} /> Pinned</Badge>}
-                                    {c.websiteApplyEnabled === false && status === 'open' && <Badge tone="gray">Apply link off</Badge>}
+                                    <CampaignStatusPill campaign={c} onImage />
+                                    {c.isPinned && <Badge tone="blue" onImage><Pin size={10} /> Pinned</Badge>}
+                                    {c.websiteApplyEnabled === false && status === 'open' && <Badge tone="gray" onImage>Apply link off</Badge>}
                                 </div>
                             </button>
                             <div className="flex flex-1 flex-col gap-3 p-4">

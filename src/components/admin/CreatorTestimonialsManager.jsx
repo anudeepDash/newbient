@@ -38,7 +38,7 @@ const Stars = ({ value, onChange, size = 15 }) => (
     <span className="flex items-center gap-0.5">
         {[1, 2, 3, 4, 5].map(n => {
             const on = n <= value;
-            const icon = <Star size={size} className={on ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-zinc-600'} />;
+            const icon = <Star size={size} className={on ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-zinc-400'} />;
             return onChange ? (
                 <button key={n} type="button" onClick={() => onChange(n)} aria-label={`${n} star${n === 1 ? '' : 's'}`} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
                     {icon}
@@ -141,7 +141,7 @@ const TestimonialEditor = ({ open, editing, onClose }) => {
             subtitle="Real words from a real creator. They show on the creator page."
             footer={(
                 <div className="space-y-2">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose} disabled={saving} className="h-12">Cancel</Button>
                         <Button variant="primary" type="submit" form="testimonial-form" disabled={saving || uploading} className="h-12 flex-1">

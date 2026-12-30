@@ -136,7 +136,7 @@ export const AIRefineSheet = ({ target, onClose, busy, onSubmit }) => {
                     <div>
                         <p className="mb-1 text-[12px] font-bold text-gray-500">Now</p>
                         <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-black/[0.03] p-3 text-[13px] leading-relaxed text-gray-600 dark:bg-white/[0.04] dark:text-zinc-300">
-                            {plain(target.value) || <span className="text-gray-400">Empty. AI will write it from scratch.</span>}
+                            {plain(target.value) || <span className="text-gray-500">Empty. AI will write it from scratch.</span>}
                         </div>
                     </div>
                     <label className="block">

@@ -21,6 +21,8 @@ export const PAPER_H = 1123;
 
 export const INK = '#111214';
 export const GREEN = '#16A34A';
+/* The same green for small words: #16A34A is too pale to read at these sizes. */
+export const GREEN_TEXT = '#15803D';
 export const NEON = '#39FF14';
 const BOX_BG = '#F5F6F5';
 const LINE = '#E8EAE8';
@@ -76,7 +78,7 @@ export const Tag = ({ children }) => {
     return (
         <span
             className="mx-0.5 inline-block rounded-full px-[7px] py-[1.5px] align-[1px] text-[7.5px] font-bold uppercase leading-[11px] tracking-[0.12em]"
-            style={grey ? { background: '#EEF0EE', color: '#6B7280' } : { background: '#E6F7EC', color: GREEN }}
+            style={grey ? { background: '#EEF0EE', color: '#4B5563' } : { background: '#E6F7EC', color: GREEN_TEXT }}
         >
             {children}
         </span>
@@ -124,10 +126,10 @@ export const PaperHeader = ({ number, label = 'Proposal', entity = 'Newbi Entert
     <div className="relative z-10 flex shrink-0 items-start justify-between border-b pb-[9px]" style={{ borderColor: LINE }}>
         <div>
             <img src="/brand/email/n-mark-light.png" alt="Newbi" className="h-[32px] w-auto" crossOrigin="anonymous" />
-            <p className="mt-[9px] text-[6.4px] font-medium uppercase tracking-[0.3em] text-gray-400">{entity}</p>
+            <p className="mt-[9px] text-[6.4px] font-medium uppercase tracking-[0.3em] text-gray-500">{entity}</p>
         </div>
         <div className="pt-[2px] text-right">
-            <p className="text-[7.7px] font-medium uppercase tracking-[0.3em] text-gray-400">{label}</p>
+            <p className="text-[7.7px] font-medium uppercase tracking-[0.3em] text-gray-500">{label}</p>
             <p className="mt-[5px] text-[11.2px] font-bold tracking-[0.12em] text-[#111214]">{number || 'NBQ-XXXX'}</p>
         </div>
     </div>
@@ -136,7 +138,7 @@ export const PaperHeader = ({ number, label = 'Proposal', entity = 'Newbi Entert
 export const PaperFooter = ({ pageIdx, totalPages, brand }) => (
     <div className="relative z-10 mt-auto flex shrink-0 items-center justify-between border-t pt-[22px]" style={{ borderColor: LINE }}>
         <img src={FOOTER_LOGOS[brand] || FOOTER_LOGOS.entertainment} alt="newbi.live" className="h-[22px] w-auto" crossOrigin="anonymous" />
-        <p className="text-[7.7px] font-medium uppercase tracking-[0.2em] text-gray-400">Page {pageIdx + 1} of {totalPages}</p>
+        <p className="text-[7.7px] font-medium uppercase tracking-[0.2em] text-gray-500">Page {pageIdx + 1} of {totalPages}</p>
     </div>
 );
 
@@ -154,7 +156,7 @@ export const Paper = ({ number, pageIdx, totalPages, brand, isExporting, childre
 
 /* ── Type ───────────────────────────────────────────────────────────────── */
 
-export const Eyebrow = ({ children, className, color = GREEN }) => (
+export const Eyebrow = ({ children, className, color = GREEN_TEXT }) => (
     children ? <p className={cn('text-[8.5px] font-bold uppercase tracking-[0.3em]', className)} style={{ color }}>{children}</p> : null
 );
 
@@ -169,7 +171,7 @@ export const SectionTitle = ({ eyebrow, title, aside, className }) => (
         <Eyebrow>{eyebrow}</Eyebrow>
         <h2 className="mt-[10px] text-[22.7px] font-bold leading-[1.15] tracking-[-0.01em] text-[#111214]" style={HEADING_FONT}>
             {title}
-            {aside && <span className="ml-[10px] text-[13px] font-normal tracking-[-0.01em] text-gray-400">{aside}</span>}
+            {aside && <span className="ml-[10px] text-[13px] font-normal tracking-[-0.01em] text-gray-500">{aside}</span>}
         </h2>
     </div>
 );
@@ -209,7 +211,7 @@ export const CardGrid = ({ items = [], columns, compact = false }) => {
                     {it.kicker && <Eyebrow className={compact ? 'mb-[8px] tracking-[0.12em]' : 'mb-[8px]'}>{it.kicker}</Eyebrow>}
                     {it.title && <p className={cn('font-bold leading-[1.35] text-[#111214]', compact ? 'text-[10px]' : 'text-[11.2px]')} style={HEADING_FONT}>{it.title}</p>}
                     {it.text && <Rich text={it.text} className="mt-[8px] space-y-1.5" paragraphClassName="text-[10.4px] leading-[17px] text-[#3A3C40]" />}
-                    {it.meta && <p className="mt-[4px] text-[10px] text-gray-400">{it.meta}</p>}
+                    {it.meta && <p className="mt-[4px] text-[10px] text-gray-500">{it.meta}</p>}
                 </div>
             ))}
         </div>
@@ -289,7 +291,7 @@ export const Steps = ({ items = [], start = 1 }) => {
 
 /** Small grey caps line under a table or at the end of a page. */
 export const Note = ({ children, className }) => (
-    children ? <p className={cn('text-[7.7px] font-medium uppercase leading-[13px] tracking-[0.18em] text-gray-400', className)}>{children}</p> : null
+    children ? <p className={cn('text-[7.7px] font-medium uppercase leading-[13px] tracking-[0.18em] text-gray-500', className)}>{children}</p> : null
 );
 
 /** Chips in a grid (anchor markets and the like). */
@@ -329,7 +331,7 @@ const ImageBlock = ({ block }) => {
                 <div className="overflow-hidden border bg-[#FAFAFA]" style={{ borderColor: LINE }}>
                     <img src={sizedImage(block.url, 1280)} alt={block.caption || ''} className="block h-auto max-h-[420px] w-full object-contain" crossOrigin="anonymous" />
                 </div>
-                {block.caption && <figcaption className="mt-[6px] text-[9px] text-gray-400">{block.caption}</figcaption>}
+                {block.caption && <figcaption className="mt-[6px] text-[9px] text-gray-500">{block.caption}</figcaption>}
             </figure>
             {side && (
                 <div className="pt-[6px]">

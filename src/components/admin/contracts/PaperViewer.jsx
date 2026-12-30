@@ -47,7 +47,7 @@ const PaperViewer = ({ formData, pages, page, onPage, className }) => {
                     <button type="button" className={square} onClick={() => onPage(Math.max(0, current - 1))} disabled={current === 0} aria-label="Previous page"><ChevronLeft size={16} /></button>
                     <span className="min-w-[88px] text-center text-[12px] font-semibold tabular-nums text-gray-600 dark:text-zinc-300">
                         Page {current + 1} of {total}
-                        <span className="block text-[11px] font-medium text-gray-400">{PAGE_LABEL[pages[current]?.type] || ''}</span>
+                        <span className="block text-[11px] font-medium text-gray-500">{PAGE_LABEL[pages[current]?.type] || ''}</span>
                     </span>
                     <button type="button" className={square} onClick={() => onPage(Math.min(total - 1, current + 1))} disabled={current >= total - 1} aria-label="Next page"><ChevronRight size={16} /></button>
                 </div>

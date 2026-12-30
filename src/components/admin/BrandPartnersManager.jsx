@@ -98,7 +98,7 @@ const BrandEditor = ({ open, editing, onClose }) => {
             subtitle="Logos loop on the creator page and the home page."
             footer={(
                 <div className="space-y-2">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose} disabled={saving} className="h-12">Cancel</Button>
                         <Button variant="primary" type="submit" form="brand-form" disabled={saving || uploading} className="h-12 flex-1">
@@ -239,10 +239,10 @@ const BrandPartnersManager = () => {
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[14px] font-bold">{client.name || 'Unnamed'}</p>
                                     {client.websiteUrl ? (
-                                        <a href={client.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-sky-600 hover:underline dark:text-sky-300">
+                                        <a href={client.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-sky-700 hover:underline dark:text-sky-300">
                                             <span className="truncate">{client.websiteUrl.replace(/^https?:\/\/(www\.)?/, '')}</span><ExternalLink size={10} className="shrink-0" />
                                         </a>
-                                    ) : <p className="text-[12px] text-gray-400">No website</p>}
+                                    ) : <p className="text-[12px] text-gray-500">No website</p>}
                                 </div>
                                 <Menu trigger={({ toggle }) => (
                                     <Button size="sm" variant="ghost" onClick={toggle} aria-label={`Actions for ${client.name || 'brand'}`} className="h-10 w-10 shrink-0 px-0"><MoreHorizontal size={16} /></Button>

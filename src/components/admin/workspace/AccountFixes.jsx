@@ -89,7 +89,7 @@ const AddEmail = ({ account, onSaved }) => {
                 />
                 <Button type="submit" size="md" variant="secondary" disabled={busy || !email.trim()}>{busy ? 'Saving…' : 'Add'}</Button>
             </div>
-            {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
         </form>
     );
 };

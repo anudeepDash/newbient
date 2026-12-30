@@ -82,7 +82,7 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
                         </div>
                         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
                             <div><dt className="text-gray-500">Invoice total</dt><dd className="font-semibold tabular-nums">{inr(invoiceTotal(invoice))}</dd></div>
-                            <div><dt className="text-gray-500">Due date</dt><dd className={cn('font-semibold', overdueDays && 'text-red-600 dark:text-red-400')}>{formatDay(invoice.dueDate)}</dd></div>
+                            <div><dt className="text-gray-500">Due date</dt><dd className={cn('font-semibold', overdueDays && 'text-red-700 dark:text-red-400')}>{formatDay(invoice.dueDate)}</dd></div>
                             {invoiceAdvance(invoice) > 0 && <div><dt className="text-gray-500">Advance</dt><dd className="font-semibold tabular-nums">{inr(invoiceAdvance(invoice))}</dd></div>}
                             {invoiceReceived(invoice) > 0 && <div><dt className="text-gray-500">Received</dt><dd className="font-semibold tabular-nums">{inr(invoiceReceived(invoice))}</dd></div>}
                             {invoice.lastOpened && <div className="col-span-2"><dt className="text-gray-500">Last opened by client</dt><dd className="font-semibold">{formatDateTime(invoice.lastOpened)}</dd></div>}
@@ -99,7 +99,7 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
                         <Button variant="secondary" onClick={() => onShare(invoice)}><Share2 size={14} /> Share</Button>
                         {canManage && <Button variant="secondary" onClick={() => onDuplicate(invoice)}><CopyPlus size={14} /> Duplicate</Button>}
                         <ConnectedMenu kind="invoice" item={invoice} canEdit={canManage} className="w-full" buttonClassName="w-full" />
-                        {canManage && <Button variant="ghost" onClick={() => onDelete(invoice)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
+                        {canManage && <Button variant="ghost" onClick={() => onDelete(invoice)} className="text-red-600 dark:text-red-400 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 
                     {invoice.paymentClaim && (

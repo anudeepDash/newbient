@@ -199,7 +199,7 @@ const WinnerDrawSheet = ({ open, onClose, giveaway, entries }) => {
                             </li>
                         ))}
                     </ul>
-                    {drawn.length < want && <p className="text-[13px] font-semibold text-amber-600">Only {drawn.length} eligible {drawn.length === 1 ? 'entry was' : 'entries were'} left to draw.</p>}
+                    {drawn.length < want && <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">Only {drawn.length} eligible {drawn.length === 1 ? 'entry was' : 'entries were'} left to draw.</p>}
                     {rerolled.length > 0 && <p className="text-[12px] text-gray-500">Re-rolled: {rerolled.map(r => r.name || 'No name').join(', ')}</p>}
                 </>
             )}

@@ -260,7 +260,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                         Send again to people already sent ({left.told})
                     </label>
                 </div>
-                {!toAdded && withUnverified && <p className="text-[12px] text-amber-600 dark:text-amber-300">An unverified number was typed on the sign-up form and could belong to someone else. Messages to people who didn’t expect them hurt the number’s WhatsApp rating.</p>}
+                {!toAdded && withUnverified && <p className="text-[12px] text-amber-700 dark:text-amber-300">An unverified number was typed on the sign-up form and could belong to someone else. Messages to people who didn’t expect them hurt the number’s WhatsApp rating.</p>}
 
                 <div className="space-y-2">
                     <div className="overflow-hidden rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
@@ -294,7 +294,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                         {state.loading ? (
                             <p className="flex items-center justify-center gap-2 px-4 py-8 text-[13px] text-gray-500"><Spinner /> {toAdded ? 'Loading…' : 'Finding creators…'}</p>
                         ) : state.error ? (
-                            <p className="px-4 py-6 text-center text-[13px] text-rose-600">{state.error}</p>
+                            <p className="px-4 py-6 text-center text-[13px] text-rose-700 dark:text-rose-400">{state.error}</p>
                         ) : shown.length ? (
                             <ul className="max-h-96 divide-y divide-black/[0.05] overflow-y-auto dark:divide-white/[0.06]">
                                 {shown.slice(0, 500).map(c => (
@@ -310,7 +310,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                                                 <span className="flex shrink-0 flex-col items-end gap-0.5" title={c.message?.error || undefined}>
                                                     <Badge tone={STATUS_UI[c.status].tone}>{c.status === 'blocked' ? blockedLabel(c) : STATUS_UI[c.status].badge}</Badge>
                                                     {(c.status === 'replied' ? c.message?.repliedAt : c.message?.at) && !['applied', 'blocked'].includes(c.status) && (
-                                                        <span className="text-[10.5px] text-gray-400">{when(c.status === 'replied' ? c.message.repliedAt : c.message.at)}</span>
+                                                        <span className="text-[10.5px] text-gray-500">{when(c.status === 'replied' ? c.message.repliedAt : c.message.at)}</span>
                                                     )}
                                                 </span>
                                             )}

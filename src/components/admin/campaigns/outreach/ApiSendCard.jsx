@@ -85,7 +85,7 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
                     <Zap size={14} /> {sending ? 'Sending…' : left.length ? `Send the other ${left.length}` : people.length ? `Send to ${people.length}` : 'Nobody to send to'}
                 </Button>
             </div>
-            {!settings?.whatsappGroupLink && people.length > 0 && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">Add the group link in Message setup first.</p>}
+            {!settings?.whatsappGroupLink && people.length > 0 && <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-300">Add the group link in Message setup first.</p>}
             <p className="text-[12px] text-gray-500">To have it go out by itself when you shortlist someone, add WHATSAPP_TEMPLATE_CAMPAIGN_SHORTLIST=campaign_shortlist in Vercel and redeploy.</p>
             <ConfirmSheet
                 open={confirm}
@@ -100,7 +100,7 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{people[0].fullName} gets</p>
                         <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[13px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
+                        <p className="text-center text-[13px] font-semibold text-sky-700 dark:text-sky-400">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>
@@ -152,13 +152,13 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                     {queue.failed > 0 && <Badge tone="rose">{queue.failed} not sent</Badge>}
                     {queue.reminders > 0 && <Badge tone="gray">{queue.reminders} reminder{queue.reminders === 1 ? '' : 's'} scheduled</Badge>}
                     {active > 0 && (
-                        <Button size="sm" variant="ghost" className="ml-auto text-rose-600" disabled={stopping} onClick={async () => { setStopping(true); await onStop(); setStopping(false); }}>
+                        <Button size="sm" variant="ghost" className="ml-auto text-rose-700 dark:text-rose-400" disabled={stopping} onClick={async () => { setStopping(true); await onStop(); setStopping(false); }}>
                             <CircleStop size={13} /> {stopping ? 'Stopping…' : 'Stop sending'}
                         </Button>
                     )}
                 </div>
             )}
-            {sendable.length > left && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">Only {left} more can go out today; the rest wait until tomorrow.</p>}
+            {sendable.length > left && <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-300">Only {left} more can go out today; the rest wait until tomorrow.</p>}
             <ConfirmSheet
                 open={confirm}
                 onClose={() => setConfirm(false)}
@@ -172,7 +172,7 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{sendable[0].fullName} gets</p>
                         <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[13px] font-semibold text-sky-600">{JOIN_BUTTON}</p>
+                        <p className="text-center text-[13px] font-semibold text-sky-700 dark:text-sky-400">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>

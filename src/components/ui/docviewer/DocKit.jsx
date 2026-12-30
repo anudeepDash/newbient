@@ -15,7 +15,7 @@ export const DOC_THEMES = {
     invoice: {
         label: 'Invoice',
         primary: '#00D1FF',
-        text: 'text-sky-600 dark:text-[#00D1FF]',
+        text: 'text-sky-700 dark:text-[#00D1FF]',
         soft: 'bg-sky-500/10 dark:bg-[#00D1FF]/10',
         border: 'border-sky-500/25 dark:border-[#00D1FF]/25',
         solid: 'bg-[#00D1FF] text-black hover:bg-[#33dbff]',
@@ -26,7 +26,7 @@ export const DOC_THEMES = {
     proposal: {
         label: 'Proposal',
         primary: '#39FF14',
-        text: 'text-emerald-600 dark:text-neon-green',
+        text: 'text-emerald-700 dark:text-neon-green',
         soft: 'bg-emerald-500/10 dark:bg-neon-green/10',
         border: 'border-emerald-500/25 dark:border-neon-green/25',
         solid: 'bg-neon-green text-black hover:bg-[#5cff40]',
@@ -37,7 +37,7 @@ export const DOC_THEMES = {
     agreement: {
         label: 'Contract',
         primary: '#A855F7',
-        text: 'text-violet-600 dark:text-[#C084FC]',
+        text: 'text-violet-700 dark:text-[#C084FC]',
         soft: 'bg-violet-500/10',
         border: 'border-violet-500/25',
         solid: 'bg-[#A855F7] text-white hover:bg-[#b46cf8]',
@@ -53,7 +53,7 @@ export const docTheme = (type) => DOC_THEMES[type] || DOC_THEMES.proposal;
 export const TONES = {
     green: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300',
     amber: 'bg-amber-500/10 text-amber-700 border-amber-500/30 dark:text-amber-300',
-    red: 'bg-red-500/10 text-red-600 border-red-500/25 dark:text-red-400',
+    red: 'bg-red-500/10 text-red-700 border-red-500/25 dark:text-red-400',
     blue: 'bg-sky-500/10 text-sky-700 border-sky-500/25 dark:text-sky-300',
     gray: 'bg-black/[0.04] text-gray-600 border-black/10 dark:bg-white/[0.06] dark:text-zinc-300 dark:border-white/10',
 };
@@ -103,7 +103,7 @@ export const TextField = ({ label, required, theme, className, ...props }) => (
         <input
             {...props}
             // 16px stops iOS Safari zooming the page on focus.
-            className={cn('h-11 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[16px] text-gray-900 outline-none transition-colors placeholder:text-gray-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500 sm:text-[14px]', theme?.ring)}
+            className={cn('h-11 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[16px] text-gray-900 outline-none transition-colors placeholder:text-gray-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400 sm:text-[14px]', theme?.ring)}
         />
     </label>
 );
@@ -119,7 +119,7 @@ export const DocButton = ({ variant = 'primary', theme, className, busy, childre
             variant === 'dark' && 'bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200',
             variant === 'secondary' && 'border border-black/10 bg-white text-gray-800 hover:bg-gray-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100 dark:hover:bg-white/[0.08]',
             variant === 'ghost' && 'text-gray-600 hover:bg-black/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.06]',
-            variant === 'danger' && 'text-red-600 hover:bg-red-500/10 dark:text-red-400',
+            variant === 'danger' && 'text-red-700 hover:bg-red-500/10 dark:text-red-400',
             className
         )}
     >

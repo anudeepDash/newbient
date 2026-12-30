@@ -53,8 +53,8 @@ const ActivityList = ({ campaignId, appId, nameOf = () => null, refreshKey }) =>
         return () => { cancelled = true; };
     }, [campaignId, appId, refreshKey]);
 
-    if (state.loading) return <div className="flex justify-center py-10 text-gray-400"><Spinner className="h-5 w-5" /></div>;
-    if (state.error) return <p className="py-6 text-center text-[13px] text-rose-600">{state.error}</p>;
+    if (state.loading) return <div className="flex justify-center py-10 text-gray-500"><Spinner className="h-5 w-5" /></div>;
+    if (state.error) return <p className="py-6 text-center text-[13px] text-rose-700 dark:text-rose-400">{state.error}</p>;
     if (!state.entries.length) return <EmptyState icon={History} title="No activity yet" description="Status changes show up here with who made them." />;
 
     return (

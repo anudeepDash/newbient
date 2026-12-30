@@ -117,7 +117,7 @@ const LinkPair = ({ icon: Icon, tone, title, hint, label, url, onLabel, onUrl, l
             </span>
             <span className="flex shrink-0 items-center gap-1">
                 {url && (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-sky-600 hover:bg-black/5 dark:text-neon-blue dark:hover:bg-white/5">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-sky-700 hover:bg-black/5 dark:text-neon-blue dark:hover:bg-white/5">
                         Test <ExternalLink size={11} />
                     </a>
                 )}
@@ -169,14 +169,14 @@ const TaskCard = ({
                             {taskWindow(task) === 'upcoming' && (task.openCities || []).length > 0 && <span className="font-semibold text-emerald-700 dark:text-neon-green">Open in {task.openCities.join(', ')}</span>}
                             {taskWindow(task) === 'upcoming' && task.opensOn && <span>Opens {formatDay(task.opensOn)}</span>}
                             {task.deadline && (
-                                <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-600 dark:text-rose-300')}>
+                                <span className={cn(due !== null && due < 0 && 'font-semibold text-rose-700 dark:text-rose-300')}>
                                     Due {formatDay(task.deadline)}
                                 </span>
                             )}
                             {linkCount > 0 && <span>{linkCount} link{linkCount === 1 ? '' : 's'}</span>}
                             {cleanBriefFiles(task.briefFiles).length > 0 && <span>{cleanBriefFiles(task.briefFiles).length} brief file{cleanBriefFiles(task.briefFiles).length === 1 ? '' : 's'}</span>}
                             {task.scriptPick && (task.scripts || []).length > 0 && <span>{task.scripts.length} script{task.scripts.length === 1 ? '' : 's'}</span>}
-                            {submissionsCount > 0 && <span className="font-semibold text-amber-600 dark:text-amber-300">{submissionsCount} submitted</span>}
+                            {submissionsCount > 0 && <span className="font-semibold text-amber-700 dark:text-amber-300">{submissionsCount} submitted</span>}
                         </span>
                     </span>
                     <ChevronDown size={16} className={cn('shrink-0 text-gray-400 transition-transform', open && 'rotate-180')} />

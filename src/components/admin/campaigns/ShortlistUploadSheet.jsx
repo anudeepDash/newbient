@@ -96,7 +96,7 @@ const ShortlistUploadSheet = ({ open, onClose, campaign, applicants, onShortlist
                     <span className="hidden sm:inline">Drop the CSV here. </span>
                     Creators are found by Newbi ID, then Instagram, email or phone. No Shortlist column? Every row in the file counts as a pick.
                 </div>
-                {error && <p role="alert" className="text-[13px] font-semibold text-rose-600 dark:text-rose-300">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">{error}</p>}
 
                 {rows.length > 0 && (
                     <>
@@ -109,7 +109,7 @@ const ShortlistUploadSheet = ({ open, onClose, campaign, applicants, onShortlist
                                 const off = r.status !== 'ready' || skipped.has(r.row);
                                 return (
                                     <li key={r.row} className={cn('flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2', off ? 'border-black/[0.05] bg-black/[0.02] dark:border-white/[0.06] dark:bg-white/[0.02]' : 'border-black/[0.08] dark:border-white/[0.1]')}>
-                                        <span className="w-12 shrink-0 text-[11px] font-semibold text-gray-400">Row {r.row}</span>
+                                        <span className="w-12 shrink-0 text-[11px] font-semibold text-gray-500">Row {r.row}</span>
                                         {r.entry && <Avatar src={creatorPhotoOf(r.entry.creator)} name={r.entry.creator.name} size={30} />}
                                         <span className={cn('min-w-0 flex-1 truncate text-[14px] font-semibold', off && 'text-gray-500')}>{r.label}</span>
                                         <Badge tone={skipped.has(r.row) ? 'gray' : ROW_STATUS[r.status].tone}>{skipped.has(r.row) ? 'Skipped' : ROW_STATUS[r.status].label}</Badge>

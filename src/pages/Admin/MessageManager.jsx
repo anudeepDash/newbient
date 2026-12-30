@@ -277,7 +277,7 @@ const MessageManager = () => {
                                             <button type="button" onClick={() => setParams({ id: m.id })} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
                                                 <span className="flex items-baseline justify-between gap-3">
                                                     <span className={cn('truncate text-[15px]', unread ? 'font-extrabold' : 'font-semibold')}>{m.name || m.email || 'No name'}</span>
-                                                    <span className={cn('shrink-0 text-[12px]', unread ? 'font-bold text-sky-600 dark:text-neon-blue' : 'text-gray-500')} title={formatDateTime(m.createdAt)}>
+                                                    <span className={cn('shrink-0 text-[12px]', unread ? 'font-bold text-sky-700 dark:text-neon-blue' : 'text-gray-500')} title={formatDateTime(m.createdAt)}>
                                                         {relativeTime(m.createdAt) || formatDay(m.createdAt)}
                                                     </span>
                                                 </span>
@@ -288,7 +288,7 @@ const MessageManager = () => {
                                                     <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                                         {m.repliedAt && <Badge tone="green"><Reply size={10} /> Replied</Badge>}
                                                         {m._state === 'archived' && <Badge tone="gray">Archived</Badge>}
-                                                        {m.name && m.email && <span className="truncate text-[12px] text-gray-400">{m.email}</span>}
+                                                        {m.name && m.email && <span className="truncate text-[12px] text-gray-500">{m.email}</span>}
                                                     </span>
                                                 )}
                                             </button>

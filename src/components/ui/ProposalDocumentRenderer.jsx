@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../lib/utils';
 import {
     Paper, SectionTitle, Label, Callout, Table, Steps, Bullets, Note, Chips, Blocks, Rich,
-    bodyText, HEADING_FONT, GREEN, NEON, INK,
+    bodyText, HEADING_FONT, GREEN_TEXT, NEON, INK,
 } from './proposalDesign';
 
 export default function ProposalDocumentRenderer({ 
@@ -94,7 +94,7 @@ export default function ProposalDocumentRenderer({
                 </div>
                 
                 <div className={cn("text-right space-y-1", isFirstPage && "mt-10")}>
-                    <h4 className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] mb-0">Quotation</h4>
+                    <h4 className="text-[10px] font-black uppercase text-gray-500 tracking-[0.3em] mb-0">Quotation</h4>
                     <p className="text-sm font-black text-black tracking-widest font-mono">{formData.proposalNumber}</p>
                 </div>
             </div>
@@ -104,14 +104,14 @@ export default function ProposalDocumentRenderer({
                     <div className="h-full flex flex-col justify-start space-y-16 py-4">
                         <div className="grid grid-cols-2 gap-12">
                             <div className="space-y-4">
-                                <p className="text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Client Entity</p>
+                                <p className="text-[10px] font-black uppercase text-gray-500 tracking-[0.2em]">Client Entity</p>
                                 <div className="space-y-1">
                                     <h2 className="text-3xl font-black text-black leading-tight tracking-tight break-words">{formData.clientName || 'Valued Partner'}</h2>
                                     {!isHidden('clientAddress') && <p className="text-[12px] font-medium text-gray-500 whitespace-pre-line">{formData.clientAddress || 'Client Address'}</p>}
                                 </div>
                             </div>
                             <div className="space-y-4 text-right">
-                                <p className="text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Project Specification</p>
+                                <p className="text-[10px] font-black uppercase text-gray-500 tracking-[0.2em]">Project Specification</p>
                                 <div className="space-y-3 flex flex-col items-end">
                                     <h2 className="text-3xl font-black text-black leading-tight tracking-tight break-words">{formData.campaignName || 'Project Title'}</h2>
                                     <div className="text-[11px] font-black text-neon-green border border-neon-green px-4 py-1.5 rounded-full uppercase tracking-widest inline-block">
@@ -128,7 +128,7 @@ export default function ProposalDocumentRenderer({
                         )}
 
                         <div className="pt-8">
-                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-6">What's Inside</p>
+                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-6">What's Inside</p>
                             <div className="grid grid-cols-3 gap-6">
                                 {[
                                     { num: '01', title: formData.strategyTitle || 'Executive Summary & Objective' },
@@ -212,16 +212,16 @@ export default function ProposalDocumentRenderer({
                                 <table className="w-full text-left border-collapse bg-gray-50/30 rounded-xl overflow-hidden">
                                     <thead>
                                         <tr className="border-b border-gray-200">
-                                            <th className="p-4 w-12 text-center text-[10px] font-black text-gray-400 uppercase tracking-widest">#</th>
-                                            <th className="p-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Deliverable</th>
-                                            <th className="p-4 text-[10px] font-black text-gray-400 uppercase tracking-widest w-32">Qty / Unit</th>
-                                            <th className="p-4 text-[10px] font-black text-gray-400 uppercase tracking-widest w-40 text-right">Timeline</th>
+                                            <th className="p-4 w-12 text-center text-[10px] font-black text-gray-500 uppercase tracking-widest">#</th>
+                                            <th className="p-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">Deliverable</th>
+                                            <th className="p-4 text-[10px] font-black text-gray-500 uppercase tracking-widest w-32">Qty / Unit</th>
+                                            <th className="p-4 text-[10px] font-black text-gray-500 uppercase tracking-widest w-40 text-right">Timeline</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
                                         {page.deliverables.map((d, i) => (
                                             <tr key={d.id || i}>
-                                                <td className="p-5 text-center text-[12px] font-bold text-gray-400">
+                                                <td className="p-5 text-center text-[12px] font-bold text-gray-500">
                                                     {String((page.startIndex || 0) + i + 1).padStart(2, '0')}
                                                 </td>
                                                 <td className="p-5 text-[14px] font-bold text-black">{d.item}</td>
@@ -232,7 +232,7 @@ export default function ProposalDocumentRenderer({
                                     </tbody>
                                 </table>
 
-                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-6">
+                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mt-6">
                                     INDICATIVE — SCALABLE BASED ON CREATORS ENGAGED AND BUDGET
                                 </p>
                             </div>
@@ -254,11 +254,11 @@ export default function ProposalDocumentRenderer({
                                 
                                 <div className="flex items-center justify-between border-t border-gray-200 pt-6">
                                     <div>
-                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Prepared By</p>
+                                        <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-1">Prepared By</p>
                                         <p className="text-[13px] font-bold text-black">{formData.preparedBy || 'Newbi Entertainment & Marketing LLP'}</p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Quote Reference</p>
+                                        <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-1">Quote Reference</p>
                                         <p className="text-[13px] font-bold text-black">{formData.proposalNumber}</p>
                                     </div>
                                 </div>
@@ -302,10 +302,10 @@ export default function ProposalDocumentRenderer({
 
             {/* Standard Footer */}
             <div className="flex items-center justify-between pt-6 border-t border-black/10 mt-10 relative z-10">
-                <p className="text-[8px] font-black uppercase text-gray-400 tracking-[0.2em]">
+                <p className="text-[8px] font-black uppercase text-gray-500 tracking-[0.2em]">
                     © NEWBI ENTERTAINMENT & MARKETING LLP
                 </p>
-                <p className="text-[8px] font-black uppercase text-gray-400 tracking-[0.2em]">
+                <p className="text-[8px] font-black uppercase text-gray-500 tracking-[0.2em]">
                     PAGE {pageIdx + 1} OF {totalPages}
                 </p>
             </div>
@@ -355,7 +355,7 @@ function V2Page({ page, pageIdx, totalPages, formData, brand, renderSafeText, re
             content = (
                 <div className="-mt-[8px] flex flex-col">
                     {f.showCoverPill !== false && (
-                        <span className="self-start rounded-full px-[22px] py-[11px] text-[8.5px] font-bold uppercase tracking-[0.3em]" style={{ background: '#E8F7EE', color: GREEN }}>
+                        <span className="self-start rounded-full px-[22px] py-[11px] text-[8.5px] font-bold uppercase tracking-[0.3em]" style={{ background: '#E8F7EE', color: GREEN_TEXT }}>
                             {pillText(f.coverPillText)}
                         </span>
                     )}
@@ -364,7 +364,7 @@ function V2Page({ page, pageIdx, totalPages, formData, brand, renderSafeText, re
                             <Label className="mb-[16px]">Client entity</Label>
                             <h1 className="text-[20px] font-bold leading-[1.25] tracking-[-0.01em]" style={HEADING_FONT}>{f.clientName || 'Client name'}</h1>
                             {f.clientSubtitle && <p className="mt-[8px] text-[10.7px] leading-[1.5] text-gray-500">{f.clientSubtitle}</p>}
-                            {f.clientAddress && <p className="mt-[4px] text-[10px] leading-[1.5] text-gray-400">{f.clientAddress}</p>}
+                            {f.clientAddress && <p className="mt-[4px] text-[10px] leading-[1.5] text-gray-500">{f.clientAddress}</p>}
                         </div>
                         <div className="flex flex-col items-end text-right">
                             <Label className="mb-[16px]">Project specification</Label>
@@ -386,7 +386,7 @@ function V2Page({ page, pageIdx, totalPages, formData, brand, renderSafeText, re
                             <div className="grid gap-[12px]" style={{ gridTemplateColumns: `repeat(${inside.length > 6 ? 5 : 3}, minmax(0, 1fr))` }}>
                                 {inside.map((c, i) => (
                                     <div key={i} className="min-h-[80px] rounded-[10px] border bg-white px-[12px] py-[14px]" style={{ borderColor: '#E8EAE8' }}>
-                                        <p className="text-[9.3px] font-bold" style={{ color: GREEN, ...HEADING_FONT }}>{c.num || String(i + 1).padStart(2, '0')}</p>
+                                        <p className="text-[9.3px] font-bold" style={{ color: GREEN_TEXT, ...HEADING_FONT }}>{c.num || String(i + 1).padStart(2, '0')}</p>
                                         <p className="mt-[10px] text-[10px] font-bold leading-[1.4]" style={HEADING_FONT}>{c.title}</p>
                                     </div>
                                 ))}

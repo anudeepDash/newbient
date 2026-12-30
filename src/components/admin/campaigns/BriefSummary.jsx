@@ -96,7 +96,7 @@ const PickList = ({ campaign, applicants, appSubmissions, source }) => {
             </ul>
             {waiting.length > 0 && (
                 <p className="mt-3 text-[12px] text-gray-500">
-                    <span className="font-bold text-amber-600 dark:text-amber-300">Not picked yet ({waiting.length}):</span> {waiting.map(name).join(', ')}
+                    <span className="font-bold text-amber-700 dark:text-amber-300">Not picked yet ({waiting.length}):</span> {waiting.map(name).join(', ')}
                 </p>
             )}
         </div>

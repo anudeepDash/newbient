@@ -67,7 +67,7 @@ const SentPane = ({ refreshKey, onClose }) => {
             <div className="shrink-0 space-y-2.5 border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.07]">
                 <label className="flex h-10 items-center gap-2.5 rounded-xl bg-black/[0.04] px-3 dark:bg-white/[0.05]">
                     <Search size={16} className="shrink-0 text-gray-400" />
-                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search number, template or error" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-zinc-500" aria-label="Search sent messages" />
+                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search number, template or error" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white dark:placeholder:text-zinc-400" aria-label="Search sent messages" />
                 </label>
                 <Pills
                     value={filter}
@@ -84,7 +84,7 @@ const SentPane = ({ refreshKey, onClose }) => {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 sm:px-4">
                 {state.loading && !state.rows.length && <p className={cn('p-6 text-[13px]', MUTED)}>Loading…</p>}
-                {state.error && <p className="p-6 text-[13px] text-rose-600">{state.error}</p>}
+                {state.error && <p className="p-6 text-[13px] text-rose-700 dark:text-rose-400">{state.error}</p>}
                 {!state.loading && !state.error && !rows.length && (
                     <EmptyState icon={History} title={state.rows.length ? 'Nothing matches' : 'Nothing sent yet'} description={state.rows.length ? 'Try another filter or search.' : 'Tickets, passes, shortlists and payouts appear here as they go out.'} />
                 )}

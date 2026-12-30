@@ -206,7 +206,7 @@ export const GuestlistTaskReviewModal = ({
 
     const footer = (
         <div className="space-y-2">
-            {actionError && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{actionError}</p>}
+            {actionError && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{actionError}</p>}
             {fixAsked && entry.taskFix?.note && !fixing && (
                 <p className="text-[13px] text-gray-600 dark:text-zinc-400">Fix asked: “{entry.taskFix.note}”. It comes back here when they send it again.</p>
             )}
@@ -235,14 +235,14 @@ export const GuestlistTaskReviewModal = ({
                     <div className={cn('flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-[14px] font-bold', accent('green').chip)}>
                         <Check size={16} /> Approved
                     </div>
-                    <Button variant="secondary" className="h-12 text-red-600 dark:text-red-400" onClick={handleReject} disabled={!!actionLoading}>
+                    <Button variant="secondary" className="h-12 text-red-700 dark:text-red-400" onClick={handleReject} disabled={!!actionLoading}>
                         {actionLoading === 'rejected' ? 'Declining…' : confirmReject ? 'Tap again to decline' : 'Decline'}
                     </Button>
                 </div>
             ) : (
                 <div className="flex gap-2">
                     {!isRejected && (
-                        <Button variant="secondary" className="h-12 flex-1 text-red-600 dark:text-red-400" onClick={handleReject} disabled={!!actionLoading}>
+                        <Button variant="secondary" className="h-12 flex-1 text-red-700 dark:text-red-400" onClick={handleReject} disabled={!!actionLoading}>
                             <X size={16} /> {actionLoading === 'rejected' ? 'Declining…' : confirmReject ? 'Tap again to decline' : 'Decline'}
                         </Button>
                     )}

@@ -500,7 +500,7 @@ const CreatorDetailModal = ({ creator, onClose, onUpdateStatus, onDelete, isUpda
                                         <InfoRow icon={GraduationCap} label="College">
                                             {creatorData.collegeName
                                                 ? <p className="truncate text-[14px] font-semibold">{creatorData.collegeName}</p>
-                                                : <button type="button" onClick={() => openEdit('niche')} className="text-[14px] font-semibold text-amber-600 hover:underline dark:text-amber-400">Not added — add college</button>}
+                                                : <button type="button" onClick={() => openEdit('niche')} className="text-[14px] font-semibold text-amber-700 hover:underline dark:text-amber-400">Not added — add college</button>}
                                         </InfoRow>
                                     )}
                                     {cityGroup?.title && <InfoRow icon={Users} label="City WhatsApp group" value={cityGroup.title} />}
@@ -635,7 +635,7 @@ const CreatorDetailModal = ({ creator, onClose, onUpdateStatus, onDelete, isUpda
                                     {!isApproved && <Button variant="success" onClick={() => setStatus('approved')} disabled={isUpdating}><Check size={14} /> Verify</Button>}
                                     {isApproved && <Button variant="secondary" onClick={() => setStatus('pending')} disabled={isUpdating}><Clock size={14} /> Move back to pending</Button>}
                                     {status !== 'blocked' && <Button variant="secondary" onClick={() => setStatus('blocked')} disabled={isUpdating}><Ban size={14} /> Block</Button>}
-                                    <Button variant="ghost" onClick={() => onDelete?.(creatorId)} disabled={isDeleting} className="text-red-500 hover:text-red-600">
+                                    <Button variant="ghost" onClick={() => onDelete?.(creatorId)} disabled={isDeleting} className="text-red-600 dark:text-red-400 hover:text-red-600">
                                         {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete profile
                                     </Button>
                                 </div>

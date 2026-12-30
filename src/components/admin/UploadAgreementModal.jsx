@@ -220,7 +220,7 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
             footer={(
                 <div className="space-y-3">
                     {busy && <UploadProgress percent={saving.percent} step={saving.step} />}
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose} disabled={busy} className="h-12">Cancel</Button>
                         <Button variant="primary" type="submit" form="upload-contract-form" disabled={busy || intake.reading} className="h-12 flex-1">

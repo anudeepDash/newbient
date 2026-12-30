@@ -271,11 +271,11 @@ export const AmbientColorField = ({ image, value, onChange, label = 'Glow colour
                     </div>
                     {fromPoster.length > 0 && (
                         <div>
-                            <p className="mb-1.5 text-[11px] font-semibold text-gray-400 dark:text-zinc-500">From the picture</p>
+                            <p className="mb-1.5 text-[11px] font-semibold text-gray-500 dark:text-zinc-400">From the picture</p>
                             <div className="flex flex-wrap items-center gap-2">{fromPoster.map(hex => dot(hex, chosen === hex))}</div>
                         </div>
                     )}
-                    <p className="text-[12px] text-gray-400 dark:text-zinc-500">
+                    <p className="text-[12px] text-gray-500 dark:text-zinc-400">
                         The soft light behind the picture on app cards and popups. Auto takes it from the picture; pick one if it looks wrong.
                     </p>
                 </div>
@@ -288,7 +288,7 @@ export const AmbientColorField = ({ image, value, onChange, label = 'Glow colour
 export const InfoRow = ({ label, children, className }) => (
     <div className={cn('min-w-0', className)}>
         <p className="text-[12px] font-bold text-gray-500">{label}</p>
-        <div className="mt-0.5 break-words text-[14px] font-medium text-gray-900 dark:text-white">{children || <span className="text-gray-400">—</span>}</div>
+        <div className="mt-0.5 break-words text-[14px] font-medium text-gray-900 dark:text-white">{children || <span className="text-gray-500">—</span>}</div>
     </div>
 );
 

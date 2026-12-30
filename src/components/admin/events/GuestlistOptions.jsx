@@ -19,7 +19,7 @@ const GuestlistSwitch = ({ checked, onChange }) => (
         className={cn('flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition-colors',
             checked ? 'border-emerald-500/60 bg-neon-green/[0.07] dark:border-neon-green/50' : 'border-black/10 hover:border-black/20 dark:border-white/10 dark:hover:border-white/20')}
     >
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', checked ? 'bg-emerald-500 text-white dark:bg-neon-green dark:text-black' : 'bg-black/5 text-gray-500 dark:bg-white/[0.06]')}><Users size={18} /></span>
+        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', checked ? 'bg-emerald-500 text-white dark:bg-neon-green dark:text-black' : 'bg-black/5 text-gray-600 dark:text-zinc-400 dark:bg-white/[0.06]')}><Users size={18} /></span>
         <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold">Guestlist</span>
             <span className="block text-[12px] text-gray-500">People sign up for a spot or RSVP in the app</span>
@@ -50,7 +50,7 @@ const GuestlistOptions = ({ form, set, error }) => (
                         <input className={fieldCls} value={form.entryUntil} maxLength={40} placeholder="11:00 pm" onChange={(e) => set({ entryUntil: e.target.value })} />
                     </Field>
                 </div>
-                {error && <p role="alert" className="text-[12px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p role="alert" className="text-[12px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                 <GuestlistTaskConfig
                     enabled={form.hasGuestlistTask}
                     taskData={form.guestlistTask}

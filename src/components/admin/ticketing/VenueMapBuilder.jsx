@@ -334,7 +334,7 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
                             <MenuItem onClick={() => reorder(true)}>Bring to front</MenuItem>
                             <MenuItem onClick={() => reorder(false)}>Send to back</MenuItem>
                         </Menu>
-                        <Button variant="ghost" size="sm" className="h-9 text-red-600 dark:text-red-400" onClick={remove}><Trash2 size={13} /> Delete</Button>
+                        <Button variant="ghost" size="sm" className="h-9 text-red-700 dark:text-red-400" onClick={remove}><Trash2 size={13} /> Delete</Button>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         {selected.type === 'zone' && (
@@ -428,7 +428,7 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
                                 <input type="range" min="0.1" max="1" step="0.05" value={map.background.opacity ?? 1} onChange={(e) => setBackground({ opacity: Number(e.target.value) })} className="h-11 w-full cursor-pointer accent-emerald-500" />
                             </label>
                             <Toggle label="Show the floor plan to buyers" hint={map.elements.length ? 'Off: it’s only here for tracing your zones' : 'With nothing drawn over it, the floor plan is the map buyers see'} checked={map.background.hidden !== true} onChange={(v) => setBackground({ hidden: !v })} />
-                            <Button variant="ghost" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={() => { const { background, ...rest } = map; void background; commit(rest); }}><Trash2 size={13} /> Remove floor plan</Button>
+                            <Button variant="ghost" size="sm" className="h-10 text-red-700 dark:text-red-400" onClick={() => { const { background, ...rest } = map; void background; commit(rest); }}><Trash2 size={13} /> Remove floor plan</Button>
                         </>
                     ) : (
                         <Button as="label" variant="secondary" className="h-11 cursor-pointer">
@@ -436,7 +436,7 @@ const VenueMapBuilder = ({ value, onChange, tiers = [] }) => {
                             <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
                         </Button>
                     )}
-                    <Button variant="ghost" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={() => ask({
+                    <Button variant="ghost" size="sm" className="h-10 text-red-700 dark:text-red-400" onClick={() => ask({
                         title: 'Remove the venue map?',
                         body: 'Buyers pick from the list of ticket types instead.',
                         confirmLabel: 'Remove map',

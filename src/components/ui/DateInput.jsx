@@ -42,7 +42,7 @@ const TypeBox = React.forwardRef(({ kind, onValue }, ref) => {
             placeholder={HINT[kind]}
             aria-label={HINT[kind]}
             aria-invalid={bad || undefined}
-            className={cn('nb-glass-well h-10 w-full rounded-xl px-3 text-[14px] font-medium outline-none placeholder:text-gray-400 focus:border-emerald-500/60 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-neon-green/50', bad && '!border-red-500/70')}
+            className={cn('nb-glass-well h-10 w-full rounded-xl px-3 text-[14px] font-medium outline-none placeholder:text-gray-500 focus:border-emerald-500/60 dark:text-white dark:placeholder:text-zinc-400 dark:focus:border-neon-green/50', bad && '!border-red-500/70')}
         />
     );
 });
@@ -93,7 +93,7 @@ const Calendar = ({ value, min, max, onPick, picked, big }) => {
             ) : (
                 <div ref={gridRef} role="grid" aria-label={`${MONTHS[m]} ${y}`} onKeyDown={onKeyDown}>
                     <div className="grid grid-cols-7" role="row">
-                        {WEEK.map(w => <span key={w} role="columnheader" className="flex h-8 items-center justify-center text-[12px] font-bold text-gray-400 dark:text-zinc-500">{w}</span>)}
+                        {WEEK.map(w => <span key={w} role="columnheader" className="flex h-8 items-center justify-center text-[12px] font-bold text-gray-500 dark:text-zinc-400">{w}</span>)}
                     </div>
                     <div className="grid grid-cols-7 gap-y-0.5">
                         {monthGrid(y, m).map(({ key, d, inside }) => {
@@ -112,7 +112,7 @@ const Calendar = ({ value, min, max, onPick, picked, big }) => {
                                     onClick={() => onPick(key)}
                                     className={cn(
                                         'nb-glass-option relative mx-auto flex w-full max-w-12 items-center justify-center rounded-full font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:cursor-not-allowed disabled:opacity-25 dark:focus-visible:ring-neon-green/60',
-                                        cell, !inside && 'text-gray-400 dark:text-zinc-600', chosen && cn(picked, 'font-extrabold')
+                                        cell, !inside && 'text-gray-500 dark:text-zinc-400', chosen && cn(picked, 'font-extrabold')
                                     )}
                                 >
                                     {d}
@@ -259,7 +259,7 @@ const DateInput = React.forwardRef(({
                 onBlur={onBlur}
                 className={cn('relative flex items-center gap-2 text-left', className || 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold dark:border-white/10 dark:bg-white/[0.04]', 'cursor-pointer pr-10 disabled:cursor-not-allowed', open && 'border-emerald-500/60 dark:border-neon-green/50')}
             >
-                <span className={cn('min-w-0 flex-1 truncate tabular-nums', !text && 'font-medium text-gray-400 dark:text-zinc-600')}>{text || placeholder || (type === 'time' ? 'Pick a time' : 'Pick a date')}</span>
+                <span className={cn('min-w-0 flex-1 truncate tabular-nums', !text && 'font-medium text-gray-500 dark:text-zinc-400')}>{text || placeholder || (type === 'time' ? 'Pick a time' : 'Pick a date')}</span>
                 <Icon size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 {/* So a form still refuses to send without a required date. */}
                 {required && <input tabIndex={-1} aria-hidden="true" required value={current} onChange={() => {}} className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full opacity-0" />}

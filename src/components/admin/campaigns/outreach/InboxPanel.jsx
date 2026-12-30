@@ -55,10 +55,10 @@ const CHAT_BG = 'bg-[#f4f5f7] dark:bg-[#07080b]';
 const CHAT_BG_STYLE = { backgroundImage: 'radial-gradient(rgba(128,128,128,0.13) 1px, transparent 1px)', backgroundSize: '20px 20px' };
 const BUBBLE_IN = 'bg-white text-gray-900 ring-1 ring-black/[0.05] dark:bg-[#171a21] dark:text-zinc-100 dark:ring-white/[0.06]';
 /* Ours: Newbi green, solid in light mode and a neon tint in dark (a wall of neon is too loud). */
-const BUBBLE_OUT = 'bg-emerald-500 text-white ring-1 ring-emerald-600/10 dark:bg-neon-green/[0.13] dark:text-zinc-50 dark:ring-neon-green/25 [&_a]:!text-current [&_a]:underline';
+const BUBBLE_OUT = 'bg-emerald-700 text-white ring-1 ring-emerald-600/10 dark:bg-neon-green/[0.13] dark:text-zinc-50 dark:ring-neon-green/25 [&_a]:!text-current [&_a]:underline';
 const BUBBLE_FAILED = 'bg-rose-50 text-rose-950 ring-1 ring-rose-500/30 dark:bg-rose-500/10 dark:text-rose-50 dark:ring-rose-500/30';
-const META_IN = 'text-gray-400 dark:text-zinc-500';
-const META_OUT = 'text-white/75 dark:text-white/50';
+const META_IN = 'text-gray-500 dark:text-zinc-400';
+const META_OUT = 'text-white/90 dark:text-white/70';
 
 const clockTime = (iso) => {
     const t = Date.parse(iso || '');
@@ -198,7 +198,7 @@ const Quote = ({ quoted, who, out, onJump }) => (
     >
         <span className={cn('w-1 shrink-0', out ? 'bg-white/80 dark:bg-neon-purple' : who === 'You' ? G.dot : 'bg-violet-500 dark:bg-neon-purple')} />
         <span className="min-w-0 flex-1 px-2.5 py-1.5">
-            <span className={cn('block text-[12px] font-bold', out ? 'dark:text-violet-300' : who === 'You' ? G.text : 'text-violet-600 dark:text-violet-300')}>{who}</span>
+            <span className={cn('block text-[12px] font-bold', out ? 'dark:text-violet-300' : who === 'You' ? G.text : 'text-violet-700 dark:text-violet-300')}>{who}</span>
             <span className="line-clamp-2 block text-[13px] opacity-75">{snippet(quoted)}</span>
         </span>
     </button>
@@ -386,7 +386,7 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
         return { shown: msgs.filter(m => m.type !== 'reaction' || note(m)), reactionsByWamid: reactions, byWamid: wamids };
     }, [data?.messages, pending]);
 
-    if (!data) return <div className={cn('flex h-full items-center justify-center text-gray-400', CHAT_BG)} style={CHAT_BG_STYLE}><Spinner className="h-6 w-6" /></div>;
+    if (!data) return <div className={cn('flex h-full items-center justify-center text-gray-500', CHAT_BG)} style={CHAT_BG_STYLE}><Spinner className="h-6 w-6" /></div>;
     const { thread, messages, applications } = data;
     const name = applications[0]?.fullName || thread.name || thread.phone;
     const first = name.split(/\s+/)[0];
@@ -480,7 +480,7 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
                         <span className="truncate">{thread.phone}{thread.name && thread.name !== name ? ` · ~${thread.name}` : ''}</span>
                     </p>
                 </div>
-                <span className={cn('hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline-flex', canAct ? G.chip : 'bg-black/[0.05] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400')}>
+                <span className={cn('hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold sm:inline-flex', canAct ? G.chip : 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.06] dark:text-zinc-400')}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', canAct ? G.dot : 'bg-gray-400')} />
                     {canAct ? `Open · ${left}h left` : 'Templates only'}
                 </span>
@@ -526,7 +526,7 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
                                 <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl bg-black/[0.04] dark:bg-white/[0.05]">
                                     <span className={cn('w-1 shrink-0', replyTo.direction === 'out' ? G.dot : 'bg-violet-500 dark:bg-neon-purple')} />
                                     <span className="min-w-0 flex-1 px-3 py-2">
-                                        <span className={cn('block text-[12px] font-bold', replyTo.direction === 'out' ? G.text : 'text-violet-600 dark:text-violet-300')}>Replying to {whoOf(replyTo)}</span>
+                                        <span className={cn('block text-[12px] font-bold', replyTo.direction === 'out' ? G.text : 'text-violet-700 dark:text-violet-300')}>Replying to {whoOf(replyTo)}</span>
                                         <span className={cn('block truncate text-[13px]', MUTED)}>{snippet(replyTo)}</span>
                                     </span>
                                 </div>
@@ -545,7 +545,7 @@ export const Conversation = ({ threadId, onBack, onChanged, onCompose }) => {
                                 <button type="button" onClick={() => setEmojiOpen(o => !o)} aria-label="Emoji" aria-expanded={emojiOpen} className={cn(iconBtn, 'h-10 w-10', emojiOpen && G.text)}><Smile size={21} /></button>
                                 <textarea
                                     ref={inputRef}
-                                    className="max-h-[140px] min-h-[42px] min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-[10px] text-[15px] leading-[21px] text-gray-900 outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-zinc-500"
+                                    className="max-h-[140px] min-h-[42px] min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-[10px] text-[15px] leading-[21px] text-gray-900 outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white dark:placeholder:text-zinc-400"
                                     rows={1}
                                     value={text}
                                     onChange={(e) => setText(e.target.value)}
@@ -629,8 +629,8 @@ export const ChatList = ({ data, openId, onOpen, filter, onFilter, query, onQuer
             <div className="shrink-0 space-y-2.5 px-3 pb-2.5">
                 <label className="flex h-10 items-center gap-2.5 rounded-xl bg-black/[0.04] px-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-emerald-500/40 dark:bg-white/[0.05] dark:focus-within:bg-white/[0.07] dark:focus-within:ring-neon-green/40">
                     <Search size={16} className="shrink-0 text-gray-400" />
-                    <input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search chats" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-gray-900 outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-zinc-500" aria-label="Search chats" />
-                    {query && <button type="button" onClick={() => onQuery('')} aria-label="Clear search" className="text-gray-400 hover:text-gray-700 dark:hover:text-white"><X size={15} /></button>}
+                    <input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search chats" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-gray-900 outline-none placeholder:text-gray-600 focus:ring-0 dark:text-white dark:placeholder:text-zinc-400" aria-label="Search chats" />
+                    {query && <button type="button" onClick={() => onQuery('')} aria-label="Clear search" className="text-gray-500 hover:text-gray-700 dark:hover:text-white"><X size={15} /></button>}
                 </label>
                 <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Show">
                     {FILTERS.map(f => (
@@ -639,8 +639,8 @@ export const ChatList = ({ data, openId, onOpen, filter, onFilter, query, onQuer
                 </div>
             </div>
             <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-                {data.loading && <li className="flex justify-center py-10 text-gray-400"><Spinner className="h-5 w-5" /></li>}
-                {!data.loading && data.error && <li className="px-3 py-6 text-[13px] text-rose-600">{data.error}</li>}
+                {data.loading && <li className="flex justify-center py-10 text-gray-500"><Spinner className="h-5 w-5" /></li>}
+                {!data.loading && data.error && <li className="px-3 py-6 text-[13px] text-rose-700 dark:text-rose-400">{data.error}</li>}
                 {!data.loading && !data.error && !threads.length && (
                     <li><EmptyState icon={MessagesSquare} title={q ? 'No chats match' : filter === 'unread' ? 'All caught up' : 'No conversations'} description={q ? 'Try a name, a number or a word from the message.' : 'Replies to your WhatsApp messages show up here.'} /></li>
                 )}

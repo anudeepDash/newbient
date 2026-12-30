@@ -87,7 +87,7 @@ const BulkEmailModal = ({ recipients, onClose }) => {
             bodyClassName="space-y-5"
             footer={(
                 <div className="space-y-3">
-                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
                     {isSending && (
                         <div className="space-y-1.5" role="status">
                             <p className="text-[13px] font-semibold text-gray-600 dark:text-zinc-300">Sending {progress.current} of {progress.total}…</p>

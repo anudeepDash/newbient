@@ -458,7 +458,7 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
                     {results && (
                         <div className="rounded-2xl border border-black/[0.06] p-3 text-[13px] dark:border-white/[0.08]">
                             <p className="font-bold">Last send: {results.sent} sent{results.skipped ? `, ${results.skipped} already had one` : ''}{results.failed.length ? `, ${results.failed.length} failed` : ''}.</p>
-                            {results.failed.slice(0, 8).map(f => <p key={f.ref} className="text-red-600 dark:text-red-400">{f.ref}: {f.error}</p>)}
+                            {results.failed.slice(0, 8).map(f => <p key={f.ref} className="text-red-700 dark:text-red-400">{f.ref}: {f.error}</p>)}
                         </div>
                     )}
                 </div>

@@ -82,7 +82,7 @@ const TemplatesPane = ({ state, reload, onUse, onClose }) => {
             <div className={cn('shrink-0 space-y-2.5 border-b px-4 py-3', LINE)}>
                 <label className="flex h-10 items-center gap-2.5 rounded-xl bg-black/[0.04] px-3 dark:bg-white/[0.05]">
                     <Search size={16} className="shrink-0 text-gray-400" />
-                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-zinc-500" aria-label="Search templates" />
+                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white dark:placeholder:text-zinc-400" aria-label="Search templates" />
                 </label>
                 <Pills
                     value={filter}
@@ -106,7 +106,7 @@ const TemplatesPane = ({ state, reload, onUse, onClose }) => {
                     </div>
                 ))}
                 {state.loading && !state.templates.length && <p className={cn('p-2 text-[13px]', MUTED)}>Loading…</p>}
-                {state.error && <p className="p-2 text-[13px] text-rose-600">{state.error}</p>}
+                {state.error && <p className="p-2 text-[13px] text-rose-700 dark:text-rose-400">{state.error}</p>}
                 {!state.loading && !list.length && <EmptyState icon={LayoutTemplate} title={state.templates.length ? 'Nothing matches' : 'No templates yet'} description={state.templates.length ? 'Try another filter or search.' : 'Create them in WhatsApp Manager; they show up here with Meta’s review status.'} />}
                 <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                     {list.map(t => (

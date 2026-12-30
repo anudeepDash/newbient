@@ -328,7 +328,7 @@ const PayeeRegistry = () => {
                                             <div className="flex items-center gap-1 xl:hidden">
                                                 <span className="text-right">
                                                     <span className="block text-[14px] font-extrabold tabular-nums">{inr(paid)}</span>
-                                                    {pending > 0 && <span className="block text-[11px] font-semibold text-orange-600 dark:text-orange-300">{inr(pending)} to pay</span>}
+                                                    {pending > 0 && <span className="block text-[11px] font-semibold text-orange-700 dark:text-orange-300">{inr(pending)} to pay</span>}
                                                 </span>
                                                 <span className="relative z-10">{actionsMenu(p)}</span>
                                             </div>
@@ -349,7 +349,7 @@ const PayeeRegistry = () => {
                                             </div>
                                             <div className="hidden text-right xl:block">
                                                 <p className="text-[14px] font-extrabold tabular-nums">{inr(paid)}</p>
-                                                {pending > 0 && <p className="text-[12px] font-semibold text-orange-600 dark:text-orange-300">{inr(pending)} to pay</p>}
+                                                {pending > 0 && <p className="text-[12px] font-semibold text-orange-700 dark:text-orange-300">{inr(pending)} to pay</p>}
                                             </div>
                                             <div className="relative z-10 hidden xl:block">{actionsMenu(p)}</div>
                                         </div>

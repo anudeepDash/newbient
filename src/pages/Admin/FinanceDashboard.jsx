@@ -41,7 +41,7 @@ const INCOME_TONES = ['cyan', 'indigo', 'fuchsia', 'amber', 'green', 'blue', 'pi
 // "+12% vs Sep" with a colour that says whether it's good news.
 const Delta = ({ now, before, goodWhenUp = true, label }) => {
     const pct = change(now, before);
-    if (pct === null) return <span className="text-[12px] text-gray-400">No {label} to compare</span>;
+    if (pct === null) return <span className="text-[12px] text-gray-500">No {label} to compare</span>;
     const up = pct > 0;
     const good = pct === 0 ? null : (up === goodWhenUp);
     return (
@@ -374,7 +374,7 @@ const FinanceDashboard = () => {
                             </>
                         )}
                         {gateway.truncated && (
-                            <p className="mt-3 text-[12px] text-amber-600">Only the most recent payments were loaded. Older months may be missing some.</p>
+                            <p className="mt-3 text-[12px] text-amber-700 dark:text-amber-400">Only the most recent payments were loaded. Older months may be missing some.</p>
                         )}
                     </Panel>
 

@@ -421,7 +421,7 @@ const AIStudio = () => {
                     <p className="truncate text-[15px] font-bold leading-tight">
                         {phase === 'result' ? documentTitle(resultKind, doc) : 'AI studio'}
                     </p>
-                    <p className={cn('truncate text-[12px] font-medium', dirty ? 'text-amber-600 dark:text-amber-300' : 'text-gray-500')}>
+                    <p className={cn('truncate text-[12px] font-medium', dirty ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500')}>
                         {phase !== 'result' && 'Draft proposals and contracts from a short brief'}
                         {phase === 'result' && !saved && 'Not saved yet · kept on this device'}
                         {phase === 'result' && saved && !dirty && `Saved to ${links.name.toLowerCase()} · ${timeAgo(saved.at) || 'earlier'}`}
@@ -627,7 +627,7 @@ const AIStudio = () => {
                             disabled={Boolean(busy)}
                             placeholder={module === 'contract' ? 'e.g. Add a 15-day cancellation notice' : 'e.g. Add a second price option for 5 cities'}
                             aria-label="Change to make"
-                            className="block w-full resize-y rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] leading-relaxed outline-none placeholder:text-gray-400 focus:border-black/25 dark:border-white/10 dark:bg-white/[0.03] dark:placeholder:text-zinc-500 dark:focus:border-white/25"
+                            className="block w-full resize-y rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] leading-relaxed outline-none placeholder:text-gray-500 focus:border-black/25 dark:border-white/10 dark:bg-white/[0.03] dark:placeholder:text-zinc-400 dark:focus:border-white/25"
                         />
                         <div className="mt-2 flex flex-wrap gap-1.5">
                             {REVISION_IDEAS[module].map(idea => (
@@ -649,7 +649,7 @@ const AIStudio = () => {
                             <li key={c.id} className="flex items-start gap-2 text-[13px]">
                                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-500" />
                                 <span className="min-w-0 flex-1 break-words text-gray-700 dark:text-zinc-300">{c.text}</span>
-                                <span className="shrink-0 text-[12px] text-gray-400">{timeAgo(c.at)}</span>
+                                <span className="shrink-0 text-[12px] text-gray-500">{timeAgo(c.at)}</span>
                             </li>
                         ))}
                     </ul>

@@ -79,7 +79,7 @@ const IconToggle = ({ value, onChange, options, label }) => (
                 aria-label={text}
                 title={text}
                 className={cn('flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold transition-colors',
-                    value === v ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.14] dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white')}
+                    value === v ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.14] dark:text-white' : 'text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white')}
             >
                 <Icon size={14} /> <span className="hidden sm:inline">{text}</span>
             </button>
@@ -110,7 +110,7 @@ const EmailPreview = ({ html, subject, preheader, fromName, fromEmail, theme, on
                 <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                         <p className="truncate text-[13px] font-bold">{fromName || 'Newbi'}</p>
-                        <span className="shrink-0 text-[11px] text-gray-400">now</span>
+                        <span className="shrink-0 text-[11px] text-gray-500">now</span>
                     </div>
                     <p className="truncate text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{subject || 'No subject yet'}</p>
                     <p className="truncate text-[12px] text-gray-500">{preheader || 'Add preview text so people know what this is about'}</p>

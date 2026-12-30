@@ -69,7 +69,7 @@ const RecordPaymentModal = ({ invoice, open, onClose }) => {
         >
             <dl className="mb-5 grid grid-cols-2 gap-3 rounded-2xl bg-black/[0.03] p-4 text-[13px] dark:bg-white/[0.04]">
                 <div><dt className="text-gray-500">Invoice total</dt><dd className="font-bold tabular-nums">{inr(invoiceTotal(invoice))}</dd></div>
-                <div><dt className="text-gray-500">Balance due</dt><dd className="font-bold tabular-nums text-amber-600 dark:text-amber-400">{inr(balance)}</dd></div>
+                <div><dt className="text-gray-500">Balance due</dt><dd className="font-bold tabular-nums text-amber-700 dark:text-amber-400">{inr(balance)}</dd></div>
                 {invoiceAdvance(invoice) > 0 && <div><dt className="text-gray-500">Advance</dt><dd className="font-bold tabular-nums">{inr(invoiceAdvance(invoice))}</dd></div>}
                 {invoiceReceived(invoice) > 0 && <div><dt className="text-gray-500">Received so far</dt><dd className="font-bold tabular-nums">{inr(invoiceReceived(invoice))}</dd></div>}
             </dl>
@@ -102,7 +102,7 @@ const RecordPaymentModal = ({ invoice, open, onClose }) => {
                     <span className="mb-1 block text-[12px] font-bold text-gray-500">Note <span className="font-medium">(optional)</span></span>
                     <input className={field} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
                 </label>
-                {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             </form>
         </Sheet>
     );

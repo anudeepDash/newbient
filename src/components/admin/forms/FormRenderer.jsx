@@ -18,7 +18,7 @@ import ThemedSelect from '../ThemedSelect';
  * preview in the form builder (`preview` — fully interactive, never submits).
  */
 
-const inputCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500';
+const inputCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
 const draftKey = (id) => `nb_form_draft_${id}`;
 
 const formatBytes = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -72,7 +72,7 @@ const FileInput = ({ field, value, onChange, disabled, accent }) => {
                 </button>
             )}
             <p className="mt-1 text-[12px] text-gray-600 dark:text-zinc-400">{accept.label} · up to {maxMb} MB</p>
-            {problem && <p role="alert" className="mt-1 text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {problem && <p role="alert" className="mt-1 text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             <input ref={inputRef} type="file" accept={accept.accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
     );
@@ -163,11 +163,11 @@ const Question = ({ field, value, onChange, error, preview, accent }) => {
         <div id={`wrap_${field.id}`} className="scroll-mt-28">
             <label id={`${id}_label`} htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-gray-900 dark:text-white">
                 {field.label || 'Untitled question'}
-                {field.required && <span className="ml-1 text-red-500" aria-label="required">*</span>}
+                {field.required && <span className="ml-1 text-red-600 dark:text-red-400" aria-label="required">*</span>}
             </label>
             {field.help && <p className="-mt-0.5 mb-2 text-[13px] text-gray-600 dark:text-zinc-400">{field.help}</p>}
             {control}
-            {error && <p role="alert" className="mt-1.5 text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="mt-1.5 text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
         </div>
     );
 };
@@ -298,8 +298,8 @@ const FormRenderer = ({ form, preview = false, onSubmitted, prefill, className }
             {fields.map(field => (
                 <Question key={field.id} field={field} value={answers[field.id]} onChange={(v) => setAnswer(field.id, v)} error={errors[field.id]} preview={preview} accent={accent} />
             ))}
-            {fields.some(f => f.required && !NO_ANSWER_TYPES.includes(f.type)) && <p className="text-[12px] text-gray-600 dark:text-zinc-400"><span className="text-red-500">*</span> Required</p>}
-            {problem && <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-3 text-[14px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {fields.some(f => f.required && !NO_ANSWER_TYPES.includes(f.type)) && <p className="text-[12px] text-gray-600 dark:text-zinc-400"><span className="text-red-600 dark:text-red-400">*</span> Required</p>}
+            {problem && <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-3 text-[14px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             <button
                 type="submit"
                 disabled={submitting || needsSignIn}
