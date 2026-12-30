@@ -9,9 +9,9 @@ import { isSizedMedia, sizedImage } from '../src/lib/image.js';
 const PAGE = (extra = {}) => `<html><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'MusicEvent', name: 'Nightshift: Hip-hop Live', startDate: '2099-02-13T20:00:00+05:30', endDate: '2099-02-14T01:00:00+05:30', location: { '@type': 'Place', name: 'The Warehouse', address: { addressLocality: 'Delhi' } }, offers: [{ price: '799', availability: 'https://schema.org/InStock' }, { price: '2,499' }], performer: [{ name: 'MC Ravi' }], ...extra })}</script></html>`;
 const SHOW = { title: 'Nightshift', type: 'Hip-hop', date: '2099-02-13', time: '20:00', venue: 'The Warehouse', city: 'Delhi', priceFrom: 799, ticketUrl: 'https://www.district.in/events/nightshift' };
 
-const call = async (db, { method = 'POST', action = '', body, user = null, staff = false }) => {
+const call = async (db, { method = 'POST', action = '', body, user = null, staff = false, ...deps }) => {
     const res = { headers: {}, code: 200, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
-    await handleShows({ method, query: { action }, body, headers: {} }, res, { db, verify: async () => user, staff: async () => staff });
+    await handleShows({ method, query: { action }, body, headers: {} }, res, { db, verify: async () => user, staff: async () => staff, ...deps });
     return res;
 };
 const team = { uid: 'staff', email: 'team@example.com' };
@@ -99,6 +99,44 @@ describe('Shows sold on other apps', () => {
         expect(await go('a', false)).toBe(1);
         expect((await call(db, { method: 'GET', action: 'mine', user: { uid: 'b' } })).data.ids).toEqual([id]);
         expect((await call(db, { action: 'going', body: { id, on: true } })).code).toBe(401);
+    });
+
+    it('reads SkillBox and The Piano Man, which don’t publish their details', async () => {
+        const lookup = async () => [{ address: '93.184.216.34' }];
+        const url = 'https://www.skillboxes.com/events/night-sbabc';
+        const asked = [];
+        const answer = (data) => async (to, o) => { asked.push([to, o.method, o.body]); return Response.json(data); };
+        const data = { event_display_name: 'Night </script> One', date_from: '2099-01-15 21:00:00', date_to: '2099-01-15 23:59:00', venue_name: 'The Humming Tree', city_name: 'New Delhi', converted_min_price_data: { converted_amount: 499 }, converted_max_price_data: { converted_amount: 899 }, category_name: 'Club Gigs', subcategories: [{ category_name: 'Hip-Hop/Rap' }], book_button_text: 'Book Now', meta_event_cover_image: 'https://cdn.example/a.webp' };
+        const page = await fetchPage(url, { lookup, fetcher: answer({ success: true, data }) });
+        expect(asked[0].slice(1)).toEqual(['POST', '{"slug":"night-sbabc"}']);
+        const read = readShowHtml(page.html, url);
+        expect(read).toMatchObject({ found: true, banner: 'https://cdn.example/a.webp', sessions: [{ date: '2099-01-15', time: '21:00' }] });
+        expect(read.show).toMatchObject({ platform: 'SkillBox', venue: 'The Humming Tree', city: 'Delhi', priceFrom: 499, priceTo: 899, type: 'Hip-hop' });
+        expect(read.show.soldOut).toBeUndefined();
+        const tba = await fetchPage(url, { lookup, fetcher: answer({ success: true, data: { ...data, venue_name: 'To Be Announced', converted_min_price_data: 'blankObj', converted_max_price_data: 'blankObj', is_free_ticket: true, book_button_text: 'Sold Out' } }) });
+        const free = readShowHtml(tba.html, url).show;
+        expect(free).toMatchObject({ free: true, soldOut: true });
+        expect(free.venue).toBeUndefined();
+        expect((await fetchPage(url, { lookup, fetcher: answer({ success: false, error: { message: 'Invalid Event Request' } }) })).status).toBe(404);
+        expect((await fetchPage(url, { lookup, fetcher: async () => new Response('', { status: 404 }) })).status).toBe(0);
+
+        const piano = readShowHtml('<div class="cs-title">Guitar Night</div><div class="cs-venue-date cs-text"> Friday <br> 01.01.27 </div><div class="cs-venue-time mt-1"> SEATING TIME 8:30PM </div><h3 class="fw-bold">&#8377; 1499</h3><h3 class="fw-bold">&#8377; 1,999</h3>', 'https://www.thepianoman.in/event/detail/2/guitar-night');
+        expect(piano.show).toMatchObject({ title: 'Guitar Night', date: '2027-01-01', gates: '20:30', priceFrom: 1499, priceTo: 1999, platform: 'The Piano Man' });
+        expect(piano.show.time).toBeUndefined();
+    });
+
+    it('looks at drafts again, and leaves live or edited ones alone', async () => {
+        const live = await publish();
+        const draft = { title: 'Nightshift', date: '2099-02-13', ticketUrl: 'https://www.district.in/events/x', status: 'draft', check: 'unread', flags: [], soldOut: true };
+        db.store.set('show_listings/d1', draft);
+        const again = (page) => call(db, { action: 'admin-check', body: { ids: ['d1', live.id, 'gone'] }, user: team, staff: true, reader: async () => page, banner: async () => 'https://firebasestorage.googleapis.com/a' });
+        expect((await call(db, { action: 'admin-check', body: { ids: ['d1'] }, user: { uid: 'u1' } })).code).toBe(403);
+        expect((await again({ status: 403, html: '' })).data.shows).toEqual([{ id: 'd1', ...draft }]);
+        const { shows } = (await again({ status: 200, html: PAGE({ image: 'https://cdn.example/a.jpg' }) })).data;
+        expect(shows).toHaveLength(1);
+        expect(shows[0]).toMatchObject({ check: 'match', venue: 'The Warehouse', priceFrom: 799, platform: 'District', image: 'https://firebasestorage.googleapis.com/a', status: 'draft' });
+        expect((await again({ status: 0, html: '' })).data.shows[0].check).toBe('match');
+        expect(db.store.get(`show_listings/${live.id}`).priceTo).toBeNull();
     });
 
     it('/go counts the tap and only ever opens a link the team saved', async () => {

@@ -9,7 +9,7 @@
  *   POST /api/forms?type=shows&action=report            { id, what }: signed in, one each
  *   GET  /api/forms?type=shows&action=picks             your city, types of show and the weekend note
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
- *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, save, status
+ *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, save, status
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
  * Collections, written only here: show_listings; show_taps (one doc per show per
@@ -201,10 +201,10 @@ export const compareWithPage = (l, page) => {
     const times = [...new Set(sameDay.map(s => s.time).filter(Boolean))];
     if (l.time && times.length && !times.includes(l.time)) flags.push(`The ticket page says it starts at ${times.join(' or ')}`);
     if (show.cancelled) flags.push('The ticket page says it’s cancelled');
-    const filled = Object.fromEntries(['date', 'time', 'venue', 'city', 'type'].filter(k => !l[k] && show[k]).map(k => [k, show[k]]));
+    const filled = Object.fromEntries(['date', 'time', 'gates', 'venue', 'city', 'type'].filter(k => !l[k] && show[k]).map(k => [k, show[k]]));
     if (filled.time && times.length) [filled.time] = times;
     const price = show.priceFrom && !l.free ? { priceFrom: show.priceFrom, priceTo: show.priceTo || null } : {};
-    return { ...l, ...filled, ...price, soldOut: show.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
+    return { ...l, ...filled, ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
 };
 
 /* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
@@ -248,6 +248,31 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
     return { added, skipped };
 };
 
+/* Looks at the ticket pages of a few drafts again: for ones we couldn't read before, or after a page changed. */
+const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(id => str(id, 60)).filter(Boolean))].slice(0, 10);
+    const shows = await Promise.all(ids.map(async (id) => {
+        const ref = db.collection(LISTINGS).doc(id);
+        const first = (await ref.get()).data();
+        if (first?.status !== 'draft' || !first.ticketUrl) return null;
+        const page = await reader(first.ticketUrl).catch(() => ({ status: 0, html: '' }));
+        const from = !first.image && page.html ? readShowHtml(page.html, first.ticketUrl).banner : '';
+        const image = from ? await banner(from) : '';
+        // Read again: someone may have edited or published it while the page loaded.
+        return db.runTransaction(async (tx) => {
+            const l = (await tx.get(ref)).data();
+            if (l?.status !== 'draft' || l.ticketUrl !== first.ticketUrl) return l ? { id, ...l } : null;
+            const seen = compareWithPage(l, page);
+            // Not getting through this time doesn't undo what an earlier look found.
+            if (seen.check === 'unread' && l.check) return { id, ...l };
+            const next = { ...seen, image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+            tx.set(ref, next);
+            return { id, ...next };
+        });
+    }));
+    return { shows: shows.filter(Boolean) };
+};
+
 /* Taps by day and by place, newest first. */
 const adminTaps = async (db, body) => {
     const snap = await db.collection('show_taps').where('show', '==', str(body.id, 60)).limit(400).get();
@@ -257,7 +282,7 @@ const adminTaps = async (db, body) => {
     return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by };
 };
 
-const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 
@@ -381,7 +406,7 @@ export const checkAgainst = (l, page, now = nowIso()) => {
     if (!page.html) return { triedAt: now };
     const { found, show, sessions } = readShowHtml(page.html, l.ticketUrl);
     if (!found) return { link: 'ok', triedAt: now };
-    const patch = { link: 'ok', checkedAt: now, triedAt: now, soldOut: show.soldOut === true };
+    const patch = { link: 'ok', checkedAt: now, triedAt: now, ...(show.soldOut === undefined ? {} : { soldOut: show.soldOut }) };
     if (show.priceFrom && !l.free && (show.priceFrom !== l.priceFrom || (show.priceTo || null) !== (l.priceTo || null))) { patch.priceFrom = show.priceFrom; patch.priceTo = show.priceTo || null; }
     if (sessions.length && !sessions.some(s => s.date === l.date)) flags.add(`The ticket page now says ${show.date}`);
     if (show.cancelled) flags.add('The ticket page says it’s cancelled');
