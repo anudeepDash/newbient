@@ -306,6 +306,17 @@ describe('Shows sold on other apps', () => {
         expect(show.artistsAt).toBeTruthy();
     });
 
+    it('takes details written in the list, filling only blanks on a show already here', async () => {
+        const extra = { address: '12 Mill Road', endTime: '23:30', know: ['Bring ID'], info: { seating: 'standing', bad: 1 }, ticketTypes: [{ name: 'GA', price: 799 }, { name: '', price: 5 }] };
+        const send = async (shows) => (await call(db, { action: 'admin-import', body: { shows }, user: team, staff: true, reader: async () => ({ status: 403, html: '' }) })).data;
+        const live = await publish({ address: 'Our own address', info: { seating: 'seated' } });
+        const { updated, added } = await send([{ ...SHOW, ...extra }, { ...SHOW, ...extra, title: 'New one', ticketUrl: 'https://www.district.in/events/new' }]);
+        expect(updated[0]).toMatchObject({ id: live.id, status: 'live', address: 'Our own address', endTime: '23:30', know: ['Bring ID'], info: { seating: 'seated' }, ticketTypes: [{ name: 'GA', price: 799 }] });
+        expect(added[0]).toMatchObject({ title: 'New one', status: 'draft', check: 'unread', address: '12 Mill Road', info: { seating: 'standing' }, ticketTypes: [{ name: 'GA', price: 799, soldOut: false }] });
+        expect(added[0].info.bad).toBeUndefined();
+        expect((await send([SHOW])).skipped[0].why).toBe('it’s already here');
+    });
+
     it('/go counts the tap and only ever opens a link the team saved', async () => {
         const show = await publish();
         const go = async (query, ua = 'Mozilla/5.0 (iPhone)') => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end() {} }; await handleGo({ query, headers: { 'user-agent': ua } }, res, { db }); return res.headers.Location; };

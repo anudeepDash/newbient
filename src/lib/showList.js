@@ -11,8 +11,11 @@ import { SHOW_TYPES, isTicketLink, platformOf } from './showListings.js';
 export const MAX_SHOWS = 60;
 
 const EXAMPLE = {
-    title: 'Name of the show', type: 'Comedy', date: '2027-02-13', endDate: '', time: '20:00', gates: '', venue: 'Venue name', city: 'Delhi',
-    priceFrom: 499, priceTo: 1499, free: false, age: '18+', lineup: ['Artist one', 'Artist two'], ticketUrl: 'https://the-exact-ticket-page', image: 'https://the-banner-on-that-page',
+    title: 'Name of the show', type: 'Indie', date: '2027-02-13', endDate: '', time: '20:00', endTime: '23:00', gates: '19:00', venue: 'Venue name', address: 'Street, area, city and pincode', city: 'Delhi',
+    priceFrom: 499, priceTo: 1499, free: false, ticketTypes: [{ name: 'General', price: 499 }, { name: 'VIP', price: 1499 }], age: '18+',
+    lineup: ['Artist one', 'Artist two'], artists: [{ name: 'Artist one', spotify: 'https://open.spotify.com/artist/their-page' }],
+    info: { languages: 'Hindi, English', seating: 'mixed', venueType: 'indoor', dressCode: '', parking: true, accessible: false }, know: ['Bring a government photo ID', 'No re-entry once you leave'],
+    ticketUrl: 'https://the-exact-ticket-page', image: 'https://the-banner-on-that-page',
 };
 
 /* have: titles already listed, so Claude doesn't spend time on them. */
@@ -28,6 +31,8 @@ How to work:
 - ticketUrl must be the exact address of that show's ticket page, copied from the page you opened. Never a search page, a home page or a guess.
 - Take the date, time, venue and price from the ticket page. If something isn't there, leave it empty ("" or null). Never guess or fill a gap.
 - image is the address of the show's banner on its ticket page (its og:image, or the main picture), copied exactly. If you didn't see one, leave it empty. Never one from anywhere else.
+- artists is each music act's own Spotify artist page. Look each one up, and add it only when the name is the same and it's clearly the same act. Leave out comedians and anyone you aren't sure of: a wrong artist is worse than none.
+- know is up to 8 short facts worth knowing before going (ID, re-entry, food, what's not allowed), in your own words and only if the ticket page says so.
 - Don't copy descriptions. I don't need them.
 - One entry per show. A festival over several days is one entry with endDate.
 - At most ${MAX_SHOWS} shows, the biggest first.${have.length ? `\n- Skip these, I already have them: ${have.slice(0, 80).join('; ')}.` : ''}
@@ -38,7 +43,8 @@ ${JSON.stringify([EXAMPLE], null, 2)}
 
 Rules for the values:
 - type is one of: ${SHOW_TYPES.join(', ')}.
-- date and endDate are YYYY-MM-DD. time and gates are 24-hour HH:MM, India time.
+- date and endDate are YYYY-MM-DD. time, endTime and gates are 24-hour HH:MM, India time.
+- seating is standing, seated or mixed. venueType is indoor, outdoor or both. parking and accessible are true only if the page says so.
 - priceFrom and priceTo are plain numbers in rupees: the cheapest and the dearest ticket. free is true only when entry is free.`;
 
 /* The {…} entries in a reply, read one at a time, so a cut-off or half-broken answer still gives the shows before the break. */
@@ -78,6 +84,9 @@ const entriesIn = (text) => {
 
 const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const number = (v) => { const n = Number(String(v ?? '').replace(/[^\d.]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n) : null; };
+const hasSome = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(Boolean) : Boolean(v));
+/* Does this entry bring anything for a show that's already listed? */
+export const bringsDetails = (s) => Boolean(s.page || s.artists?.length || ['endTime', 'address', 'know', 'info', 'ticketTypes'].some(k => hasSome(s[k])));
 const typeOf = (v) => SHOW_TYPES.find(x => x.toLowerCase() === text(v, 40).toLowerCase()) || '';
 
 /* → { shows, skipped: [{ title, why }] }. today: 'YYYY-MM-DD'. */
@@ -92,6 +101,8 @@ export const readShowList = (reply, today) => {
             venue: text(o.venue, 140), city: text(o.city, 60), free: o.free === true, priceFrom: number(o.priceFrom), priceTo: number(o.priceTo), age: text(o.age, 12),
             lineup: (Array.isArray(o.lineup) ? o.lineup : []).map(x => text(x, 60)).filter(Boolean).slice(0, 20), ticketUrl: text(o.ticketUrl, 1000),
             image: isTicketLink(text(o.image, 1000)) ? text(o.image, 1000) : '',
+            // More for the show's own page, if the list has it. The server cleans these.
+            ...Object.fromEntries(['endTime', 'address', 'know', 'info', 'ticketTypes'].filter(k => hasSome(o[k])).map(k => [k, o[k]])),
             // What the ticket page said, when the list was made on the team's computer. The server cleans it.
             ...(o.page && typeof o.page === 'object' ? { page: o.page } : {}),
             ...(o.detailsOnly === true ? { detailsOnly: true } : {}),

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
-import { readShowList, showListPrompt } from '../src/lib/showList.js';
+import { bringsDetails, readShowList, showListPrompt } from '../src/lib/showList.js';
 import { SHOW_TYPES } from '../src/lib/showListings.js';
 import { compareWithPage, handleShows } from '../api/_lib/showListings.js';
 
@@ -9,6 +9,15 @@ const show = (n, extra = {}) => ({ title: `Show ${n}`, type: 'Comedy', date: '20
 const page = (o = {}) => ({ status: 200, html: `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'Show 1', startDate: '2099-02-13T20:00', location: { name: 'Fandom' }, offers: { price: 599 }, ...o })}</script>` });
 
 describe('Shows found by Claude', () => {
+    it('asks for Spotify pages and details, and reads them back', () => {
+        const prompt = showListPrompt({ city: 'Delhi', from: '2027-01-01', to: '2027-02-28' });
+        for (const w of ['artists is each', 'endTime', 'ticketTypes', 'address', 'know is up to 8']) expect(prompt).toContain(w);
+        const entry = { title: 'Night', date: '2099-01-02', ticketUrl: 'https://www.district.in/events/n', lineup: ['Niyam'], artists: [{ name: 'niyam', spotify: 'https://open.spotify.com/artist/5gSTgaslwP1tp7SO8cHBYL?si=1' }], address: '5 Road', endTime: '23:00', know: ['Bring ID'], info: { parking: true }, ticketTypes: [{ name: 'GA', price: 499 }] };
+        const [full, plain] = readShowList(JSON.stringify([entry, { title: 'Bare', date: '2099-01-02', ticketUrl: 'https://www.district.in/events/b', address: '', know: [], info: { parking: false } }]), '2098-01-01').shows;
+        expect(full).toMatchObject({ address: '5 Road', endTime: '23:00', know: ['Bring ID'], artists: [{ name: 'Niyam', spotify: 'https://open.spotify.com/artist/5gSTgaslwP1tp7SO8cHBYL' }] });
+        expect([bringsDetails(full), bringsDetails(plain), 'know' in plain]).toEqual([true, false, false]);
+    });
+
     it('keeps curly quotes inside a name, and what was read from the ticket page', () => {
         const entry = { title: 'Kenji “Nabe” Live', date: '2099-01-02', ticketUrl: 'https://www.district.in/events/k', page: { readOn: '2099-01-01' }, detailsOnly: true };
         for (const reply of [JSON.stringify([entry]), `Here it is:\n\`\`\`json\n${JSON.stringify({ shows: [entry] })}\n\`\`\``]) {
