@@ -33,6 +33,16 @@ export const cleanSpotify = (value) => {
     return s ? `https://open.spotify.com/${s.type}/${s.id}` : '';
 };
 
+/** Their Spotify page's id when the link is an artist's own page (not a song or a playlist), or ''. */
+export const spotifyArtistId = (value) => { const s = parseSpotify(value); return s?.type === 'artist' ? s.id : ''; };
+
+/** The photo to show: the one uploaded, else the one on their Spotify page (api/_lib/artistPhoto.js), else ''. */
+export const artistPhoto = (a) => {
+    if (a?.image) return a.image;
+    const id = spotifyArtistId(a?.spotify);
+    return id ? `/api/forms?type=artist-photo&id=${id}` : '';
+};
+
 /** Spotify's player for a link: { src, height }, or null. */
 export const spotifyEmbed = (value) => {
     const s = parseSpotify(value);

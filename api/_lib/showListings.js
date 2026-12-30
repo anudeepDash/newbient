@@ -270,6 +270,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) =>
         ticketTypes: old.ticketTypes || ticketTypes(body.show?.ticketTypes),
         detailsAt: old.detailsAt || (body.show?.detailsAt ? now : null),
         songsAt: old.songsAt || null,
+        artistsAt: old.artistsAt || null,
         dedupe: key,
         status: publish ? 'live' : old.status || 'draft',
         // A person has just looked at it: whatever the checks flagged is settled.
@@ -339,16 +340,19 @@ export const compareWithPage = (l, page) => {
  * team's computer: its page fills in, and price, sold out and changes follow as in
  * the daily check. A draft is compared again. Its status never changes.
  */
-const refreshListing = async (db, ref, page, { staffEmail, banner }) => {
+const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
     const first = (await ref.get()).data();
-    const read = readPage(page, first.ticketUrl);
+    // Spotify pages named in the list, for artists who don't have one yet.
+    const links = new Map((sent.artists || []).filter(a => a.spotify).map(a => [artistKey(a.name), a.spotify]));
+    const linked = (l) => ({ ...l, artists: (l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }))).map(a => (!a.spotify && links.has(artistKey(a.name)) ? { ...a, spotify: links.get(artistKey(a.name)) } : a)) });
+    const read = page ? readPage(page, first.ticketUrl) : { found: false };
     const image = !first.image && read.banner ? await banner(read.banner) : '';
     const saved = await savedFor(db, withDetails(first, read));
     return db.runTransaction(async (tx) => {
         const l = (await tx.get(ref)).data();
         if (!l) return null;
-        const seen = l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
-        const next = { ...withSaved(seen, saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+        const seen = !page ? l : l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
+        const next = { ...withSaved(linked(seen), saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
         tx.set(ref, next);
         return { id: ref.id, ...next };
     });
@@ -380,8 +384,8 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
             db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(1).get(),
         ]);
         const here = byLink.empty ? null : byLink.docs[0];
-        if (here && sent[i].given && here.data().status !== 'hidden') {
-            const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner });
+        if (here && (sent[i].given || raw.artists.some(a => a.spotify)) && here.data().status !== 'hidden') {
+            const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner, sent: raw });
             if (show) updated.push(show);
             continue;
         }
@@ -467,7 +471,7 @@ const changeArtists = (db, id, change, extra = {}) => {
 };
 
 /*
- * Songs and photos the admin's browser looked up (src/components/admin/shows/fillArtists.js).
+ * Spotify pages and songs the admin's browser looked up (src/components/admin/shows/fillArtists.js).
  * Fills only what's empty. unsure: found by name alone, so the page waits for "right artist".
  */
 const adminArtists = async (db, body) => {
@@ -477,8 +481,8 @@ const adminArtists = async (db, body) => {
         if (!f) return a;
         const [clean] = cleanLineup([{ ...f, name: a.name }]);
         const songs = (!a.songs?.length || (a.unsure && f.unsure !== true)) && clean.songs.length ? { songs: clean.songs, unsure: f.unsure === true } : {};
-        return { ...a, ...songs, ...(!a.image && clean.image ? { image: clean.image } : {}) };
-    }, { songsAt: nowIso() });
+        return { ...a, ...songs, ...(!a.image && clean.image ? { image: clean.image } : {}), ...(!a.spotify && clean.spotify ? { spotify: clean.spotify } : {}) };
+    }, { songsAt: nowIso(), artistsAt: nowIso() });
 };
 
 /* Songs found by name: right ones go on the page and are kept for the artist's next show, wrong ones are dropped. */

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { showsApi } from './showsApi';
-import { artistKey, cleanLineup } from './artists';
+import { artistKey, cleanLineup, spotifyArtistId } from './artists';
 
 /*
  * Artists saved once to use again (api/_lib/savedArtists.js), for the admin's
@@ -47,7 +47,7 @@ export const missingFrom = (row, saved) => {
     if (!saved) return null;
     const [r, s] = [clean(row), clean(saved)];
     const patch = Object.fromEntries(FIELDS.filter(k => !r[k] && s[k]).map(k => [k, s[k]]));
-    if (!r.songs.length && s.songs.length) patch.songs = s.songs;
+    if (!r.songs.length && s.songs.length && !spotifyArtistId(r.spotify || s.spotify)) patch.songs = s.songs;
     return Object.keys(patch).length ? patch : null;
 };
 /* Is there something here worth keeping that isn't saved as it is? */

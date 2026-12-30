@@ -1,16 +1,17 @@
 import { songsByIds, songsByName } from '../../../lib/songLookup';
-import { lookupSpotify } from '../../../lib/spotifyLookup';
+import { playsMusic, spotifyByName } from '../../../lib/spotifyMatch';
+import { spotifyArtistId } from '../../../lib/artists';
 import { showsApi } from '../../../lib/showsApi';
-import { useStore } from '../../../lib/store';
 
 /*
- * Finds songs and photos for the artists on listed shows, and saves them
- * (admin-artists in api/_lib/showListings.js). An artist whose Apple Music page
- * the ticket site names gets those songs straight away. One found only by name
- * is saved as unsure and stays off the page until a person listens and agrees,
- * since two artists can share a name. Photos come from their Spotify page, as in
- * the line-up editor. Runs in the admin's browser: Apple limits how often one
- * place can ask.
+ * Finds who the artists on a listed show are, and saves it (admin-artists in
+ * api/_lib/showListings.js). Their Spotify page is what matters: the show's page
+ * then has their photo and top songs from Spotify by itself. It comes from the
+ * ticket page or the list, else by name (spotifyMatch.js).
+ *
+ * Only someone with no Spotify page gets songs from Apple Music. Found by name
+ * alone, those are saved as unsure and stay off the page until a person listens and
+ * agrees. Runs in the admin's browser: Apple limits how often one place can ask.
  */
 const NO_SONGS = ['Comedy', 'Theatre'];
 const GAP_MS = 3200; // Apple allows about 20 searches a minute.
@@ -28,13 +29,6 @@ const searchName = async (name) => {
     return songs;
 };
 
-const photoOf = async (link) => {
-    try {
-        const { file } = await lookupSpotify(link);
-        return file ? await useStore.getState().uploadFile(file) || '' : '';
-    } catch { return ''; }
-};
-
 /* No songs yet, or only a guess by name for someone whose Apple Music page we now know. */
 const needsSongs = (a) => !a.songs?.length || Boolean(a.unsure && a.appleId);
 
@@ -42,19 +36,24 @@ export const artistsOf = (s) => (s.artists?.length ? s.artists : (s.lineup || []
 
 /* One show. → { ok, show } or { ok: false, error }. Throws when Apple turns us away, so the caller stops there. */
 export const fillArtists = async (show) => {
-    const artists = artistsOf(show);
-    const ids = artists.filter(a => a.appleId && needsSongs(a)).map(a => a.appleId);
+    const music = !NO_SONGS.includes(show.type);
+    const artists = [];
+    for (const a of artistsOf(show)) {
+        const look = music && !a.spotify && playsMusic(a.role);
+        artists.push({ ...a, spotify: a.spotify || (look ? await spotifyByName(a.name).catch(() => '') : '') });
+    }
+    const left = artists.filter(a => !spotifyArtistId(a.spotify) && playsMusic(a.role));
+    const ids = left.filter(a => a.appleId && needsSongs(a)).map(a => a.appleId);
     const known = ids.length ? await songsByIds(ids) : new Map();
     const found = [];
     for (const a of artists) {
-        let songs = needsSongs(a) ? known.get(a.appleId) || [] : [];
+        let songs = left.includes(a) && needsSongs(a) ? known.get(a.appleId) || [] : [];
         let unsure = false;
-        if (!songs.length && !a.songs?.length && !a.appleId && !NO_SONGS.includes(show.type)) {
+        if (music && left.includes(a) && !songs.length && !a.songs?.length && !a.appleId) {
             songs = await searchName(a.name);
             unsure = songs.length > 0;
         }
-        const image = !a.image && /\/artist\//.test(a.spotify || '') ? await photoOf(a.spotify) : '';
-        if (songs.length || image) found.push({ name: a.name, songs, unsure, image });
+        if (songs.length || a.spotify) found.push({ name: a.name, spotify: a.spotify, songs, unsure });
     }
     const res = await showsApi('admin-artists', { id: show.id, artists: found }, { timeoutMs: 30000 });
     return res.ok ? { ok: true, show: res.data.show } : res;

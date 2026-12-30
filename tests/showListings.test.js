@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { checkAgainst, handleGo, handleShows, runShowChecks, runShowReminders } from '../api/_lib/showListings.js';
 import sharp from 'sharp';
+import { readShowList } from '../src/lib/showList.js';
 import { setMediaBucketForTests, savePicture } from '../api/_lib/media.js';
 import { fetchPage, fetchPicture, readShowHtml } from '../api/_lib/showPage.js';
 import { isSizedMedia, sizedImage } from '../src/lib/image.js';
@@ -280,6 +281,19 @@ describe('Shows sold on other apps', () => {
         expect(await songs(1, true)).toMatchObject({ unsure: true });
         expect(await songs(2, false)).toMatchObject({ unsure: false, songs: [song(2)] });
         expect((await songs(3, false)).songs).toEqual([song(2)]);
+    });
+
+    it('takes Spotify pages from the list or the admin’s lookup, and never swaps one that’s there', async () => {
+        const link = (c) => `https://open.spotify.com/artist/${c.repeat(22)}`;
+        const live = await publish({ artists: [{ name: 'MC Ravi' }, { name: 'DJ Tara', spotify: link('t') }] });
+        const list = readShowList(JSON.stringify([{ title: 'Nightshift', date: '2099-02-13', ticketUrl: SHOW.ticketUrl, lineup: ['mc ravi', 'DJ Tara'], artists: [{ name: 'MC Ravi', spotify: `${link('a')}?si=x` }, { name: 'DJ Tara', spotify: link('z') }, { name: 'X', spotify: 'https://evil.example' }], detailsOnly: true }]), '2098-01-01').shows;
+        const { updated } = (await call(db, { action: 'admin-import', body: { shows: list }, user: team, staff: true, reader: async () => ({ status: 403, html: '' }) })).data;
+        expect(updated[0]).toMatchObject({ id: live.id, status: 'live', flags: [], priceFrom: 799 });
+        expect(updated[0].artists.map(a => a.spotify)).toEqual([link('a'), link('t')]);
+        const next = await publish({ title: 'Later', artists: [{ name: 'Zoya' }] });
+        const { show } = (await call(db, { action: 'admin-artists', body: { id: next.id, artists: [{ name: 'Zoya', spotify: link('b') }] }, user: team, staff: true })).data;
+        expect(show.artists[0].spotify).toBe(link('b'));
+        expect(show.artistsAt).toBeTruthy();
     });
 
     it('/go counts the tap and only ever opens a link the team saved', async () => {
