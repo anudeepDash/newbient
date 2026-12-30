@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import SearchX from 'lucide-react/dist/esm/icons/search-x';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
+import SearchX from '../../../icons/search-x';
+import ArrowLeft from '../../../icons/arrow-left';
 import { Button, Sheet } from '../../../components/app';
 import { useAppStore } from '../../../lib/store/appStore';
 import useDynamicMeta from '../../../hooks/useDynamicMeta';

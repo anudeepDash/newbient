@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import LayoutTemplate from 'lucide-react/dist/esm/icons/layout-template';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Send from 'lucide-react/dist/esm/icons/send';
+import LayoutTemplate from '../../../icons/layout-template';
+import RefreshCw from '../../../icons/refresh-cw';
+import Search from '../../../icons/search';
+import Send from '../../../icons/send';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { callOutreach } from '../campaigns/outreach/outreachApi';

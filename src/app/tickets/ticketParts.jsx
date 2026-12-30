@@ -1,7 +1,7 @@
 import React from 'react';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import Minus from '../../icons/minus';
+import Plus from '../../icons/plus';
+import ChevronDown from '../../icons/chevron-down';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
 

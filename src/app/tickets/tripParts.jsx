@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Users from 'lucide-react/dist/esm/icons/users';
+import ChevronLeft from '../../icons/chevron-left';
+import ChevronRight from '../../icons/chevron-right';
+import Check from '../../icons/check';
+import X from '../../icons/x';
+import Clock from '../../icons/clock';
+import Users from '../../icons/users';
 import { Button } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';

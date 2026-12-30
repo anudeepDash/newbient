@@ -1634,3 +1634,25 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 @media (prefers-reduced-motion: reduce) {
   .page-sheen { animation: none; opacity: 0; }
 }
+
+/* Tick boxes in the site's look: a rounded box that fills with the accent and a drawn tick.
+   Only the ones the design already coloured (accent-…); hidden and custom ones are left alone. */
+input[type="checkbox"][class*="accent-"] {
+  --tick: #059669;
+  -webkit-appearance: none; appearance: none;
+  flex-shrink: 0; cursor: pointer; border-radius: 7px;
+  border: 1.5px solid rgba(15, 23, 42, 0.22); background: rgba(255, 255, 255, 0.7) center / 78% no-repeat;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.dark input[type="checkbox"][class*="accent-"] { border-color: rgba(255, 255, 255, 0.22); background-color: rgba(255, 255, 255, 0.05); }
+input[type="checkbox"][class*="accent-indigo"], input[type="checkbox"][class*="accent-violet"], input[type="checkbox"][class*="accent-blue"] { --tick: #4f46e5; }
+input[type="checkbox"][class*="accent-"]:checked {
+  background-color: var(--tick) !important; border-color: var(--tick) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.700 4.700L19 7.500'/%3E%3C/svg%3E") !important;
+}
+input[type="checkbox"][class*="accent-"]:indeterminate {
+  background-color: var(--tick) !important; border-color: var(--tick) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") !important;
+}
+input[type="checkbox"][class*="accent-"]:focus-visible { outline: 2px solid var(--tick); outline-offset: 2px; }
+input[type="checkbox"][class*="accent-"]:disabled { cursor: not-allowed; opacity: 0.45; }

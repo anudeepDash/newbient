@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import RotateCcw from '../../../../icons/rotate-ccw';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card } from '../../ui';

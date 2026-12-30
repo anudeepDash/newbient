@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Check from 'lucide-react/dist/esm/icons/check';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Download from 'lucide-react/dist/esm/icons/download';
+import AlertTriangle from '../../../icons/alert-triangle';
+import Check from '../../../icons/check';
+import ClipboardPaste from '../../../icons/clipboard-paste';
+import Copy from '../../../icons/copy';
+import Download from '../../../icons/download';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { areaCls } from '../uploads/UploadKit';

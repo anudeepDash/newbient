@@ -1,14 +1,17 @@
 import React, { useRef, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import SuggestInput from '../../ui/SuggestInput';
+import ThemedDate from '../ThemedDate';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
 import { cn } from '../../../lib/utils';
 import { areaCls, fieldCls } from '../uploads/UploadKit';
 
 /* Small form pieces shared by the studio's edit sheets. */
 
-export const TextInput = ({ value, onChange, className, ...rest }) => (
-    <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={cn(fieldCls, className)} {...rest} />
-);
+export const TextInput = ({ value, onChange, className, options, ...rest }) => {
+    const Comp = rest.type === 'date' ? ThemedDate : options ? SuggestInput : 'input';
+    return <Comp value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={cn(fieldCls, className)} {...rest} {...(options ? { options } : {})} />;
+};
 
 export const TextArea = ({ value, onChange, rows = 3, className, ...rest }) => (
     <textarea value={value ?? ''} onChange={(e) => onChange(e.target.value)} rows={rows} className={cn(areaCls, 'resize-y leading-relaxed', className)} {...rest} />

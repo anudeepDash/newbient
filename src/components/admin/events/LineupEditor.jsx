@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Music from 'lucide-react/dist/esm/icons/music';
-import X from 'lucide-react/dist/esm/icons/x';
-import Upload from 'lucide-react/dist/esm/icons/upload';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Music from '../../../icons/music';
+import X from '../../../icons/x';
+import Upload from '../../../icons/upload';
 import { Button } from '../ui';
 import { fieldCls, areaCls } from '../uploads/UploadKit';
 import SongList from '../../app/SongList';

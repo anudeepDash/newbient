@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Send from 'lucide-react/dist/esm/icons/send';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
-import Users from 'lucide-react/dist/esm/icons/users';
+import Send from '../../../../icons/send';
+import CircleCheck from '../../../../icons/circle-check';
+import LogIn from '../../../../icons/log-in';
+import Users from '../../../../icons/users';
 import { useAppStore } from '../../../../lib/store/appStore';
 import { useAuthGate } from '../../../auth/AuthGate';
 import { Button, TextInput, INPUT, ERROR_RING, WhatsAppLogo } from '../../../../components/app';

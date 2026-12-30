@@ -1,24 +1,25 @@
 import React, { useState, useMemo, useRef } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useSearchParams } from 'react-router-dom';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import X from 'lucide-react/dist/esm/icons/x';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import User from 'lucide-react/dist/esm/icons/user';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Award from 'lucide-react/dist/esm/icons/award';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Plus from '../../icons/plus';
+import FileText from '../../icons/file-text';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Eye from '../../icons/eye';
+import X from '../../icons/x';
+import Upload from '../../icons/upload';
+import CheckCircle from '../../icons/check-circle';
+import Clock from '../../icons/clock';
+import AlertTriangle from '../../icons/alert-triangle';
+import User from '../../icons/user';
+import Copy from '../../icons/copy';
+import ExternalLink from '../../icons/external-link';
+import RefreshCw from '../../icons/refresh-cw';
+import Loader2 from '../../icons/loader-2';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Award from '../../icons/award';
+import Inbox from '../../icons/inbox';
 
 import ExportMenu from '../../components/admin/ExportMenu';
 import { exportSubtitle, fileDate } from '../../lib/xlsx';
@@ -412,7 +413,7 @@ const OtherIncomeManagement = () => {
                         <input className={fieldCls} type="number" inputMode="decimal" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" required />
                     </Field>
                     <Field label="Date">
-                        <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                        <ThemedDate className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                     </Field>
                 </div>
             </Section>
@@ -521,7 +522,7 @@ const OtherIncomeManagement = () => {
                             <Select label="Month" value={monthFilter} onChange={setMonth} className="sm:w-36" options={[{ value: 'all', label: 'All time' }, ...monthOptions.map(m => ({ value: m, label: monthLabel(m) }))]} />
                             <label className="relative">
                                 <span className="sr-only">Exact day</span>
-                                <input
+                                <ThemedDate
                                     type="date"
                                     value={dateFilter}
                                     onChange={(e) => setFilter('date', e.target.value || null)}

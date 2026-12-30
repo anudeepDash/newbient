@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import Upload from '../../../icons/upload';
+import RotateCcw from '../../../icons/rotate-ccw';
+import ChevronDown from '../../../icons/chevron-down';
 import { cn } from '../../../lib/utils';
 import { fieldCls } from '../uploads/UploadKit';
 

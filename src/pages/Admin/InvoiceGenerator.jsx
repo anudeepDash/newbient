@@ -1,39 +1,41 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import SuggestInput from '../../components/ui/SuggestInput';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useNavigate, Link, useParams } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import ListOrdered from 'lucide-react/dist/esm/icons/list-ordered';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Maximize2 from 'lucide-react/dist/esm/icons/maximize-2';
-import Minimize2 from 'lucide-react/dist/esm/icons/minimize-2';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import X from 'lucide-react/dist/esm/icons/x';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Landmark from 'lucide-react/dist/esm/icons/landmark';
-import Stamp from 'lucide-react/dist/esm/icons/stamp';
-import Bookmark from 'lucide-react/dist/esm/icons/bookmark';
+import ArrowLeft from '../../icons/arrow-left';
+import Save from '../../icons/save';
+import Download from '../../icons/download';
+import Share2 from '../../icons/share-2';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import ExternalLink from '../../icons/external-link';
+import Mail from '../../icons/mail';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Building2 from '../../icons/building-2';
+import ListOrdered from '../../icons/list-ordered';
+import CreditCard from '../../icons/credit-card';
+import ShieldCheck from '../../icons/shield-check';
+import Plus from '../../icons/plus';
+import Trash2 from '../../icons/trash-2';
+import Copy from '../../icons/copy';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import ChevronLeft from '../../icons/chevron-left';
+import ChevronRight from '../../icons/chevron-right';
+import Minus from '../../icons/minus';
+import Maximize2 from '../../icons/maximize-2';
+import Minimize2 from '../../icons/minimize-2';
+import Paperclip from '../../icons/paperclip';
+import Upload from '../../icons/upload';
+import CheckCircle2 from '../../icons/check-circle-2';
+import AlertTriangle from '../../icons/alert-triangle';
+import AlertCircle from '../../icons/alert-circle';
+import X from '../../icons/x';
+import Sparkles from '../../icons/sparkles';
+import FileText from '../../icons/file-text';
+import Landmark from '../../icons/landmark';
+import Stamp from '../../icons/stamp';
+import Bookmark from '../../icons/bookmark';
 import { useStore } from '../../lib/store';
 import { startLinks } from '../../lib/links';
 import { withLinkSources } from '../../hooks/useLinkSources';
@@ -969,8 +971,8 @@ const InvoiceGenerator = () => {
                                         <Field label="Invoice number">
                                             <input className={cn(fieldCls, numberClash && 'border-red-500/60')} value={formData.invoiceNumber} onChange={e => { numberAutoRef.current = false; set({ invoiceNumber: e.target.value.toUpperCase() }); }} autoCapitalize="characters" autoComplete="off" />
                                         </Field>
-                                        <Field label="Issue date"><input type="date" className={fieldCls} value={formData.invoiceDate || ''} onChange={e => set({ invoiceDate: e.target.value })} /></Field>
-                                        <Field label="Due date" optional><input type="date" className={fieldCls} value={formData.dueDate || ''} min={formData.invoiceDate || undefined} onChange={e => set({ dueDate: e.target.value })} /></Field>
+                                        <Field label="Issue date"><ThemedDate type="date" className={fieldCls} value={formData.invoiceDate || ''} onChange={e => set({ invoiceDate: e.target.value })} /></Field>
+                                        <Field label="Due date" optional><ThemedDate type="date" className={fieldCls} value={formData.dueDate || ''} min={formData.invoiceDate || undefined} onChange={e => set({ dueDate: e.target.value })} /></Field>
                                     </div>
                                     {numberClash && (
                                         <Note tone="red" className="mt-3">
@@ -990,11 +992,8 @@ const InvoiceGenerator = () => {
                                 <BuilderCard title="Bill to" hint="Who receives and pays this invoice">
                                     <div className="space-y-3">
                                         <Field label="Client name">
-                                            <input className={fieldCls} value={formData.clientName} onChange={e => set({ clientName: e.target.value })} placeholder="Company or person" list="invoice-known-clients" autoComplete="off" />
+                                            <SuggestInput className={fieldCls} value={formData.clientName} onChange={e => set({ clientName: e.target.value })} placeholder="Company or person" options={[...knownClients.values()].map(inv => inv.clientName)} />
                                         </Field>
-                                        <datalist id="invoice-known-clients">
-                                            {[...knownClients.values()].slice(0, 200).map(inv => <option key={inv.id} value={inv.clientName} />)}
-                                        </datalist>
                                         {canFillClient && (
                                             <button type="button" onClick={() => set({ clientAddress: knownClient.clientAddress || formData.clientAddress, clientGst: knownClient.clientGst || formData.clientGst, clientEmail: knownClient.clientEmail || formData.clientEmail })}
                                                 className={cn('flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold', a.border, a.soft)}>

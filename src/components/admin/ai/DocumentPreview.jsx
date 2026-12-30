@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import Minus from '../../../icons/minus';
+import Plus from '../../../icons/plus';
 import { cn } from '../../../lib/utils';
 import { getV2PaginatedPages, normalizeProposalData } from '../../../lib/proposalTemplateV2';
 import ProposalDocumentRenderer from '../../ui/ProposalDocumentRenderer';

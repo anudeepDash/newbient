@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
+import Loader2 from '../../../icons/loader-2';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { fieldCls } from '../uploads/UploadKit';

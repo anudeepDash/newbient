@@ -1,22 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Youtube from 'lucide-react/dist/esm/icons/youtube';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Twitter from 'lucide-react/dist/esm/icons/twitter';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Music from 'lucide-react/dist/esm/icons/music';
-import Ghost from 'lucide-react/dist/esm/icons/ghost';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Brain from 'lucide-react/dist/esm/icons/brain';
-import KeyRound from 'lucide-react/dist/esm/icons/key-round';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import X from 'lucide-react/dist/esm/icons/x';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import ThemedSelect from '../ThemedSelect';
+import ThemedDate from '../ThemedDate';
+import Eye from '../../../icons/eye';
+import EyeOff from '../../../icons/eye-off';
+import Instagram from '../../../icons/instagram';
+import Youtube from '../../../icons/youtube';
+import Send from '../../../icons/send';
+import Twitter from '../../../icons/twitter';
+import MessageCircle from '../../../icons/message-circle';
+import Music from '../../../icons/music';
+import Ghost from '../../../icons/ghost';
+import Globe from '../../../icons/globe';
+import Sparkles from '../../../icons/sparkles';
+import Brain from '../../../icons/brain';
+import KeyRound from '../../../icons/key-round';
+import Plus from '../../../icons/plus';
+import X from '../../../icons/x';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Trash2 from '../../../icons/trash-2';
 import { useStore } from '../../../lib/store';
 import { notifyAllUsers } from '../../../lib/notificationTriggers';
 import { cn } from '../../../lib/utils';
@@ -283,13 +285,13 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
                     <BuilderCard title="Dates" hint="Entries close automatically at the end time">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <Field label="Entries close on" optional>
-                                <input className={cn(fieldCls, bad('endDate'))} type="date" min={editing ? undefined : todayKey()} value={data.endDate || ''} onChange={(e) => set({ endDate: e.target.value })} />
+                                <ThemedDate className={cn(fieldCls, bad('endDate'))} type="date" min={editing ? undefined : todayKey()} value={data.endDate || ''} onChange={(e) => set({ endDate: e.target.value })} />
                             </Field>
                             <Field label="at" optional hint="End of day if empty">
-                                <input className={fieldCls} type="time" value={data.endTime || ''} disabled={!data.endDate} onChange={(e) => set({ endTime: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="time" value={data.endTime || ''} disabled={!data.endDate} onChange={(e) => set({ endTime: e.target.value })} />
                             </Field>
                             <Field label="Winners announced" optional className="col-span-2 sm:col-span-1">
-                                <input className={cn(fieldCls, bad('winnerAnnouncementDate'))} type="date" value={data.winnerAnnouncementDate || ''} onChange={(e) => set({ winnerAnnouncementDate: e.target.value })} />
+                                <ThemedDate className={cn(fieldCls, bad('winnerAnnouncementDate'))} type="date" value={data.winnerAnnouncementDate || ''} onChange={(e) => set({ winnerAnnouncementDate: e.target.value })} />
                             </Field>
                         </div>
                         <Hint k="endDate" /><Hint k="winnerAnnouncementDate" />
@@ -407,13 +409,13 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
                                 {data.showSpinWheel !== false && (
                                     <>
                                         <Field label="Extra spins" hint="Earned by inviting friends">
-                                            <select className={cn(fieldCls, 'max-w-[260px]')} value={String(data.bonusSpinEvery || 0)} onChange={(e) => set({ bonusSpinEvery: Number(e.target.value) })}>
+                                            <ThemedSelect className={cn(fieldCls, 'max-w-[260px]')} value={String(data.bonusSpinEvery || 0)} onChange={(e) => set({ bonusSpinEvery: Number(e.target.value) })}>
                                                 <option value="0">No extra spins</option>
                                                 <option value="1">One for every friend</option>
                                                 <option value="2">One for every 2 friends</option>
                                                 <option value="3">One for every 3 friends</option>
                                                 <option value="5">One for every 5 friends</option>
-                                            </select>
+                                            </ThemedSelect>
                                         </Field>
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">

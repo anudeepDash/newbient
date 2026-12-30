@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useNavigate, useParams } from 'react-router-dom';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import HelpCircle from 'lucide-react/dist/esm/icons/help-circle';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import FileSearch from 'lucide-react/dist/esm/icons/file-search';
+import ClipboardList from '../../icons/clipboard-list';
+import Eye from '../../icons/eye';
+import EyeOff from '../../icons/eye-off';
+import HelpCircle from '../../icons/help-circle';
+import Sparkles from '../../icons/sparkles';
+import Plus from '../../icons/plus';
+import FileSearch from '../../icons/file-search';
 import { useStore } from '../../lib/store';
 import ConnectedMenu from '../../components/admin/ConnectedMenu';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -387,10 +388,10 @@ const FormBuilder = () => {
                                     <>
                                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                             <Field label="Close on" optional>
-                                                <input className={fieldCls} type="date" value={closes.date} onChange={(e) => setCloses(e.target.value, closes.time)} />
+                                                <ThemedDate className={fieldCls} type="date" value={closes.date} onChange={(e) => setCloses(e.target.value, closes.time)} />
                                             </Field>
                                             <Field label="at" optional>
-                                                <input className={fieldCls} type="time" value={closes.time} disabled={!closes.date} onChange={(e) => setCloses(closes.date, e.target.value)} />
+                                                <ThemedDate className={fieldCls} type="time" value={closes.time} disabled={!closes.date} onChange={(e) => setCloses(closes.date, e.target.value)} />
                                             </Field>
                                             <Field label="Response limit" optional className="col-span-2 sm:col-span-1">
                                                 <input className={fieldCls} type="number" min="1" inputMode="numeric" value={form.responseLimit ?? ''} onChange={(e) => set({ responseLimit: e.target.value })} placeholder="No limit" />

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
+import Search from '../../../icons/search';
+import Megaphone from '../../../icons/megaphone';
 import { useAppStore } from '../../../lib/store/appStore';
 import { isCampaignCityMatch } from '../../../lib/constants';
 import { Card } from '../../../components/app';

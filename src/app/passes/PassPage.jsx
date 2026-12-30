@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Share from 'lucide-react/dist/esm/icons/share';
-import TicketX from 'lucide-react/dist/esm/icons/ticket-x';
+import Share from '../../icons/share';
+import TicketX from '../../icons/ticket-x';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import X from 'lucide-react/dist/esm/icons/x';
+import X from '../../icons/x';
 import { Button } from '../../components/app';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useCloseExpanded } from '../pages/ExpandedCard';

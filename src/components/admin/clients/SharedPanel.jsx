@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ThemedDate from '../ThemedDate';
+import Check from '../../../icons/check';
 import { cn } from '../../../lib/utils';
 import { callPoc } from '../../../lib/pocApi';
 import { useStore } from '../../../lib/store';
@@ -71,7 +72,7 @@ const Settlements = ({ client, save }) => {
                 ))}
             </ul>
             <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
-                <Field label="Date"><input type="date" {...field('date')} /></Field>
+                <Field label="Date"><ThemedDate type="date" {...field('date')} /></Field>
                 <Field label="Amount"><input inputMode="decimal" placeholder="₹" {...field('amount')} /></Field>
                 <Field label="Reference" optional><input maxLength={80} {...field('reference')} /></Field>
                 <Button type="submit" disabled={busy || !form.date || !(Number(form.amount) > 0)} className="h-12">{busy && <Spinner />} Add</Button>

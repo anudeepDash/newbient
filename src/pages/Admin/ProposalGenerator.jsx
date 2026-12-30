@@ -1,24 +1,25 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Download from 'lucide-react/dist/esm/icons/download';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Users from 'lucide-react/dist/esm/icons/users';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Target from 'lucide-react/dist/esm/icons/target';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import Briefcase from 'lucide-react/dist/esm/icons/briefcase';
-import ScrollText from 'lucide-react/dist/esm/icons/scroll-text';
+import Sparkles from '../../icons/sparkles';
+import Send from '../../icons/send';
+import Save from '../../icons/save';
+import Download from '../../icons/download';
+import RefreshCw from '../../icons/refresh-cw';
+import Lock from '../../icons/lock';
+import Copy from '../../icons/copy';
+import Users from '../../icons/users';
+import FileText from '../../icons/file-text';
+import ImageIcon from '../../icons/image';
+import Target from '../../icons/target';
+import ClipboardList from '../../icons/clipboard-list';
+import Layers from '../../icons/layers';
+import CreditCard from '../../icons/credit-card';
+import Building2 from '../../icons/building-2';
+import PenTool from '../../icons/pen-tool';
+import Paperclip from '../../icons/paperclip';
+import Briefcase from '../../icons/briefcase';
+import ScrollText from '../../icons/scroll-text';
 
 import { useStore } from '../../lib/store';
 import { startLinks } from '../../lib/links';
@@ -294,7 +295,7 @@ const ProposalGenerator = () => {
         if (locked) return currentId;
         if (saving) return null;
         const clash = formData.proposalNumber !== autoNumberRef.current && clashWith(formData.proposalNumber);
-        if (clash && !window.confirm(`${formData.proposalNumber} is already used by another proposal${clash.clientName ? ` (${clash.clientName})` : ''}. Save with the same number anyway?`)) return null;
+        if (clash && !(await askConfirm({ title: `${formData.proposalNumber} is already used`, body: `Another proposal has this number${clash.clientName ? ` (${clash.clientName})` : ''}.`, confirmLabel: 'Use it anyway' }))) return null;
         setSaving(true);
         setAutosaveStatus('saving');
         try {
@@ -320,7 +321,7 @@ const ProposalGenerator = () => {
     const leave = async () => {
         if (dirtyRef.current && !locked && !notFound) {
             const pid = await save({ quiet: true });
-            if (!pid && !window.confirm("Your latest changes aren't saved. Leave anyway?")) return;
+            if (!pid && !(await askConfirm({ title: 'Leave without saving?', body: 'Your latest changes aren’t saved.', confirmLabel: 'Leave', cancelLabel: 'Stay', danger: true }))) return;
         }
         navigate('/admin/proposals');
     };

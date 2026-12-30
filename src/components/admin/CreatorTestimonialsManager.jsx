@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from 'react';
+import SuggestInput from '../ui/SuggestInput';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { PREDEFINED_CITIES, CREATOR_NICHES } from '../../lib/constants';
 import { cn } from '../../lib/utils';
-import Star from 'lucide-react/dist/esm/icons/star';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import MessageSquareQuote from 'lucide-react/dist/esm/icons/message-square-quote';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
+import Star from '../../icons/star';
+import Plus from '../../icons/plus';
+import Pencil from '../../icons/pencil';
+import Trash2 from '../../icons/trash-2';
+import Eye from '../../icons/eye';
+import EyeOff from '../../icons/eye-off';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import MoreHorizontal from '../../icons/more-horizontal';
+import MessageSquareQuote from '../../icons/message-square-quote';
+import Loader2 from '../../icons/loader-2';
 import Sheet from './Sheet';
 import { accent } from './theme';
 import { Button, Badge, Avatar, EmptyState, Menu, MenuItem } from './ui';
@@ -177,8 +178,7 @@ const TestimonialEditor = ({ open, editing, onClose }) => {
                             </ThemedSelect>
                         </Field>
                         <Field label="Niche" optional>
-                            <input className={fieldCls} list="testimonial-niches" value={form.niche} onChange={(e) => set('niche')(e.target.value)} placeholder="Fashion & Luxury" />
-                            <datalist id="testimonial-niches">{CREATOR_NICHES.map(n => <option key={n} value={n} />)}</datalist>
+                            <SuggestInput className={fieldCls} options={CREATOR_NICHES} value={form.niche} onChange={(e) => set('niche')(e.target.value)} placeholder="Fashion & Luxury" />
                         </Field>
                     </div>
                     {(cityIsCustom || form.city === '') && (

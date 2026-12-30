@@ -1,4 +1,5 @@
 import React from 'react';
+import { askConfirm } from '../../../ui/askConfirm';
 import { Toggle, Field, fieldCls } from '../../uploads/UploadKit';
 import ThemedSelect from '../../ThemedSelect';
 import { TextInput, TextArea, ListCard, RowActions, AddButton, moveItem } from './parts';
@@ -194,7 +195,7 @@ const BlocksEditor = ({ blocks = [], onChange, emptyHint }) => {
                             count={list.length}
                             onMove={(i, d) => onChange(moveItem(list, i, d))}
                             onDuplicate={(i) => onChange([...list.slice(0, i + 1), { ...JSON.parse(JSON.stringify(list[i])), id: newId() }, ...list.slice(i + 1)])}
-                            onRemove={(i) => { if (window.confirm(`Remove this ${labelOf(list[i].type).toLowerCase()}?`)) onChange(list.filter((_, j) => j !== i)); }}
+                            onRemove={async (i) => { if (await askConfirm({ title: `Remove this ${labelOf(list[i].type).toLowerCase()}?`, confirmLabel: 'Remove', danger: true })) onChange(list.filter((_, j) => j !== i)); }}
                             removeLabel="Remove block"
                         />
                     )}

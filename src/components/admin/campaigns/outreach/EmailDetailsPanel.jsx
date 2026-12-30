@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import Mail from 'lucide-react/dist/esm/icons/mail';
+import SuggestInput from '../../../ui/SuggestInput';
+import Mail from '../../../../icons/mail';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { previewEmailHtml } from '../../../../lib/emailTemplates';
@@ -71,8 +72,7 @@ const EmailDetailsPanel = ({ campaign, applications = [], settings }) => {
             <Card className="min-w-0 space-y-4 p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Email" hint={match ? `On this campaign: ${match.fullName || 'a creator'}.` : 'Paste any email address.'}>
-                        <input className={fieldCls} type="email" inputMode="email" autoCapitalize="off" autoCorrect="off" list="campaign-emails" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="creator@gmail.com" />
-                        <datalist id="campaign-emails">{known.map(e => <option key={e} value={e} />)}</datalist>
+                        <SuggestInput className={fieldCls} type="email" inputMode="email" autoCapitalize="off" autoCorrect="off" options={known} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="creator@gmail.com" />
                     </Field>
                     <Field label="Their name" optional hint="Used in “Hi …”.">
                         <input className={fieldCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={match?.fullName || 'Riya Sharma'} />

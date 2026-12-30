@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Activity from 'lucide-react/dist/esm/icons/activity';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
+import RefreshCw from '../../../icons/refresh-cw';
+import Activity from '../../../icons/activity';
+import TriangleAlert from '../../../icons/triangle-alert';
+import Hourglass from '../../../icons/hourglass';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { Button } from '../ui';

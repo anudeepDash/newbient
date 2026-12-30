@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import Ticket from '../../../icons/ticket';
+import ChevronRight from '../../../icons/chevron-right';
+import Plus from '../../../icons/plus';
 import { useStore } from '../../../lib/store';
 import { useStoreSnapshot } from '../../../hooks/useStoreSubscription';
 import { isTrip } from '../../../lib/ticketing';

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
+import ExternalLink from '../../icons/external-link';
+import MapPin from '../../icons/map-pin';
 import { useAppStore } from '../../lib/store/appStore';
 import { Button, CARD_TYPES } from '../../components/app';
 import { isPresent } from '../../lib/present';

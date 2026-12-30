@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Users from 'lucide-react/dist/esm/icons/users';
+import { askConfirm } from '../../components/ui/askConfirm';
+import MapPin from '../../icons/map-pin';
+import Plus from '../../icons/plus';
+import Copy from '../../icons/copy';
+import ExternalLink from '../../icons/external-link';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Pencil from '../../icons/pencil';
+import Trash2 from '../../icons/trash-2';
+import UserPlus from '../../icons/user-plus';
+import Mail from '../../icons/mail';
+import RefreshCw from '../../icons/refresh-cw';
+import MessageCircle from '../../icons/message-circle';
+import Users from '../../icons/users';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { copyToClipboard } from '../../lib/clipboard';
@@ -203,7 +204,7 @@ const CreatorGroupsPage = () => {
         }
     };
     const remove = async (g) => {
-        if (!window.confirm(`Delete the ${g.city} group? Creators will no longer see its invite link.`)) return;
+        if (!(await askConfirm({ title: `Delete the ${g.city} group?`, body: 'Creators will no longer see its invite link.', confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteCreatorGroup(g.id);
             addToast('Group deleted.', 'success');
@@ -215,7 +216,7 @@ const CreatorGroupsPage = () => {
         }
     };
     const seed = async () => {
-        if (!window.confirm('Add the 8 official city WhatsApp groups? Existing groups are kept.')) return;
+        if (!(await askConfirm({ title: 'Add the 8 official city WhatsApp groups?', body: 'Groups already here are kept.', confirmLabel: 'Add them' }))) return;
         setSeeding(true);
         try {
             await useStore.getState().seedDefaultCreatorGroups?.();

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Send from '../../../icons/send';
+import AlertTriangle from '../../../icons/alert-triangle';
 import Sheet from '../Sheet';
 import { Button, Badge, SearchInput } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';

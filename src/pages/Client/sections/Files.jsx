@@ -1,5 +1,5 @@
 import React from 'react';
-import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import ArrowUpRight from '../../../icons/arrow-up-right';
 import { Card } from '../../../components/admin/ui';
 import { Empty } from '../parts';
 import { Tile } from '../icons';

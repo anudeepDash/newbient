@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import Flame from 'lucide-react/dist/esm/icons/flame';
-import Coins from 'lucide-react/dist/esm/icons/coins';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Flame from '../../icons/flame';
+import Coins from '../../icons/coins';
+import Gift from '../../icons/gift';
+import Check from '../../icons/check';
+import Loader2 from '../../icons/loader-2';
+import ChevronRight from '../../icons/chevron-right';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { useNbPoints, streakState, STREAK_WEEK, DAILY_POINTS, WEEK_BONUS } from './useNbPoints';

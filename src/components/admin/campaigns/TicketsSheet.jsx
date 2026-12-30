@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Send from 'lucide-react/dist/esm/icons/send';
-import X from 'lucide-react/dist/esm/icons/x';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Search from 'lucide-react/dist/esm/icons/search';
+import SuggestInput from '../../ui/SuggestInput';
+import QrCode from '../../../icons/qr-code';
+import FileSpreadsheet from '../../../icons/file-spreadsheet';
+import Download from '../../../icons/download';
+import Upload from '../../../icons/upload';
+import FileText from '../../../icons/file-text';
+import Link2 from '../../../icons/link-2';
+import Send from '../../../icons/send';
+import X from '../../../icons/x';
+import Users from '../../../icons/users';
+import Search from '../../../icons/search';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
@@ -517,8 +518,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                         ? <Field label="Given to each"><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={handQty} onChange={e => setHandQty(e.target.value)} /></Field>
                                         : <Field label={`${passKind === 'guestlist' ? 'Admit each' : 'Tickets each'}${passTiers.length ? ' (default)' : ''}`}><input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} /></Field>}
                                     <Field label={categories.length ? 'Category (default)' : 'Category'} optional>
-                                        <input className={fieldCls} value={tier} onChange={e => setTier(e.target.value)} placeholder="e.g. VIP" list="ts-categories" />
-                                        <datalist id="ts-categories">{categories.map(t => <option key={t.name} value={t.name} />)}</datalist>
+                                        <SuggestInput className={fieldCls} value={tier} onChange={e => setTier(e.target.value)} placeholder="e.g. VIP" options={categories.map(t => t.name)} />
                                     </Field>
                                     <Field label="Note" optional><input className={fieldCls} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Entry from Gate 2" /></Field>
                                 </div>

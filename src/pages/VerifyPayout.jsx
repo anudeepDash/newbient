@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import User from 'lucide-react/dist/esm/icons/user';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import Check from 'lucide-react/dist/esm/icons/check';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Activity from 'lucide-react/dist/esm/icons/activity';
+import ShieldCheck from '../icons/shield-check';
+import ShieldAlert from '../icons/shield-alert';
+import Eye from '../icons/eye';
+import ExternalLink from '../icons/external-link';
+import Lock from '../icons/lock';
+import Calendar from '../icons/calendar';
+import User from '../icons/user';
+import CreditCard from '../icons/credit-card';
+import Check from '../icons/check';
+import FileText from '../icons/file-text';
+import Activity from '../icons/activity';
 
 const VerifyPayout = () => {
     const [searchParams] = useSearchParams();

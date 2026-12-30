@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import Layers from 'lucide-react/dist/esm/icons/layers';
+import Layers from '../../../icons/layers';
 import { Card, Button } from '../../../components/app';
 import { campaignCard, campaignStage as stageOf, campaignStageLabel } from '../../cards';
 import { appPath } from '../../host';

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import Target from 'lucide-react/dist/esm/icons/target';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Medal from 'lucide-react/dist/esm/icons/medal';
+import Target from '../../../icons/target';
+import Check from '../../../icons/check';
+import Minus from '../../../icons/minus';
+import Medal from '../../../icons/medal';
 import { cn } from '../../../lib/utils';
 import { Badge, Button } from '../ui';
 import Sheet from '../Sheet';

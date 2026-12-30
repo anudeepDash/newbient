@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import ThemedDate from '../ThemedDate';
+import Eye from '../../../icons/eye';
+import ChevronDown from '../../../icons/chevron-down';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { Field, Section, Toggle, Choice, fieldCls, areaCls } from '../uploads/UploadKit';
@@ -204,7 +205,7 @@ const GuestlistEditor = ({ open, onClose, guestlist, onSaved }) => {
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field label="Date" optional>
-                            <input className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
                         </Field>
                         <Field label="Time" optional hint="Shown on the page and the pass">
                             <input className={fieldCls} value={form.time} onChange={(e) => set({ time: e.target.value })} placeholder="8 PM onwards" maxLength={40} />

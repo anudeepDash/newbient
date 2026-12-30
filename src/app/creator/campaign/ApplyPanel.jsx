@@ -1,9 +1,9 @@
 import React from 'react';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import IdCard from 'lucide-react/dist/esm/icons/id-card';
-import UserRound from 'lucide-react/dist/esm/icons/user-round';
+import Zap from '../../../icons/zap';
+import FileText from '../../../icons/file-text';
+import Share2 from '../../../icons/share-2';
+import IdCard from '../../../icons/id-card';
+import UserRound from '../../../icons/user-round';
 import { Button } from '../../../components/app';
 import { isPresent } from '../../../lib/present';
 import { cn } from '../../../lib/utils';

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
+import Copy from '../../../../icons/copy';
 import Sheet from '../../Sheet';
 import { Button, Badge } from '../../ui';
 import { useStore } from '../../../../lib/store';

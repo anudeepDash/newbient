@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import FileIcon from 'lucide-react/dist/esm/icons/file';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Play from 'lucide-react/dist/esm/icons/play';
+import FileIcon from '../../icons/file';
+import FileText from '../../icons/file-text';
+import Link2 from '../../icons/link-2';
+import Play from '../../icons/play';
 import { cn } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';
 import { useAccent } from '../../components/admin/theme';

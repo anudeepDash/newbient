@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import X from 'lucide-react/dist/esm/icons/x';
+import SuggestInput from '../../ui/SuggestInput';
+import ThemedDate from '../ThemedDate';
+import Upload from '../../../icons/upload';
+import Plus from '../../../icons/plus';
+import ImageIcon from '../../../icons/image';
+import X from '../../../icons/x';
 import { useStore } from '../../../lib/store';
 import { uploadMedia } from '../../../lib/media';
 import { CREATIVE_STATUSES, creativeKind, httpsLink, latestVersion } from '../../../lib/clientDashboard';
@@ -97,9 +99,9 @@ const AddSheet = ({ groups, call, onClose, onDone }) => {
             <div className="space-y-4">
                 <FilesInput value={value} onChange={setValue} multiple />
                 {single && <Field label="Title" optional hint="Without one we use the file’s name"><input maxLength={160} {...field('title')} /></Field>}
-                <Field label="Group" optional hint="Keeps related ones together, like “Launch posts”"><input maxLength={80} list="client-groups" {...field('group')} /><datalist id="client-groups">{groups.map(g => <option key={g} value={g} />)}</datalist></Field>
+                <Field label="Group" optional hint="Keeps related ones together, like “Launch posts”"><SuggestInput maxLength={80} options={groups} {...field('group')} /></Field>
                 <Field label="Caption" optional><textarea rows={3} {...field('caption', areaCls)} /></Field>
-                <Field label="Needed by" optional><input type="date" {...field('due')} /></Field>
+                <Field label="Needed by" optional><ThemedDate type="date" {...field('due')} /></Field>
             </div>
         </Sheet>
     );
@@ -143,7 +145,7 @@ const DetailSheet = ({ creative: c, call, onClose, onDone, ask }) => {
                     <Field label="Title"><input maxLength={160} {...field('title')} /></Field>
                     <Field label="Group" optional><input maxLength={80} {...field('group')} /></Field>
                     <Field label="Caption" optional><textarea rows={3} {...field('caption', areaCls)} /></Field>
-                    <Field label="Needed by" optional><input type="date" {...field('due')} /></Field>
+                    <Field label="Needed by" optional><ThemedDate type="date" {...field('due')} /></Field>
                     <div className="flex flex-wrap justify-between gap-2">
                         <Button onClick={() => run('edit', 'client-admin-creative', { op: 'edit', ...form })} disabled={!dirty || Boolean(busy)}>{busy === 'edit' && <Spinner />} Save details</Button>
                         <Button variant="ghost" className="text-red-500" onClick={() => ask({ title: `Delete ${c.title}?`, body: 'The client won’t see it any more, and its comments are deleted too. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-creative', { op: 'delete', creativeId: c.id })) { onClose(); onDone(); } } })}>Delete</Button>

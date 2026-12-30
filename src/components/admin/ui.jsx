@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import Search from 'lucide-react/dist/esm/icons/search';
-import X from 'lucide-react/dist/esm/icons/x';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Search from '../../icons/search';
+import X from '../../icons/x';
+import ChevronLeft from '../../icons/chevron-left';
+import ChevronRight from '../../icons/chevron-right';
 import { cn } from '../../lib/utils';
 import { accent, useAccent } from './theme';
 import ThemedSelect from './ThemedSelect';
@@ -420,23 +420,28 @@ export const Menu = ({ trigger, children, align = 'right', className, title }) =
     );
 };
 
-export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'button', className, ...rest }) => (
+export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'button', className, ...rest }) => {
+    const a = useAccent();
+    return (
     <Comp
         type={Comp === 'button' ? 'button' : undefined}
         className={cn(
-            'flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-colors disabled:opacity-50',
+            'group/item flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl py-1.5 pl-1.5 pr-3 text-left text-[14px] font-semibold transition-colors disabled:opacity-50',
             danger ? 'text-red-500 hover:bg-red-500/10' : 'nb-glass-option text-gray-900 dark:text-white',
             className
         )}
         {...rest}
     >
-        {Icon && <Icon size={14} className={cn('mt-0.5 shrink-0', danger ? 'text-red-500' : 'text-gray-400')} />}
+        {Icon && (
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', danger ? 'bg-red-500/10 text-red-500' : cn('nb-glass-well', a.text))}><Icon size={16} /></span>
+        )}
         <span className="min-w-0 flex-1">
             <span className="block">{children}</span>
             {hint && <span className="mt-0.5 block truncate text-[12px] font-medium text-gray-500 dark:text-zinc-400">{hint}</span>}
         </span>
     </Comp>
-);
+    );
+};
 
 // Card / list switch. Remembers the choice per page in this browser.
 export const useViewMode = (key, fallback = 'list') => {

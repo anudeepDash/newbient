@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import X from 'lucide-react/dist/esm/icons/x';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import ThemedDate from '../ThemedDate';
+import Eye from '../../../icons/eye';
+import EyeOff from '../../../icons/eye-off';
+import Plus from '../../../icons/plus';
+import X from '../../../icons/x';
+import ExternalLink from '../../../icons/external-link';
 import { useStore } from '../../../lib/store';
 import { notifyAllUsers } from '../../../lib/notificationTriggers';
 import { cn } from '../../../lib/utils';
@@ -270,14 +271,14 @@ const GigEditor = ({ gig, forms, onDone }) => {
                                     </div>
                                 )}
                                 <div className="flex gap-2">
-                                    <input className={fieldCls} type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addDate(); } }} />
+                                    <ThemedDate className={fieldCls} type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addDate(); } }} />
                                     <Button variant="secondary" onClick={() => addDate()} disabled={!newDate} className="h-12 shrink-0"><Plus size={15} /> Add</Button>
                                 </div>
                                 {!data.dates.length && <p className="mt-1 text-[11px] text-gray-500">No dates yet. The card shows “TBA”.</p>}
                             </div>
                             <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
                                 <Field label="Reporting time" optional>
-                                    <input className={fieldCls} type="time" value={data.time || ''} onChange={(e) => set({ time: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="time" value={data.time || ''} onChange={(e) => set({ time: e.target.value })} />
                                 </Field>
                                 <Field label="Location">
                                     <input className={cn(fieldCls, err('location') && 'border-red-500/60')} value={data.location || ''} onChange={(e) => set({ location: e.target.value })} placeholder="e.g. Jayamahal Palace" />

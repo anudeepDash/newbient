@@ -1,6 +1,7 @@
 import React from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import ThemedDate from '../../ThemedDate';
+import Copy from '../../../../icons/copy';
+import ExternalLink from '../../../../icons/external-link';
 import { cn } from '../../../../lib/utils';
 import { copyToClipboard } from '../../../../lib/clipboard';
 import { useStore } from '../../../../lib/store';
@@ -126,14 +127,14 @@ const OpenFormCard = ({ form, set, title, targetCity, errors, err }) => {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Event date" optional>
-                        <input type="date" className={fieldCls} value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
+                        <ThemedDate type="date" className={fieldCls} value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
                     </Field>
                     <Field label="Applications close" optional hint="End of this day, India time.">
-                        <input id="cm-field-applicationDeadline" type="date" className={cn(fieldCls, errors.applicationDeadline && 'border-rose-500/60')} value={form.applicationDeadline} onChange={(e) => set({ applicationDeadline: e.target.value })} />
+                        <ThemedDate id="cm-field-applicationDeadline" type="date" className={cn(fieldCls, errors.applicationDeadline && 'border-rose-500/60')} value={form.applicationDeadline} onChange={(e) => set({ applicationDeadline: e.target.value })} />
                         {err('applicationDeadline')}
                     </Field>
                     <Field label="Post by" optional hint="Fills {deadline_line} in the message.">
-                        <input type="date" className={fieldCls} value={form.postingDeadline} onChange={(e) => set({ postingDeadline: e.target.value })} />
+                        <ThemedDate type="date" className={fieldCls} value={form.postingDeadline} onChange={(e) => set({ postingDeadline: e.target.value })} />
                     </Field>
                 </div>
                 <Field label="Deliverables, in plain words" optional hint="Shown on the form, e.g. 1 reel + 2 stories with the ticket link.">

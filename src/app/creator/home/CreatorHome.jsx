@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Coins from 'lucide-react/dist/esm/icons/coins';
+import Instagram from '../../../icons/instagram';
+import Megaphone from '../../../icons/megaphone';
+import Copy from '../../../icons/copy';
+import Coins from '../../../icons/coins';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
 import { copyToClipboard } from '../../../lib/clipboard';

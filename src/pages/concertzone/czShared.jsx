@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Sun from 'lucide-react/dist/esm/icons/sun';
-import Moon from 'lucide-react/dist/esm/icons/moon';
+import ArrowUpRight from '../../icons/arrow-up-right';
+import Instagram from '../../icons/instagram';
+import Mail from '../../icons/mail';
+import Sun from '../../icons/sun';
+import Moon from '../../icons/moon';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';

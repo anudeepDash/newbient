@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import ThemedDate from './ThemedDate';
+import ChevronDown from '../../icons/chevron-down';
 import { useStore } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { guessFields, nameFromFileName } from '../../lib/pdfInspect';
@@ -274,7 +275,7 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
                             </ThemedSelect>
                         </Field>
                         <Field label="Effective from" auto={auto.effectiveDate} className="col-span-2 sm:col-span-1">
-                            <input className={fieldCls} type="date" value={form.effectiveDate} onChange={e => set({ effectiveDate: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="date" value={form.effectiveDate} onChange={e => set({ effectiveDate: e.target.value })} />
                         </Field>
                     </div>
                     <Field label="Contract no.">

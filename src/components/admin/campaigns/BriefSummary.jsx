@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Presentation from 'lucide-react/dist/esm/icons/presentation';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import FileText from '../../../icons/file-text';
+import ImageIcon from '../../../icons/image';
+import Presentation from '../../../icons/presentation';
+import Paperclip from '../../../icons/paperclip';
+import ExternalLink from '../../../icons/external-link';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { Card } from '../ui';

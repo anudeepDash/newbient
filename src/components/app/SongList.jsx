@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import Play from 'lucide-react/dist/esm/icons/play';
-import Pause from 'lucide-react/dist/esm/icons/pause';
+import Play from '../../icons/play';
+import Pause from '../../icons/pause';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 

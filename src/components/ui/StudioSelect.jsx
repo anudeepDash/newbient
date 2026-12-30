@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Check from 'lucide-react/dist/esm/icons/check';
-import X from 'lucide-react/dist/esm/icons/x';
-import Search from 'lucide-react/dist/esm/icons/search';
+import ChevronDown from '../../icons/chevron-down';
+import Check from '../../icons/check';
+import X from '../../icons/x';
+import Search from '../../icons/search';
 import { cn } from '../../lib/utils';
 
 /**

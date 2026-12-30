@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import Send from 'lucide-react/dist/esm/icons/send';
+import MessageCircle from '../../../../icons/message-circle';
+import Copy from '../../../../icons/copy';
+import Check from '../../../../icons/check';
+import ChevronDown from '../../../../icons/chevron-down';
+import Send from '../../../../icons/send';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { copyToClipboard } from '../../../../lib/clipboard';

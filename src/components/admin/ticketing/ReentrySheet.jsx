@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import CalendarPlus from 'lucide-react/dist/esm/icons/calendar-plus';
-import Download from 'lucide-react/dist/esm/icons/download';
+import QrCode from '../../../icons/qr-code';
+import RotateCcw from '../../../icons/rotate-ccw';
+import AlertTriangle from '../../../icons/alert-triangle';
+import Ban from '../../../icons/ban';
+import CalendarPlus from '../../../icons/calendar-plus';
+import Download from '../../../icons/download';
 import { downloadCsv } from '../../../lib/xlsx';
 import Sheet from '../Sheet';
 import { Badge, Button, SearchInput, SegmentedTabs } from '../ui';

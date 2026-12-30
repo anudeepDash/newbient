@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import RotateCw from 'lucide-react/dist/esm/icons/rotate-cw';
+import CheckCircle from '../../../icons/check-circle';
+import RotateCw from '../../../icons/rotate-cw';
 import { useStore } from '../../../lib/store';
 import Sheet from '../Sheet';
 import { Badge, Button, EmptyState } from '../ui';

@@ -1,15 +1,16 @@
 import React, { useMemo } from 'react';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import Send from 'lucide-react/dist/esm/icons/send';
+import { askConfirm } from '../../ui/askConfirm';
+import ExternalLink from '../../../icons/external-link';
+import Edit from '../../../icons/edit';
+import Mail from '../../../icons/mail';
+import Share2 from '../../../icons/share-2';
+import MessageCircle from '../../../icons/message-circle';
+import CopyPlus from '../../../icons/copy-plus';
+import Trash2 from '../../../icons/trash-2';
+import Eye from '../../../icons/eye';
+import CheckCircle2 from '../../../icons/check-circle-2';
+import RotateCcw from '../../../icons/rotate-ccw';
+import Send from '../../../icons/send';
 import { useStore } from '../../../lib/store';
 import { contractState, CONTRACT_STATE_LABEL, contractValue, contractViews, contractLastViewed, contractParty, contractTitle } from '../../../lib/contracts';
 import Sheet from '../Sheet';
@@ -53,8 +54,8 @@ const ContractDetailPanel = ({ contractId, onClose, canManage, onEdit, onEmail, 
         }
     };
 
-    const revoke = () => {
-        if (!window.confirm(`Revoke ${approval?.signedBy || 'the client'}'s signature? The contract goes back to "ready to sign".`)) return;
+    const revoke = async () => {
+        if (!(await askConfirm({ title: `Revoke ${approval?.signedBy || 'the client'}’s signature?`, body: 'The contract goes back to “ready to sign”.', confirmLabel: 'Revoke', danger: true }))) return;
         update({ status: 'Final', approvalMetadata: null, clientSignature: null, executedAt: null }, 'Signature revoked.');
     };
 

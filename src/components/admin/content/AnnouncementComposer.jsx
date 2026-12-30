@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import X from 'lucide-react/dist/esm/icons/x';
+import ThemedDate from '../ThemedDate';
+import Megaphone from '../../../icons/megaphone';
+import Bell from '../../../icons/bell';
+import ArrowRight from '../../../icons/arrow-right';
+import X from '../../../icons/x';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { notifyAllUsers } from '../../../lib/notificationTriggers';
@@ -236,8 +237,8 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                             <Choice value={form.startMode} onChange={(v) => set({ startMode: v })} options={[{ value: 'now', label: 'Right away' }, { value: 'later', label: 'Schedule', hint: 'Pick a date and time' }]} />
                             {form.startMode === 'later' && (
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    <input type="date" className={fieldCls} value={form.startDate} min={todayInput()} onChange={(e) => set({ startDate: e.target.value })} aria-label="Start date" />
-                                    <input type="time" className={fieldCls} value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} aria-label="Start time" />
+                                    <ThemedDate type="date" className={fieldCls} value={form.startDate} min={todayInput()} onChange={(e) => set({ startDate: e.target.value })} aria-label="Start date" />
+                                    <ThemedDate type="time" className={fieldCls} value={form.startTime} onChange={(e) => set({ startTime: e.target.value })} aria-label="Start time" />
                                 </div>
                             )}
                             {err('start')}
@@ -247,8 +248,8 @@ const AnnouncementComposer = ({ open, onClose, record, onSaved }) => {
                             <Choice value={form.endMode} onChange={(v) => set({ endMode: v })} options={[{ value: 'never', label: 'Keep showing' }, { value: 'until', label: 'On a date', hint: 'Hides it after that' }]} />
                             {form.endMode === 'until' && (
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    <input type="date" className={fieldCls} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} aria-label="End date" />
-                                    <input type="time" className={fieldCls} value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} aria-label="End time" />
+                                    <ThemedDate type="date" className={fieldCls} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} aria-label="End date" />
+                                    <ThemedDate type="time" className={fieldCls} value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} aria-label="End time" />
                                 </div>
                             )}
                             {err('end')}

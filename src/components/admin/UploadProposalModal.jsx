@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
+import ThemedDate from './ThemedDate';
+import Check from '../../icons/check';
 import { useStore } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { generateNextProposalNumber, embedProposalNumberInPdf } from '../../lib/pdfStampUtils';
@@ -310,7 +311,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                         </Field>
                     </div>
                     <Field label="Valid until" optional auto={auto.validUntil} hint="After this the link shows the offer as expired">
-                        <input className={fieldCls} type="date" min={todayKey()} value={form.validUntil} onChange={e => set({ validUntil: e.target.value })} />
+                        <ThemedDate className={fieldCls} type="date" min={todayKey()} value={form.validUntil} onChange={e => set({ validUntil: e.target.value })} />
                     </Field>
                     <div className="flex flex-wrap gap-2">
                         {[15, 30, 60, 90].map(d => (

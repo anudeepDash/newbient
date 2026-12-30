@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Bell from 'lucide-react/dist/esm/icons/bell';
+import Bell from '../../../icons/bell';
 import Sheet from '../Sheet';
 import { Button, Select } from '../ui';
 import { Field, Section, Choice, fieldCls, areaCls } from '../uploads/UploadKit';

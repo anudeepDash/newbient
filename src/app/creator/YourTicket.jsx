@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo } from 'react';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import DoorOpen from 'lucide-react/dist/esm/icons/door-open';
+import Ticket from '../../icons/ticket';
+import QrCode from '../../icons/qr-code';
+import CircleCheck from '../../icons/circle-check';
+import CalendarDays from '../../icons/calendar-days';
+import MapPin from '../../icons/map-pin';
+import Clock from '../../icons/clock';
+import DoorOpen from '../../icons/door-open';
 import { Button, Field, GlassChip, Stat, StatRow } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { campaignPasses } from '../../lib/store/passes';

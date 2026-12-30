@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import X from 'lucide-react/dist/esm/icons/x';
+import Send from '../../../icons/send';
+import X from '../../../icons/x';
 import { useStore } from '../../../lib/store';
 import Sheet from '../Sheet';
 import { Button } from '../ui';

@@ -88,6 +88,7 @@ const AdminGuard = lazy(() => import('./components/AdminGuard'));
 const FinanceGuard = lazy(() => import('./components/FinanceGuard'));
 const MaintenanceGuard = lazy(() => import('./components/MaintenanceGuard'));
 import NewbiToast from './components/ui/NewbiToast';
+import { ConfirmHost } from './components/ui/askConfirm';
 
 import { safeLocalStorage } from './lib/storage';
 import { reportSignIn } from './lib/signInReport';
@@ -449,6 +450,7 @@ function AppContent() {
         <Suspense fallback={null}><AuthOverlay /></Suspense>
       )}
       <NewbiToast />
+      <ConfirmHost />
     </>
   );
 }

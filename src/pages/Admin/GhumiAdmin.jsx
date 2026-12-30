@@ -1,25 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useSearchParams } from 'react-router-dom';
-import Plane from 'lucide-react/dist/esm/icons/plane';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import IdCard from 'lucide-react/dist/esm/icons/id-card';
+import Plane from '../../icons/plane';
+import Plus from '../../icons/plus';
+import ArrowLeft from '../../icons/arrow-left';
+import Pencil from '../../icons/pencil';
+import ExternalLink from '../../icons/external-link';
+import Copy from '../../icons/copy';
+import Check from '../../icons/check';
+import Download from '../../icons/download';
+import Users from '../../icons/users';
+import Receipt from '../../icons/receipt';
+import IndianRupee from '../../icons/indian-rupee';
+import Clock from '../../icons/clock';
+import TriangleAlert from '../../icons/triangle-alert';
+import Bell from '../../icons/bell';
+import CalendarClock from '../../icons/calendar-clock';
+import Ban from '../../icons/ban';
+import Pin from '../../icons/pin';
+import ChevronRight from '../../icons/chevron-right';
+import Phone from '../../icons/phone';
+import IdCard from '../../icons/id-card';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import Sheet from '../../components/admin/Sheet';
 import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile } from '../../components/admin/ui';
@@ -211,7 +213,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             {mode === 'extend' && (
                                 <div className="space-y-2">
                                     <label className="block text-[13px] font-bold" htmlFor="ghumi-due">New due date (balance and traveller details)</label>
-                                    <input id="ghumi-due" type="date" className={fieldCls} min={istDay()} max={trip?.date ? String(trip.date).slice(0, 10) : undefined} value={value} onChange={(e) => setValue(e.target.value)} />
+                                    <ThemedDate id="ghumi-due" type="date" className={fieldCls} min={istDay()} max={trip?.date ? String(trip.date).slice(0, 10) : undefined} value={value} onChange={(e) => setValue(e.target.value)} />
                                     <div className="flex gap-2">
                                         <Button className="h-11 flex-1" onClick={() => setMode(null)} disabled={busy}>Back</Button>
                                         <Button variant="accent" className="h-11 flex-1" disabled={busy || !value} onClick={() => act({ do: 'extend', dueDate: value }, 'Due date changed.')}>{busy ? 'Saving…' : 'Save date'}</Button>
@@ -289,7 +291,7 @@ const TripView = ({ tripId, onBack, onEdit, onOpen, onDuplicated }) => {
     const visible = !event.draft && !event.hiddenByTeam;
     const url = `${APP_ORIGIN}/tickets/${encodeURIComponent(event.id)}`;
     const copy = async () => {
-        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt('Copy the link', url); }
+        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { askConfirm({ title: 'Copy this link', body: url, confirmLabel: 'Done', cancelLabel: null }); }
     };
 
     // The traveller list for the trip leader: one row per traveller, with ID numbers and emergency contacts.

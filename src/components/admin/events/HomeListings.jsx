@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import Pin from 'lucide-react/dist/esm/icons/pin';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
+import Calendar from '../../../icons/calendar';
+import Pin from '../../../icons/pin';
+import Eye from '../../../icons/eye';
+import EyeOff from '../../../icons/eye-off';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';

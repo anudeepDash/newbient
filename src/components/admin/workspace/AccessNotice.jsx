@@ -1,5 +1,5 @@
 import React from 'react';
-import Lock from 'lucide-react/dist/esm/icons/lock';
+import Lock from '../../../icons/lock';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 

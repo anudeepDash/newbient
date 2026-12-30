@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
+import UserPlus from '../../../icons/user-plus';
 import { useStore } from '../../../lib/store';
 import { Badge, Button, Panel } from '../ui';
 import { Spinner } from '../campaigns/parts';

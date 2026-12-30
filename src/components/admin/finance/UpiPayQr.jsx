@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
+import Download from '../../../icons/download';
+import Copy from '../../../icons/copy';
+import Smartphone from '../../../icons/smartphone';
+import QrCode from '../../../icons/qr-code';
 import { Button } from '../ui';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';

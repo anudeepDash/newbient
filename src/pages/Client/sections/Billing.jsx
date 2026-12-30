@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right';
+import ArrowUpRight from '../../../icons/arrow-up-right';
 import { Button, Card } from '../../../components/admin/ui';
 import { Spinner } from '../../../components/admin/campaigns/parts';
 import { useStore } from '../../../lib/store';

@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/ellipsis';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import TableIcon from 'lucide-react/dist/esm/icons/table-2';
+import SuggestInput from '../../ui/SuggestInput';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import Copy from '../../../icons/copy';
+import Send from '../../../icons/send';
+import Download from '../../../icons/download';
+import Ban from '../../../icons/ban';
+import ChevronDown from '../../../icons/chevron-down';
+import ExternalLink from '../../../icons/external-link';
+import MoreHorizontal from '../../../icons/ellipsis';
+import ArrowLeft from '../../../icons/arrow-left';
+import TableIcon from '../../../icons/table-2';
 import Sheet from '../Sheet';
 import { Badge, Button, EmptyState, Menu, MenuItem, Select } from '../ui';
 import { Field, fieldCls } from '../uploads/UploadKit';
@@ -155,7 +156,7 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                             <input className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.name} onChange={e => set(r.key, { name: e.target.value })} placeholder={i === 0 ? 'Name on the tickets, e.g. Red Bull' : 'Name on the tickets'} maxLength={120} aria-label={`Row ${i + 1} name`} />
                             {freeCategory ? (
                                 <>
-                                    <input className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.category} onChange={e => set(r.key, { category: e.target.value })} placeholder="Category, e.g. VIP" maxLength={60} list="ticket-sheet-categories" aria-label={`Row ${i + 1} category`} />
+                                    <SuggestInput className={cn(fieldCls, 'col-span-3 sm:col-span-1')} value={r.category} onChange={e => set(r.key, { category: e.target.value })} placeholder="Category, e.g. VIP" maxLength={60} options={categories.map(c => c.name)} aria-label={`Row ${i + 1} category`} />
                                 </>
                             ) : (
                                 <Select value={r.category} onChange={v => set(r.key, { category: v })} options={catOptions} label={`Row ${i + 1} ticket type`} className="col-span-3 w-full sm:col-span-1 [&_select]:h-12" />
@@ -171,7 +172,6 @@ const NewSheetForm = ({ eventId, campaignId, label, categories, freeCategory, on
                             <Button variant="ghost" className="h-12 w-10 px-0" onClick={() => setRows(list => (list.length > 1 ? list.filter(x => x.key !== r.key) : [newRow(firstCat)]))} aria-label={`Remove row ${i + 1}`} disabled={busy}><Trash2 size={15} /></Button>
                         </div>
                     ))}
-                    {freeCategory && <datalist id="ticket-sheet-categories">{categories.map(c => <option key={c.name} value={c.name} />)}</datalist>}
                     <Button variant="secondary" className="h-11 w-full" onClick={() => setRows(list => [...list, newRow(list[list.length - 1]?.category ?? firstCat, list[list.length - 1]?.perQr || '1')])} disabled={busy || rows.length >= 100}><Plus size={15} /> Add a row</Button>
                 </div>
 

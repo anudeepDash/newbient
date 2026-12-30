@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import Music from 'lucide-react/dist/esm/icons/music';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import Home from 'lucide-react/dist/esm/icons/home';
+import Music from '../icons/music';
+import Instagram from '../icons/instagram';
+import Zap from '../icons/zap';
+import Home from '../icons/home';
 import { Link } from 'react-router-dom';
 
 const ConcertZone = () => {

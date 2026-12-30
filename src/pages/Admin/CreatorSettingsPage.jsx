@@ -7,11 +7,11 @@ import BrandPartnersManager from '../../components/admin/BrandPartnersManager';
 import CreatorProgramSettingsManager from '../../components/admin/CreatorProgramSettingsManager';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
-import Settings from 'lucide-react/dist/esm/icons/settings';
-import MessageSquareQuote from 'lucide-react/dist/esm/icons/message-square-quote';
-import Building2 from 'lucide-react/dist/esm/icons/building-2';
-import Sliders from 'lucide-react/dist/esm/icons/sliders';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Settings from '../../icons/settings';
+import MessageSquareQuote from '../../icons/message-square-quote';
+import Building2 from '../../icons/building-2';
+import Sliders from '../../icons/sliders';
+import ExternalLink from '../../icons/external-link';
 
 /* Creator settings: program rules, testimonials and brand partners (?tab=). */
 

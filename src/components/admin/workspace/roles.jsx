@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
+import Check from '../../../icons/check';
 import { cn } from '../../../lib/utils';
 import { accent } from '../theme';
 import { Badge } from '../ui';

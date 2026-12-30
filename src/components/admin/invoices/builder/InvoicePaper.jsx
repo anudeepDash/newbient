@@ -1,5 +1,5 @@
 import React from 'react';
-import Zap from 'lucide-react/dist/esm/icons/zap';
+import Zap from '../../../../icons/zap';
 import { cn } from '../../../../lib/utils';
 import { invoiceLineAmount } from '../../../../lib/invoicing';
 import { invoiceTaxLines, placeOfSupply, panOfGstin, amountInWords } from './gst';

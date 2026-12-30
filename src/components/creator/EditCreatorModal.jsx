@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Camera from 'lucide-react/dist/esm/icons/camera';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import Check from 'lucide-react/dist/esm/icons/check';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import Camera from '../../icons/camera';
+import Loader2 from '../../icons/loader-2';
+import Check from '../../icons/check';
+import CheckCircle2 from '../../icons/check-circle-2';
+import ShieldCheck from '../../icons/shield-check';
+import Clock from '../../icons/clock';
+import RefreshCw from '../../icons/refresh-cw';
 import { useStore } from '../../lib/store';
 import { cn, normalizePhoneNumber } from '../../lib/utils';
 import { extractSocialUsername, hasDisallowedLink } from '../../lib/socialUtils';

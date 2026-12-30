@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Menu from 'lucide-react/dist/esm/icons/menu';
-import X from 'lucide-react/dist/esm/icons/x';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Sun from 'lucide-react/dist/esm/icons/sun';
-import Moon from 'lucide-react/dist/esm/icons/moon';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import PanelLeftClose from 'lucide-react/dist/esm/icons/panel-left-close';
-import PanelLeftOpen from 'lucide-react/dist/esm/icons/panel-left-open';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import Search from '../../../icons/search';
+import Menu from '../../../icons/menu';
+import X from '../../../icons/x';
+import Mail from '../../../icons/mail';
+import Sun from '../../../icons/sun';
+import Moon from '../../../icons/moon';
+import ExternalLink from '../../../icons/external-link';
+import PanelLeftClose from '../../../icons/panel-left-close';
+import PanelLeftOpen from '../../../icons/panel-left-open';
+import LayoutDashboard from '../../../icons/layout-dashboard';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { safeLocalStorage } from '../../../lib/storage';
@@ -71,7 +71,7 @@ const NavLinkRow = ({ item, active, collapsed, badge, onNavigate }) => {
         >
             {active && !collapsed && <span className={cn('absolute -left-3 top-2 bottom-2 w-1 rounded-r-full', a.dot)} />}
             <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors', active ? a.chip : cn(a.text, 'opacity-80 group-hover:opacity-100'))}>
-                <Icon size={16} strokeWidth={active ? 2.25 : 1.9} />
+                <Icon size={17} variant={active ? 'solid' : 'line'} />
             </span>
             {!collapsed && <span className="truncate">{item.name}</span>}
             {!collapsed ? <Badge count={badge} /> : <Badge count={badge} compact />}
@@ -328,7 +328,7 @@ const AdminShell = () => {
                             >
                                 {active && <span className={cn('absolute top-0 h-0.5 w-8 rounded-full', accent(item.accent).dot)} />}
                                 <span className="relative">
-                                    <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+                                    <Icon size={21} variant={active ? 'solid' : 'line'} />
                                     {item.badgeKey && badges[item.badgeKey] > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-neon-pink" />}
                                 </span>
                                 <span className="max-w-full truncate px-1">{item.id === 'dashboard' ? 'Home' : item.name}</span>

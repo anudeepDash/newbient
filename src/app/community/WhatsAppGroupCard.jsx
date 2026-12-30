@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
+import Check from '../../icons/check';
 import { Button, WhatsAppBadge, WhatsAppLogo } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';

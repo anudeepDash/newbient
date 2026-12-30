@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
+import ChevronLeft from '../../../icons/chevron-left';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { cn } from '../../../lib/utils';

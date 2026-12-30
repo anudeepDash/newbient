@@ -1,25 +1,27 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { useNavigate, useParams } from 'react-router-dom';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Save from 'lucide-react/dist/esm/icons/save';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Target from 'lucide-react/dist/esm/icons/target';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import Gavel from 'lucide-react/dist/esm/icons/gavel';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Send from 'lucide-react/dist/esm/icons/send';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import Download from '../../icons/download';
+import Eye from '../../icons/eye';
+import Save from '../../icons/save';
+import Sparkles from '../../icons/sparkles';
+import Users from '../../icons/users';
+import Target from '../../icons/target';
+import CreditCard from '../../icons/credit-card';
+import Gavel from '../../icons/gavel';
+import PenTool from '../../icons/pen-tool';
+import ListChecks from '../../icons/list-checks';
+import Plus from '../../icons/plus';
+import Trash2 from '../../icons/trash-2';
+import Lock from '../../icons/lock';
+import CopyPlus from '../../icons/copy-plus';
+import ExternalLink from '../../icons/external-link';
+import Link2 from '../../icons/link-2';
+import Send from '../../icons/send';
+import CheckCircle2 from '../../icons/check-circle-2';
+import AlertTriangle from '../../icons/alert-triangle';
+import RefreshCw from '../../icons/refresh-cw';
 
 import { useStore } from '../../lib/store';
 import { startLinks } from '../../lib/links';
@@ -291,7 +293,7 @@ const ContractGenerator = () => {
             setBusy('leave');
             try { await persist(); } catch (err) {
                 setBusy('');
-                if (!window.confirm("Couldn't save your latest changes. Leave anyway and lose them?")) return;
+                if (!(await askConfirm({ title: 'Leave without saving?', body: 'Your latest changes couldn’t be saved and will be lost.', confirmLabel: 'Leave', cancelLabel: 'Stay', danger: true }))) return;
             }
         }
         navigate('/admin/agreements');
@@ -690,8 +692,8 @@ const ContractGenerator = () => {
                                             <BuilderCard title="Project and term">
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                     <div className="sm:col-span-2"><Field label="Project title"><input className={fieldCls} value={formData.details?.projectName || ''} onChange={set('details.projectName')} placeholder="e.g. Brand activation, Sunburn Campus 2026" /></Field></div>
-                                                    <Field label="Effective date"><input type="date" className={fieldCls} value={formData.effectiveDate || ''} onChange={set('effectiveDate')} /></Field>
-                                                    <Field label="End date" optional><input type="date" className={fieldCls} value={formData.details?.endDate || ''} min={formData.effectiveDate || undefined} onChange={set('details.endDate')} /></Field>
+                                                    <Field label="Effective date"><ThemedDate type="date" className={fieldCls} value={formData.effectiveDate || ''} onChange={set('effectiveDate')} /></Field>
+                                                    <Field label="End date" optional><ThemedDate type="date" className={fieldCls} value={formData.details?.endDate || ''} min={formData.effectiveDate || undefined} onChange={set('details.endDate')} /></Field>
                                                     <div className="sm:col-span-2">
                                                         <Field label="Term" optional hint="How long the contract lasts, in words"><input className={fieldCls} value={formData.details?.duration || ''} onChange={set('details.duration')} placeholder="e.g. 6 months" /></Field>
                                                         <div className="mt-2 flex flex-wrap gap-1.5">

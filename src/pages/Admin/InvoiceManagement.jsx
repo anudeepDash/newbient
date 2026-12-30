@@ -1,23 +1,24 @@
 import React, { useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import FileText from '../../icons/file-text';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Wallet from '../../icons/wallet';
+import AlertCircle from '../../icons/alert-circle';
+import Clock from '../../icons/clock';
+import TrendingUp from '../../icons/trending-up';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ExternalLink from '../../icons/external-link';
+import Edit from '../../icons/edit';
+import Mail from '../../icons/mail';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import CopyPlus from '../../icons/copy-plus';
+import Trash2 from '../../icons/trash-2';
+import Share2 from '../../icons/share-2';
+import Inbox from '../../icons/inbox';
 import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -151,7 +152,7 @@ const InvoiceManagement = () => {
     };
 
     const duplicate = async (inv) => {
-        if (!window.confirm(`Make a copy of ${inv.invoiceNumber || 'this invoice'} for ${inv.clientName || 'the same client'}?`)) return;
+        if (!(await askConfirm({ title: `Make a copy of ${inv.invoiceNumber || 'this invoice'}?`, body: `For ${inv.clientName || 'the same client'}.`, confirmLabel: 'Make a copy' }))) return;
         try {
             const copy = { ...inv };
             INVOICE_NON_COPYABLE_FIELDS.forEach(k => { delete copy[k]; });
@@ -175,7 +176,7 @@ const InvoiceManagement = () => {
     const remove = async (inv) => {
         if (!canManage) { addToast('Only admins can delete invoices.', 'info'); return; }
         const paid = invoiceReceived(inv) > 0 || inv.status === 'Paid';
-        if (!window.confirm(`Delete ${inv.invoiceNumber || 'this invoice'} for ${inv.clientName || 'this client'}?${paid ? ' It has payments recorded, which will be lost.' : ''} The client's link will stop working. This can't be undone.`)) return;
+        if (!(await askConfirm({ title: `Delete ${inv.invoiceNumber || 'this invoice'} for ${inv.clientName || 'this client'}?`, body: `${paid ? 'It has payments recorded, which will be lost. ' : ''}The client’s link will stop working. This can’t be undone.`, confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteInvoice(inv.id);
             if (openId === inv.id) setParam('invoice', null);

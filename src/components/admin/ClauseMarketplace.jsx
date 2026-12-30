@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import GripVertical from 'lucide-react/dist/esm/icons/grip-vertical';
-import BookOpen from 'lucide-react/dist/esm/icons/book-open';
+import { askConfirm } from '../ui/askConfirm';
+import ChevronDown from '../../icons/chevron-down';
+import ArrowUp from '../../icons/arrow-up';
+import ArrowDown from '../../icons/arrow-down';
+import Trash2 from '../../icons/trash-2';
+import Plus from '../../icons/plus';
+import Check from '../../icons/check';
+import Sparkles from '../../icons/sparkles';
+import GripVertical from '../../icons/grip-vertical';
+import BookOpen from '../../icons/book-open';
 import { CLAUSE_LIBRARY } from '../../services/clauseLibrary';
 import { cn } from '../../lib/utils';
 import RichEditor from './RichEditor';
@@ -54,9 +55,9 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
     onToggleClause(null, null, next);
   };
 
-  const remove = (clause) => {
+  const remove = async (clause) => {
     if (!onRemoveClause) return;
-    if (clause.isCustom && plain(clause.content) && !window.confirm(`Remove "${clause.title || 'this clause'}"? Its text will be lost.`)) return;
+    if (clause.isCustom && plain(clause.content) && !(await askConfirm({ title: `Remove “${clause.title || 'this clause'}”?`, body: 'Its text will be lost.', confirmLabel: 'Remove', danger: true }))) return;
     onRemoveClause(clause.id);
     if (expanded === clause.id) setExpanded(null);
   };
@@ -155,9 +156,9 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
                             <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.05]" role="radiogroup" aria-label="Strictness">
                               {STRICTNESS.map(level => (
                                 <button key={level.value} type="button" role="radio" aria-checked={clause.strictness === level.value}
-                                  onClick={() => {
+                                  onClick={async () => {
                                     const edited = clause.levels[clause.strictness] && plain(clause.content) !== plain(clause.levels[clause.strictness]);
-                                    if (edited && !window.confirm('Switching strictness replaces your edits to this clause with the library wording. Continue?')) return;
+                                    if (edited && !(await askConfirm({ title: 'Replace your edits?', body: 'Switching strictness puts the library’s wording back in this clause.', confirmLabel: 'Replace' }))) return;
                                     onUpdateClause(clause.id, { strictness: level.value, content: clause.levels[level.value] });
                                   }}
                                   className={cn('h-10 rounded-lg text-[13px] font-semibold transition-colors',

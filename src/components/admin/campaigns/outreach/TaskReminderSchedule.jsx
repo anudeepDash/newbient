@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import AlarmClock from 'lucide-react/dist/esm/icons/alarm-clock';
-import X from 'lucide-react/dist/esm/icons/x';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import ThemedDate from '../../ThemedDate';
+import AlarmClock from '../../../../icons/alarm-clock';
+import X from '../../../../icons/x';
+import Plus from '../../../../icons/plus';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button } from '../../ui';
@@ -102,7 +103,7 @@ const TaskReminderSchedule = ({ campaign, task, saved = [], log = [], viaTaskMes
                         ))}
                     </div>
                     <div className="flex gap-2">
-                        <input type="datetime-local" aria-label="Another date and time" className={cn(fieldCls, 'min-w-0 flex-1')} value={custom} min={toLocalInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
+                        <ThemedDate type="datetime-local" aria-label="Another date and time" className={cn(fieldCls, 'min-w-0 flex-1')} value={custom} min={toLocalInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
                         <Button size="md" disabled={!custom} onClick={() => { add(new Date(custom)); setCustom(''); }}>Add</Button>
                     </div>
                 </div>

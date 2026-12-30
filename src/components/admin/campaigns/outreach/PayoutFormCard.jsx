@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
+import Link2 from '../../../../icons/link-2';
+import Copy from '../../../../icons/copy';
+import MessageCircle from '../../../../icons/message-circle';
+import UserPlus from '../../../../icons/user-plus';
 import { copyToClipboard } from '../../../../lib/clipboard';
 import { useStore } from '../../../../lib/store';
 import { Button, Card, Badge, Menu, MenuItem } from '../../ui';

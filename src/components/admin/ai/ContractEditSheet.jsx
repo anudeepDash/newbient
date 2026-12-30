@@ -45,8 +45,7 @@ const ContractEditSheet = ({ open, onClose, contract, onRefine }) => {
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field label="Contract number"><TextInput value={doc.agreementNumber} onChange={set('agreementNumber')} /></Field>
                         <Field label="Type">
-                            <TextInput list="ai-contract-types" value={doc.template} onChange={(v) => setFormData(prev => ({ ...prev, template: v, type: v }))} />
-                            <datalist id="ai-contract-types">{TYPES.map(t => <option key={t} value={t} />)}</datalist>
+                            <TextInput options={TYPES} value={doc.template} onChange={(v) => setFormData(prev => ({ ...prev, template: v, type: v }))} />
                         </Field>
                         <Field label="Effective date"><TextInput type="date" value={doc.effectiveDate} onChange={set('effectiveDate')} /></Field>
                         <Field label="Strictness of library clauses" hint="Used when you add a clause from the library.">

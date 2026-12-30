@@ -1,8 +1,8 @@
 import React from 'react';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import CreditCard from 'lucide-react/dist/esm/icons/credit-card';
-import Landmark from 'lucide-react/dist/esm/icons/landmark';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
+import Smartphone from '../icons/smartphone';
+import CreditCard from '../icons/credit-card';
+import Landmark from '../icons/landmark';
+import Wallet from '../icons/wallet';
 import { cn } from '../lib/utils';
 
 /*

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Shuffle from 'lucide-react/dist/esm/icons/shuffle';
-import Trophy from 'lucide-react/dist/esm/icons/trophy';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Info from 'lucide-react/dist/esm/icons/info';
+import Shuffle from '../../../icons/shuffle';
+import Trophy from '../../../icons/trophy';
+import RotateCcw from '../../../icons/rotate-ccw';
+import Users from '../../../icons/users';
+import Info from '../../../icons/info';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';
 import { Field, Toggle, Choice, fieldCls } from '../uploads/UploadKit';

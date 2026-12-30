@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import ChevronRight from '../../icons/chevron-right';
 import { cn } from '../../lib/utils';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
 import { useT } from '../../i18n';

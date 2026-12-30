@@ -1,6 +1,6 @@
 import React from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Minus from 'lucide-react/dist/esm/icons/minus';
+import Check from '../../../icons/check';
+import Minus from '../../../icons/minus';
 import { cn } from '../../../lib/utils';
 
 /** Where an event will be listed, from the form's current settings. */

@@ -1,13 +1,14 @@
 import React, { useMemo, useRef, useState } from 'react';
+import ThemedDate from '../ThemedDate';
 import { Link } from 'react-router-dom';
-import X from 'lucide-react/dist/esm/icons/x';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import Calendar from 'lucide-react/dist/esm/icons/calendar';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Send from 'lucide-react/dist/esm/icons/send';
+import X from '../../../icons/x';
+import Ticket from '../../../icons/ticket';
+import Users from '../../../icons/users';
+import Globe from '../../../icons/globe';
+import Smartphone from '../../../icons/smartphone';
+import Calendar from '../../../icons/calendar';
+import ImageIcon from '../../../icons/image';
+import Send from '../../../icons/send';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import EditorFrame, { StepPanel, CardPreview } from '../EditorFrame';
@@ -227,10 +228,10 @@ const EventEditor = ({ event, categories = [], guestlist = false, prefill = null
                             </Field>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                 <Field label="Date" className="col-span-2 sm:col-span-1">
-                                    <input className={cn(fieldCls, errCls(err('date')))} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
+                                    <ThemedDate className={cn(fieldCls, errCls(err('date')))} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
                                 </Field>
                                 <Field label="Starts at" optional>
-                                    <input className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
                                 </Field>
                                 <Field label="Doors open" optional>
                                     <input className={fieldCls} value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} placeholder="6:30 pm" maxLength={40} />

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
+import ExternalLink from '../../../icons/external-link';
+import CircleCheck from '../../../icons/circle-check';
+import FileText from '../../../icons/file-text';
 import { Button, Sheet } from '../../../components/app';
 import { useT } from '../../../i18n';
 

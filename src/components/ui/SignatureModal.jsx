@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import Type from 'lucide-react/dist/esm/icons/type';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import Type from '../../icons/type';
+import PenTool from '../../icons/pen-tool';
+import Upload from '../../icons/upload';
+import Trash2 from '../../icons/trash-2';
 import SignaturePad from './SignaturePad';
 import Sheet from '../admin/Sheet';
 import { cn } from '../../lib/utils';

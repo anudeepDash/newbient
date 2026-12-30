@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import ChevronRight from '../../../icons/chevron-right';
 import { Card } from '../../../components/admin/ui';
 import { Meter } from '../../../components/admin/ticketing/kit';
 import { WORK_STATUSES, adTotals, clientTodos, countWords, resultWord, rupees } from '../../../lib/clientDashboard';

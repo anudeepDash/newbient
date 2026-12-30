@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import Zap from 'lucide-react/dist/esm/icons/zap';
-import CircleStop from 'lucide-react/dist/esm/icons/circle-stop';
+import Zap from '../../../../icons/zap';
+import CircleStop from '../../../../icons/circle-stop';
 import { Button, Card, Badge } from '../../ui';
 import { ConfirmSheet } from '../parts';
 import { renderTemplatePreview, JOIN_BUTTON, DELIVERY_META, WA_TEMPLATES } from '../../../../lib/outreach/whatsappTemplate';

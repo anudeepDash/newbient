@@ -1,6 +1,6 @@
 import React from 'react';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
+import Globe from '../../../icons/globe';
+import Smartphone from '../../../icons/smartphone';
 import { Section, Toggle } from '../uploads/UploadKit';
 
 /*

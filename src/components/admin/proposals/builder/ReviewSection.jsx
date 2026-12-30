@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
+import { askConfirm } from '../../../ui/askConfirm';
 import { sendComposedEmail } from '../../../../lib/mailApi';
 import { useNavigate } from 'react-router-dom';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import CircleAlert from 'lucide-react/dist/esm/icons/circle-alert';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Link2 from '../../../../icons/link-2';
+import Mail from '../../../../icons/mail';
+import MessageCircle from '../../../../icons/message-circle';
+import Share2 from '../../../../icons/share-2';
+import ExternalLink from '../../../../icons/external-link';
+import Download from '../../../../icons/download';
+import Receipt from '../../../../icons/receipt';
+import AlertTriangle from '../../../../icons/alert-triangle';
+import CircleAlert from '../../../../icons/circle-alert';
+import CheckCircle2 from '../../../../icons/check-circle-2';
+import ChevronRight from '../../../../icons/chevron-right';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { copyToClipboard } from '../../../../lib/clipboard';
@@ -109,7 +110,7 @@ const ReviewSection = ({ id, formData, live, totals, checks, onGoto, ensureSaved
     const convert = async () => {
         if (live?.convertedInvoiceId) { navigate(`/admin/edit-invoice/${live.convertedInvoiceId}`); return; }
         if (!id) return;
-        if (!window.confirm(`Create an invoice for ${formData.clientName || 'this client'} from ${formData.proposalNumber || 'this proposal'}? You can edit it before sending.`)) return;
+        if (!(await askConfirm({ title: `Create an invoice for ${formData.clientName || 'this client'}?`, body: `It’s filled in from ${formData.proposalNumber || 'this proposal'}. You can edit it before sending.`, confirmLabel: 'Create invoice' }))) return;
         setBusy('invoice');
         try {
             if (!locked) await ensureSaved();

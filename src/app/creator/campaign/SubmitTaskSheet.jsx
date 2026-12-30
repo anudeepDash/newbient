@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import ImagePlus from 'lucide-react/dist/esm/icons/image-plus';
-import X from 'lucide-react/dist/esm/icons/x';
+import ImagePlus from '../../../icons/image-plus';
+import X from '../../../icons/x';
 import { Button, Sheet, TextInput } from '../../../components/app';
 import { callCreatorApi, uploadProof } from '../api';
 import { FormBlock, Notice, TextArea } from '../ui';

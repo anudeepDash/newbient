@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import X from 'lucide-react/dist/esm/icons/x';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Monitor from 'lucide-react/dist/esm/icons/monitor';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import X from '../../icons/x';
+import Send from '../../icons/send';
+import Monitor from '../../icons/monitor';
+import Smartphone from '../../icons/smartphone';
+import CheckCircle2 from '../../icons/check-circle-2';
 import { cn } from '../../lib/utils';
 import Sheet from './Sheet';
 import { Button, SegmentedTabs } from './ui';

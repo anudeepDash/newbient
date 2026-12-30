@@ -1,5 +1,5 @@
 import React from 'react';
-import Users from 'lucide-react/dist/esm/icons/users';
+import Users from '../../../icons/users';
 import GuestlistTaskConfig from '../GuestlistTaskConfig';
 import { Choice, Field, fieldCls } from '../uploads/UploadKit';
 import { cn } from '../../../lib/utils';

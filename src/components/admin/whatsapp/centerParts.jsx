@@ -1,10 +1,10 @@
 import React from 'react';
-import X from 'lucide-react/dist/esm/icons/x';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Reply from 'lucide-react/dist/esm/icons/reply';
+import X from '../../../icons/x';
+import ChevronLeft from '../../../icons/chevron-left';
+import ImageIcon from '../../../icons/image';
+import FileText from '../../../icons/file-text';
+import ExternalLink from '../../../icons/external-link';
+import Reply from '../../../icons/reply';
 import { cn } from '../../../lib/utils';
 import { waText } from './waText';
 import { G, LINE, MUTED, SURFACE } from '../campaigns/outreach/InboxPanel';

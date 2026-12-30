@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
+import ThemedDate from '../ThemedDate';
+import Send from '../../../icons/send';
+import Wallet from '../../../icons/wallet';
+import MessageCircle from '../../../icons/message-circle';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { notifySpecificUser } from '../../../lib/notificationTriggers';
@@ -242,7 +243,7 @@ export const PayoutSheet = ({ open, onClose, campaign, entries, onSave }) => {
                         <input className={fieldCls} type="number" min="0" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
                     </Field>
                     <Field label="Paid on">
-                        <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                        <ThemedDate className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                     </Field>
                 </div>
                 <Field label="How"><Choice value={method} onChange={setMethod} options={PAYOUT_METHODS} /></Field>

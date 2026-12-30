@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import LinkIcon from 'lucide-react/dist/esm/icons/link';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Stamp from 'lucide-react/dist/esm/icons/stamp';
+import { askConfirm } from '../../../ui/askConfirm';
+import ThemedDate from '../../ThemedDate';
+import FileText from '../../../../icons/file-text';
+import FileSpreadsheet from '../../../../icons/file-spreadsheet';
+import ImageIcon from '../../../../icons/image';
+import LinkIcon from '../../../../icons/link';
+import Upload from '../../../../icons/upload';
+import ExternalLink from '../../../../icons/external-link';
+import Stamp from '../../../../icons/stamp';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { useAccent, accent } from '../../theme';
@@ -76,7 +78,7 @@ export const DetailsSection = ({ formData, setFormData }) => {
                         <TextInput label="Proposal number" value={formData.proposalNumber} onChange={v => set({ proposalNumber: v.toUpperCase() })} autoCapitalize="characters" placeholder="NBQ-1001" hint="The next number in the series is filled in for you." />
                         <div className="min-w-0">
                             <Field label="Valid until" optional hint="After this day the client can't accept it.">
-                                <input type="date" className={fieldCls} value={formData.validUntil ? String(formData.validUntil).slice(0, 10) : ''} min={todayKey()} onChange={e => set({ validUntil: e.target.value || '' })} />
+                                <ThemedDate type="date" className={fieldCls} value={formData.validUntil ? String(formData.validUntil).slice(0, 10) : ''} min={todayKey()} onChange={e => set({ validUntil: e.target.value || '' })} />
                             </Field>
                         </div>
                     </div>
@@ -138,7 +140,7 @@ export const CustomPagesSection = ({ formData, setFormData, isV2, onRefine }) =>
                         key={cp.id || idx}
                         badge={idx + 1}
                         title={cp.title || 'Untitled page'}
-                        actions={<RowActions index={idx} count={pages.length} onMove={(i, d) => setPages(l => moveItem(l, i, d))} onDuplicate={(i) => setPages(l => { const copy = { ...JSON.parse(JSON.stringify(l[i])), id: newId(), title: `${l[i].title || 'Page'} (copy)` }; return [...l.slice(0, i + 1), copy, ...l.slice(i + 1)]; })} onRemove={(i) => { if (window.confirm(`Remove the page "${pages[i].title || 'Untitled page'}"?`)) setPages(l => l.filter((_, j) => j !== i)); }} removeLabel="Remove page" />}
+                        actions={<RowActions index={idx} count={pages.length} onMove={(i, d) => setPages(l => moveItem(l, i, d))} onDuplicate={(i) => setPages(l => { const copy = { ...JSON.parse(JSON.stringify(l[i])), id: newId(), title: `${l[i].title || 'Page'} (copy)` }; return [...l.slice(0, i + 1), copy, ...l.slice(i + 1)]; })} onRemove={async (i) => { if (await askConfirm({ title: `Remove the page “${pages[i].title || 'Untitled page'}”?`, confirmLabel: 'Remove', danger: true })) setPages(l => l.filter((_, j) => j !== i)); }} removeLabel="Remove page" />}
                     >
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <TextInput label={isV2 ? 'Green heading' : 'Small heading'} optional value={cp.subtitle} onChange={v => update(idx, { subtitle: v })} placeholder={isV2 ? 'e.g. THE ACTIVATION' : undefined} />
@@ -292,7 +294,7 @@ export const AttachmentsList = ({ formData, setFormData }) => {
                                 <p className="px-1 text-[11.5px] text-gray-500">{att.type === 'file' ? `${t.label} file${att.size ? ` · ${formatBytes(att.size)}` : ''}` : `${t.label} · link`}</p>
                             </div>
                             <a href={att.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${att.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-black/5 dark:hover:bg-white/10"><ExternalLink size={15} /></a>
-                            <RowActions index={idx} count={list.length} onMove={(i, d) => setList(l => moveItem(l, i, d))} onRemove={(i) => { if (window.confirm(`Remove ${list[i].name || 'this attachment'}?`)) setList(l => l.filter((_, j) => j !== i)); }} removeLabel="Remove attachment" />
+                            <RowActions index={idx} count={list.length} onMove={(i, d) => setList(l => moveItem(l, i, d))} onRemove={async (i) => { if (await askConfirm({ title: `Remove ${list[i].name || 'this attachment'}?`, confirmLabel: 'Remove', danger: true })) setList(l => l.filter((_, j) => j !== i)); }} removeLabel="Remove attachment" />
                         </div>
                     );
                 })}

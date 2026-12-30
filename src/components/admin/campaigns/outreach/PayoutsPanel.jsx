@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
+import ThemedDate from '../../ThemedDate';
+import Ticket from '../../../../icons/ticket';
+import Wallet from '../../../../icons/wallet';
+import Users from '../../../../icons/users';
+import Send from '../../../../icons/send';
+import Link2 from '../../../../icons/link-2';
+import Copy from '../../../../icons/copy';
+import FileSpreadsheet from '../../../../icons/file-spreadsheet';
 import { copyToClipboard } from '../../../../lib/clipboard';
 import { firstNameOf } from '../../../../lib/outreach/normalize';
 import { isOnShortlist } from '../../../../lib/outreach/status';
@@ -126,7 +127,7 @@ const PaySheet = ({ campaign, app, onClose, onDone }) => {
                             {errors.amount && <p className="mt-1 text-[12px] font-semibold text-rose-600">{errors.amount}</p>}
                         </Field>
                         <Field label="Paid on">
-                            <input type="date" className={cn(fieldCls, errors.paidAt && 'border-rose-500/60')} value={form.paidAt} onChange={(e) => set({ paidAt: e.target.value })} />
+                            <ThemedDate type="date" className={cn(fieldCls, errors.paidAt && 'border-rose-500/60')} value={form.paidAt} onChange={(e) => set({ paidAt: e.target.value })} />
                         </Field>
                     </div>
                     {app.payoutDetails?.upiId && app.payoutDetails?.mode !== 'bank' && (

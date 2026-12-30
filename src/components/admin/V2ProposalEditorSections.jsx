@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import X from 'lucide-react/dist/esm/icons/x';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import X from '../../icons/x';
+import Plus from '../../icons/plus';
 import { cn } from '../../lib/utils';
 import { useAccent } from './theme';
 import { BuilderCard } from './events/EditorParts';

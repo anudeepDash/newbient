@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
+import TriangleAlert from '../../../../icons/triangle-alert';
+import MessageCircle from '../../../../icons/message-circle';
+import Copy from '../../../../icons/copy';
 import Sheet from '../../Sheet';
 import { Button } from '../../ui';
 import { PictureButton } from '../../../ui/PictureViewer';

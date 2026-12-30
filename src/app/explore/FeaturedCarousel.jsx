@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+import MapPin from '../../icons/map-pin';
+import ArrowRight from '../../icons/arrow-right';
 import { SmoothImage } from '../../components/app';
 import { sizedImage } from '../../lib/image';
 import { cn } from '../../lib/utils';

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import History from 'lucide-react/dist/esm/icons/history';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import FolderOpen from 'lucide-react/dist/esm/icons/folder-open';
+import History from '../../../icons/history';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import Trash2 from '../../../icons/trash-2';
+import FolderOpen from '../../../icons/folder-open';
 import Sheet from '../Sheet';
 import { Badge, Button, EmptyState, Menu, MenuItem, SearchInput } from '../ui';
 import { accent } from '../theme';

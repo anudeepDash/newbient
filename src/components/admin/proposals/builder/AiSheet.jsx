@@ -1,11 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Wand2 from 'lucide-react/dist/esm/icons/wand-2';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Download from 'lucide-react/dist/esm/icons/download';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import { askConfirm } from '../../../ui/askConfirm';
+import Sparkles from '../../../../icons/sparkles';
+import Wand2 from '../../../../icons/wand-2';
+import Layers from '../../../../icons/layers';
+import RefreshCw from '../../../../icons/refresh-cw';
+import Download from '../../../../icons/download';
+import Trash2 from '../../../../icons/trash-2';
+import CheckCircle2 from '../../../../icons/check-circle-2';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { generateFullDocument, reviseDocument, refineFieldContent } from '../../../../lib/ai';
@@ -48,7 +49,7 @@ const WritePanel = ({ tone, onApply, hasContent }) => {
     const [done, setDone] = useState('');
     const run = async () => {
         if (busy || brief.trim().length < 5) return;
-        if (hasContent && !window.confirm('Replace the text in this proposal with a new AI draft? Client contact details, bank details and attachments stay as they are.')) return;
+        if (hasContent && !(await askConfirm({ title: 'Replace the text with a new AI draft?', body: 'Client contact details, bank details and attachments stay as they are.', confirmLabel: 'Replace', danger: true }))) return;
         setBusy(true); setError(''); setDone('');
         try {
             const data = await generateFullDocument('proposal', brief.trim(), tone, { strict: true });

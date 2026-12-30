@@ -1,27 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import Images from 'lucide-react/dist/esm/icons/images';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import Mic2 from 'lucide-react/dist/esm/icons/mic-2';
-import Info from 'lucide-react/dist/esm/icons/info';
-import MapIcon from 'lucide-react/dist/esm/icons/map';
-import Route from 'lucide-react/dist/esm/icons/route';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Users from 'lucide-react/dist/esm/icons/users';
-import Send from 'lucide-react/dist/esm/icons/send';
+import { askConfirm } from '../../ui/askConfirm';
+import SuggestInput from '../../ui/SuggestInput';
+import ThemedDate from '../ThemedDate';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import ChevronDown from '../../../icons/chevron-down';
+import ExternalLink from '../../../icons/external-link';
+import EyeOff from '../../../icons/eye-off';
+import Copy from '../../../icons/copy';
+import Check from '../../../icons/check';
+import Upload from '../../../icons/upload';
+import AlertTriangle from '../../../icons/alert-triangle';
+import ArrowLeft from '../../../icons/arrow-left';
+import ArrowRight from '../../../icons/arrow-right';
+import Images from '../../../icons/images';
+import Ticket from '../../../icons/ticket';
+import CalendarClock from '../../../icons/calendar-clock';
+import Mic2 from '../../../icons/mic-2';
+import Info from '../../../icons/info';
+import MapIcon from '../../../icons/map';
+import Route from '../../../icons/route';
+import Sparkles from '../../../icons/sparkles';
+import Users from '../../../icons/users';
+import Send from '../../../icons/send';
 import EditorFrame, { StepPanel, CardPreview } from '../EditorFrame';
 import LivePreview from '../LivePreview';
 import Placements from '../events/Placements';
@@ -202,10 +205,10 @@ const TierCard = ({ tier, index, count, sold, onChange, onMove, onRemove, trip, 
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field label="Sale starts" optional hint="India time">
-                            <input className={fieldCls} type="datetime-local" value={tier.salesStart} onChange={(e) => set({ salesStart: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="datetime-local" value={tier.salesStart} onChange={(e) => set({ salesStart: e.target.value })} />
                         </Field>
                         <Field label="Sale ends" optional hint="e.g. when early bird closes">
-                            <input className={fieldCls} type="datetime-local" value={tier.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} />
+                            <ThemedDate className={fieldCls} type="datetime-local" value={tier.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} />
                         </Field>
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
@@ -528,7 +531,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
         } catch {
-            window.prompt('Copy the link', previewUrl);
+            askConfirm({ title: 'Copy this link', body: previewUrl, confirmLabel: 'Done', cancelLabel: null });
         }
     };
 
@@ -604,8 +607,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <Field label={trip ? 'Kind of trip' : 'Kind of event'} optional>
-                                <input className={fieldCls} value={form.category} onChange={(e) => set({ category: e.target.value })} placeholder={trip ? 'Group trip · Trek · Road trip' : 'House party · Concert · Comedy'} list="sale-kinds" />
-                                <datalist id="sale-kinds">{(trip ? ['Group trip', 'Weekend getaway', 'Trek', 'Road trip', 'Backpacking', 'Camping', 'Day trip'] : ['Concert', 'House party', 'Club night', 'Comedy', 'Festival', 'Workshop', 'Open mic', 'Meetup']).map(k => <option key={k} value={k} />)}</datalist>
+                                <SuggestInput className={fieldCls} value={form.category} onChange={(e) => set({ category: e.target.value })} placeholder={trip ? 'Group trip · Trek · Road trip' : 'House party · Concert · Comedy'} options={trip ? ['Group trip', 'Weekend getaway', 'Trek', 'Road trip', 'Backpacking', 'Camping', 'Day trip'] : ['Concert', 'House party', 'Club night', 'Comedy', 'Festival', 'Workshop', 'Open mic', 'Meetup']} />
                             </Field>
                             <Field label={trip ? 'Tags' : 'Genres or tags'} optional hint="Comma separated">
                                 <input className={fieldCls} value={form.genres} onChange={(e) => set({ genres: e.target.value })} placeholder={trip ? 'Mountains, Trek, Bonfire' : 'Techno, House, Bollywood'} />
@@ -695,33 +697,33 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                     <StepPanel id="when" step={active}>
                     <Card title={trip ? 'Dates' : 'Date and time'} hint="India time">
                         {trip ? (
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <div className="grid grid-cols-2 gap-3">
                                 <Field label="Starts on">
-                                    <input className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
                                 </Field>
                                 <Field label="Back on" optional>
-                                    <input className={fieldCls} type="date" min={form.date || undefined} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="date" min={form.date || undefined} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} />
                                 </Field>
                                 <Field label="Reporting time" optional>
-                                    <input className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} />
                                 </Field>
                                 <Field label="Leaves at" optional>
-                                    <input className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
+                                    <ThemedDate className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
                                 </Field>
                             </div>
                         ) : (
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <Field label="Date" className="col-span-2 sm:col-span-1">
-                                <input className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Date">
+                                <ThemedDate className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} />
                             </Field>
                             <Field label="Gates open" optional>
-                                <input className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} />
                             </Field>
                             <Field label="Starts" optional>
-                                <input className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
                             </Field>
                             <Field label="Ends" optional>
-                                <input className={fieldCls} type="time" value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="time" value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} />
                             </Field>
                         </div>
                         )}
@@ -842,7 +844,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                                 <p className="text-[13px] font-bold">Pay part now, the rest later</p>
                                 <p className="text-[12px] text-gray-500">Give a package a “Pay now to book” amount and travellers can hold a spot with it. By the date below they pay the balance and add every traveller’s ID and an emergency contact. After that date the booking shows as Overdue in Ghumi Ghumi → Bookings, where you can cancel it or give more time.</p>
                                 <Field label="Balance and traveller details due by" hint={form.tiers.some(t => Number(t.bookingAmount) > 0) ? 'End of this day, India time' : 'Travellers who pay in full still add their details by this date'}>
-                                    <input className={cn(fieldCls, 'sm:max-w-[240px]')} type="date" max={form.date || undefined} value={form.balanceDueDate} onChange={(e) => set({ balanceDueDate: e.target.value })} />
+                                    <ThemedDate className={cn(fieldCls, 'sm:max-w-[240px]')} type="date" max={form.date || undefined} value={form.balanceDueDate} onChange={(e) => set({ balanceDueDate: e.target.value })} />
                                 </Field>
                             </div>
                         )}
@@ -854,10 +856,10 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                                 <input className={fieldCls} type="number" inputMode="numeric" min="1" max="20" value={form.maxPerOrder} onChange={(e) => set({ maxPerOrder: e.target.value })} placeholder="10" />
                             </Field>
                             <Field label="Sales open" optional hint="Blank: open now">
-                                <input className={fieldCls} type="datetime-local" value={form.salesStart} onChange={(e) => set({ salesStart: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="datetime-local" value={form.salesStart} onChange={(e) => set({ salesStart: e.target.value })} />
                             </Field>
                             <Field label="Sales close" optional hint={trip ? 'Blank: end of the day the trip starts' : 'Blank: end of the event day'}>
-                                <input className={fieldCls} type="datetime-local" value={form.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} />
+                                <ThemedDate className={fieldCls} type="datetime-local" value={form.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} />
                             </Field>
                             <div className="sm:col-span-2">
                                 <Toggle label="Pause sales" hint="Nobody can buy until you switch this off. The page stays up." checked={form.salesPaused} onChange={(v) => set({ salesPaused: v })} />

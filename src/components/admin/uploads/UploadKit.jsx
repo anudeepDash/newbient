@@ -1,10 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
+import Upload from '../../../icons/upload';
+import FileText from '../../../icons/file-text';
+import RefreshCw from '../../../icons/refresh-cw';
+import Sparkles from '../../../icons/sparkles';
+import PenTool from '../../../icons/pen-tool';
+import ExternalLink from '../../../icons/external-link';
 import { cn } from '../../../lib/utils';
 import { inspectPdf, isPdfFile } from '../../../lib/pdfInspect';
 import SignatureModal from '../../ui/SignatureModal';

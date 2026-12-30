@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Upload from '../../../icons/upload';
+import RotateCcw from '../../../icons/rotate-ccw';
+import AlertTriangle from '../../../icons/alert-triangle';
 import { cn } from '../../../lib/utils';
 import Sheet from '../Sheet';
 import { Button } from '../ui';

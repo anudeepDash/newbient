@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
+import ChevronLeft from '../../../icons/chevron-left';
+import ChevronRight from '../../../icons/chevron-right';
+import Minus from '../../../icons/minus';
+import Plus from '../../../icons/plus';
 import { cn } from '../../../lib/utils';
 import ContractPreview from '../ContractPreview';
 

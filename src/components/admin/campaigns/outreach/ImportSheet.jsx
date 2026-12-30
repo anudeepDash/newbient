@@ -1,9 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
+import FileSpreadsheet from '../../../../icons/file-spreadsheet';
+import ClipboardPaste from '../../../../icons/clipboard-paste';
+import Upload from '../../../../icons/upload';
+import ShieldCheck from '../../../../icons/shield-check';
+import TriangleAlert from '../../../../icons/triangle-alert';
 import Sheet from '../../Sheet';
 import { Button, Badge, Select } from '../../ui';
 import { Choice, Field, fieldCls, areaCls } from '../../uploads/UploadKit';

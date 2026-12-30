@@ -1,10 +1,10 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import Bell from 'lucide-react/dist/esm/icons/bell';
-import Sun from 'lucide-react/dist/esm/icons/sun';
-import Moon from 'lucide-react/dist/esm/icons/moon';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
+import Bell from '../icons/bell';
+import Sun from '../icons/sun';
+import Moon from '../icons/moon';
+import LayoutDashboard from '../icons/layout-dashboard';
 import { isAdminRole } from '../constants/roles';
 import { cn } from '../lib/utils';
 import { useTheme } from '../hooks/useTheme';
@@ -153,7 +153,7 @@ const AppLayout = () => {
                                             className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.1)] dark:bg-white/[0.14] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
                                         />
                                     )}
-                                    <Icon size={17} strokeWidth={active ? 2.3 : 1.9} className={cn('relative', active && 'text-emerald-600 dark:text-neon-green')} />
+                                    <Icon size={17} variant={active ? 'solid' : 'line'} className={cn('relative', active && 'text-emerald-600 dark:text-neon-green')} />
                                     <span className="relative">{t(label)}</span>
                                 </Link>
                             );
@@ -241,7 +241,7 @@ const AppLayout = () => {
                                     />
                                 )}
                                 <span className="relative">
-                                    <Icon size={21} strokeWidth={active ? 2.3 : 1.9} className={active ? 'text-emerald-600 dark:text-neon-green' : undefined} />
+                                    <Icon size={21} variant={active ? 'solid' : 'line'} className={active ? 'text-emerald-600 dark:text-neon-green' : undefined} />
                                 </span>
                                 {active && <span className="relative whitespace-nowrap text-[14px] font-bold max-[359px]:sr-only">{t(module.tab.label)}</span>}
                             </Link>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import { askConfirm } from '../../ui/askConfirm';
+import Sparkles from '../../../icons/sparkles';
+import RefreshCw from '../../../icons/refresh-cw';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { areaCls, Choice } from '../uploads/UploadKit';
@@ -35,7 +36,7 @@ export const AIDraftSheet = ({ open, onClose, hasContent, busy, onSubmit }) => {
 
     const submit = async () => {
         if (prompt.trim().length < 5 || busy) return;
-        if (mode === 'new' && hasContent && !window.confirm('Drafting from scratch replaces the parties, scope, money and clauses you have now. Continue?')) return;
+        if (mode === 'new' && hasContent && !(await askConfirm({ title: 'Replace what’s there now?', body: 'Drafting from scratch replaces the parties, scope, money and clauses you have.', confirmLabel: 'Draft from scratch', danger: true }))) return;
         const ok = await onSubmit(mode, prompt.trim());
         if (ok) setPrompt('');
     };

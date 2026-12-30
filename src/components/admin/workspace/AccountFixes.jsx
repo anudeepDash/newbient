@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import GitMerge from 'lucide-react/dist/esm/icons/git-merge';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import WandSparkles from 'lucide-react/dist/esm/icons/wand-sparkles';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
+import GitMerge from '../../../icons/git-merge';
+import Link2 from '../../../icons/link-2';
+import RefreshCw from '../../../icons/refresh-cw';
+import WandSparkles from '../../../icons/wand-sparkles';
+import AlertCircle from '../../../icons/alert-circle';
 import { cn } from '../../../lib/utils';
 import { callCreatorApi } from '../../../app/creator/api';
 import { Badge, Button } from '../ui';

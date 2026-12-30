@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Handshake from 'lucide-react/dist/esm/icons/handshake';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Handshake from '../../icons/handshake';
+import Plus from '../../icons/plus';
+import AlertCircle from '../../icons/alert-circle';
+import ChevronRight from '../../icons/chevron-right';
 import { useStore } from '../../lib/store';
 import { callPoc } from '../../lib/pocApi';
 import { sizedImage } from '../../lib/image';

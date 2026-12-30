@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import ShieldX from 'lucide-react/dist/esm/icons/shield-x';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import XCircle from 'lucide-react/dist/esm/icons/x-circle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
+import ShieldCheck from '../../icons/shield-check';
+import ShieldX from '../../icons/shield-x';
+import Clock from '../../icons/clock';
+import CheckCircle from '../../icons/check-circle';
+import XCircle from '../../icons/x-circle';
+import Copy from '../../icons/copy';
 import { cn } from '../../lib/utils';
 import { useStore } from '../../lib/store';
 import { Badge, Button } from './ui';

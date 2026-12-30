@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import X from 'lucide-react/dist/esm/icons/x';
+import X from '../../icons/x';
 import { cn } from '../../lib/utils';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 

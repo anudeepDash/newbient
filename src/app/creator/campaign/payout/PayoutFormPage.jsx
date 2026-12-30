@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Send from 'lucide-react/dist/esm/icons/send';
+import Wallet from '../../../../icons/wallet';
+import Send from '../../../../icons/send';
 import { Button, TextInput } from '../../../../components/app';
 import { isPresent } from '../../../../lib/present';
 import useDynamicMeta from '../../../../hooks/useDynamicMeta';

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3';
+import ThemedDate from '../ThemedDate';
+import Upload from '../../../icons/upload';
+import Plus from '../../../icons/plus';
+import BarChart3 from '../../../icons/bar-chart-3';
 import { useStore } from '../../../lib/store';
 import { parseDelimited } from '../../../lib/outreach/importSheet';
 import { AD_PLATFORMS, adTotals, adsTableText, explainAds, readAdsTable, rupees } from '../../../lib/clientDashboard';
@@ -83,8 +84,8 @@ const ReportSheet = ({ report, call, onClose, onDone, ask }) => {
                     <div className="grid grid-cols-2 gap-3">{NUMBERS.map(([k, label]) => <Field key={k} label={label} optional={k !== 'spend'}><input inputMode="decimal" className={fieldCls} value={typed[k]} onChange={(e) => setTyped(t => ({ ...t, [k]: e.target.value }))} /></Field>)}</div>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="From"><input type="date" {...field('from')} /></Field>
-                    <Field label="To"><input type="date" {...field('to')} /></Field>
+                    <Field label="From"><ThemedDate type="date" {...field('from')} /></Field>
+                    <Field label="To"><ThemedDate type="date" {...field('to')} /></Field>
                     <div><p className="mb-1 text-[12px] font-bold text-gray-500">Where they ran</p><Select label="Where the ads ran" value={form.platform} onChange={(v) => setForm(f => ({ ...f, platform: v }))} options={Object.entries(AD_PLATFORMS).map(([value, label]) => ({ value, label }))} className="w-full" /></div>
                     <Field label="People reached" optional><input inputMode="numeric" {...field('reach')} /></Field>
                 </div>

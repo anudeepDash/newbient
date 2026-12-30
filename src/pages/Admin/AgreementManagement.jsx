@@ -1,25 +1,26 @@
 import React, { useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Scale from 'lucide-react/dist/esm/icons/scale';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import PenLine from 'lucide-react/dist/esm/icons/pen-line';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import FileText from '../../icons/file-text';
+import Scale from '../../icons/scale';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Sparkles from '../../icons/sparkles';
+import Send from '../../icons/send';
+import Eye from '../../icons/eye';
+import CheckCircle2 from '../../icons/check-circle-2';
+import PenLine from '../../icons/pen-line';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ExternalLink from '../../icons/external-link';
+import Edit from '../../icons/edit';
+import Mail from '../../icons/mail';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import CopyPlus from '../../icons/copy-plus';
+import Trash2 from '../../icons/trash-2';
+import Share2 from '../../icons/share-2';
+import Inbox from '../../icons/inbox';
 import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -160,7 +161,7 @@ const AgreementManagement = () => {
         else navigate(`/admin/agreements/edit/${a.id}`);
     };
     const duplicate = async (a) => {
-        if (!window.confirm(`Make a new draft copy of ${a.agreementNumber || 'this contract'}?`)) return;
+        if (!(await askConfirm({ title: `Make a copy of ${a.agreementNumber || 'this contract'}?`, body: 'It’s saved as a new draft.', confirmLabel: 'Make a copy' }))) return;
         try {
             const newId = await useStore.getState().duplicateAgreement(a.id);
             addToast('Copied as a new draft.', 'success');
@@ -174,7 +175,7 @@ const AgreementManagement = () => {
     const remove = async (a) => {
         if (!canManage) { addToast("Editors can't delete contracts.", 'info'); return; }
         const signed = a.status === 'Executed';
-        if (!window.confirm(`Delete ${a.agreementNumber || 'this contract'} with ${contractParty(a) || 'this party'}?${signed ? ' It has been SIGNED — the signed record will be lost.' : ''} The link will stop working. This can't be undone.`)) return;
+        if (!(await askConfirm({ title: `Delete ${a.agreementNumber || 'this contract'} with ${contractParty(a) || 'this party'}?`, body: `${signed ? 'It has been signed, and that signed record will be lost. ' : ''}The link will stop working. This can’t be undone.`, confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteAgreement(a.id);
             if (openId === a.id) setParam('contract', null);

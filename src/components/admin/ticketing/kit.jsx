@@ -1,8 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
+import Phone from '../../../icons/phone';
+import Mail from '../../../icons/mail';
+import Copy from '../../../icons/copy';
+import Check from '../../../icons/check';
 import Sheet from '../Sheet';
 import { Button, SURFACE } from '../ui';
 import { accent } from '../theme';

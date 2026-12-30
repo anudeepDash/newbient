@@ -1,15 +1,16 @@
 import React, { useMemo, useState } from 'react';
+import { askConfirm } from '../../ui/askConfirm';
 import { notifyEvent } from '../../../lib/mailApi';
 import { Link } from 'react-router-dom';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Eye from 'lucide-react/dist/esm/icons/eye';
+import ExternalLink from '../../../icons/external-link';
+import Edit from '../../../icons/edit';
+import Wallet from '../../../icons/wallet';
+import Mail from '../../../icons/mail';
+import Share2 from '../../../icons/share-2';
+import CopyPlus from '../../../icons/copy-plus';
+import Trash2 from '../../../icons/trash-2';
+import Ban from '../../../icons/ban';
+import Eye from '../../../icons/eye';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import {
@@ -50,7 +51,7 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
     const overdueDays = invoice ? daysOverdue(invoice) : 0;
 
     const voidPayment = async (index) => {
-        if (!window.confirm('Void this payment? It stays in the history, crossed out, and the balance goes back up.')) return;
+        if (!(await askConfirm({ title: 'Void this payment?', body: 'It stays in the history, crossed out, and the balance goes back up.', confirmLabel: 'Void payment', danger: true }))) return;
         try {
             await useStore.getState().voidInvoicePayment(invoice.id, index);
             addToast('Payment voided.', 'success');

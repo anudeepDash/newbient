@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../lib/utils';
 import { INPUT } from '../../components/app/controls';
 import { useParams, useSearchParams } from 'react-router-dom';
-import Gift from 'lucide-react/dist/esm/icons/gift';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import PartyPopper from 'lucide-react/dist/esm/icons/party-popper';
-import KeyRound from 'lucide-react/dist/esm/icons/key-round';
+import Gift from '../../icons/gift';
+import MapPin from '../../icons/map-pin';
+import CircleCheck from '../../icons/circle-check';
+import PartyPopper from '../../icons/party-popper';
+import KeyRound from '../../icons/key-round';
 import { Button, Section, Sheet, TextInput } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';

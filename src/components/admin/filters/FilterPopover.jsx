@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import X from 'lucide-react/dist/esm/icons/x';
+import ChevronDown from '../../../icons/chevron-down';
+import X from '../../../icons/x';
 import { cn } from '../../../lib/utils';
 import { useAccent } from '../theme';
 import { isPhone } from '../MobileActionSheet';

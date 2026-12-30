@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Construction from 'lucide-react/dist/esm/icons/construction';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard';
-import Settings from 'lucide-react/dist/esm/icons/settings';
+import Construction from '../../icons/construction';
+import ArrowLeft from '../../icons/arrow-left';
+import LayoutDashboard from '../../icons/layout-dashboard';
+import Settings from '../../icons/settings';
 import { useStore } from '../../lib/store';
 
 /*

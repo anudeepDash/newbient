@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Undo2 from 'lucide-react/dist/esm/icons/undo-2';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import Check from '../../../../icons/check';
+import Undo2 from '../../../../icons/undo-2';
+import ExternalLink from '../../../../icons/external-link';
+import Inbox from '../../../../icons/inbox';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card, Badge, EmptyState } from '../../ui';

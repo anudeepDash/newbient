@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
+import SuggestInput from '../../ui/SuggestInput';
+import ThemedDate from '../ThemedDate';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Target from 'lucide-react/dist/esm/icons/target';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import Mic2 from 'lucide-react/dist/esm/icons/mic-2';
-import Users from 'lucide-react/dist/esm/icons/users';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
-import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
-import ImageIcon from 'lucide-react/dist/esm/icons/image';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
+import Target from '../../../icons/target';
+import FileText from '../../../icons/file-text';
+import Mic2 from '../../../icons/mic-2';
+import Users from '../../../icons/users';
+import IndianRupee from '../../../icons/indian-rupee';
+import Ticket from '../../../icons/ticket';
+import ClipboardList from '../../../icons/clipboard-list';
+import ImageIcon from '../../../icons/image';
+import Send from '../../../icons/send';
+import Plus from '../../../icons/plus';
+import Layers from '../../../icons/layers';
+import AlertCircle from '../../../icons/alert-circle';
 import { cn } from '../../../lib/utils';
 import { useStore } from '../../../lib/store';
 import { isTrip } from '../../../lib/ticketing';
@@ -33,7 +35,7 @@ import { db } from '../../../lib/firebase';
 import { TASK_TYPES, blankTask, newTaskId, campaignStatus, stripHtml, formatDay, toDayInput, daysUntil, inr } from './campaignModel';
 import ThemedSelect from '../ThemedSelect';
 import { cleanPassTiers, cleanPassCategories } from './ticketModel';
-import X from 'lucide-react/dist/esm/icons/x';
+import X from '../../../icons/x';
 import { AmbientColorField } from '../forms/kit';
 import { cleanAmbient } from '../../../lib/ambientColor';
 import { cleanBriefFiles, cleanScripts } from '../../../lib/campaignBrief';
@@ -678,7 +680,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-2 sm:w-[220px]">
-                                                <input className={cn(fieldCls, 'h-11')} type="date" value={toDayInput(t.deadline)} onChange={(e) => setTask(i, { deadline: e.target.value })} aria-label={`Deadline for ${t.title || `deliverable ${i + 1}`}`} />
+                                                <ThemedDate className={cn(fieldCls, 'h-11')} type="date" value={toDayInput(t.deadline)} onChange={(e) => setTask(i, { deadline: e.target.value })} aria-label={`Deadline for ${t.title || `deliverable ${i + 1}`}`} />
                                                 {t.deadline && <Button variant="ghost" onClick={() => setTask(i, { deadline: '' })} className="h-11 px-3">Clear</Button>}
                                             </div>
                                         </li>
@@ -868,10 +870,10 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                 </Field>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Field label="Date" optional>
-                                        <input className={fieldCls} type="date" value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
+                                        <ThemedDate className={fieldCls} type="date" value={form.eventDate} onChange={(e) => set({ eventDate: e.target.value })} />
                                     </Field>
                                     <Field label="Last day" optional hint="For a show over two or more days. Passes then show both dates and are scanned once a day; a category with a day in its name (Fan Pit – Day 2) keeps that day.">
-                                        <input className={fieldCls} type="date" min={form.eventDate || undefined} value={form.eventEndDate} onChange={(e) => set({ eventEndDate: e.target.value })} />
+                                        <ThemedDate className={fieldCls} type="date" min={form.eventDate || undefined} value={form.eventEndDate} onChange={(e) => set({ eventEndDate: e.target.value })} />
                                     </Field>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -906,7 +908,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                         const setTier = (patch) => set({ passTiers: form.passTiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
                                         return (
                                             <div key={i} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] items-center gap-2">
-                                                <input className={fieldCls} value={t.name} onChange={(e) => setTier({ name: e.target.value })} placeholder="e.g. VIP" maxLength={60} aria-label="Category name" list="cm-event-categories" />
+                                                <SuggestInput className={fieldCls} value={t.name} onChange={(e) => setTier({ name: e.target.value })} placeholder="e.g. VIP" maxLength={60} aria-label="Category name" options={[...eventCategories, ...form.passCategories]} />
                                                 <input className={fieldCls} type="number" min="0" inputMode="numeric" value={t.minFollowers} onChange={(e) => setTier({ minFollowers: e.target.value })} placeholder="Min followers" aria-label="Minimum followers" />
                                                 <input className={fieldCls} type="number" min="1" max="20" inputMode="numeric" value={t.qty} onChange={(e) => setTier({ qty: e.target.value })} placeholder="Tickets" aria-label="Tickets each" />
                                                 <button type="button" onClick={() => set({ passTiers: form.passTiers.filter((_, j) => j !== i) })} aria-label="Remove category" className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-500 hover:bg-black/5 dark:hover:bg-white/5"><X size={16} /></button>
@@ -927,7 +929,6 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                             </button>
                                         ))}
                                     </div>
-                                    <datalist id="cm-event-categories">{[...new Set([...eventCategories, ...form.passCategories])].map(n => <option key={n} value={n} />)}</datalist>
                                 </div>
                             </Field>
                         </div>

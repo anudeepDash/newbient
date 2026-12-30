@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import XCircle from 'lucide-react/dist/esm/icons/x-circle';
-import CircleStop from 'lucide-react/dist/esm/icons/circle-stop';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
-import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import PauseCircle from 'lucide-react/dist/esm/icons/pause-circle';
+import ThemedDate from '../ThemedDate';
+import Send from '../../../icons/send';
+import CheckCircle2 from '../../../icons/check-circle-2';
+import AlertTriangle from '../../../icons/alert-triangle';
+import XCircle from '../../../icons/x-circle';
+import CircleStop from '../../../icons/circle-stop';
+import RotateCcw from '../../../icons/rotate-ccw';
+import BarChart3 from '../../../icons/bar-chart-3';
+import CalendarClock from '../../../icons/calendar-clock';
+import PauseCircle from '../../../icons/pause-circle';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { cn } from '../../../lib/utils';
@@ -320,7 +321,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
                             <SegmentedTabs value={when} onChange={setWhen} items={[{ value: 'now', label: 'Send now', icon: Send }, { value: 'later', label: 'Schedule', icon: CalendarClock }]} />
                             {when === 'later' && (
                                 <div>
-                                    <input
+                                    <ThemedDate
                                         type="datetime-local"
                                         value={scheduledFor}
                                         min={toLocalInput(Date.now() + 5 * 60 * 1000)}

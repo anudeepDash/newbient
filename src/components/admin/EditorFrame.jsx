@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import ArrowLeft from '../../icons/arrow-left';
+import ChevronLeft from '../../icons/chevron-left';
+import ChevronRight from '../../icons/chevron-right';
+import Eye from '../../icons/eye';
+import RefreshCw from '../../icons/refresh-cw';
 import Sheet from './Sheet';
 import { Button } from './ui';
 import { useAccent } from './theme';

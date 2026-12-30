@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
-import Save from 'lucide-react/dist/esm/icons/save';
+import Wallet from '../../../../icons/wallet';
+import CircleCheck from '../../../../icons/circle-check';
+import Pencil from '../../../../icons/pencil';
+import Save from '../../../../icons/save';
 import { Button } from '../../../../components/app';
 import { isPresent } from '../../../../lib/present';
 import useDynamicMeta from '../../../../hooks/useDynamicMeta';

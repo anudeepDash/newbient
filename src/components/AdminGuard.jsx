@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../lib/store';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Home from 'lucide-react/dist/esm/icons/home';
+import Lock from '../icons/lock';
+import LogIn from '../icons/log-in';
+import Clock from '../icons/clock';
+import Send from '../icons/send';
+import Home from '../icons/home';
 import AccessNotice from './admin/workspace/AccessNotice';
 import { Button } from './admin/ui';
 import GlobalLoader from './ui/GlobalLoader';

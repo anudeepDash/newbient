@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
+import Copy from '../../../icons/copy';
+import Check from '../../../icons/check';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
 import { WhatsAppLogo } from '../../app';

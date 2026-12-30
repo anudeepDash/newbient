@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Send from 'lucide-react/dist/esm/icons/send';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
+import Send from '../../../../icons/send';
+import RefreshCw from '../../../../icons/refresh-cw';
+import TriangleAlert from '../../../../icons/triangle-alert';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Button, Card, Badge, SearchInput } from '../../ui';

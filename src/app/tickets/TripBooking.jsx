@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import GlassSelect from '../../components/ui/GlassSelect';
 import { format } from 'date-fns';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Camera from 'lucide-react/dist/esm/icons/camera';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import Lock from 'lucide-react/dist/esm/icons/lock';
+import Check from '../../icons/check';
+import Camera from '../../icons/camera';
+import ShieldCheck from '../../icons/shield-check';
+import TriangleAlert from '../../icons/triangle-alert';
+import Lock from '../../icons/lock';
 import { Button, Sheet, TextInput, INPUT } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { callTicketApi } from '../../lib/ticketApi';
@@ -139,21 +140,21 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                             <TextInput label={t('Age')} type="number" inputMode="numeric" min="1" max="110" value={tr.age} onChange={(e) => setTraveller(i, { age: e.target.value })} error={bad(`t${i}.age`)} />
                             <label className="block">
                                 <span className="mb-1.5 block text-[13px] font-bold">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-500">({t('optional')})</span>}</span>
-                                <select className={INPUT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
+                                <GlassSelect className={INPUT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
                                     <option value="">{t('Prefer not to say')}</option>
                                     <option value="female">{t('Female')}</option>
                                     <option value="male">{t('Male')}</option>
                                     <option value="other">{t('Other')}</option>
-                                </select>
+                                </GlassSelect>
                             </label>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <label className="block">
                                 <span className="mb-1.5 block text-[13px] font-bold">{t('Government ID')}</span>
-                                <select className={cn(INPUT, bad(`t${i}.idType`) && 'ring-2 ring-red-500/60')} value={tr.idType} onChange={(e) => setTraveller(i, { idType: e.target.value })}>
+                                <GlassSelect className={cn(INPUT, bad(`t${i}.idType`) && 'ring-2 ring-red-500/60')} value={tr.idType} onChange={(e) => setTraveller(i, { idType: e.target.value })}>
                                     <option value="">{t('Choose one')}</option>
                                     {ID_TYPES.map(o => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
-                                </select>
+                                </GlassSelect>
                                 {bad(`t${i}.idType`) && <span role="alert" className="mt-1 block text-[12.5px] font-medium text-red-600 dark:text-red-400">{bad(`t${i}.idType`)}</span>}
                             </label>
                             <TextInput label={t('ID number')} value={tr.idNumber} onChange={(e) => setTraveller(i, { idNumber: e.target.value })} error={bad(`t${i}.idNumber`)} autoCapitalize="characters" autoComplete="off" />

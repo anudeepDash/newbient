@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
+import Send from '../../../icons/send';
 import { cn } from '../../../lib/utils';
 import { Button, Card } from '../../../components/admin/ui';
 import { Spinner } from '../../../components/admin/campaigns/parts';

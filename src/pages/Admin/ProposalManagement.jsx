@@ -1,26 +1,27 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { askConfirm } from '../../components/ui/askConfirm';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import FileSpreadsheet from 'lucide-react/dist/esm/icons/file-spreadsheet';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Send from 'lucide-react/dist/esm/icons/send';
-import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
-import Percent from 'lucide-react/dist/esm/icons/percent';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Link2 from 'lucide-react/dist/esm/icons/link-2';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import CopyPlus from 'lucide-react/dist/esm/icons/copy-plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Receipt from 'lucide-react/dist/esm/icons/receipt';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import FileText from '../../icons/file-text';
+import FileSpreadsheet from '../../icons/file-spreadsheet';
+import Plus from '../../icons/plus';
+import Upload from '../../icons/upload';
+import Sparkles from '../../icons/sparkles';
+import Send from '../../icons/send';
+import TrendingUp from '../../icons/trending-up';
+import Percent from '../../icons/percent';
+import MoreHorizontal from '../../icons/more-horizontal';
+import ExternalLink from '../../icons/external-link';
+import Edit from '../../icons/edit';
+import Mail from '../../icons/mail';
+import Link2 from '../../icons/link-2';
+import MessageCircle from '../../icons/message-circle';
+import CopyPlus from '../../icons/copy-plus';
+import Trash2 from '../../icons/trash-2';
+import Share2 from '../../icons/share-2';
+import Receipt from '../../icons/receipt';
+import Eye from '../../icons/eye';
+import Inbox from '../../icons/inbox';
 import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
@@ -195,7 +196,7 @@ const ProposalManagement = () => {
         else navigate(`/admin/edit-proposal/${p.id}`);
     };
     const duplicate = async (p) => {
-        if (!window.confirm(`Make a new draft copy of ${p.proposalNumber || 'this proposal'}?`)) return;
+        if (!(await askConfirm({ title: `Make a copy of ${p.proposalNumber || 'this proposal'}?`, body: 'It’s saved as a new draft.', confirmLabel: 'Make a copy' }))) return;
         try {
             const newId = await useStore.getState().duplicateProposal(p.id);
             addToast('Copied as a new draft.', 'success');
@@ -208,7 +209,7 @@ const ProposalManagement = () => {
     const remove = async (p) => {
         if (!canManage) { addToast('Only admins can delete proposals.', 'info'); return; }
         const signed = p.status === 'Accepted';
-        if (!window.confirm(`Delete ${p.proposalNumber || 'this proposal'} for ${p.clientName || 'this client'}?${signed ? ' It was signed by the client — the signed record will be lost.' : ''} The client's link will stop working. This can't be undone.`)) return;
+        if (!(await askConfirm({ title: `Delete ${p.proposalNumber || 'this proposal'} for ${p.clientName || 'this client'}?`, body: `${signed ? 'The client signed it, and that signed record will be lost. ' : ''}The client’s link will stop working. This can’t be undone.`, confirmLabel: 'Delete', danger: true }))) return;
         try {
             await useStore.getState().deleteProposal(p.id);
             if (openId === p.id) setParam('proposal', null);
@@ -220,7 +221,7 @@ const ProposalManagement = () => {
     };
     const convert = async (p) => {
         if (p.convertedInvoiceId) { navigate(`/admin/edit-invoice/${p.convertedInvoiceId}`); return; }
-        if (!window.confirm(`Create an invoice for ${p.clientName || 'this client'} from ${p.proposalNumber || 'this proposal'}? You can edit it before sending.`)) return;
+        if (!(await askConfirm({ title: `Create an invoice for ${p.clientName || 'this client'}?`, body: `It’s filled in from ${p.proposalNumber || 'this proposal'}. You can edit it before sending.`, confirmLabel: 'Create invoice' }))) return;
         try {
             const invoiceId = await useStore.getState().convertProposalToInvoice(p.id);
             addToast('Invoice drafted from the proposal.', 'success');

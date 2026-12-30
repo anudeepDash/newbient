@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Pencil from 'lucide-react/dist/esm/icons/pencil';
+import Wallet from '../../../icons/wallet';
+import Pencil from '../../../icons/pencil';
 import { useStore } from '../../../lib/store';
 import { callTicketApi } from '../../../lib/ticketApi';
 import { Button, Badge } from '../ui';

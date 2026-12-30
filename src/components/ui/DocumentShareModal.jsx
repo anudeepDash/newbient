@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Check from 'lucide-react/dist/esm/icons/check';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Copy from '../../icons/copy';
+import Check from '../../icons/check';
+import MessageCircle from '../../icons/message-circle';
+import Mail from '../../icons/mail';
+import Share2 from '../../icons/share-2';
+import QrCode from '../../icons/qr-code';
+import FileText from '../../icons/file-text';
 import QRCode from 'qrcode';
 import Sheet from '../admin/Sheet';
 import { cn } from '../../lib/utils';

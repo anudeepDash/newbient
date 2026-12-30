@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import History from 'lucide-react/dist/esm/icons/history';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Search from 'lucide-react/dist/esm/icons/search';
-import Check from 'lucide-react/dist/esm/icons/check';
-import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
+import History from '../../../icons/history';
+import RefreshCw from '../../../icons/refresh-cw';
+import Search from '../../../icons/search';
+import Check from '../../../icons/check';
+import CheckCheck from '../../../icons/check-check';
+import Clock from '../../../icons/clock';
+import AlertCircle from '../../../icons/alert-circle';
 import { cn } from '../../../lib/utils';
 import { Button, EmptyState } from '../ui';
 import { accent } from '../theme';

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../lib/store';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import Linkedin from 'lucide-react/dist/esm/icons/linkedin';
-import Twitter from 'lucide-react/dist/esm/icons/twitter';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import MapPin from 'lucide-react/dist/esm/icons/map-pin';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import Instagram from '../icons/instagram';
+import Linkedin from '../icons/linkedin';
+import Twitter from '../icons/twitter';
+import ArrowUp from '../icons/arrow-up';
+import Mail from '../icons/mail';
+import MapPin from '../icons/map-pin';
+import ExternalLink from '../icons/external-link';
+import ChevronDown from '../icons/chevron-down';
 import { motion, AnimatePresence } from 'framer-motion';
 import { openConsentSettings } from '../lib/consent';
 

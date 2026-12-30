@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Download from 'lucide-react/dist/esm/icons/download';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Copy from 'lucide-react/dist/esm/icons/copy';
+import Check from '../../../icons/check';
+import Download from '../../../icons/download';
+import ExternalLink from '../../../icons/external-link';
+import Copy from '../../../icons/copy';
 import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { useStore } from '../../../lib/store';

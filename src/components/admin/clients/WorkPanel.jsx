@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
+import ThemedDate from '../ThemedDate';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
 import { WORK_STATUSES } from '../../../lib/clientDashboard';
 import { Button, Panel, Select } from '../ui';
 import { Spinner } from '../campaigns/parts';
@@ -41,7 +42,7 @@ const WorkPanel = ({ client, save }) => (
                 <div className="grid gap-2 sm:grid-cols-[1.6fr_150px_160px]">
                     <input className={fieldCls} value={r.title} onChange={(e) => set({ title: e.target.value })} placeholder="Such as: Teaser video edit" aria-label="Work" maxLength={160} />
                     <Select label="Status" value={r.status} onChange={(status) => set({ status })} options={Object.entries(WORK_STATUSES).map(([value, s]) => ({ value, label: s.label }))} className="w-full [&_button]:h-12" />
-                    <input type="date" className={fieldCls} value={r.due || ''} onChange={(e) => set({ due: e.target.value })} aria-label="Due date" />
+                    <ThemedDate type="date" className={fieldCls} value={r.due || ''} onChange={(e) => set({ due: e.target.value })} aria-label="Due date" />
                     <input className={`${fieldCls} sm:col-span-3`} value={r.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Note for the client (optional)" aria-label="Note" maxLength={400} />
                 </div>
             )}

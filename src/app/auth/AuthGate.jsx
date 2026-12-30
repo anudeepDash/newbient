@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
+import LogIn from '../../icons/log-in';
 import { missingFields } from '../profile/requirements';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';

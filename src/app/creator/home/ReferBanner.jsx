@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Medal from 'lucide-react/dist/esm/icons/medal';
-import X from 'lucide-react/dist/esm/icons/x';
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
+import Copy from '../../../icons/copy';
+import Medal from '../../../icons/medal';
+import X from '../../../icons/x';
+import ChevronRight from '../../../icons/chevron-right';
 import { Button, WhatsAppLogo } from '../../../components/app';
 import { accent } from '../../../components/admin/theme';
 import { copyToClipboard } from '../../../lib/clipboard';

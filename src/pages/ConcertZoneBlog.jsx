@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import Search from 'lucide-react/dist/esm/icons/search';
-import X from 'lucide-react/dist/esm/icons/x';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import Newspaper from 'lucide-react/dist/esm/icons/newspaper';
+import Search from '../icons/search';
+import X from '../icons/x';
+import ArrowRight from '../icons/arrow-right';
+import Newspaper from '../icons/newspaper';
 import { cn } from '../lib/utils';
 import { useStore } from '../lib/store';
 import { useStoreSubscription } from '../hooks/useStoreSubscription';

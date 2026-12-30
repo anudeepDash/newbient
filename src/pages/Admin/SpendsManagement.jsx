@@ -1,39 +1,40 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { sendComposedEmail } from '../../lib/mailApi';
 import { useSearchParams } from 'react-router-dom';
 
-import Printer from 'lucide-react/dist/esm/icons/printer';
-import Share2 from 'lucide-react/dist/esm/icons/share-2';
-import Edit from 'lucide-react/dist/esm/icons/edit';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import IndianRupee from 'lucide-react/dist/esm/icons/indian-rupee';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import X from 'lucide-react/dist/esm/icons/x';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import CheckCircle from 'lucide-react/dist/esm/icons/check-circle';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Download from 'lucide-react/dist/esm/icons/download';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Award from 'lucide-react/dist/esm/icons/award';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
+import Printer from '../../icons/printer';
+import Share2 from '../../icons/share-2';
+import Edit from '../../icons/edit';
+import Trash2 from '../../icons/trash-2';
+import Plus from '../../icons/plus';
+import FileText from '../../icons/file-text';
+import IndianRupee from '../../icons/indian-rupee';
+import Eye from '../../icons/eye';
+import X from '../../icons/x';
+import Upload from '../../icons/upload';
+import CheckCircle from '../../icons/check-circle';
+import Clock from '../../icons/clock';
+import Download from '../../icons/download';
+import AlertTriangle from '../../icons/alert-triangle';
+import Copy from '../../icons/copy';
+import Award from '../../icons/award';
+import ListChecks from '../../icons/list-checks';
 import MissingPayoutsSheet from '../../components/admin/finance/MissingPayoutsSheet';
-import Layers from 'lucide-react/dist/esm/icons/layers';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Smartphone from 'lucide-react/dist/esm/icons/smartphone';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Send from 'lucide-react/dist/esm/icons/send';
-import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import QrCode from 'lucide-react/dist/esm/icons/qr-code';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import Wallet from 'lucide-react/dist/esm/icons/wallet';
-import Inbox from 'lucide-react/dist/esm/icons/inbox';
+import Layers from '../../icons/layers';
+import Check from '../../icons/check';
+import Smartphone from '../../icons/smartphone';
+import Mail from '../../icons/mail';
+import Send from '../../icons/send';
+import MessageCircle from '../../icons/message-circle';
+import ExternalLink from '../../icons/external-link';
+import RefreshCw from '../../icons/refresh-cw';
+import Loader2 from '../../icons/loader-2';
+import QrCode from '../../icons/qr-code';
+import ArrowLeft from '../../icons/arrow-left';
+import MoreHorizontal from '../../icons/more-horizontal';
+import Wallet from '../../icons/wallet';
+import Inbox from '../../icons/inbox';
 import ReceiptEmailModal from '../../components/admin/ReceiptEmailModal';
 
 import ExportMenu from '../../components/admin/ExportMenu';
@@ -1222,7 +1223,7 @@ const SpendsManagement = () => {
                         <input className={fieldCls} type="number" inputMode="decimal" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" required />
                     </Field>
                     <Field label="Date">
-                        <input className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                        <ThemedDate className={fieldCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                     </Field>
                 </div>
             </Section>
@@ -1514,7 +1515,7 @@ const SpendsManagement = () => {
                     />
                 </div>
                 <Field label="Date">
-                    <input className={fieldCls} type="date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} required />
+                    <ThemedDate className={fieldCls} type="date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} required />
                 </Field>
                 {invoices && invoices.length > 0 && (
                     <Field label="Client invoice these are paid from" optional>

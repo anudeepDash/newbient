@@ -1,19 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
-import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up';
-import ArrowDown from 'lucide-react/dist/esm/icons/arrow-down';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Images from 'lucide-react/dist/esm/icons/images';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import CircleAlert from 'lucide-react/dist/esm/icons/circle-alert';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
-import ClipboardPaste from 'lucide-react/dist/esm/icons/clipboard-paste';
-import Copy from 'lucide-react/dist/esm/icons/copy';
-import Download from 'lucide-react/dist/esm/icons/download';
+import ThemedSelect from '../ThemedSelect';
+import ThemedDate from '../ThemedDate';
+import ArrowLeft from '../../../icons/arrow-left';
+import ArrowRight from '../../../icons/arrow-right';
+import ArrowUp from '../../../icons/arrow-up';
+import ArrowDown from '../../../icons/arrow-down';
+import Plus from '../../../icons/plus';
+import Trash2 from '../../../icons/trash-2';
+import Check from '../../../icons/check';
+import Images from '../../../icons/images';
+import Upload from '../../../icons/upload';
+import Sparkles from '../../../icons/sparkles';
+import CircleAlert from '../../../icons/circle-alert';
+import ChevronDown from '../../../icons/chevron-down';
+import ClipboardPaste from '../../../icons/clipboard-paste';
+import Copy from '../../../icons/copy';
+import Download from '../../../icons/download';
 import Sheet from '../Sheet';
 import { parseTripFormat, TRIP_FORMAT, TRIP_FORMAT_EXAMPLE, TRIP_FORMAT_PROMPT } from '../../../lib/tripFormat';
 import { Button } from '../ui';
@@ -350,14 +352,14 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <F label="Leaves from"><input className={fieldCls} value={form.city} onChange={(e) => set({ city: e.target.value })} placeholder="Delhi" /></F>
                                 <F label="Going to"><input className={fieldCls} value={form.location} onChange={(e) => set({ location: e.target.value })} placeholder="Manali and Kasol" /></F>
-                                <F label="Leaves on"><input className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} /></F>
-                                <F label="Back on" hint={days ? `${days} days · ${days - 1} ${days === 2 ? 'night' : 'nights'}` : undefined}><input className={fieldCls} type="date" min={form.date || undefined} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} /></F>
+                                <F label="Leaves on"><ThemedDate className={fieldCls} type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} /></F>
+                                <F label="Back on" hint={days ? `${days} days · ${days - 1} ${days === 2 ? 'night' : 'nights'}` : undefined}><ThemedDate className={fieldCls} type="date" min={form.date || undefined} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} /></F>
                             </div>
                             <div className="space-y-2 rounded-2xl border border-black/[0.07] p-3 dark:border-white/[0.08]">
                                 <Label hint="Running the same trip again? Add each date it leaves on. Travellers pick one; every date has its own spots, bookings and due date.">More dates for this trip <span className="font-medium text-gray-500">(optional)</span></Label>
                                 {dates.map((d, i) => (
                                     <div key={d.key} className="flex items-center gap-2">
-                                        <input className={cn(fieldCls, 'w-auto')} type="date" value={d.date} aria-label={`Extra date ${i + 1}`} onChange={(e) => setDates(l => l.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} />
+                                        <ThemedDate className={cn(fieldCls, 'w-auto')} type="date" value={d.date} aria-label={`Extra date ${i + 1}`} onChange={(e) => setDates(l => l.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} />
                                         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-600 dark:text-zinc-300">{d.date && days ? `${nice(d.date)} – ${nice(iso(addDays(d.date, days - 1)))}` : d.date ? nice(d.date) : 'Pick the day it leaves'}</span>
                                         <Mini label="Remove this date" onClick={() => setDates(l => l.filter((_, j) => j !== i))} danger><Trash2 size={15} /></Mini>
                                     </div>
@@ -522,7 +524,7 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                             <div className="mt-1 grid gap-3 rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.03] sm:grid-cols-3">
                                                 <F label="Was (₹)" optional hint="Shown struck through"><input className={fieldCls} type="number" min="0" value={t.originalPrice} onChange={(e) => patchRow('tiers', i, { originalPrice: e.target.value })} /></F>
                                                 <F label="Tag" optional>
-                                                    <select className={fieldCls} value={t.badge} onChange={(e) => patchRow('tiers', i, { badge: e.target.value })}>{TIER_BADGES.map(b => <option key={b} value={b}>{b || 'None'}</option>)}</select>
+                                                    <ThemedSelect className={fieldCls} value={t.badge} onChange={(e) => patchRow('tiers', i, { badge: e.target.value })}>{TIER_BADGES.map(b => <option key={b} value={b}>{b || 'None'}</option>)}</ThemedSelect>
                                                 </F>
                                                 <F label="People per booking" hint="2 if the price is for a couple"><input className={fieldCls} type="number" min="1" max="20" value={t.admits} onChange={(e) => patchRow('tiers', i, { admits: e.target.value })} /></F>
                                                 <F label="Extras only in this package" optional hint="One per line" className="sm:col-span-2">
@@ -547,14 +549,14 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                             <Block title="pickup and timings" hint="Where everyone meets, and when.">
                                 <F label="Pickup point"><input className={fieldCls} value={form.venueAddress} onChange={(e) => set({ venueAddress: e.target.value })} placeholder="Kashmere Gate ISBT, gate 3" /></F>
                                 <div className="grid gap-4 sm:grid-cols-3">
-                                    <F label="Report by" optional><input className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} /></F>
-                                    <F label="Leaves at" optional><input className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} /></F>
+                                    <F label="Report by" optional><ThemedDate className={fieldCls} type="time" value={form.doorsOpen} onChange={(e) => set({ doorsOpen: e.target.value })} /></F>
+                                    <F label="Leaves at" optional><ThemedDate className={fieldCls} type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} /></F>
                                     <F label="Google Maps link" optional><input className={fieldCls} type="url" inputMode="url" value={form.locationUrl} onChange={(e) => set({ locationUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" /></F>
                                 </div>
                             </Block>
                             <Block title="the due date" hint="By the end of this day every booking has to add each traveller’s ID and an emergency contact, and pay any balance. After it, bookings show as Overdue for you to chase or cancel.">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <input className={cn(fieldCls, 'w-auto')} type="date" max={form.date || undefined} value={form.balanceDueDate} onChange={(e) => set({ balanceDueDate: e.target.value })} aria-label="Due date" />
+                                    <ThemedDate className={cn(fieldCls, 'w-auto')} type="date" max={form.date || undefined} value={form.balanceDueDate} onChange={(e) => set({ balanceDueDate: e.target.value })} aria-label="Due date" />
                                     {dueQuick.map(([n, d]) => <Chip key={n} on={form.balanceDueDate === d} onClick={() => set({ balanceDueDate: d })}>{n} days before</Chip>)}
                                 </div>
                                 {form.balanceDueDate && <p className="text-[13px] font-semibold text-gray-600 dark:text-zinc-300">Due by {nice(form.balanceDueDate, { weekday: 'long', day: 'numeric', month: 'long' })}. Reminders go out 7, 3 and 1 days before, and on the day.</p>}
@@ -562,9 +564,9 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                             <Block title="good to know" hint="What travellers should know and carry.">
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <F label="Age limit" optional>
-                                        <select className={fieldCls} value={form.info.ageLimit} onChange={(e) => setInfo({ ageLimit: e.target.value })}>{AGE_LIMITS.map(a => <option key={a} value={a}>{a || 'Not set'}</option>)}</select>
+                                        <ThemedSelect className={fieldCls} value={form.info.ageLimit} onChange={(e) => setInfo({ ageLimit: e.target.value })}>{AGE_LIMITS.map(a => <option key={a} value={a}>{a || 'Not set'}</option>)}</ThemedSelect>
                                     </F>
-                                    <F label="Bookings close" optional hint="Blank: the day the trip leaves"><input className={fieldCls} type="datetime-local" value={form.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} /></F>
+                                    <F label="Bookings close" optional hint="Blank: the day the trip leaves"><ThemedDate className={fieldCls} type="datetime-local" value={form.salesEnd} onChange={(e) => set({ salesEnd: e.target.value })} /></F>
                                 </div>
                                 <F label="Things to carry and know" optional hint="One per line">
                                     <textarea className={cn(areaCls, 'min-h-[110px]')} value={form.thingsToKnow} onChange={(e) => set({ thingsToKnow: e.target.value })} placeholder={'A government photo ID\nWarm layers, gloves and a cap\nOne backpack per person'} />

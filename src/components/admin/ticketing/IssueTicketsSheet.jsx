@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import Minus from 'lucide-react/dist/esm/icons/minus';
-import Plus from 'lucide-react/dist/esm/icons/plus';
-import TicketIcon from 'lucide-react/dist/esm/icons/ticket';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import Minus from '../../../icons/minus';
+import Plus from '../../../icons/plus';
+import TicketIcon from '../../../icons/ticket';
+import ExternalLink from '../../../icons/external-link';
+import CheckCircle2 from '../../../icons/check-circle-2';
 import { callTicketApi } from '../../../lib/ticketApi';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';

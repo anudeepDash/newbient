@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import LayoutTemplate from 'lucide-react/dist/esm/icons/layout-template';
-import MoreHorizontal from 'lucide-react/dist/esm/icons/more-horizontal';
-import PenLine from 'lucide-react/dist/esm/icons/pen-line';
-import Trash2 from 'lucide-react/dist/esm/icons/trash-2';
-import Send from 'lucide-react/dist/esm/icons/send';
+import LayoutTemplate from '../../../icons/layout-template';
+import MoreHorizontal from '../../../icons/more-horizontal';
+import PenLine from '../../../icons/pen-line';
+import Trash2 from '../../../icons/trash-2';
+import Send from '../../../icons/send';
 import { Badge, Button, Card, EmptyState, Menu, MenuItem, SearchInput } from '../ui';
 import { CATEGORY_LABEL, CATEGORY_TONE, formatWhen, stripHtml } from './mailingApi';
 

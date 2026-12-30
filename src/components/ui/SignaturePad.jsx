@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
-import Eraser from 'lucide-react/dist/esm/icons/eraser';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Undo from 'lucide-react/dist/esm/icons/undo';
+import Eraser from '../../icons/eraser';
+import Check from '../../icons/check';
+import Undo from '../../icons/undo';
 
 const SignaturePad = ({ onSave, onClear }) => {
     const canvasRef = useRef(null);

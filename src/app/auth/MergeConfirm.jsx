@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Users from 'lucide-react/dist/esm/icons/users';
+import Users from '../../icons/users';
 import { Button } from '../../components/app';
 import { confirmMerge, describeHoldings } from './accountMerge';
 import { useT } from '../../i18n';

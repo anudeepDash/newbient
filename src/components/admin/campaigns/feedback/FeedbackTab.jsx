@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Send from 'lucide-react/dist/esm/icons/send';
-import Users from 'lucide-react/dist/esm/icons/users';
-import MessageSquareQuote from 'lucide-react/dist/esm/icons/message-square-quote';
-import Star from 'lucide-react/dist/esm/icons/star';
-import CheckCheck from 'lucide-react/dist/esm/icons/check-check';
-import Globe from 'lucide-react/dist/esm/icons/globe';
-import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock';
-import TriangleAlert from 'lucide-react/dist/esm/icons/triangle-alert';
-import Mail from 'lucide-react/dist/esm/icons/mail';
-import Phone from 'lucide-react/dist/esm/icons/phone';
-import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw';
+import ThemedDate from '../../ThemedDate';
+import Send from '../../../../icons/send';
+import Users from '../../../../icons/users';
+import MessageSquareQuote from '../../../../icons/message-square-quote';
+import Star from '../../../../icons/star';
+import CheckCheck from '../../../../icons/check-check';
+import Globe from '../../../../icons/globe';
+import CalendarClock from '../../../../icons/calendar-clock';
+import TriangleAlert from '../../../../icons/triangle-alert';
+import Mail from '../../../../icons/mail';
+import Phone from '../../../../icons/phone';
+import RotateCcw from '../../../../icons/rotate-ccw';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { Avatar, Badge, Button, Card, EmptyState, SearchInput, SegmentedTabs, StatTile } from '../../ui';
@@ -250,7 +251,7 @@ const FeedbackTab = ({ campaign }) => {
                     <label className="block space-y-1">
                         <span className="block text-[12px] font-semibold text-gray-500">Send on{data.eventDate ? ` (event: ${formatDay(data.eventDate, true)})` : ''}</span>
                         <div className="flex gap-2">
-                            <input type="date" className={fieldCls} value={draftDay} disabled={!settings.autoSend} onChange={(e) => setDraftDay(e.target.value)} />
+                            <ThemedDate type="date" className={fieldCls} value={draftDay} disabled={!settings.autoSend} onChange={(e) => setDraftDay(e.target.value)} />
                             {draftDay !== (settings.sendOn || sendDay || '') && (
                                 <Button variant="secondary" className="h-12" onClick={() => saveSettings({ sendOn: draftDay })}>Save</Button>
                             )}

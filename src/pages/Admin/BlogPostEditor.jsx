@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ThemedDate from '../../components/admin/ThemedDate';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
-import Eye from 'lucide-react/dist/esm/icons/eye';
-import EyeOff from 'lucide-react/dist/esm/icons/eye-off';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Check from 'lucide-react/dist/esm/icons/check';
-import AlertCircle from 'lucide-react/dist/esm/icons/alert-circle';
-import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
-import Newspaper from 'lucide-react/dist/esm/icons/newspaper';
-import User from 'lucide-react/dist/esm/icons/user';
-import Clock from 'lucide-react/dist/esm/icons/clock';
-import Wand from 'lucide-react/dist/esm/icons/wand-2';
-import Ticket from 'lucide-react/dist/esm/icons/ticket';
+import ArrowLeft from '../../icons/arrow-left';
+import Eye from '../../icons/eye';
+import EyeOff from '../../icons/eye-off';
+import RefreshCw from '../../icons/refresh-cw';
+import Check from '../../icons/check';
+import AlertCircle from '../../icons/alert-circle';
+import ExternalLink from '../../icons/external-link';
+import Newspaper from '../../icons/newspaper';
+import User from '../../icons/user';
+import Clock from '../../icons/clock';
+import Wand from '../../icons/wand-2';
+import Ticket from '../../icons/ticket';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { notifyAllUsers } from '../../lib/notificationTriggers';
@@ -460,15 +461,15 @@ const BlogPostEditor = () => {
                                             {form.mode === 'schedule' && (
                                                 <div>
                                                     <div className="grid grid-cols-2 gap-2">
-                                                        <input type="date" className={fieldCls} value={form.scheduleDate} min={todayInput()} onChange={(e) => set({ scheduleDate: e.target.value })} aria-label="Publish date" />
-                                                        <input type="time" className={fieldCls} value={form.scheduleTime} onChange={(e) => set({ scheduleTime: e.target.value })} aria-label="Publish time" />
+                                                        <ThemedDate type="date" className={fieldCls} value={form.scheduleDate} min={todayInput()} onChange={(e) => set({ scheduleDate: e.target.value })} aria-label="Publish date" />
+                                                        <ThemedDate type="time" className={fieldCls} value={form.scheduleTime} onChange={(e) => set({ scheduleTime: e.target.value })} aria-label="Publish time" />
                                                     </div>
                                                     {err('schedule') || (scheduledAt && <p className="mt-1 text-[12px] text-gray-500">Goes live by itself on {formatDayTime(scheduledAt)}.</p>)}
                                                 </div>
                                             )}
                                             {form.mode === 'now' && wasPublished && (
                                                 <Field label="Date shown on the article">
-                                                    <input type="date" className={fieldCls} value={form.publishDate} onChange={(e) => set({ publishDate: e.target.value })} />
+                                                    <ThemedDate type="date" className={fieldCls} value={form.publishDate} onChange={(e) => set({ publishDate: e.target.value })} />
                                                 </Field>
                                             )}
                                             <Toggle label="Feature it" hint="Shows first on the blog and in the home page carousel" checked={form.featured} onChange={(v) => set({ featured: v })} />

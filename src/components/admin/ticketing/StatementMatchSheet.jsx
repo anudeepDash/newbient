@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import Check from 'lucide-react/dist/esm/icons/check';
-import Send from 'lucide-react/dist/esm/icons/send';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
-import SearchX from 'lucide-react/dist/esm/icons/search-x';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
+import Upload from '../../../icons/upload';
+import Check from '../../../icons/check';
+import Send from '../../../icons/send';
+import AlertTriangle from '../../../icons/alert-triangle';
+import SearchX from '../../../icons/search-x';
+import FileText from '../../../icons/file-text';
 import Sheet from '../Sheet';
 import { Button, Badge } from '../ui';
 import { areaCls } from '../uploads/UploadKit';

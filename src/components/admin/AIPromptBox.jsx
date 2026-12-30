@@ -1,10 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
-import Paperclip from 'lucide-react/dist/esm/icons/paperclip';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import X from 'lucide-react/dist/esm/icons/x';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
+import Sparkles from '../../icons/sparkles';
+import Paperclip from '../../icons/paperclip';
+import FileText from '../../icons/file-text';
+import X from '../../icons/x';
+import Loader2 from '../../icons/loader-2';
+import AlertTriangle from '../../icons/alert-triangle';
 import { cn } from '../../lib/utils';
 import { accent as accentFor, useAccent } from './theme';
 import { Button } from './ui';

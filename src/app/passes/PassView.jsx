@@ -1,10 +1,10 @@
 import React from 'react';
-import CircleCheck from 'lucide-react/dist/esm/icons/circle-check';
-import Ban from 'lucide-react/dist/esm/icons/ban';
-import Hourglass from 'lucide-react/dist/esm/icons/hourglass';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import CalendarDays from 'lucide-react/dist/esm/icons/calendar-days';
-import Navigation from 'lucide-react/dist/esm/icons/navigation';
+import CircleCheck from '../../icons/circle-check';
+import Ban from '../../icons/ban';
+import Hourglass from '../../icons/hourglass';
+import RefreshCw from '../../icons/refresh-cw';
+import CalendarDays from '../../icons/calendar-days';
+import Navigation from '../../icons/navigation';
 import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';

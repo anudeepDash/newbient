@@ -1,7 +1,7 @@
 import React from 'react';
-import PenTool from 'lucide-react/dist/esm/icons/pen-tool';
-import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
-import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
+import PenTool from '../../../icons/pen-tool';
+import ShieldCheck from '../../../icons/shield-check';
+import RefreshCw from '../../../icons/refresh-cw';
 import { cn } from '../../../lib/utils';
 
 /*

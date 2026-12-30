@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Upload from 'lucide-react/dist/esm/icons/upload';
-import X from 'lucide-react/dist/esm/icons/x';
-import FileText from 'lucide-react/dist/esm/icons/file-text';
-import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import Lock from 'lucide-react/dist/esm/icons/lock';
-import LogIn from 'lucide-react/dist/esm/icons/log-in';
-import Loader from 'lucide-react/dist/esm/icons/loader';
+import DateInput from '../../ui/DateInput';
+import Upload from '../../../icons/upload';
+import X from '../../../icons/x';
+import FileText from '../../../icons/file-text';
+import CheckCircle2 from '../../../icons/check-circle-2';
+import Lock from '../../../icons/lock';
+import LogIn from '../../../icons/log-in';
+import Loader from '../../../icons/loader';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { FILE_ACCEPT, NO_ANSWER_TYPES, formClosedReason, validateAnswers } from './formSchema';
@@ -135,8 +136,12 @@ const Question = ({ field, value, onChange, error, preview, accent }) => {
             control = <FileInput field={field} value={value} onChange={onChange} disabled={preview} accent={accent} />;
             break;
         default: {
-            const typeMap = { email: 'email', phone: 'tel', number: 'number', date: 'date', url: 'url' };
+            const typeMap = { email: 'email', phone: 'tel', number: 'number', url: 'url' };
             const modeMap = { email: 'email', phone: 'tel', number: 'decimal', url: 'url' };
+            if (field.type === 'date') {
+                control = <DateInput id={id} aria-labelledby={`${id}_label`} className={inputCls} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder || undefined} />;
+                break;
+            }
             control = (
                 <input
                     id={id}

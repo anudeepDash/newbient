@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import ChevronDown from '../../../icons/chevron-down';
 import { Button, Card, Select } from '../../../components/admin/ui';
 import { AD_PLATFORMS, adTotals, adsByCampaign, adsByDay, countWords, explainAds, fillDays, previousReport, resultWord, rupees } from '../../../lib/clientDashboard';
 import { Big, DayBars, Empty, Heading, day, number } from '../parts';

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import Instagram from 'lucide-react/dist/esm/icons/instagram';
-import UserPen from 'lucide-react/dist/esm/icons/user-pen';
-import Megaphone from 'lucide-react/dist/esm/icons/megaphone';
-import ListChecks from 'lucide-react/dist/esm/icons/list-checks';
-import UserPlus from 'lucide-react/dist/esm/icons/user-plus';
-import Loader2 from 'lucide-react/dist/esm/icons/loader-circle';
+import Instagram from '../../../icons/instagram';
+import UserPen from '../../../icons/user-pen';
+import Megaphone from '../../../icons/megaphone';
+import ListChecks from '../../../icons/list-checks';
+import UserPlus from '../../../icons/user-plus';
+import Loader2 from '../../../icons/loader-circle';
 import { BADGE_FAMILIES, byRarity, nextBadge } from '../../../lib/creator/achievements';
 import { appPath } from '../../host';
 import { useT } from '../../../i18n';
