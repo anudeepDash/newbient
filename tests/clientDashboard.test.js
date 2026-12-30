@@ -301,8 +301,9 @@ describe('small rules', () => {
             { status: 'confirmed', totalAmount: 0, items: [{ name: 'A', count: 3 }], createdAt: '2026-12-03T10:00:00Z' },
             { status: 'cancelled', totalAmount: 900, items: [{ name: 'A', count: 9 }], createdAt: '2026-12-03T10:00:00Z' },
         ]);
-        expect(s).toMatchObject({ revenue: 500, free: 3, bookings: 2 });
-        expect(fillDays(s.days, 'tickets').map(d => d.value)).toEqual([1, 0, 3]);
+        expect(s).toMatchObject({ revenue: 500, sold: 1, free: 3, waiting: 0, bookings: 1 });
+        expect(s.days.map(d => d.tickets)).toEqual([1]);
+        expect(fillDays([{ date: '2026-12-01', tickets: 1 }, { date: '2026-12-03', tickets: 3 }], 'tickets').map(d => d.value)).toEqual([1, 0, 3]);
     });
     it('puts overdue money first in the to-do list', () => {
         const todos = clientTodos({

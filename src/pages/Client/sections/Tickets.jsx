@@ -21,7 +21,7 @@ const Tickets = ({ view }) => {
                 </div>
                 {e.capacity ? <Meter segments={[{ value: e.sold, tone: 'orange' }]} max={e.capacity} className="mt-4 h-2.5" label={`${e.sold} of ${e.capacity} tickets sold`} /> : null}
                 <p className="mt-4 text-[15px] text-gray-600 dark:text-zinc-300">
-                    {[`${number(e.soldToday)} sold today`, e.checkedIn ? `${number(e.checkedIn)} checked in` : '', e.waiting ? `${number(e.waiting)} waiting for payment` : ''].filter(Boolean).join(' · ')}
+                    {[`${number(e.soldToday)} sold today`, e.free ? `${number(e.free)} issued free` : '', e.checkedIn ? `${number(e.checkedIn)} checked in` : '', e.waiting ? `${number(e.waiting)} waiting for payment` : ''].filter(Boolean).join(' · ')}
                 </p>
             </Card>
             {e.days.length > 1 && (

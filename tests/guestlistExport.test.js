@@ -34,7 +34,7 @@ describe('attendee export', () => {
             { ref: 'P4', source: 'order', status: 'issued', holderName: 'Buyer' },
             { ref: 'P5', source: 'campaign', status: 'issued', holderName: 'Kabir', mode: 'inperson', qr: false, inPerson: 3, qty: 1 },
         ];
-        const order = { id: 'o1', bookingRef: 'ORD1', status: 'confirmed', source: 'manual', customerName: 'Team pick' };
+        const order = { id: 'o1', bookingRef: 'ORD1', status: 'confirmed', source: 'manual', totalAmount: 0, customerName: 'Team pick' };
         const { rows } = attendeeSpec(event, [order], [entry], passes);
         expect(rows.map(r => r.ref)).toEqual(['ORD1', 'AB12CD34EF', 'P1', 'P3', 'P5']);
         expect(rows[0].type).toBe('Issued ticket');
@@ -48,7 +48,7 @@ describe('all-tickets workbook tabs', () => {
     const event = { title: 'Skyline' };
     const orders = [
         { id: 'o1', bookingRef: 'S1', status: 'confirmed', totalAmount: 500 },
-        { id: 'o2', bookingRef: 'M1', status: 'confirmed', source: 'manual' },
+        { id: 'o2', bookingRef: 'M1', status: 'confirmed', source: 'manual', totalAmount: 0 },
     ];
     const passes = [
         { ref: 'C1', source: 'campaign', status: 'issued', campaignTitle: 'Creators', qty: 1 },
@@ -59,7 +59,7 @@ describe('all-tickets workbook tabs', () => {
     it('adds a tab per kind of ticket and per campaign after the full list', () => {
         const spec = attendeeSpec(event, orders, [], passes);
         expect(spec.sheetName).toBe('All tickets');
-        expect(spec.sheets.map(t => t.sheetName)).toEqual(['Sold', 'Issued by team', 'Campaign - Creators', 'Sheet - Acme']);
+        expect(spec.sheets.map(t => t.sheetName)).toEqual(['Sold', 'Issued free', 'Campaign - Creators', 'Sheet - Acme']);
         expect(spec.sheets[2].rows.map(r => r.ref)).toEqual(['C1', 'C2']);
         expect(spec.sheets[2].columns.map(c => c.key)).not.toContain('amount');
         expect(spec.sheets[0].columns.map(c => c.key)).toContain('amount');

@@ -39,6 +39,8 @@ import ExportMenu from '../../components/admin/ExportMenu';
 import { useAccent } from '../../components/admin/theme';
 import EventOverview from '../../components/admin/ticketing/EventOverview';
 import OrdersPanel from '../../components/admin/ticketing/OrdersPanel';
+import IssuedPanel from '../../components/admin/ticketing/IssuedPanel';
+import { buildIssuedRows, issuedTotals } from '../../components/admin/ticketing/issued';
 import GuestlistPanel from '../../components/admin/ticketing/GuestlistPanel';
 import CheckInDesk from '../../components/admin/ticketing/CheckInDesk';
 import CouponsPanel from '../../components/admin/ticketing/CouponsPanel';
@@ -60,7 +62,7 @@ import { useStoreSubscription } from '../../hooks/useStoreSubscription';
 import { cn } from '../../lib/utils';
 import { linesFromPasses } from '../../lib/eventTickets';
 import { FINANCE_ROLES, SCANNER_ROLES } from '../../constants/roles';
-import { computeAvailability, SOLD_STATUSES, isTrip, eventTiers, withoutTrips } from '../../lib/ticketing';
+import { computeAvailability, isIssuedOrder, SOLD_STATUSES, isTrip, eventTiers, withoutTrips } from '../../lib/ticketing';
 import { canRunGhumi } from '../../lib/trips';
 import { passesPost } from '../../lib/passesApi';
 import { sizedImage } from '../../lib/image';
@@ -95,7 +97,7 @@ const EventBadges = ({ event, availability, pending }) => (
                 {availability.total.remaining === 0 ? 'Sold out' : `${availability.total.sold}${availability.total.capacity ? ` / ${availability.total.capacity}` : ''} sold`}
             </Badge>
         )}
-        {availability?.total.issued > 0 && <Badge tone="violet">{availability.total.issued} sent</Badge>}
+        {availability?.total.issued > 0 && <Badge tone="violet">{availability.total.issued} issued</Badge>}
         {pending > 0 && <Badge tone="amber"><Clock size={10} /> {pending} to verify</Badge>}
         {hasGuestlist(event) && <Badge tone="fuchsia">{event.guestlistMode === 'rsvp' ? 'RSVP' : 'Guestlist'}</Badge>}
         {isDraft(event) && <Badge tone="gray">Draft</Badge>}
@@ -167,7 +169,7 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
             guestlists: live.filter(hasGuestlist).length,
             pending: Object.values(ordersByEvent).flat().filter(o => o.status === 'pending' && events.some(e => e.id === o.eventId)).length,
             sold: live.filter(e => e.isTicketed).reduce((a, e) => a + computeAvailability(e, ordersByEvent[e.id] || []).total.sold, 0),
-            issued: live.filter(e => e.isTicketed).reduce((a, e) => a + (issuedByEvent[e.id] || []).reduce((n, l) => n + l.count, 0), 0),
+            issued: live.filter(e => e.isTicketed).reduce((a, e) => a + computeAvailability(e, ordersByEvent[e.id] || [], now, issuedByEvent[e.id] || []).total.issued, 0),
             revenue: sold.reduce((a, o) => a + (Number(o.totalAmount) || 0), 0),
         };
     }, [events, ordersByEvent, issuedByEvent, now]);
@@ -190,7 +192,7 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                     <StatTile icon={Clock} tone="amber" label="Payments to verify" value={stats.pending}
                         hint={stats.pending ? 'Tap to start with the first' : 'All caught up'} onClick={stats.pending ? pendingFirst : undefined} />
                 )}
-                <StatTile icon={Ticket} tone="green" label="Tickets sold" value={stats.sold.toLocaleString('en-IN')} hint={stats.issued ? `+ ${stats.issued.toLocaleString('en-IN')} sent by the team` : 'Upcoming events'} />
+                <StatTile icon={Ticket} tone="green" label="Tickets sold" value={stats.sold.toLocaleString('en-IN')} hint={stats.issued ? `+ ${stats.issued.toLocaleString('en-IN')} issued` : 'Upcoming events'} />
                 {canSeeMoney && !isScanner
                     ? <StatTile icon={IndianRupee} tone="blue" label="Ticket revenue" value={inr(stats.revenue)} hint="Verified, upcoming events" />
                     : <StatTile icon={ListChecks} tone="fuchsia" label="Guestlists" value={stats.guestlists} hint="Open and upcoming" onClick={fixedKind ? undefined : () => setParam('kind', 'guestlist', 'all')} active={kind === 'guestlist'} />}
@@ -327,7 +329,7 @@ const EventTabs = ({ tabs, active, onChange }) => {
                         >
                             <Icon size={15} className={on ? a.text : undefined} />
                             {tab.label}
-                            {tab.count ? <Badge tone="amber" className="tabular-nums">{tab.count}</Badge> : null}
+                            {tab.count ? <Badge tone={tab.countTone || 'amber'} className="tabular-nums">{tab.count}</Badge> : null}
                             {on && <span className={cn('absolute inset-x-2 -bottom-px h-0.5 rounded-full', a.dot)} />}
                         </button>
                     );
@@ -391,7 +393,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     // Campaign passes and ticket-sheet QRs for this event, so the export holds every ticket in one sheet.
     const eventPasses = useEventPasses(event?.id, event?.guestlistIds, Boolean(event));
     const eventCampaigns = useStore(s => s.campaigns);
-    const issued = useMemo(() => linesFromPasses(eventPasses, event?.id, (eventCampaigns || []).filter(c => event && c.eventId === event.id).map(c => c.id)), [eventPasses, eventCampaigns, event]);
+    const campaignIds = useMemo(() => (eventCampaigns || []).filter(c => event && c.eventId === event.id).map(c => c.id), [eventCampaigns, event]);
+    const issued = useMemo(() => linesFromPasses(eventPasses, event?.id, campaignIds), [eventPasses, campaignIds, event]);
+    // Free bookings and coupons over 99% off are issued tickets: out of Orders, listed under Issued.
+    const [soldOrders, freeOrders] = useMemo(() => [orders.filter(o => !isIssuedOrder(o)), orders.filter(isIssuedOrder)], [orders]);
     // Names of this event's ticket sheets, so each gets its own tab in the export (older passes don't carry it).
     const [sheetTitles, setSheetTitles] = useState({});
     const hasSheetPasses = eventPasses.some(p => p.source === 'sheet' && !p.sheetTitle);
@@ -404,16 +409,20 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
         return () => { alive = false; };
     }, [event?.id, isScanner, hasSheetPasses]);
 
+    const issuedRows = useMemo(() => buildIssuedRows({ eventId: event?.id, orders, passes: eventPasses, campaignIds, sheetTitles }), [event?.id, orders, eventPasses, campaignIds, sheetTitles]);
+    const issuedCount = useMemo(() => issuedTotals(issuedRows).all, [issuedRows]);
+
     const tabs = useMemo(() => {
         if (!event) return [];
         const list = [{ value: 'overview', label: 'Overview', icon: LayoutDashboard }];
         if (event.isTicketed && !isScanner) list.push({ value: 'orders', label: 'Orders', icon: Receipt, count: orders.filter(o => o.status === 'pending').length || undefined });
+        if ((event.isTicketed || issuedCount > 0) && !isScanner) list.push({ value: 'issued', label: 'Issued', icon: Ticket, count: issuedCount || undefined, countTone: 'violet' });
         if (hasGuestlist(event) && !isScanner) list.push({ value: 'guestlist', label: event.guestlistMode === 'rsvp' ? 'RSVPs' : 'Guestlist', icon: Users, count: guestEntries.filter(e => e.status === 'pending' || (!e.status && e.hasTask)).length || undefined });
         list.push({ value: 'checkin', label: 'Check-in', icon: UserCheck });
         if (event.isTicketed && !isScanner) list.push({ value: 'coupons', label: 'Coupons', icon: Tag });
         if (!isScanner) list.push({ value: 'settings', label: 'Settings', icon: Settings });
         return list;
-    }, [event, isScanner, orders, guestEntries]);
+    }, [event, isScanner, orders, guestEntries, issuedCount]);
 
     const requestedTab = LEGACY_TABS[rawTab] || rawTab;
     const activeTab = tabs.some(t => t.value === requestedTab) ? requestedTab : (isScanner ? 'checkin' : 'overview');
@@ -686,7 +695,11 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                     onJump={isScanner ? () => setTab('checkin') : setTab}
                 />
             )}
-            {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={orders} issued={issued} initialFilter={listFilter} />}
+            {activeTab === 'orders' && <OrdersPanel key={`orders-${listFilter}`} event={event} orders={soldOrders} allOrders={orders} issued={issued} initialFilter={listFilter} />}
+            {activeTab === 'issued' && (
+                <IssuedPanel key={`issued-${listFilter}`} event={event} rows={issuedRows} orders={freeOrders} allOrders={orders} issued={issued} initialFilter={listFilter}
+                    canMakeSheet={event.isTicketed && event.source === 'event'} canOpenCampaigns={canEditEvents} onMakeSheet={() => setTicketSheets(true)} />
+            )}
             {activeTab === 'guestlist' && <GuestlistPanel key={`gl-${listFilter}`} event={event} entries={guestEntries} loading={guestLoading} error={guestError} initialFilter={listFilter} />}
             {activeTab === 'checkin' && <CheckInDesk event={event} eventId={event.id} guestlistIds={event.guestlistIds || []} orders={orders} guestEntries={guestEntries} passes={eventPasses} sheetTitles={sheetTitles} />}
             {activeTab === 'coupons' && <CouponsPanel eventId={event.id} coupons={coupons || []} orders={orders} canSeeMoney={canSeeMoney} />}

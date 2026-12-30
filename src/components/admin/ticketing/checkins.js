@@ -9,7 +9,7 @@
  * checkedInAt, the order or guestlist entry's own attendedAt / scannedAt, and
  * the checkIns map the desk writes. Days are India dates ('YYYY-MM-DD').
  */
-import { SOLD_STATUSES, orderItems, orderTicketCount, isOrderCheckedIn, isGuestAdmissible, eventTiers } from '../../../lib/ticketing';
+import { SOLD_STATUSES, isIssuedOrder, orderItems, orderTicketCount, isOrderCheckedIn, isGuestAdmissible, eventTiers } from '../../../lib/ticketing';
 import { isMultiDay, eventDates, datesBetween, dayDate } from '../../../lib/ticketSegments';
 import { toDate } from './format';
 
@@ -44,7 +44,7 @@ const PASS_LABEL = { sheet: 'Ticket sheet', campaign: 'Creator ticket' };
 const STANDALONE_PASSES = ['sheet', 'campaign'];
 
 /**
- * One row per ticket holder: { key, id, kind: 'ticket' | 'guest' | 'pass', source: 'order' |
+ * One row per ticket holder: { key, id, kind: 'ticket' | 'guest' | 'pass', source: 'order' | 'free' |
  * 'guestlist' | 'sheet' | 'campaign', admissible, name, phone, email, ref, count, detail,
  * days (sorted check-in days), checkedIn (on any day), scanned (a QR scan is behind it), at }.
  */
@@ -78,7 +78,7 @@ export const buildCheckInRows = ({ orders = [], guestEntries = [], passes = [], 
         const admissible = SOLD_STATUSES.includes(o.status);
         if (!admissible && o.status !== 'pending') return;
         rows.push(finish({
-            key: `t-${o.id}`, id: o.id, kind: 'ticket', source: 'order', admissible,
+            key: `t-${o.id}`, id: o.id, kind: 'ticket', source: isIssuedOrder(o) ? 'free' : 'order', admissible,
             name: o.customerName || o.name || 'Ticket holder',
             phone: o.customerPhone || o.phone || '',
             email: o.customerEmail || o.email || '',
@@ -157,8 +157,8 @@ export const eventCheckInDays = (event, rows = [], passes = []) => {
 /** The day the desk and scanner should open on: today while the event runs, else every day. */
 export const defaultCheckInDay = (days, today = istToday()) => (days.length > 1 && days.includes(today) ? today : 'all');
 
-const KINDS = ['order', 'sheet', 'campaign', 'guestlist'];
-export const SOURCE_LABELS = { order: 'Bought tickets', sheet: 'Ticket sheets', campaign: 'Creator tickets', guestlist: 'Guestlist' };
+export const KINDS = ['order', 'free', 'sheet', 'campaign', 'guestlist'];
+export const SOURCE_LABELS = { order: 'Bought tickets', free: 'Free tickets', sheet: 'Ticket sheets', campaign: 'Creator tickets', guestlist: 'Guestlist' };
 
 /**
  * Totals for one day ('all' = anyone checked in on any day): people expected and in,

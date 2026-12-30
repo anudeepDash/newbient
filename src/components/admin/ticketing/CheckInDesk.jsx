@@ -13,9 +13,9 @@ import { accent } from '../theme';
 import { Panel, Meter, useConfirm, useBusy } from './kit';
 import { formatDateTime } from './format';
 import { passesPost } from '../../../lib/passesApi';
-import { buildCheckInRows, eventCheckInDays, defaultCheckInDay, checkInSummary, isInOn, istToday, dayLabel, SOURCE_LABELS } from './checkins';
+import { buildCheckInRows, eventCheckInDays, defaultCheckInDay, checkInSummary, isInOn, istToday, dayLabel, KINDS, SOURCE_LABELS } from './checkins';
 
-const SOURCE_TONES = { order: 'orange', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
+const SOURCE_TONES = { order: 'orange', free: 'amber', sheet: 'blue', campaign: 'violet', guestlist: 'fuchsia' };
 
 /*
  * Door check-in for one event: ticket buyers, guestlist entries, ticket-sheet
@@ -148,10 +148,10 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                         <ScanLine size={17} /> Scan QR
                     </Button>
                 </div>
-                <Meter className="mt-4 h-3" max={expected || 1} label="Arrivals" segments={['order', 'sheet', 'campaign', 'guestlist'].map(k => ({ value: summary.bySource[k].in, tone: SOURCE_TONES[k] }))} />
+                <Meter className="mt-4 h-3" max={expected || 1} label="Arrivals" segments={KINDS.map(k => ({ value: summary.bySource[k].in, tone: SOURCE_TONES[k] }))} />
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {/* Tap one to list only that kind of ticket. */}
-                    {['order', 'sheet', 'campaign', 'guestlist'].filter(k => summary.bySource[k].passes > 0).map(k => (
+                    {KINDS.filter(k => summary.bySource[k].passes > 0).map(k => (
                         <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(kind === k ? null : k); setLimit(PAGE); }}
                             className={cn('rounded-xl px-3 py-2 text-left transition-colors', kind === k ? cn(accent(SOURCE_TONES[k]).soft, 'ring-2 ring-current', accent(SOURCE_TONES[k]).text) : 'bg-black/[0.03] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]')}>
                             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', accent(SOURCE_TONES[k]).dot)} />{SOURCE_LABELS[k]}</p>
