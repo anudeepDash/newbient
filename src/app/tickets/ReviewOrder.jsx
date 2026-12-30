@@ -13,7 +13,7 @@ import CircleCheck from '../../icons/circle-check';
 import Lock from '../../icons/lock';
 import newbiLogo from '../../assets/logo/newbi-logo.svg';
 import { isTrip } from '../../lib/ticketing';
-import { GENDERS, onlyGenderShort } from '../../lib/trips';
+import { GENDERS, onlyGenderShort, tripFeePerPerson } from '../../lib/trips';
 import { Button, TextInput } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
@@ -54,7 +54,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
     const t = useT();
     const perks = trip
         ? [
-            { icon: BadgePercent, label: t('No booking fee') },
+            { icon: BadgePercent, label: t('Every charge shown upfront') },
             { icon: Lock, label: t('Secure payment on Razorpay') },
             { icon: MessageCircle, label: t('Track your booking in the app') },
         ]
@@ -73,7 +73,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
                     {showOffers ? t('Offers for you on Newbi') : t('You’re booking on Newbi')}
                 </p>
                 <p className="mt-1 text-[13px] text-zinc-400">
-                    {showOffers ? t('Tap Apply and the discount comes off your total.') : t('The price you see is the price you pay.')}
+                    {showOffers ? t('Tap Apply and the discount comes off your total.') : co.platformFee > 0 ? t('Your full price is below, platform fee included.') : t('The price you see is the price you pay.')}
                 </p>
 
                 {showOffers && (
@@ -180,11 +180,19 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                 <div className="mt-4 space-y-1.5 border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
                     {co.discount > 0 && <PriceLine label={t('Tickets')} value={rupees(co.subtotal)} />}
                     {co.discount > 0 && <PriceLine label={t('Coupon {code}', { code: co.coupon?.code || '' })} value={`− ${rupees(co.discount)}`} tone="accent" />}
+                    {co.platformFee > 0 && <PriceLine label={t('Platform fee ({fee} × {n})', { fee: rupees(tripFeePerPerson(event)), n: co.people })} value={rupees(co.platformFee)} />}
                     <div className="flex items-baseline justify-between gap-3">
                         <span className="text-[15px] font-extrabold">{t('Total')}</span>
                         <span className="text-[22px] font-black tabular-nums">{co.total > 0 ? rupees(co.total) : t('Free')}</span>
                     </div>
-                    {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{t('No booking fee. This is all you pay.')}</p>}
+                    {co.split && (
+                        <div className="space-y-1.5 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
+                            <PriceLine label={t('Pay now to book')} value={rupees(co.split.payNow)} />
+                            <PriceLine label={t('Balance, due by {date}', { date: dayLabel({ date: co.split.dueDate }) })} value={rupees(co.split.balance)} />
+                            <p className="text-[12px] text-gray-500 dark:text-zinc-500">{t('Or pay it all at once on the next step.')}</p>
+                        </div>
+                    )}
+                    {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
                 </div>
             </Box>
 

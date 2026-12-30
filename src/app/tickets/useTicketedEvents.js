@@ -57,13 +57,23 @@ export const isListed = (e) => e?.listed !== false;
 const refresh = () => {
     if (cache.promise) return cache.promise;
     cache.promise = load()
-        .catch((err) => { console.warn('[app/tickets] events:', err?.code || err); return []; })
+        .catch((err) => { console.warn('[app/tickets] events:', err?.code || err); return cache.events || []; })
         .then((events) => {
             cache = { at: Date.now(), events, promise: null };
             listeners.forEach(fn => fn(events));
             return events;
         });
     return cache.promise;
+};
+
+/*
+ * Reads the sales again unless they were read in the last few seconds. Checkout
+ * asks for this when it opens, so a price, fee or booking amount changed in the
+ * admin is what the buyer sees, not what the page loaded with.
+ */
+export const freshenTicketedEvents = (maxAgeMs = 10000) => {
+    if (cache.events && Date.now() - cache.at < maxAgeMs) return Promise.resolve(cache.events);
+    return refresh();
 };
 
 /* { events, loaded }: events is [] until loaded. */

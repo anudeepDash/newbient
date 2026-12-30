@@ -14,7 +14,7 @@ import { useT } from '../../i18n';
 import { appPath } from '../host';
 import { clock, dayLabel, timeRange } from './eventDetails';
 import { rupees } from './ticketParts';
-import { onlyGenderOf, onlyGenderShort } from '../../lib/trips';
+import { onlyGenderOf, onlyGenderShort, platformFeeWhen, tripFeePerPerson } from '../../lib/trips';
 import { GSection, STICKER, TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
 import SquadRow from '../squads/SquadRow';
 
@@ -166,6 +166,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
                 <GSection title={t('packages')}>
                     {onlyGenderOf(event) && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{onlyGenderOf(event) === 'female' ? t('A women-only trip: only women can book, and every traveller on a booking must be a woman.') : t('A men-only trip: only men can book, and every traveller on a booking must be a man.')}</p>}
                     {hold && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{t('Book with {amount} per person now and pay the rest by {date}.', { amount: rupees(hold), date: dayLabel({ date: event.balanceDueDate }) })}</p>}
+                    {tripFeePerPerson(event) > 0 && tiers.some(x => x.price > 0) && <p className="px-1 text-[13px] font-semibold leading-snug" style={{ color: 'var(--g-muted)' }}>{hold && platformFeeWhen(event) === 'balance' ? t('Plus a {fee} platform fee per person, paid once with the final payment.', { fee: rupees(tripFeePerPerson(event)) }) : t('Plus a {fee} platform fee per person, paid once when you book.', { fee: rupees(tripFeePerPerson(event)) })}</p>}
                     <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={onBook} partPay={Boolean(hold)} />
                 </GSection>
             )}
@@ -210,7 +211,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
 
             <div className="pb-2 text-center">
                 <p className="font-heading text-[20px] font-extrabold lowercase tracking-tight" style={{ color: 'var(--g-accent)' }}>let&rsquo;s roam together<span style={{ color: PINK }}>.</span></p>
-                <p className="mt-1 text-[12.5px]" style={{ color: 'var(--g-muted)' }}>{t('A {name} trip, booked through Newbi · No booking fee', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Ghumi Ghumi India' })}</p>
+                <p className="mt-1 text-[12.5px]" style={{ color: 'var(--g-muted)' }}>{t('A {name} trip, booked through Newbi', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Ghumi Ghumi India' })}</p>
             </div>
         </div>
     );

@@ -14,6 +14,7 @@ import { dayLabel, timeRange, venueName } from './eventDetails';
 import { PriceLine, rupees } from './ticketParts';
 import { sizedImage } from '../../lib/image';
 import { format } from 'date-fns';
+import { platformFeeWhen, tripFeePerPerson } from '../../lib/trips';
 
 /*
  * Booking step 3, paying. Razorpay is the only way to pay: UPI, cards,
@@ -61,6 +62,7 @@ const PayOnline = ({ event, co, onPay }) => {
                         <PriceLine key={l.id} label={`${l.name} × ${l.count}`} value={l.price > 0 ? rupees(l.count * l.price) : t('Free')} />
                     ))}
                     {co.discount > 0 && <PriceLine label={t('Coupon {code}', { code: co.coupon?.code || '' })} value={`− ${rupees(co.discount)}`} tone="accent" />}
+                    {co.platformFee > 0 && <PriceLine label={t('Platform fee ({fee} × {n})', { fee: rupees(tripFeePerPerson(event)), n: co.people })} value={rupees(co.platformFee)} />}
                     {co.part && <PriceLine label={t('Trip total')} value={rupees(whole)} />}
                     {co.part && co.payPlan === 'part' && <PriceLine label={t('Balance, due by {date}', { date: dueLabel })} value={rupees(co.part.balance)} />}
                     <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-black/10 pt-3 dark:border-white/15">
@@ -68,7 +70,9 @@ const PayOnline = ({ event, co, onPay }) => {
                         <span className="font-heading text-[28px] font-black leading-none tracking-tight tabular-nums">{rupees(amount)}</span>
                     </div>
                     <p className="text-[12px] text-gray-500 dark:text-zinc-500">
-                        {t('No booking fee. This is all you pay.')}{co.bookingRef && <> · {t('Booking')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{co.bookingRef}</span></>}
+                        {co.platformFee > 0
+                            ? (co.part && co.payPlan === 'part' ? (platformFeeWhen(event) === 'balance' ? t('The platform fee is in the balance, not in this payment.') : t('Includes the platform fee. The balance has no extra fee.')) : t('Platform fee included. Nothing else is added.'))
+                            : t('No booking fee. This is all you pay.')}{co.bookingRef && <> · {t('Booking')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{co.bookingRef}</span></>}
                     </p>
                 </div>
             </Box>

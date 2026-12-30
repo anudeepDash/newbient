@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isTrip, carouselOf, eventTiers } from '../src/lib/ticketing.js';
+import { isTrip, carouselOf, eventTiers, computeAvailability } from '../src/lib/ticketing.js';
 import { fromEvent, toPayload, EMPTY_SALE, saleProblems } from '../src/components/admin/ticketing/saleModel.js';
 import { setApprovedTemplatesForTests } from '../api/_lib/whatsapp.js';
 import { EVENTS } from '../api/_lib/notify.js';
@@ -86,7 +86,7 @@ describe('trip messages', () => {
     });
 });
 
-import { tripDeposit, bookingState, cleanTripDetails, tripDetailsProblems, lowestBookingAmount, canRunGhumi } from '../src/lib/trips.js';
+import { tripDeposit, tripPlatformFee, tripFeePerPerson, bookingState, cleanTripDetails, tripDetailsProblems, lowestBookingAmount, canRunGhumi } from '../src/lib/trips.js';
 import { tripBalanceDue } from '../api/_lib/mail/templates/trip-booking.js';
 import { getAdminNav } from '../src/constants/adminNavigation.js';
 
@@ -484,5 +484,58 @@ describe('who can book a trip for one gender', () => {
     });
     it('changes nothing on a trip for everyone', () => {
         expect(bookerGenderCheck('', 'Male')).toMatchObject({ blocked: false, needsConfirm: false, message: '' });
+    });
+});
+
+describe('trip platform fee', () => {
+    const now = new Date('2026-12-15T06:00:00Z');
+    const ev = { ...trip, balanceDueDate: '2027-01-01', ticketCategories: [{ id: 'a', name: 'Triple sharing', price: 6499, bookingAmount: 2000 }, { id: 'b', name: 'Couple room', price: 15999 }] };
+    const two = [{ id: 'a', count: 2, price: 6499 }];
+    it('is ₹129 for each traveller, on trips that cost something only', () => {
+        expect(tripPlatformFee(ev, 1, 6499)).toBe(129);
+        expect(tripPlatformFee(ev, 3, 19497)).toBe(387);
+        expect(tripPlatformFee(ev, 2, 0)).toBe(0);
+        expect(tripPlatformFee({ ...ev, saleKind: 'event' }, 2, 12998)).toBe(0);
+    });
+    it('is set per trip: its own amount, 0 for none, the usual one when never set', () => {
+        expect(tripPlatformFee({ ...ev, platformFeePerPerson: 199 }, 2, 12998)).toBe(398);
+        expect(tripPlatformFee({ ...ev, platformFeePerPerson: 0 }, 2, 12998)).toBe(0);
+        for (const v of [null, '']) expect(tripFeePerPerson({ ...ev, platformFeePerPerson: v })).toBe(0);
+        for (const v of [undefined, 'abc', -5]) expect(tripFeePerPerson({ ...ev, platformFeePerPerson: v })).toBe(129);
+        expect(tripFeePerPerson({ platformFeePerPerson: 50 })).toBe(0);
+    });
+    it('is kept by the trip builder', () => {
+        expect(fromEvent(ev).platformFeePerPerson).toBe('129');
+        expect(fromEvent({ ...ev, platformFeePerPerson: 0 }).platformFeePerPerson).toBe('0');
+        const save = (v) => toPayload({ ...fromEvent(ev), platformFeePerPerson: v }).platformFeePerPerson;
+        expect([save('199'), save('0'), save('')]).toEqual([199, 0, 0]);
+        expect(toPayload({ ...EMPTY_SALE('event'), title: 'A show' }).platformFeePerPerson).toBe(null);
+        const says = (v) => saleProblems({ ...fromEvent(ev), platformFeePerPerson: v }).map(p => p.message).join(' ');
+        // Cleared is no fee, and never turns the trip into a draft.
+        expect(says('')).not.toMatch(/platform fee/);
+        expect(says('-1')).toMatch(/platform fee/);
+        expect(says('0')).not.toMatch(/platform fee/);
+    });
+    it('is paid once, with the booking amount, and never with the balance', () => {
+        expect(tripDeposit(ev, two, 12998, now, 258)).toEqual({ available: true, payNow: 4258, balance: 8998, dueDate: '2027-01-01' });
+    });
+    it('goes with the final payment when the trip says so, still once', () => {
+        const later = { ...ev, platformFeeWhen: 'balance' };
+        expect(tripDeposit(later, two, 12998, now, 258)).toEqual({ available: true, payNow: 4000, balance: 9256, dueDate: '2027-01-01' });
+        expect(tripDeposit(later, [{ id: 'b', count: 1, price: 15999 }], 15999, now, 129)).toMatchObject({ available: false, payNow: 16128 });
+        expect(tripDeposit(later, two, 12998, now, 0)).toMatchObject({ payNow: 4000, balance: 8998 });
+        expect(toPayload(fromEvent(later)).platformFeeWhen).toBe('balance');
+        expect(toPayload(fromEvent(ev)).platformFeeWhen).toBe('booking');
+    });
+    it('is paid up front when there is no part payment, and never makes one by itself', () => {
+        expect(tripDeposit(ev, [{ id: 'b', count: 1, price: 15999 }], 15999, now, 129)).toMatchObject({ available: false, payNow: 16128, balance: 0 });
+    });
+    it('shows as its own line in the booking email, and leaves package revenue alone', () => {
+        const data = { trip: true, name: 'Asha', eventName: 'Manali', ref: 'NB1', items: [{ name: 'Triple sharing', count: 2, price: 6499 }], platformFee: 258, totalAmount: 13256, amountPaid: 4258, balance: 8998 };
+        const items = (d) => passConfirmed(d).blocks.find(b => b?.items).items;
+        expect(items(data).at(-1)).toEqual({ name: 'Platform fee', count: 1, price: 258 });
+        expect(items({ ...data, platformFee: 0 })).toHaveLength(1);
+        const sold = computeAvailability(ev, [{ status: 'dispatched', items: [{ id: 'a', count: 2, price: 6499 }], totalAmount: 13256, platformFee: 258 }], now);
+        expect(sold.tiers.a.revenue).toBe(12998);
     });
 });

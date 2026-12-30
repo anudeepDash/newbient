@@ -295,6 +295,9 @@ const TripBooking = ({ bookingRef }) => {
                     </div>
                 ))}
             </dl>
+            {b.platformFee > 0 && <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{b.platformFeeWith === 'balance' && b.balance > 0
+                ? t('The balance includes a {amount} platform fee.', { amount: rupees(b.platformFee) })
+                : t('The trip total includes a {amount} platform fee.', { amount: rupees(b.platformFee) })}</p>}
 
             <ol className="space-y-3">
                 <Step n={1} done={!b.needsDetails} title={b.needsDetails ? t('Add traveller details') : t('Traveller details added')}>

@@ -249,7 +249,8 @@ export const computeAvailability = (event, orders, now = new Date(), issued = []
         if (sold) {
             // Spread the order total across its lines so coupons are reflected per tier.
             const gross = lines.reduce((a, it) => a + it.count * (Number(it.price) || 0), 0);
-            const paid = Number(order.totalAmount) || 0;
+            // A trip's platform fee is Newbi's, not package revenue.
+            const paid = Math.max(0, (Number(order.totalAmount) || 0) - (Number(order.platformFee) || 0));
             lines.forEach(it => {
                 const tier = tierOf(it);
                 const share = gross > 0 ? (it.count * (Number(it.price) || 0)) / gross : 1 / lines.length;
