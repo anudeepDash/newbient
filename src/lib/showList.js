@@ -42,6 +42,14 @@ Rules for the values:
 
 /* The {…} entries in a reply, read one at a time, so a cut-off or half-broken answer still gives the shows before the break. */
 const entriesIn = (text) => {
+    // Whole and valid, as a file or one code block: read as it is, so curly quotes inside a name stay.
+    for (const whole of [text, /```(?:json)?\s*([\s\S]*?)```/i.exec(String(text || ''))?.[1]]) {
+        try {
+            const j = JSON.parse(whole);
+            const list = [j, j?.shows].find(Array.isArray);
+            if (list) return { found: list.filter(o => o && (o.title || o.ticketUrl)), broken: 0 };
+        } catch { /* not that simple: look for the entries below */ }
+    }
     const s = String(text || '').replace(/[\u201C\u201D]/g, '"').replace(/\u00A0/g, ' ');
     const found = [];
     let broken = 0;
@@ -83,6 +91,9 @@ export const readShowList = (reply, today) => {
             venue: text(o.venue, 140), city: text(o.city, 60), free: o.free === true, priceFrom: number(o.priceFrom), priceTo: number(o.priceTo), age: text(o.age, 12),
             lineup: (Array.isArray(o.lineup) ? o.lineup : []).map(x => text(x, 60)).filter(Boolean).slice(0, 20), ticketUrl: text(o.ticketUrl, 1000),
             image: isTicketLink(text(o.image, 1000)) ? text(o.image, 1000) : '',
+            // What the ticket page said, when the list was made on the team's computer. The server cleans it.
+            ...(o.page && typeof o.page === 'object' ? { page: o.page } : {}),
+            ...(o.detailsOnly === true ? { detailsOnly: true } : {}),
         };
         show.platform = platformOf(show.ticketUrl);
         const skip = (why) => skipped.push({ title: show.title || 'A show with no name', why });

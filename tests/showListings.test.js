@@ -251,6 +251,37 @@ describe('Shows sold on other apps', () => {
         expect((await admin('admin-saved', {})).data.artists).toHaveLength(1);
     });
 
+    it('takes pages read on the team’s computer for sites that refuse us, and fills shows already listed', async () => {
+        const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+        const refused = async () => ({ status: 403, html: '' });
+        const page = {
+            readOn: today, banner: 'https://cdn.example/b.jpg', sessions: [{ date: '2099-02-13', time: '20:00', end: '23:00' }],
+            show: { title: 'Nightshift: Hip-hop Live', date: '2099-02-13', time: '20:00', venue: 'The Warehouse', city: 'Delhi', priceFrom: 999, soldOut: false },
+            more: { artists: [{ name: 'MC Ravi', role: 'Rapper', appleId: '567072', spotify: 'javascript:alert(1)' }], info: { seating: 'seated', hack: 'x' }, know: ['No pets'], address: '12 Mill Road', age: '18+', gates: '19:00', ticketTypes: [{ name: 'GA', price: 999 }, { name: 'Bad', price: -4 }] },
+        };
+        const send = (shows) => call(db, { action: 'admin-import', body: { shows }, user: team, staff: true, reader: refused, banner: async (u) => (u === page.banner ? 'https://firebasestorage.googleapis.com/b' : '') });
+        const live = await publish();
+        const fill = { title: 'Nightshift', ticketUrl: SHOW.ticketUrl, page, detailsOnly: true };
+        const { added, updated } = (await send([fill])).data;
+        expect([added.length, updated.length]).toEqual([0, 1]);
+        expect(updated[0]).toMatchObject({ id: live.id, status: 'live', title: 'Nightshift', priceFrom: 999, address: '12 Mill Road', know: ['No pets'], info: { seating: 'seated' }, endTime: '23:00', flags: [], ticketTypes: [{ name: 'GA', price: 999, soldOut: false }], image: 'https://firebasestorage.googleapis.com/b' });
+        expect(updated[0].info.hack).toBeUndefined();
+        expect(updated[0].artists[0]).toMatchObject({ name: 'MC Ravi', appleId: '567072', spotify: '' });
+        // A moved date is for a person to settle, a new show is compared, and an old reading counts for nothing.
+        const moved = (await send([{ ...fill, page: { ...page, sessions: [{ date: '2099-03-01' }], show: { ...page.show, date: '2099-03-01' } } }])).data.updated[0];
+        expect([moved.date, moved.flags]).toEqual(['2099-02-13', ['The ticket page now says 2099-03-01']]);
+        const other = { ...SHOW, title: 'Nightshift two', ticketUrl: 'https://www.district.in/events/two' };
+        expect((await send([{ ...other, page }])).data.added[0]).toMatchObject({ check: 'match', status: 'draft', address: '12 Mill Road' });
+        expect((await send([{ ...other, title: 'Third', ticketUrl: 'https://www.district.in/events/three', page: { ...page, readOn: '2020-01-01' } }])).data.added[0].check).toBe('unread');
+        expect((await send([{ ...fill, title: 'Gone', ticketUrl: 'https://www.district.in/events/gone' }])).data.skipped[0].why).toBe('it isn’t listed any more');
+        // Songs guessed by name give way to the artist's own page.
+        const song = (n) => ({ title: `Song ${n}`, preview: `https://audio-ssl.itunes.apple.com/${n}.m4a`, link: '' });
+        const songs = async (n, unsure) => (await call(db, { action: 'admin-artists', body: { id: live.id, artists: [{ name: 'MC Ravi', songs: [song(n)], unsure }] }, user: team, staff: true })).data.show.artists[0];
+        expect(await songs(1, true)).toMatchObject({ unsure: true });
+        expect(await songs(2, false)).toMatchObject({ unsure: false, songs: [song(2)] });
+        expect((await songs(3, false)).songs).toEqual([song(2)]);
+    });
+
     it('/go counts the tap and only ever opens a link the team saved', async () => {
         const show = await publish();
         const go = async (query, ua = 'Mozilla/5.0 (iPhone)') => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end() {} }; await handleGo({ query, headers: { 'user-agent': ua } }, res, { db }); return res.headers.Location; };

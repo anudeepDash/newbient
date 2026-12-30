@@ -41,7 +41,7 @@ import StudioSelect from '../../components/ui/StudioSelect';
 import { brandThumb } from '../../lib/brandThumbs';
 import { sizedImage } from '../../lib/image';
 import { copyToClipboard } from '../../lib/clipboard';
-import { SHOW_TYPES, goPath, lastDay, missingToPublish, platformOf } from '../../lib/showListings';
+import { REFUSES_US, SHOW_TYPES, goPath, lastDay, missingToPublish, platformOf } from '../../lib/showListings';
 import { showsApi } from '../../lib/showsApi';
 import { useStore } from '../../lib/store';
 import { APP_ORIGIN } from '../../app/host';
@@ -242,7 +242,7 @@ const Row = ({ s, today, onEdit, onStatus, onTaps, onCheck, onDelete, selected, 
     const flagged = s.status === 'live' && s.flags?.length > 0;
     const missing = s.status === 'draft' ? missingToPublish(s) : [];
     // What our own look at the ticket page found, for a show that came from Claude's list.
-    const checked = s.status === 'draft' && { match: 'Matches its ticket page', unread: `We couldn’t read its page${s.platform ? ` on ${s.platform}` : ''}. Open it and compare.` }[s.check];
+    const checked = s.status === 'draft' && { match: 'Matches its ticket page', unread: REFUSES_US.includes(s.platform) ? `${s.platform} doesn’t let our server check. Open it and compare.` : `We couldn’t read its page${s.platform ? ` on ${s.platform}` : ''}. Open it and compare.` }[s.check];
     return (
         <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -413,8 +413,10 @@ const ShowListings = () => {
             over: list.filter(over),
         };
     }, [rows, today]);
-    const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl);
     const current = [...parts.live, ...parts.check.filter(s => s.status === 'draft')];
+    const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl && !REFUSES_US.includes(s.platform));
+    // Sites that turn our server away: their details come in with a list made on the team's computer.
+    const closed = current.filter(s => REFUSES_US.includes(s.platform) && !s.address && !s.know?.length && !s.ticketTypes?.length);
     const thin = current.filter(s => !s.detailsAt || !s.songsAt);
     const guessed = unsureArtists(current).length;
     const q = search.trim().toLowerCase();
@@ -464,6 +466,15 @@ const ShowListings = () => {
                         <Button variant="secondary" className="h-10 shrink-0" disabled={Boolean(filling)} onClick={() => fillPages(thin)}><Sparkles size={14} /> {filling ? 'Working…' : 'Fill them in'}</Button>
                     </Panel>
                 )}
+                {(filter === 'check' || filter === 'live') && closed.length > 0 && !filling && (
+                    <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-[14px] font-semibold">{closed.length === 1 ? '1 show still needs' : `${closed.length} shows still need`} ticket page details</p>
+                            <p className="mt-0.5 text-[13px] text-gray-500">{[...new Set(closed.map(s => s.platform))].join(' and ')} won’t let our server read their pages. The weekly list, made on your computer, brings them in.</p>
+                        </div>
+                        <Button variant="secondary" className="h-10 shrink-0" onClick={() => setImporting(true)}><Sparkles size={14} /> Add the list</Button>
+                    </Panel>
+                )}
                 {(filter === 'check' || filter === 'live') && guessed > 0 && (
                     <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -498,7 +509,7 @@ const ShowListings = () => {
                 )}
             </div>
             <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); if (!s.songsAt) fillPages([s]); }} />
-            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} onAdded={(list) => { list.forEach(replace); setFilter('check'); fillPages(list); }} />
+            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter('check'); fillPages(list); }} />
             <SongsCheckSheet open={songs} onClose={() => { setSongs(false); loadSavedArtists(); }} shows={current} onSaved={replace} />
             <SavedArtistsSheet open={artists} onClose={() => setArtists(false)} onShows={list => list.forEach(replace)} />
             <WeekendNoteSheet open={note} onClose={() => setNote(false)} />
