@@ -34,6 +34,7 @@ import { Field, Button, AmbientBackdrop } from '../../components/app';
 import { appPath, landingUrl } from '../host';
 import { creatorPassId } from '../creator/format';
 import { Panel, ROW } from './DetailLayout';
+import PicksRow from '../picks/PicksRow';
 import AuthGate from '../auth/AuthGate';
 import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import JoinCommunitySheet from '../community/JoinCommunitySheet';
@@ -167,6 +168,9 @@ const ProfileDetails = () => {
                         <Field label={t('Instagram')} icon={Instagram} value={handle} />
                     </div>
                 </Panel>
+
+                {/* ?picks=1: "Change what I get" on the weekend note opens it straight away. */}
+                <PicksRow startOpen={new URLSearchParams(location.search).get('picks') === '1'} />
 
                 <Panel label={t('Shortcuts')}>
                     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">

@@ -1,39 +1,56 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import MapPin from '../../icons/map-pin';
 import ChevronDown from '../../icons/chevron-down';
 import X from '../../icons/x';
-import Check from '../../icons/check';
 import Compass from '../../icons/compass';
 import Mic from '../../icons/mic';
 import Sparkles from '../../icons/sparkles';
 import ArrowUp from '../../icons/arrow-up';
-import { Card, GlassChip, Sheet } from '../../components/app';
+import { Card, GlassChip } from '../../components/app';
 import { useAppStore } from '../../lib/store/appStore';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { isListed, useTicketedEvents } from '../tickets/useTicketedEvents';
+import { format } from 'date-fns';
+import Sticker from '../../components/brand/Sticker';
 import { PageBody } from './PageHeader';
-import { CardGrid, CardSkeleton, EmptyState, Rail, SectionHeader } from './parts';
+import { CardGrid, CardSkeleton, EmptyState } from './parts';
 import { feedCard } from '../cards';
-import { ticketCard } from '../tickets/ticketCard';
-import { appPath } from '../host';
+import { listingCard, ticketCard } from '../tickets/ticketCard';
 import { useT, t as tNow } from '../../i18n';
-import FeaturedCarousel from '../explore/FeaturedCarousel';
-import { KIND_ICON } from '../explore/exploreParts';
+import PosterDeck from '../explore/PosterDeck';
+import { FilterLine } from '../explore/ExploreFilters';
+import { CityLine, FullList, PosterGrid, PosterRow } from '../explore/Listing';
+import CitySheet from '../explore/CitySheet';
+import { useNearCity } from '../explore/useNearCity';
+import { cityLabelOf, isNear } from '../../lib/cityGeo';
+import PicksRow from '../picks/PicksRow';
+import { usePicks } from '../picks/usePicks';
+import { useShowListings } from '../shows/useShowListings';
 import { askNewbi } from '../explore/aiSearch';
 import { useVoiceSearch } from '../explore/useVoiceSearch';
-import { DATE_FILTERS, KINDS, dateRange, fromFeed, fromShow, inRange, matchesSearch, pickFeatured } from '../explore/exploreItems';
+import { DATE_FILTERS, KINDS, PICKS, dateRange, daysWithItems, fromFeed, fromListing, fromShow, genresOf, inRange, isDayKey, matchesSearch, pickFeatured, usefulPicks } from '../explore/exploreItems';
 import { onePerTrip } from '../../lib/ticketing';
 
 /*
- * Explore: everything on at Newbi, laid out like an events app's home.
- * Top to bottom: your city and a search box, big swipeable featured posters
- * (promoted, then pinned, then shows on sale), tiles for each kind, date
- * chips, then a row of the app's usual cards per kind ("This weekend" first). Picking a
- * kind (?type=), a date or searching switches to one grid of results.
+ * Explore: everything on at Newbi.
+ * The top is the poster deck (explore/PosterDeck): the few to lead with, as a
+ * stack you swipe through, with the headline beside it. Promoted first, then
+ * pinned, then what's on sale.
+ *
+ * Under it, always, everything that's on, featured or not (explore/Listing):
+ * at most three sections, and one line of filters once there are more than
+ * three things. The sections are this
+ * weekend as a row that swipes, what's coming up as a grid, and the other
+ * cities as words to tap. "See all" or any filter opens the full list, near you
+ * first. Nothing is hidden for being far away: the guess at the city can be
+ * wrong. How the city is known is in explore/useNearCity.
+ *
+ * The filters are in the address, so a filtered page can be shared: ?type= (a
+ * kind), ?genre= (a type of show), ?when= (2027-01-02, or weekend, nextweek…),
+ * ?pick=free|under500, ?view=all. Using one, or searching, puts the deck away.
  *
  * Search: typing filters at once by title, venue and city. Pressing enter (or
  * speaking, with the mic) asks Newbi: the AI picks from the listings on
@@ -46,21 +63,14 @@ import { onePerTrip } from '../../lib/ticketing';
  * Your passes live in You.
  */
 
-const KIND_META = {
-    shows: { label: 'Shows', section: 'Shows with tickets', tile: 'from-fuchsia-600/90 to-violet-700/90' },
-    // Ghumi Ghumi India's cobalt.
-    trips: { label: 'Trips', section: 'Group trips with Ghumi Ghumi', tile: 'from-[#3D3BF3] to-[#2A28C9]' },
-    guestlist: { label: 'Guestlists', section: 'Guestlists', tile: 'from-emerald-500/90 to-green-700/90' },
-    giveaway: { label: 'Giveaways', section: 'Giveaways', tile: 'from-amber-400/90 to-orange-600/90' },
-};
+const KIND_LABEL = { shows: 'Shows', trips: 'Trips', guestlist: 'Guestlists', giveaway: 'Giveaways' };
+
 /*
  * The search box (plain search, "Ask Newbi" AI search and the mic). Off until
  * it's ready to launch: flip to true here, and set EXPLORE_AI_SEARCH=on in
  * Vercel for the AI part (api/ai.js refuses it without that).
  */
 export const SEARCH_ON = false;
-
-const CITY_KEY = 'nb-explore-city';
 
 /*
  * Every item draws as the app's own Card (the same cards as Home), built by
@@ -72,9 +82,6 @@ const withCard = (item, card) => ({
         ? { ...card, badges: <>{card.badges}<GlassChip label={tNow(item.promoted ? 'Promoted' : 'Featured')} tone="accent" /></> }
         : card,
 });
-
-/* A row of cards (swipe on phones, a grid on bigger screens). */
-const CardRow = ({ items }) => <Rail>{items.map(i => <Card key={i.key} {...i.card} />)}</Rail>;
 
 /* The grid of results; with the smart search, why each one fits sits inside its card. */
 const CardResults = ({ items, whyByKey }) => (
@@ -91,29 +98,6 @@ const CardResults = ({ items, whyByKey }) => (
     </CardGrid>
 );
 
-const readCity = () => { try { return localStorage.getItem(CITY_KEY) || ''; } catch { return ''; } };
-const saveCity = (c) => { try { if (c) localStorage.setItem(CITY_KEY, c); else localStorage.removeItem(CITY_KEY); } catch { /* private mode */ } };
-
-const CitySheet = ({ open, onClose, cities, value, onPick }) => {
-    const t = useT();
-    const rows = [{ key: '', label: t('All cities') }, ...cities.map(c => ({ key: c, label: c }))];
-    return (
-        <Sheet open={open} onClose={onClose} title={t('Choose your city')}>
-            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                {rows.map(({ key, label }) => (
-                    <li key={key || 'all'}>
-                        <button type="button" onClick={() => { onPick(key); onClose(); }} className="flex w-full items-center gap-3 py-3.5 text-left text-[16px] font-semibold">
-                            <MapPin size={17} className="shrink-0 text-gray-400" />
-                            <span className="flex-1">{label}</span>
-                            {value === key && <Check size={18} className="text-emerald-600 dark:text-neon-green" />}
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </Sheet>
-    );
-};
-
 const ExplorePage = () => {
     const t = useT();
     useDynamicMeta({ page: 'explore' });
@@ -125,30 +109,32 @@ const ExplorePage = () => {
     const { events: ticketed, loaded: showsLoaded } = useTicketedEvents();
     const feed = useAppStore(s => s.communityFeed);
     const feedLoaded = useAppStore(s => s.communityFeedLoaded);
-    const loaded = showsLoaded && feedLoaded;
+    const { shows: listings, loaded: listingsLoaded } = useShowListings();
+    const loaded = showsLoaded && feedLoaded && listingsLoaded;
 
     // One list of everything; gigs and forms are shared as links only, never listed.
     const all = useMemo(() => [
         // A trip with several dates is one card (its soonest date).
         ...onePerTrip(ticketed.filter(isListed)).map(e => withCard(fromShow(e, location), ticketCard(e, location))),
+        // Shows whose tickets are sold on other apps.
+        ...listings.map(l => withCard(fromListing(l, location), listingCard(l, location))),
         ...feed.filter(i => i.type !== 'gig' && KINDS.includes(i.type)).map(i => withCard(fromFeed(i, location), feedCard(i, { from: location }))),
-    ], [ticketed, feed, location]);
+    ], [ticketed, listings, feed, location]);
 
-    const cities = useMemo(() => [...new Set(all.map(i => i.city).filter(isPresent).map(c => String(c).trim()))].sort(), [all]);
-
-    // Your city: what you picked here last time, else your profile's city when something is on there.
-    const [city, setCityState] = useState(readCity);
+    // The city that comes first, and the cities with something on, busiest first.
+    const { picks: myPicks } = usePicks();
+    const near = useNearCity(myPicks?.city || profileCity);
     const [cityOpen, setCityOpen] = useState(false);
-    useEffect(() => {
-        if (city || !profileCity || !cities.length) return;
-        const match = cities.find(c => c.toLowerCase() === profileCity.trim().toLowerCase());
-        if (match) setCityState(match);
-    }, [city, profileCity, cities]);
-    const setCity = (c) => { setCityState(c); saveCity(c); };
-    const cityOn = city && cities.includes(city) ? city : '';
+    const cityOn = near.city;
+    const cities = useMemo(() => {
+        const counts = new Map();
+        all.forEach(i => { if (isPresent(i.city)) { const c = cityLabelOf(i.city); counts.set(c, (counts.get(c) || 0) + 1); } });
+        return [...counts].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
+    }, [all]);
 
     const kind = KINDS.includes(params.get('type')) ? params.get('type') : 'all';
-    const dateKey = DATE_FILTERS.some(d => d.key === params.get('when')) ? params.get('when') : 'all';
+    // A day from the strip ('2027-01-02'), or one of the older named ranges from a link (?when=weekend).
+    const dateKey = isDayKey(params.get('when')) || DATE_FILTERS.some(d => d.key === params.get('when')) ? params.get('when') : 'all';
     const [query, setQuery] = useState('');
     const [focused, setFocused] = useState(false);
     // The last smart search: { query, status: 'loading' | 'done' | 'error', reply, picks, error }.
@@ -159,13 +145,19 @@ const ExplorePage = () => {
         setParams(next, { replace: true });
     };
 
-    // Everything in your city (or with no city), soonest first.
-    const local = useMemo(() => all
-        .filter(i => !cityOn || !isPresent(i.city) || String(i.city).trim() === cityOn)
-        .sort((a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity)), [all, cityOn]);
+    // Everything, soonest first, split into near you (or with no city: it's for anyone) and the rest.
+    const { nearby, elsewhere, local } = useMemo(() => {
+        const sorted = [...all].sort((a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity));
+        const isNearby = (i) => !cityOn || !isPresent(i.city) || isNear(i.city, cityOn);
+        const close = sorted.filter(isNearby);
+        const far = sorted.filter(i => !isNearby(i));
+        return { nearby: close, elsewhere: far, local: [...close, ...far] };
+    }, [all, cityOn]);
     const byKind = useMemo(() => Object.fromEntries(KINDS.map(k => [k, local.filter(i => i.kind === k)])), [local]);
-    const featured = useMemo(() => pickFeatured(local), [local]);
-    const weekend = useMemo(() => local.filter(i => inRange(i, dateRange('weekend'))), [local]);
+    // The deck leads with what's near; other cities fill in only when there's little of that.
+    const featured = useMemo(() => (nearby.length > 2 ? pickFeatured(nearby, 6) : [...pickFeatured(nearby, 6), ...pickFeatured(elsewhere, 6)].slice(0, 6)), [nearby, elsewhere]);
+    // So little on that filters would be silly.
+    const few = local.length <= 3;
 
     const runAi = async (text) => {
         const q = String(text || '').trim();
@@ -187,29 +179,74 @@ const ExplorePage = () => {
     }, [aiNow, local]);
     const whyByKey = useMemo(() => Object.fromEntries((aiNow?.picks || []).map(p => [p.key, p.why])), [aiNow]);
 
-    const filtering = kind !== 'all' || dateKey !== 'all' || query.trim();
+    const pick = PICKS.find(p => p.key === params.get('pick')) || null;
+    const viewAll = params.get('view') === 'all';
+    const genres = useMemo(() => genresOf(local), [local]);
+    const genre = genres.includes(params.get('genre')) ? params.get('genre') : null;
+    const filtering = kind !== 'all' || genre || dateKey !== 'all' || pick || viewAll || query.trim();
     const results = useMemo(() => {
         if (!filtering) return [];
         const range = dateRange(dateKey);
-        return local.filter(i => (kind === 'all' || i.kind === kind) && inRange(i, range) && matchesSearch(i, query));
-    }, [filtering, local, kind, dateKey, query]);
+        const now = new Date();
+        return local.filter(i => (kind === 'all' || i.kind === kind) && inRange(i, range) && (!pick || pick.test(i, now)) && (!genre || i.genre === genre) && matchesSearch(i, query));
+    }, [filtering, local, kind, dateKey, pick, genre, query]);
 
     const kindsShown = KINDS.filter(k => byKind[k].length);
-    const clearAll = () => { setQuery(''); setAi(null); const next = new URLSearchParams(params); next.delete('type'); next.delete('when'); setParams(next, { replace: true }); };
+    // The days with something on, of the kind picked.
+    const days = useMemo(() => daysWithItems(kind === 'all' ? local : local.filter(i => i.kind === kind)), [local, kind]);
+    // Picking a kind keeps the day only when that kind has something on it; otherwise the day is dropped, so a tap never lands on nothing.
+    const pickKind = (k) => {
+        const next = new URLSearchParams(params);
+        if (!k || k === 'all') next.delete('type'); else next.set('type', k);
+        const range = dateRange(dateKey);
+        if (range && k !== 'all' && !local.some(i => i.kind === k && inRange(i, range))) next.delete('when');
+        setParams(next, { replace: true });
+    };
+    const picks = useMemo(() => usefulPicks(local), [local]);
+    // Opens the full list with these filters, from its top (the deck above it goes away).
+    const openList = (next) => { setParams(new URLSearchParams(next)); window.scrollTo(0, 0); };
+    const inNearby = useMemo(() => new Set(nearby.map(i => i.key)), [nearby]);
+    // The sections show what's near; with little of that, everything, near first.
+    const base = nearby.length > 3 ? nearby : local;
+    const weekend = base.length > 8 ? base.filter(i => inRange(i, dateRange('weekend'))).slice(0, 10) : [];
+    const showWeekend = weekend.length > 2;
+    const rest = showWeekend ? base.filter(i => !weekend.includes(i)) : base;
+    const otherCities = cities.filter(c => !cityOn || !isNear(c.name, cityOn));
+    // What the date filter says, for the results line ("Sat 2 Jan", "This weekend").
+    const dateLabel = dateKey === 'all' ? null
+        : isDayKey(dateKey) ? format(dateRange(dateKey)?.[0] || new Date(), 'EEE d MMM')
+        : t(DATE_FILTERS.find(d => d.key === dateKey)?.label || '');
+    const clearAll = () => { setQuery(''); setAi(null); const next = new URLSearchParams(params); next.delete('type'); next.delete('when'); next.delete('pick'); next.delete('genre'); next.delete('view'); setParams(next, { replace: true }); };
+
+    // The deck shows until someone narrows things down.
+    const showDeck = !filtering && featured.length > 0;
+    // The headline: what's on, with your city as the word you tap to change it.
+    const header = (
+        <header>
+            <h1 className="font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[40px] lg:text-[52px]">
+                {cityOn ? t('What’s on near') : t('What’s on')}{' '}
+                <button
+                    type="button"
+                    onClick={() => setCityOpen(true)}
+                    aria-label={t('Choose your city')}
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                    className="inline-flex items-center gap-2 whitespace-nowrap text-left transition-transform duration-200 active:scale-[0.97]"
+                >
+                    <Sticker subtle>{cityOn || t('everywhere')}</Sticker>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-gray-700 dark:bg-white/[0.1] dark:text-zinc-200 lg:h-9 lg:w-9"><ChevronDown size={16} /></span>
+                </button>
+            </h1>
+            {cityOn && local.length > 0 && !nearby.length && (
+                <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
+            )}
+        </header>
+    );
 
     return (
         <PageBody>
-            <h1 className="sr-only">{t('Explore')}</h1>
-
-            {/* Where, and (once SEARCH_ON) a search box. */}
-            <div className="space-y-3">
-                <button type="button" onClick={() => setCityOpen(true)} className="flex items-center gap-2 text-left" aria-label={t('Choose your city')}>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green"><MapPin size={18} /></span>
-                    <span>
-                        <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t('What’s on in')}</span>
-                        <span className="flex items-center gap-1 font-heading text-[18px] font-extrabold leading-tight tracking-[-0.02em]">{cityOn || t('All cities')} <ChevronDown size={16} /></span>
-                    </span>
-                </button>
+            {/* The deck, with the headline beside it; while filtering or with nothing on, the headline alone. Then (once SEARCH_ON) a search box. */}
+            <div className="space-y-4">
+                {showDeck ? <PosterDeck items={featured} header={header} index={!few} /> : header}
                 {SEARCH_ON && (
                     <>
                 <form
@@ -231,7 +268,7 @@ const ExplorePage = () => {
                     />
                     <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
                         {query && !voice.listening && (
-                            <button type="button" onClick={() => { setQuery(''); setAi(null); }} aria-label={t('Clear search')} className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500"><X size={16} /></button>
+                            <button type="button" onClick={() => { setQuery(''); setAi(null); }} aria-label={t('Clear search')} className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 dark:text-zinc-400"><X size={16} /></button>
                         )}
                         {query.trim() && !voice.listening ? (
                             <button type="submit" aria-label={t('Ask Newbi')} className="flex h-9 w-9 items-center justify-center rounded-full bg-neon-green text-black"><ArrowUp size={17} strokeWidth={2.6} /></button>
@@ -268,57 +305,23 @@ const ExplorePage = () => {
                 )}
             </div>
 
-            {/* Featured: big posters, promoted first. */}
-            {!filtering && featured.length > 0 && <FeaturedCarousel items={featured} />}
+            {!filtering && !featured.length && !loaded && !all.length && <div className="max-w-[26rem]"><CardSkeleton /></div>}
 
-            {/* One tile per kind that has something on. */}
-            {kindsShown.length > 1 && (
-                <nav aria-label={t('What to show')} className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${kindsShown.length}, minmax(0, 1fr))` }}>
-                    {kindsShown.map(k => {
-                        const Icon = KIND_ICON[k];
-                        const on = kind === k;
-                        return (
-                            <button
-                                key={k}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => setParam('type', on ? 'all' : k)}
-                                className={cn(
-                                    'relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-2.5 text-left text-white transition-transform active:scale-95 sm:p-3.5',
-                                    kindsShown.length > 3 ? 'aspect-square sm:aspect-[5/3]' : 'h-[84px] sm:h-auto sm:aspect-[5/3]',
-                                    KIND_META[k].tile,
-                                    on ? 'ring-2 ring-offset-2 ring-offset-[#f4f4f1] ring-gray-900 dark:ring-neon-green dark:ring-offset-[#050608]' : kind !== 'all' && 'opacity-60'
-                                )}
-                            >
-                                <Icon size={20} strokeWidth={2.2} />
-                                <span>
-                                    <span className="block font-heading text-[13px] font-extrabold leading-tight sm:text-[15px]">{t(KIND_META[k].label)}</span>
-                                    <span className="block text-[11px] font-semibold opacity-80">{byKind[k].length}</span>
-                                </span>
-                            </button>
-                        );
-                    })}
-                </nav>
+            {/* Not with only a few things on: there is nothing to narrow down. */}
+            {(!few || filtering) && local.length > 0 && (
+                <FilterLine
+                    words={[
+                        { key: 'all', label: t('All'), on: viewAll && kind === 'all' && !pick && !genre && dateKey === 'all', onClick: () => (filtering && !viewAll ? clearAll() : openList({ view: 'all' })) },
+                        ...picks.map(p => ({ key: p.key, label: t(p.label), on: pick?.key === p.key, onClick: () => setParam('pick', pick?.key === p.key ? '' : p.key) })),
+                        ...(kindsShown.length > 1 ? kindsShown : []).map(k => ({ key: k, label: t(KIND_LABEL[k]), on: kind === k, onClick: () => pickKind(kind === k ? 'all' : k) })),
+                        ...genres.map(g => ({ key: g, label: t(g), on: genre === g, onClick: () => setParam('genre', genre === g ? '' : g) })),
+                    ]}
+                    days={days}
+                    day={dateKey}
+                    dayLabel={dateLabel}
+                    onDay={d => setParam('when', d)}
+                />
             )}
-
-            {/* When. */}
-            <div role="tablist" aria-label={t('When')} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                {DATE_FILTERS.map(d => (
-                    <button
-                        key={d.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={dateKey === d.key}
-                        onClick={() => setParam('when', d.key)}
-                        className={cn(
-                            'h-10 shrink-0 rounded-full px-4 text-[14px] font-bold transition-colors',
-                            dateKey === d.key ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : 'border border-black/[0.08] bg-white text-gray-600 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-300'
-                        )}
-                    >
-                        {t(d.label)}
-                    </button>
-                ))}
-            </div>
 
             {!loaded && !all.length ? (
                 <CardGrid><CardSkeleton /><CardSkeleton /><CardSkeleton /></CardGrid>
@@ -339,39 +342,35 @@ const ExplorePage = () => {
                     ) : aiPicks.length > 0 && <CardResults items={aiPicks} whyByKey={whyByKey} />}
                 </section>
             ) : filtering ? (
-                <section className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-[14px] font-semibold text-gray-600 dark:text-zinc-400">
-                            {results.length === 1 ? t('1 result') : t('{count} results', { count: results.length })}
-                        </p>
-                        <button type="button" onClick={clearAll} className="text-[14px] font-bold text-gray-900 underline decoration-neon-green decoration-2 underline-offset-4 dark:text-white">{t('Clear filters')}</button>
-                    </div>
+                <section className="space-y-5">
                     {aiNow?.status === 'error' && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{aiNow.error}</p>}
-                    {query.trim() && !aiNow && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><Sparkles size={13} className="text-emerald-600 dark:text-neon-green" />{t('Press enter and Newbi will pick the best matches.')}</p>}
+                    {query.trim() && !aiNow && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><Sparkles size={13} className="icon-first-line text-emerald-600 dark:text-neon-green" />{t('Press enter and Newbi will pick the best matches.')}</p>}
                     {results.length
-                        ? <CardResults items={results} />
-                        : <EmptyState icon={Compass} title={t('Nothing matches')} message={t('Try another date or city, or clear the filters.')} />}
+                        ? (
+                            <FullList
+                                key={[kind, dateKey, pick?.key, genre, cityOn].join('|')}
+                                parts={[
+                                    { key: 'near', title: cityOn ? t('Near {city}', { city: cityOn }) : null, items: results.filter(i => inNearby.has(i.key)) },
+                                    { key: 'far', title: t('Other cities'), items: results.filter(i => !inNearby.has(i.key)) },
+                                ]}
+                            />
+                        )
+                        : <EmptyState icon={Compass} title={t('Nothing matches')} message={t('Try another date or city, or clear the filters.')} action={<button type="button" onClick={clearAll} className="h-11 px-4 text-[15px] font-bold underline decoration-neon-green decoration-2 underline-offset-4">{t('Clear filters')}</button>} />}
                 </section>
             ) : local.length ? (
-                <>
-                    {weekend.length > 0 && (
-                        <section className="space-y-3">
-                            <SectionHeader title={t('This weekend')} to={`${appPath('/explore')}?when=weekend`} />
-                            <CardRow items={weekend} />
-                        </section>
-                    )}
-                    {kindsShown.map(k => (
-                        <section key={k} className="space-y-3">
-                            <SectionHeader title={t(KIND_META[k].section)} to={byKind[k].length > 2 ? `${appPath('/explore')}?type=${k}` : undefined} />
-                            <CardRow items={byKind[k]} />
-                        </section>
-                    ))}
-                </>
+                <div className="space-y-11 lg:space-y-14">
+                    {showWeekend && <PosterRow title={t('This weekend')} items={weekend} onAll={() => openList({ when: 'weekend' })} />}
+                    <PosterGrid title={t('Coming up')} items={rest.slice(0, 8)} onAll={rest.length > 8 || base.length < local.length ? () => openList({ view: 'all' }) : undefined} />
+                    <CityLine title={t('Other cities')} cities={cityOn ? otherCities : []} onCity={(c) => { near.pick(c); window.scrollTo(0, 0); }} />
+                </div>
             ) : (
-                <EmptyState icon={Compass} title={t('Nothing open right now')} message={cityOn ? t('Nothing in {city} yet. Try all cities.', { city: cityOn }) : t('New shows, guestlists and giveaways show up here as soon as they open.')} />
+                <EmptyState icon={Compass} title={t('Nothing open right now')} message={t('New shows, guestlists and giveaways show up here as soon as they open.')} />
             )}
 
-            <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} cities={cities} value={cityOn} onPick={setCity} />
+            {/* The Thursday note on WhatsApp: asked for here, never pushed. */}
+            {!filtering && loaded && <PicksRow className="lg:max-w-xl" />}
+
+            <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} near={near} cities={cities} />
         </PageBody>
     );
 };

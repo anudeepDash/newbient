@@ -16,6 +16,7 @@ import { clock, dayLabel, timeRange } from './eventDetails';
 import { rupees } from './ticketParts';
 import { onlyGenderOf, onlyGenderShort } from '../../lib/trips';
 import { GSection, STICKER, TripCarousel, TripDates, TripIncluded, TripPackages, TripPlaces, TripPlan } from './tripParts';
+import SquadRow from '../squads/SquadRow';
 
 /*
  * A Ghumi Ghumi India trip's page (/tickets/:id for a trip), in its own look
@@ -144,6 +145,8 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
                     <ChevronRight size={18} className="shrink-0" />
                 </Link>
             )}
+
+            <SquadRow kind="event" id={event.id} trip />
 
             {departures.length > 1 && (
                 <GSection title={t('pick your dates')}>

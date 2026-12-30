@@ -18,13 +18,15 @@ import LegacyRedirect from './redirects';
  * page shows as a sheet. Opened from a shared link, the same page renders
  * over its own default background.
  */
-const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id'];
+const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id', 'shows/:id', 's/:code'];
 
 // Every sheet's and tab's code loads while the browser is idle, so a tap opens it at once.
 const prefetchOverlayPages = () => Promise.all([
     import('./creator/campaign/CampaignPage'),
     import('./community/GuestlistPage'),
     import('./tickets/EventPage'),
+    import('./shows/ShowPage'),
+    import('./squads/SquadPage'),
     import('./community/GiveawayPage'),
     import('./community/FormPage'),
     import('./passes/PassPage'),

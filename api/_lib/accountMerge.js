@@ -32,6 +32,7 @@
  * Every step looks the "from" uid up afresh, so a merge that stops halfway can
  * simply be run again.
  */
+import { moveSquadsAndGoing } from './squads.js';
 import { nowIso, FieldValue } from './db.js';
 import { tellAccountsMerged } from './securityAlerts.js';
 import { mergeNbPoints } from './nbPoints.js';
@@ -197,7 +198,7 @@ export const checkMergeable = async ({ db, adminAuth, toUid, fromUid }) => {
 /* ── the merge ────────────────────────────────────────────────────────── */
 
 const PROFILE_FILL = ['name', 'displayName', 'photoURL', 'city', 'collegeId', 'college', 'collegeName', 'isStudent', 'occupation',
-    'gender', 'instagramHandle', 'hasJoinedTribe', 'joinedAt', 'joinedCommunityAt', 'hasJoinedWhatsapp', 'whatsappJoinedAt'];
+    'gender', 'instagramHandle', 'hasJoinedTribe', 'joinedAt', 'joinedCommunityAt', 'hasJoinedWhatsapp', 'whatsappJoinedAt', 'showPicks'];
 const PHONE_FIELDS = ['phone', 'phoneVerified', 'phoneNumber', 'isPhoneVerified', 'phoneVerifiedAt'];
 const blank = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 
@@ -391,6 +392,7 @@ export const mergeAccounts = async ({ db, adminAuth, toUid, fromUid, tokenRef, o
     moved.payees = await repoint(db.collection('finance_payees'), 'submittedByUid', fromUid, toUid);
     moved.requests = await repoint(db.collection('client_requests'), 'uid', fromUid, toUid);
     moved.points = await mergeNbPoints(db, fromUid, toUid);
+    moved.squads = await moveSquadsAndGoing(db, fromUid, toUid);
     const artist = await db.collection('artists').doc(fromUid).get();
     if (artist.exists) {
         if (!(await db.collection('artists').doc(toUid).get()).exists) await db.collection('artists').doc(toUid).set({ ...artist.data(), uid: toUid });

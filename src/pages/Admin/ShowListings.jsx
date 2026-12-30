@@ -1,0 +1,305 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Ticket from '../../icons/ticket';
+import Plus from '../../icons/plus';
+import Send from '../../icons/send';
+import Copy from '../../icons/copy';
+import Pencil from '../../icons/pencil';
+import EyeOff from '../../icons/eye-off';
+import Eye from '../../icons/eye';
+import ExternalLink from '../../icons/external-link';
+import MoreHorizontal from '../../icons/ellipsis';
+import AlertTriangle from '../../icons/triangle-alert';
+import Clock from '../../icons/clock';
+import MousePointerClick from '../../icons/mouse-pointer-click';
+import CheckCircle from '../../icons/circle-check';
+import TrendingUp from '../../icons/trending-up';
+import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
+import Sheet from '../../components/admin/Sheet';
+import ThemedDate from '../../components/admin/ThemedDate';
+import CityInput from '../../components/admin/CityInput';
+import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile, Menu, MenuItem } from '../../components/admin/ui';
+import { Panel } from '../../components/admin/ticketing/kit';
+import { Field, areaCls, fieldCls } from '../../components/admin/uploads/UploadKit';
+import { ImagePicker } from '../../components/admin/content/ContentKit';
+import WeekendNoteSheet from '../../components/admin/WeekendNoteSheet';
+import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
+import StudioSelect from '../../components/ui/StudioSelect';
+import { brandThumb } from '../../lib/brandThumbs';
+import { sizedImage } from '../../lib/image';
+import { copyToClipboard } from '../../lib/clipboard';
+import { SHOW_TYPES, goPath, lastDay, missingToPublish, platformOf } from '../../lib/showListings';
+import { showsApi } from '../../lib/showsApi';
+import { useStore } from '../../lib/store';
+import { APP_ORIGIN } from '../../app/host';
+
+/*
+ * Shows sold on other apps, listed on Explore (api/_lib/showListings.js).
+ * Paste a ticket link: the server reads what the page says and fills the form,
+ * a person checks it and publishes. Shows we sell ourselves are in Ticket sales.
+ * "To check" holds drafts and anything the daily check or a visitor flagged.
+ */
+
+const toast = (msg, tone = 'success') => useStore.getState().addToast(msg, tone);
+const EMPTY = { title: '', type: '', description: '', image: '', lineup: '', date: '', endDate: '', time: '', gates: '', venue: '', city: '', national: false, mapUrl: '', priceFrom: '', priceTo: '', free: false, age: '', ticketUrl: '', platform: '', code: '', codeNote: '', pinned: false, promoted: false, soldOut: false };
+const toForm = (s = {}) => ({ ...EMPTY, ...Object.fromEntries(Object.entries(s).filter(([k, v]) => k in EMPTY && v !== null && v !== undefined)), lineup: (s.lineup || []).join(', ') });
+const shareLinkOf = (s, from) => `${APP_ORIGIN}${goPath(s.go, from)}`;
+const niceDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
+const SOURCE = { explore: 'Explore', show: 'Show page', home: 'Home', whatsapp: 'WhatsApp', instagram: 'Instagram', creator: 'Creators', email: 'Email', link: 'Other links' };
+
+const copy = async (text, done) => { const ok = await copyToClipboard(text); toast(ok ? done : 'Select it and copy it by hand.', ok ? 'success' : 'error'); };
+
+const Tick = ({ checked, onChange, label, hint }) => (
+    <label className="flex cursor-pointer items-start gap-3 py-1.5 text-[14px]">
+        <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" />
+        <span><span className="font-bold">{label}</span>{hint && <span className="block text-[12px] text-gray-500">{hint}</span>}</span>
+    </label>
+);
+
+const ShowSheet = ({ open, show, onClose, onSaved }) => {
+    const [link, setLink] = useState('');
+    const [form, setForm] = useState(null);
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState('');
+    const [error, setError] = useState('');
+    const [duplicate, setDuplicate] = useState(false);
+    useEffect(() => {
+        if (!open) return;
+        setLink(''); setNote(''); setBusy(''); setError(''); setDuplicate(false);
+        setForm(show ? toForm(show) : null);
+    }, [open, show]);
+    const set = (patch) => setForm(f => ({ ...f, ...patch }));
+    const text = (key) => ({ value: form[key], onChange: e => set({ [key]: e.target.value }), className: fieldCls });
+
+    const read = async (e) => {
+        e.preventDefault();
+        setBusy('read'); setError('');
+        const res = await showsApi('admin-read', { url: link.trim() }, { timeoutMs: 45000 });
+        setBusy('');
+        if (!res.ok) { setError(res.error); return; }
+        setNote(res.data.note || '');
+        setForm(toForm(res.data.show));
+    };
+    const save = async (publish) => {
+        setBusy(publish ? 'publish' : 'save'); setError('');
+        const res = await showsApi('admin-save', { id: show?.id, show: form, publish, allowDuplicate: duplicate });
+        setBusy('');
+        if (!res.ok) { setDuplicate(res.code === 'DUPLICATE'); setError(res.code === 'DUPLICATE' ? `${res.error} Save again to keep both.` : res.error); return; }
+        toast(publish ? 'It’s live. Explore shows it within a few minutes.' : 'Saved.');
+        onSaved(res.data.show);
+        onClose();
+    };
+    const missing = form ? missingToPublish({ ...form, priceFrom: Number(form.priceFrom), platform: form.platform || platformOf(form.ticketUrl) }) : [];
+    const live = show?.status === 'live';
+
+    return (
+        <Sheet
+            open={open}
+            onClose={onClose}
+            title={show ? 'Edit show' : 'Add a show'}
+            subtitle={form ? undefined : 'For shows sold on District, BookMyShow and other apps'}
+            footer={form && (
+                <div className="w-full space-y-2.5">
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                    {!error && missing.length > 0 && <p className="text-[12px] text-gray-500">To publish, add {missing.join(', ')}.</p>}
+                    <div className="flex gap-2">
+                        {!live && <Button variant="secondary" className="h-11 flex-1" onClick={() => save(false)} disabled={Boolean(busy) || !form.title}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>}
+                        <Button variant="accent" className="h-11 flex-1" onClick={() => save(true)} disabled={Boolean(busy) || missing.length > 0}>{busy === 'publish' ? 'Saving…' : live ? 'Save' : 'Publish'}</Button>
+                    </div>
+                </div>
+            )}
+        >
+            {!form ? (
+                <form onSubmit={read} className="space-y-4">
+                    <Field label="Ticket page link">
+                        <input type="url" inputMode="url" autoFocus value={link} onChange={e => setLink(e.target.value)} placeholder="https://www.district.in/events/…" className={fieldCls} />
+                    </Field>
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                    <Button type="submit" variant="accent" className="h-11 w-full" disabled={!link.trim() || busy === 'read'}>{busy === 'read' ? 'Reading the page…' : 'Read the page'}</Button>
+                    <button type="button" onClick={() => setForm(toForm({ ticketUrl: link.trim() }))} className="h-10 w-full text-[13px] font-bold text-gray-500">Fill it in by hand</button>
+                </form>
+            ) : (
+                <div className="space-y-5">
+                    {note && <p className="rounded-xl bg-amber-500/10 p-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">{note}</p>}
+                    {show?.flags?.length > 0 && <ul className="space-y-1 rounded-xl bg-amber-500/10 p-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">{show.flags.map(f => <li key={f}>{f}</li>)}</ul>}
+                    <ImagePicker label="Poster" hint="Only the organiser’s or artist’s own poster, with their OK" value={form.image} onChange={image => set({ image })} optional />
+                    <Field label="Show"><input {...text('title')} /></Field>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Type"><StudioSelect name="type" value={form.type} onChange={e => set({ type: e?.target ? e.target.value : e })} options={SHOW_TYPES.map(v => ({ value: v, label: v }))} placeholder="Pick one" /></Field>
+                        <Field label="Age limit" optional><input {...text('age')} placeholder="18+" /></Field>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Date"><ThemedDate type="date" className={fieldCls} value={form.date} onChange={e => set({ date: e.target.value })} /></Field>
+                        <Field label="Last day" optional><ThemedDate type="date" min={form.date || undefined} className={fieldCls} value={form.endDate} onChange={e => set({ endDate: e.target.value })} /></Field>
+                        <Field label="Starts" optional><ThemedDate type="time" className={fieldCls} value={form.time} onChange={e => set({ time: e.target.value })} /></Field>
+                        <Field label="Gates open" optional><ThemedDate type="time" className={fieldCls} value={form.gates} onChange={e => set({ gates: e.target.value })} /></Field>
+                    </div>
+                    <Field label="Venue"><input {...text('venue')} /></Field>
+                    <Field label="City"><CityInput value={form.city} onChange={city => set({ city })} className={fieldCls} /></Field>
+                    <Tick checked={form.national} onChange={national => set({ national })} label="Show in every city" hint="For festivals people travel to" />
+                    <Field label="Map link" optional><input type="url" {...text('mapUrl')} /></Field>
+                    <Tick checked={form.free} onChange={free => set({ free })} label="Free entry" />
+                    {!form.free && (
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Price from (₹)"><input inputMode="numeric" {...text('priceFrom')} /></Field>
+                            <Field label="Up to (₹)" optional><input inputMode="numeric" {...text('priceTo')} /></Field>
+                        </div>
+                    )}
+                    <Field label="Lineup" optional><input {...text('lineup')} placeholder="Names, separated by commas" /></Field>
+                    <Field label="About" optional><textarea rows={4} value={form.description} onChange={e => set({ description: e.target.value })} className={areaCls} placeholder="In our own words" /></Field>
+                    <Field label="Ticket link"><input type="url" {...text('ticketUrl')} /></Field>
+                    <Field label="Sold on"><input {...text('platform')} placeholder={platformOf(form.ticketUrl) || 'District'} /></Field>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field label="Newbi code" optional><input {...text('code')} /></Field>
+                        <Field label="What it gives" optional><input {...text('codeNote')} placeholder="10% off on District" /></Field>
+                    </div>
+                    <div>
+                        <Tick checked={form.pinned} onChange={pinned => set({ pinned })} label="Feature it" hint="Up front in the cards on Explore" />
+                        <Tick checked={form.promoted} onChange={promoted => set({ promoted })} label="Paid placement" hint="First on Explore, always marked “Promoted”" />
+                        <Tick checked={form.soldOut} onChange={soldOut => set({ soldOut })} label="Sold out" />
+                    </div>
+                </div>
+            )}
+        </Sheet>
+    );
+};
+
+const TapsSheet = ({ show, onClose }) => {
+    const [data, setData] = useState(null);
+    useEffect(() => { setData(null); if (show) showsApi('admin-taps', { id: show.id }).then(r => setData(r.ok ? r.data : { error: r.error })); }, [show]);
+    const total = Object.values(data?.by || {}).reduce((a, b) => a + b, 0);
+    return (
+        <Sheet open={Boolean(show)} onClose={onClose} title="Ticket taps" subtitle={show?.title}>
+            {!data ? <p className="text-[14px] text-gray-500">Loading…</p> : data.error ? <p className="text-[14px] font-semibold text-red-600">{data.error}</p> : !total ? <p className="text-[14px] text-gray-500">No taps yet.</p> : (
+                <div className="space-y-6 text-[14px]">
+                    <ul className="space-y-3">
+                        {Object.entries(data.by).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                            <li key={k}>
+                                <span className="flex justify-between font-bold"><span>{SOURCE[k] || k}</span><span className="tabular-nums">{n}</span></span>
+                                <span className="mt-1 block h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08]"><span className="block h-full rounded-full bg-orange-500" style={{ width: `${(n / total) * 100}%` }} /></span>
+                            </li>
+                        ))}
+                    </ul>
+                    <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">{data.days.map(d => <li key={d.day} className="flex justify-between py-2"><span>{niceDate(d.day)}</span><span className="font-bold tabular-nums">{d.total}</span></li>)}</ul>
+                    <p className="text-[12px] text-gray-500">Taps show interest, not tickets sold.</p>
+                </div>
+            )}
+        </Sheet>
+    );
+};
+
+const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
+    const over = s.date && lastDay(s) < today;
+    const flagged = s.status === 'live' && s.flags?.length > 0;
+    return (
+        <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <button type="button" onClick={() => onEdit(s)} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
+                <img src={sizedImage(s.image || brandThumb(s.title), 160)} alt="" className="aspect-video w-24 shrink-0 rounded-lg bg-[#0b0d12] object-cover" />
+                <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-bold">{s.title}</span>
+                    <span className="block truncate text-[13px] text-gray-500">{[niceDate(s.date), s.venue, s.city].filter(Boolean).join(' · ')}</span>
+                    {flagged && <span className="mt-0.5 block text-[12px] font-semibold text-amber-700 dark:text-amber-300">{s.flags.join('. ')}</span>}
+                </span>
+            </button>
+            <div className="flex shrink-0 items-center gap-2">
+                <span className="mr-auto flex items-center gap-2 sm:mr-1">
+                    <Badge tone={over ? 'gray' : s.status === 'live' ? (flagged ? 'amber' : 'green') : s.status === 'hidden' ? 'gray' : 'amber'}>{over ? 'Over' : s.status === 'live' ? (flagged ? 'Check' : 'Live') : s.status === 'hidden' ? 'Hidden' : 'Draft'}</Badge>
+                    {s.soldOut && <Badge tone="gray">Sold out</Badge>}
+                    {s.status === 'live' && <span className="whitespace-nowrap text-[13px] tabular-nums text-gray-500">{s.taps || 0} taps · {s.going || 0} going</span>}
+                </span>
+                {flagged && <Button variant="secondary" className="h-10" onClick={() => onStatus(s, 'live')}><CheckCircle size={14} /> It’s right</Button>}
+                <Menu title="Show actions" trigger={({ toggle }) => <Button variant="ghost" onClick={toggle} aria-label={`More for ${s.title}`} className="h-10 w-10 px-0"><MoreHorizontal size={17} /></Button>}>
+                    <MenuItem icon={Pencil} onClick={() => onEdit(s)}>Edit</MenuItem>
+                    {s.status === 'live' && <MenuItem icon={TrendingUp} onClick={() => onTaps(s)}>See ticket taps</MenuItem>}
+                    {s.status === 'live' && <MenuItem icon={Copy} onClick={() => copy(`${APP_ORIGIN}/shows/${s.id}`, 'Show page link copied.')}>Copy show page link</MenuItem>}
+                    {s.status === 'live' && <MenuItem icon={Copy} hint="Counted as Instagram" onClick={() => copy(shareLinkOf(s, 'instagram'), 'Ticket link copied.')}>Copy ticket link for Instagram</MenuItem>}
+                    {s.status === 'live' && <MenuItem icon={Copy} hint="Counted as WhatsApp" onClick={() => copy(shareLinkOf(s, 'whatsapp'), 'Ticket link copied.')}>Copy ticket link for WhatsApp</MenuItem>}
+                    {s.ticketUrl && <MenuItem icon={ExternalLink} as="a" href={s.ticketUrl} target="_blank" rel="noopener noreferrer">Open ticket page</MenuItem>}
+                    {s.status === 'live' ? <MenuItem icon={EyeOff} onClick={() => onStatus(s, 'hidden')}>Hide from Explore</MenuItem> : <MenuItem icon={Eye} onClick={() => onStatus(s, 'live')}>Publish</MenuItem>}
+                </Menu>
+            </div>
+        </li>
+    );
+};
+
+const ShowListings = () => {
+    const [rows, setRows] = useState(null);
+    const [today, setToday] = useState('');
+    const [loadError, setLoadError] = useState('');
+    const [filter, setFilter] = useState('live');
+    const [search, setSearch] = useState('');
+    const [editing, setEditing] = useState(null); // null | 'new' | a show
+    const [taps, setTaps] = useState(null);
+    const [note, setNote] = useState(false);
+    const role = useStore(s => s.user?.role);
+
+    const load = useCallback(async () => {
+        const res = await showsApi('admin-list', {});
+        if (!res.ok) { setLoadError(res.error); return; }
+        setLoadError(''); setRows(res.data.shows); setToday(res.data.today);
+        if (res.data.shows.some(s => s.status === 'draft' || s.flags?.length)) setFilter('check');
+    }, []);
+    useEffect(() => { load(); }, [load]);
+    const replace = (next) => setRows(list => ((list || []).some(r => r.id === next.id) ? list.map(r => (r.id === next.id ? next : r)) : [next, ...(list || [])]));
+    const status = async (s, to) => {
+        const res = await showsApi('admin-status', { id: s.id, status: to });
+        if (!res.ok) { toast(res.error, 'error'); return; }
+        replace(res.data.show);
+        toast(to === 'live' ? 'It’s live.' : 'Hidden from Explore.');
+    };
+
+    const parts = useMemo(() => {
+        const list = rows || [];
+        const over = (s) => s.date && lastDay(s) < today;
+        const current = list.filter(s => !over(s));
+        const soonest = (a, b) => String(a.date || '9').localeCompare(String(b.date || '9'));
+        return {
+            check: current.filter(s => s.status === 'draft' || (s.status === 'live' && s.flags?.length)).sort(soonest),
+            live: current.filter(s => s.status === 'live').sort(soonest),
+            hidden: current.filter(s => s.status === 'hidden').sort(soonest),
+            over: list.filter(over),
+        };
+    }, [rows, today]);
+    const q = search.trim().toLowerCase();
+    const shown = (parts[filter] || []).filter(s => !q || [s.title, s.venue, s.city, s.platform, s.type].some(v => String(v || '').toLowerCase().includes(q)));
+    const sum = (key) => parts.live.reduce((n, s) => n + (s[key] || 0), 0);
+
+    return (
+        <AdminCommunityHubLayout
+            studioHeader={{ title: 'Listed shows', icon: Ticket, description: 'Shows on Explore whose tickets are sold on other apps' }}
+            action={(
+                <div className="flex w-full gap-2 sm:w-auto">
+                    {canSeeOutreach(role) && <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={() => setNote(true)}><Send size={15} /> Weekend note</Button>}
+                    <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setEditing('new')}><Plus size={15} /> Add a show</Button>
+                </div>
+            )}
+        >
+            <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                    <StatTile icon={AlertTriangle} tone="amber" label="To check" value={parts.check.length} hint="Drafts and flagged shows" onClick={() => setFilter('check')} active={filter === 'check'} />
+                    <StatTile icon={Clock} tone="green" label="Live" value={parts.live.length} hint={`${sum('going')} going in all`} onClick={() => setFilter('live')} active={filter === 'live'} />
+                    <StatTile icon={MousePointerClick} tone="blue" label="Ticket taps" value={sum('taps')} hint="On the live shows" className="col-span-2 lg:col-span-1" />
+                </div>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                    <SearchInput value={search} onChange={setSearch} placeholder="Search show, venue or city" className="lg:w-80" />
+                    <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                        <SegmentedTabs value={filter} onChange={setFilter} items={[['check', 'To check'], ['live', 'Live'], ['hidden', 'Hidden'], ['over', 'Over']].map(([value, label]) => ({ value, label, count: parts[value].length }))} />
+                    </div>
+                </div>
+                {loadError ? (
+                    <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-600 dark:text-red-300"><span>{loadError}</span><Button variant="secondary" className="h-10" onClick={load}>Try again</Button></Panel>
+                ) : rows === null ? (
+                    <Panel className="p-8 text-center text-[13px] text-gray-500">Loading shows…</Panel>
+                ) : !shown.length ? (
+                    <Panel><EmptyState icon={Ticket} title={rows.length ? 'Nothing here' : 'No shows listed yet'} description={rows.length ? 'Try another tab or search.' : 'Paste a ticket link and we fill in what the page says. You check it and publish.'} action={!rows.length && <Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> Add a show</Button>} /></Panel>
+                ) : (
+                    <Panel className="overflow-hidden"><ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">{shown.map(s => <Row key={s.id} s={s} today={today} onEdit={setEditing} onStatus={status} onTaps={setTaps} />)}</ul></Panel>
+                )}
+            </div>
+            <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={replace} />
+            <WeekendNoteSheet open={note} onClose={() => setNote(false)} />
+            <TapsSheet show={taps} onClose={() => setTaps(null)} />
+        </AdminCommunityHubLayout>
+    );
+};
+
+export default ShowListings;

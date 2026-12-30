@@ -228,10 +228,27 @@ export default defineConfig(({ mode }) => {
             if (!req.url.startsWith('/api/forms')) return next();
             const url = new URL(req.url, 'http://localhost');
             const type = url.searchParams.get('type');
-            if (type !== 'public-feed' && type !== 'public-archive' && type !== 'app-feed' && type !== 'enquiry') return next();
+            if (type !== 'public-feed' && type !== 'public-archive' && type !== 'app-feed' && type !== 'enquiry' && type !== 'near-city' && type !== 'shows' && type !== 'squads') return next();
             res.status = (c) => { res.statusCode = c; return res; };
             res.json = (d) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(d)); return res; };
             try {
+              if (type === 'shows' || type === 'squads') {
+                Object.assign(process.env, env);
+                req.query = Object.fromEntries(url.searchParams.entries());
+                if (req.method === 'POST') {
+                  let raw = '';
+                  for await (const c of req) raw += c;
+                  try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
+                }
+                await import('./api/_lib/auth.js'); // starts Firebase Admin
+                if (type === 'squads') return (await import('./api/_lib/squads.js')).handleSquads(req, res);
+                const { handleShows } = await import('./api/_lib/showListings.js');
+                return handleShows(req, res);
+              }
+              if (type === 'near-city') {
+                const { handleNearCity } = await import('./api/_lib/nearCity.js');
+                return handleNearCity(req, res);
+              }
               if (type === 'public-archive') {
                 const { getPublicArchive } = await import('./api/_lib/publicFeed.js');
                 const { firestoreRest } = await import('./scripts/dev/firestoreRest.mjs');

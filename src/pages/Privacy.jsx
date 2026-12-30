@@ -66,6 +66,9 @@ const sections = [
                 ]} />
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
+                    'Your picks for shows: city, the types you like, and whether you asked for the weekend note on WhatsApp, with the date you turned it on or off.',
+                    'Squads: when you start or join a squad for a show, everyone with its link sees your first name. You can leave at any time.',
+                    'Shows you say you’re going to, and problems you report on a show’s page. Other people see only how many are going, never who.',
                     'Giveaway entries: your name, contact details, city, college, Instagram handle, your answer, tasks and referral points. The top entries’ names and scores, and the winner’s name, are shown on the giveaway page.',
                     'Searches in Explore: when you use the smart search, the words you type or say go to our AI provider to find shows (see Service providers). Voice search uses your browser’s own speech recognition, which may send the audio to the browser maker (Google in Chrome, Apple in Safari); we only receive the text. The microphone is only used when you tap it.',
                     'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in or a streak bonus), and your balance. Points are not money and are only ever used inside Newbi.',
@@ -76,6 +79,8 @@ const sections = [
                 <UL items={[
                     'When you open or click a marketing email or one of our short links, we record that it happened, with the time, your IP address and browser details. Ticket, pass and account emails are not tracked.',
                     'When you sign or view a proposal, agreement or invoice we share with you, we record your IP address as part of the record.',
+                    'Your rough city, worked out from your internet connection when you open Explore in the app, so things near you come first. We don’t store it. If you tap “Use my location”, your browser asks you first, and your phone or computer turns your position into a city name itself: your exact location is never sent to us.',
+                    'When you tap through to a ticket site from a show on Newbi, we add one to that show’s count and note where the tap came from (such as Explore or WhatsApp). We don’t record who tapped.',
                     'Push notification tokens for the devices where you turned on notifications.',
                     'Basic technical logs kept by our hosting provider for security and troubleshooting.',
                 ]} />
@@ -116,7 +121,7 @@ const sections = [
                     and policies.
                 </P>
                 <UL items={[
-                    'Reply STOP (or tap “Stop updates”) to stop campaign updates on WhatsApp. Reply START to turn them back on.',
+                    'Reply STOP (or tap “Stop updates”) to stop campaign updates and the weekend note on WhatsApp. Reply START to turn them back on.',
                     'Every marketing email has an unsubscribe link. Ticket, pass and account emails still reach you because they’re part of the service.',
                     'Push notifications only arrive on devices where you allowed them, and you can turn them off in your browser or phone settings.',
                 ]} />
@@ -275,6 +280,7 @@ const sections = [
                 <UL items={[
                     'Keeping you signed in (Firebase stores this in your browser).',
                     'Your theme choice, shared across newbi.live so the site and the app agree.',
+                    'The city you picked on Explore.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',

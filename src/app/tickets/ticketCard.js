@@ -82,3 +82,24 @@ export const ticketCard = (e, from) => {
         linkState: from ? { backgroundLocation: from } : undefined,
     };
 };
+
+/* A show sold on another app (app/shows), as the same card. */
+export const listingCard = (l, from) => ({
+    type: 'event',
+    image: l.image || null,
+    title: l.title,
+    eyebrow: l.type || null,
+    description: l.description,
+    chips: [{ icon: MapPin, label: [l.venue, l.city].filter(isPresent).join(', ') }],
+    meta: [
+        { icon: CalendarDays, label: dayLabel(l.date) },
+        { icon: Clock, label: isPresent(l.time) ? clock(l.time) : null },
+    ],
+    stats: [
+        { label: tNow('Tickets'), value: l.soldOut ? tNow('Sold out') : l.linkBroken ? tNow('Soon') : l.free ? tNow('Free') : rupees(l.priceFrom) || tNow('On sale'), icon: IndianRupee, tone: 'accent' },
+        { label: tNow('Sold on'), value: l.platform },
+    ],
+    cta: { label: tNow('See show') },
+    to: appPath(`/shows/${encodeURIComponent(l.id)}`),
+    linkState: from ? { backgroundLocation: from } : undefined,
+});

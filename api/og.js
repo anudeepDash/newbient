@@ -319,6 +319,37 @@ const loaders = {
         };
     },
 
+    // A show sold elsewhere (/shows/:id).
+    async show(db, { id }) {
+        const snap = await db.collection('show_listings').doc(id).get();
+        if (!snap.exists || snap.data().status !== 'live') return null;
+        const data = snap.data();
+        const where = [data.venue, data.city].filter(Boolean).map(stripHtml).join(', ');
+        return {
+            title: `${stripHtml(data.title)}${data.city ? ` | ${stripHtml(data.city)}` : ''}`,
+            description: [where, data.date, data.free ? 'Free entry' : data.priceFrom ? `From ₹${data.priceFrom}` : ''].filter(Boolean).join(' · ') || PAGES.show.description,
+            image: firstImage(data.image),
+            alt: stripHtml(data.title),
+        };
+    },
+
+    // A squad's link (/s/:code): the show it's for, with no names, since anyone in the chat sees this.
+    async squad(db, { id }) {
+        const snap = await db.collection('squads').doc(id).get();
+        if (!snap.exists) return null;
+        const s = snap.data();
+        const show = await db.collection(s.kind === 'show' ? 'show_listings' : 'upcoming_events').doc(s.id).get();
+        if (!show.exists) return null;
+        const data = show.data();
+        const title = stripHtml(data.title);
+        return {
+            title: `Who’s in for ${title}?`,
+            description: `${[s.day === data.date ? data.date : '', stripHtml(data.venue || data.location), stripHtml(data.city)].filter(Boolean).join(' · ')}. Tap to join the squad.`,
+            image: firstImage(data.hubImage, data.image, data.posterUrl),
+            alt: title,
+        };
+    },
+
     async gig(db, { id }) {
         const snap = await db.collection('volunteer_gigs').doc(id).get();
         if (!snap.exists) return null;

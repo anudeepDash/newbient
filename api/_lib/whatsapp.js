@@ -72,6 +72,9 @@ const IMAGE_HEADERS = {
     pass_checked_in: 'wa-scanned',
     // Ticketing → Promote on WhatsApp (api/_lib/eventPromo.js): the event's picture, else the ticket card.
     event_new_listing: 'wa-ticket',
+    weekend_note_1: 'wa-ticket',
+    weekend_note_2: 'wa-ticket',
+    weekend_note_3: 'wa-ticket',
     event_ticket_offer: 'wa-ticket',
     // Ghumi Ghumi India trips: the trip's own picture, else the card.
     trip_new_listing: 'wa-ticket',
@@ -106,7 +109,7 @@ export const imageHeaderFor = (template, image = null) => {
  * (the ticketing ones added in December 2026). Older templates still need their env var, as before. Setting the
  * env var to "off" keeps one of these off even when approved.
  */
-const AUTO_LIVE = new Set(['event_new_listing', 'event_ticket_offer', 'ticket_qr_confirmed', 'ticket_booking_qr', 'booking_confirmed', 'order_ticket_pdf', 'pass_ready',
+const AUTO_LIVE = new Set(['weekend_note_1', 'weekend_note_2', 'weekend_note_3', 'event_new_listing', 'event_ticket_offer', 'ticket_qr_confirmed', 'ticket_booking_qr', 'booking_confirmed', 'order_ticket_pdf', 'pass_ready',
     // Ghumi Ghumi India trips (saleKind 'trip'), added 15 Dec 2026.
     'trip_booking_confirmed', 'trip_booking_details', 'trip_booking_qr', 'trip_new_listing', 'trip_offer', 'trip_balance_due']);
 const APPROVED_TTL_MS = 10 * 60 * 1000;
