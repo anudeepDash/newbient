@@ -67,7 +67,7 @@ export const EmptyState = ({ icon: Icon, title, message, action }) => (
             </span>
         )}
         <p className="text-[16px] font-bold">{title}</p>
-        {message && <p className="max-w-sm text-[14px] text-gray-500 dark:text-zinc-400">{message}</p>}
+        {message && <p className="max-w-sm text-[14px] text-gray-600 dark:text-zinc-400">{message}</p>}
         {action}
     </div>
 );

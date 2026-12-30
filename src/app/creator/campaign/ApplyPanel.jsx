@@ -27,7 +27,7 @@ import { sizedImage } from '../../../lib/image';
 const Avatar = ({ src, size = 'h-12 w-12' }) => (
     src
         ? <img src={sizedImage(src, 160)} alt="" className={cn(size, 'shrink-0 rounded-full object-cover ring-2 ring-neon-green/70')} />
-        : <span className={cn(size, 'flex shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-gray-500 ring-2 ring-black/[0.06] dark:bg-white/[0.08] dark:text-zinc-400 dark:ring-white/10')}><UserRound size={18} /></span>
+        : <span className={cn(size, 'flex shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-gray-600 ring-2 ring-black/[0.06] dark:bg-white/[0.08] dark:text-zinc-400 dark:ring-white/10')}><UserRound size={18} /></span>
 );
 
 export const NewbiIdCard = ({ creator, profile }) => {
@@ -124,7 +124,7 @@ const ApplyPanel = (props) => {
                         {shareButton}
                     </div>
                     {formToo && <Button className="w-full" variant="secondary" icon={FileText} onClick={onOpenForm}>{t('Or apply with the Google Form')}</Button>}
-                    {isPresent(primary?.hint) && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{primary.hint}</p>}
+                    {isPresent(primary?.hint) && <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{primary.hint}</p>}
                 </div>
             )}
         </section>

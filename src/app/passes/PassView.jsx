@@ -36,7 +36,7 @@ const Detail = ({ label, children, className }) => {
     if (!isPresent(children)) return null;
     return (
         <div className={cn('min-w-0', className)}>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{label}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{label}</p>
             <div className="mt-0.5 break-words text-[15px] font-bold leading-snug text-gray-900 dark:text-white">{children}</div>
         </div>
     );
@@ -168,7 +168,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                                 </span>
                             </span>
                         )}
-                        {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>}
+                        {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-600 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>}
                     </div>
                 ) : confirmed ? (
                     <div className="flex items-start gap-3">
@@ -189,17 +189,17 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                 {!revoked && !replaced && !voided && (
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{t('Admit')}</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{t('Admit')}</p>
                             <p className="font-heading text-[22px] font-black leading-none">{qty}</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{showQr ? t('Pass code') : t('Reference')}</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{showQr ? t('Pass code') : t('Reference')}</p>
                             <p className="font-mono text-[18px] font-black tracking-[0.2em]">{pass.ref}</p>
                         </div>
                     </div>
                 )}
 
-                {offline && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{t('Offline copy saved on this phone.')}</p>}
+                {offline && <p className="mt-3 text-center text-[13px] text-gray-600 dark:text-zinc-400">{t('Offline copy saved on this phone.')}</p>}
             </div>
         </article>
     );

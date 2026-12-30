@@ -50,7 +50,7 @@ const SpotifyPlayer = ({ artist }) => {
     return (
         <div className="space-y-2">
             <Button className="w-full" icon={Play} onClick={() => setPlaying(true)}>{t('Play here')}</Button>
-            <p className="text-center text-[12px] text-gray-500 dark:text-zinc-400">{t('Loads Spotify’s player, which sets its own cookies.')}</p>
+            <p className="text-center text-[12px] text-gray-600 dark:text-zinc-400">{t('Loads Spotify’s player, which sets its own cookies.')}</p>
         </div>
     );
 };
@@ -86,7 +86,7 @@ const SongCard = ({ artist, onAbout, className }) => {
                 <Photo artist={artist} px={320} className="h-20 w-20 rounded-2xl text-[28px] sm:h-[132px] sm:w-[132px]" />
                 <div className="min-w-0">
                     <p className="line-clamp-2 break-words text-[17px] font-bold leading-tight text-gray-900 dark:text-white">{artist.name}</p>
-                    {artist.role && <p className="mt-0.5 line-clamp-2 text-[13px] text-gray-500 dark:text-zinc-400">{artist.role}</p>}
+                    {artist.role && <p className="mt-0.5 line-clamp-2 text-[13px] text-gray-600 dark:text-zinc-400">{artist.role}</p>}
                     {about && (
                         <button type="button" onClick={onAbout} className="-mb-2 flex min-h-[44px] items-center gap-0.5 text-[13.5px] font-bold text-gray-900 dark:text-white">
                             {t('About artist')} <ChevronRight size={15} />
@@ -127,7 +127,7 @@ const ArtistLineup = ({ lineup }) => {
                     <Photo artist={solo} className="h-16 w-16 text-[22px]" />
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-[16px] font-bold text-gray-900 dark:text-white">{solo.name}</span>
-                        {(solo.role || solo.bio) && <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{solo.role || solo.bio}</span>}
+                        {(solo.role || solo.bio) && <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{solo.role || solo.bio}</span>}
                         {solo.spotify && <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-700 dark:text-zinc-300"><SpotifyLogo size={14} /> {t('Listen on Spotify')}</span>}
                     </span>
                     <ChevronRight size={18} className="shrink-0 text-gray-400" />
@@ -149,7 +149,7 @@ const ArtistLineup = ({ lineup }) => {
                                 <span className="w-full">
                                     <span className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{a.name}</span>
                                     {(a.role || ig) && (
-                                        <span className="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-snug text-gray-500 dark:text-zinc-400">
+                                        <span className="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-snug text-gray-600 dark:text-zinc-400">
                                             {ig && !a.role && <Instagram size={11} className="mr-0.5 inline-block align-[-1px]" />}{a.role || `@${a.instagram}`}
                                         </span>
                                     )}

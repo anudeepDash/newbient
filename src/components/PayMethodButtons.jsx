@@ -31,7 +31,7 @@ const PayMethodButtons = ({ onPick, disabled, label = (s) => s, className }) => 
                 <span className="min-w-0">
                     <span className="block text-[13.5px] font-bold leading-tight text-gray-900 dark:text-white">{label(name)}</span>
                     {/* Two lines at most: cut to one, a narrow phone showed "GPay, …" and "Credit …". */}
-                    <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-tight text-gray-500 dark:text-zinc-400">{label(hint)}</span>
+                    <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-tight text-gray-600 dark:text-zinc-400">{label(hint)}</span>
                 </span>
             </button>
         ))}

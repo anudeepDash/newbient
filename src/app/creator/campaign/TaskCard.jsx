@@ -66,9 +66,9 @@ const YourSubmission = ({ submission }) => {
     return (
         <div className="space-y-2 rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Your submission')}</span>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('Your submission')}</span>
                 {sentOn && !Number.isNaN(sentOn.getTime()) && (
-                    <span className="text-[12px] text-gray-500 dark:text-zinc-400">{t('Sent {date}', { date: sentOn.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) })}</span>
+                    <span className="text-[12px] text-gray-600 dark:text-zinc-400">{t('Sent {date}', { date: sentOn.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) })}</span>
                 )}
             </div>
             {link && (
@@ -96,11 +96,11 @@ const BookingLink = ({ url, story }) => {
     return (
         <div className="rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
             <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Booking link to use')}</span>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('Booking link to use')}</span>
                 <button type="button" onClick={copy} className="text-[12px] font-bold text-emerald-700 dark:text-neon-green">{copied ? t('Copied') : t('Copy')}</button>
             </div>
             <p className="break-all text-[14px] text-gray-800 dark:text-zinc-200">{url}</p>
-            {story && <p className="mt-1 text-[12px] text-gray-500 dark:text-zinc-400">{t('Add it as the link sticker on your story.')}</p>}
+            {story && <p className="mt-1 text-[12px] text-gray-600 dark:text-zinc-400">{t('Add it as the link sticker on your story.')}</p>}
         </div>
     );
 };
@@ -189,7 +189,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                         <Title className="line-clamp-3 break-words text-[15px] font-bold leading-snug">{isPresent(task.title) ? task.title : t('Deliverable {n}', { n: index + 1 })}</Title>
                         {(line || chip) && (
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                                {line && <span className="text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{line}</span>}
+                                {line && <span className="text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{line}</span>}
                                 {chip && <span className="sm:hidden">{chip('h-6 px-2.5 text-[11.5px]')}</span>}
                             </span>
                         )}
@@ -210,7 +210,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                     {pictures.length > 0 && (
                         <div className="rounded-xl bg-black/[0.04] p-3 dark:bg-white/[0.05]">
                             <div className="mb-2.5 flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                                <span className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">
                                     {pictures.length === 1 ? t('Picture to use') : t('Pictures to use')}
                                     {pictures.length > 1 && <span className="rounded-full bg-black/[0.07] px-1.5 py-0.5 tracking-normal text-gray-700 dark:bg-white/10 dark:text-zinc-200">{pictures.length}</span>}
                                 </span>
@@ -251,14 +251,14 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-2 text-[12px] text-gray-500 dark:text-zinc-400">{t('Tap to view, download or share.')}</p>
+                            <p className="mt-2 text-[12px] text-gray-600 dark:text-zinc-400">{t('Tap to view, download or share.')}</p>
                             {viewer !== null && <PictureViewer pictures={pictures} start={viewer} onClose={() => setViewer(null)} fileName={type?.label === 'Story' ? 'newbi-story' : 'newbi-picture'} />}
                         </div>
                     )}
                     {caption && (
                         <div className="rounded-xl bg-black/[0.04] px-3 py-2.5 dark:bg-white/[0.05]">
                             <div className="mb-1 flex items-center justify-between gap-2">
-                                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Caption to use')}</span>
+                                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('Caption to use')}</span>
                                 <button type="button" onClick={copyCaption} className="text-[12px] font-bold text-emerald-700 dark:text-neon-green">{copied ? t('Copied') : t('Copy')}</button>
                             </div>
                             <p className="whitespace-pre-line text-[14px] text-gray-800 dark:text-zinc-200">{caption}</p>
@@ -285,7 +285,7 @@ const TaskCard = ({ task, index, status, submission, canSubmit, onSubmit, onMark
             )}
 
             {canSubmit && opensSoon && (
-                <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Not open for submissions yet. We’ll let you know when to post this one.')}</p>
+                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Not open for submissions yet. We’ll let you know when to post this one.')}</p>
             )}
             {canSend && status !== 'approved' && (
                 withForm ? (

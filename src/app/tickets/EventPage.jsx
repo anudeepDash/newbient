@@ -260,7 +260,7 @@ const EventPage = ({ overlay = false }) => {
                     {presenters.length > 0 && (
                         // Who presents the show: each one's logo, or their name when there's no logo.
                         <div className="mt-5" aria-label={t('Presented by')}>
-                            <p className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-400">{t('Presented by')}</p>
+                            <p className="text-[11px] font-black uppercase tracking-widest text-gray-600 dark:text-zinc-400">{t('Presented by')}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
                             {presenters.map((p, i) => (p.logo ? (
                                 <img key={`${p.name}-${i}`} src={sizedImage(p.logo, 320)} alt={p.name || t('Presenter logo')} title={p.name || undefined}
@@ -404,7 +404,7 @@ const EventPage = ({ overlay = false }) => {
 
                 <MediaCredits media={event.media} />
 
-                <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
+                <p className="px-1 text-[12.5px] text-gray-600 dark:text-zinc-400">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
             </ExpandedPage>
 
             <TicketSheet event={event} open={bookOpen} onClose={closeBooking} startTier={startTier} />

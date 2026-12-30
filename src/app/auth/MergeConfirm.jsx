@@ -51,7 +51,7 @@ const MergeConfirm = ({ proof, preview, what = 'This number', onMerged, onCancel
                         type="button"
                         onClick={onCancel}
                         disabled={merging}
-                        className="h-10 px-2 text-[13px] font-semibold text-gray-500 underline-offset-2 hover:underline disabled:opacity-60 dark:text-zinc-400"
+                        className="h-10 px-2 text-[13px] font-semibold text-gray-600 underline-offset-2 hover:underline disabled:opacity-60 dark:text-zinc-400"
                     >
                         {t(cancelLabel)}
                     </button>

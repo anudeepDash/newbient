@@ -14,6 +14,10 @@
  *       creator with made-up passes, points, campaigns and referrals
  *       (./previewData.js), so those screens can be seen filled in.
  *
+ *       With "signedOut": true as well there is no account, only the samples: the
+ *       guest paths and the sign-in sheet. Asking for a code "sends" one without
+ *       sending anything, and no code is ever right, so nobody gets signed in.
+ *
  *   nb-sample-events     [ { id: "sample-...", ... } ]
  *       Sample ticket sales (read by src/app/tickets/useTicketedEvents.js).
  *       Booking one never reaches the ticket service: the answers below stand
@@ -34,6 +38,11 @@ const applyAccount = () => {
     const account = read('nb-preview-account');
     if (!account) return;
     const name = account.name || 'Preview Admin';
+    // A signed-out visitor: the samples, and no account.
+    if (account.signedOut) {
+        if (!window.__nbPreview) applySampleData(name, { signedOut: true });
+        return;
+    }
     // Before the account is set, so the app session opens on the sample records.
     if (account.sample) applySampleData(name);
     useStore.setState({

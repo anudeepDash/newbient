@@ -30,7 +30,7 @@ const MyOutreachCampaigns = () => {
     if (!items.length) return null;
     return (
         <section className="space-y-2" aria-label={t('Your campaigns')}>
-            <h2 className="px-1 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Your campaigns')}</h2>
+            <h2 className="px-1 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Your campaigns')}</h2>
             <ul className="space-y-2">
                 {items.map(item => {
                     const meta = STATUS_META[item.status] || STATUS_META.applied;

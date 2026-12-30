@@ -84,7 +84,7 @@ const InstagramSection = ({ creator }) => {
             {message && <Notice tone={message.tone}>{message.text}</Notice>}
             {available && (
                 <div className="space-y-2">
-                    <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
+                    <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
                     <Button variant="secondary" icon={Instagram} loading={busy} onClick={connect}>{t('Connect Instagram')}</Button>
                 </div>
             )}
@@ -116,7 +116,7 @@ const DeleteCreatorProfile = () => {
         <>
             <div className="space-y-2 border-t border-black/[0.06] pt-6 dark:border-white/[0.08]">
                 <Button variant="danger" icon={Trash2} onClick={() => { setError(null); setOpen(true); }}>{t('Delete creator profile')}</Button>
-                <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
+                <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
             </div>
             <Sheet
                 open={open}
@@ -236,7 +236,7 @@ const ProfileTab = ({ creator, profile }) => {
                 <button type="button" onClick={openEdit} className="flex w-full items-center justify-between gap-3 rounded-3xl border border-dashed border-black/[0.12] px-5 py-4 text-left dark:border-white/[0.12]">
                     <span>
                         <span className="block text-[15px] font-bold">{t('Add your rates and bio')}</span>
-                        <span className="block text-[13px] text-gray-500 dark:text-zinc-400">{t('Brands use them to pick creators. Takes a minute.')}</span>
+                        <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t('Brands use them to pick creators. Takes a minute.')}</span>
                     </span>
                     <span className="shrink-0 text-[14px] font-bold text-emerald-700 dark:text-neon-green">{t('Add')}</span>
                 </button>

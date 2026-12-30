@@ -164,7 +164,7 @@ const BadgesTab = ({ badges, creator }) => {
                         <div className="flex items-end justify-between gap-3">
                             <div>
                                 <h3 className="font-heading text-[20px] font-extrabold tracking-[-0.03em]">{t(f.label)}</h3>
-                                <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t(f.blurb)}</p>
+                                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t(f.blurb)}</p>
                             </div>
                             <span className="shrink-0 rounded-full bg-black/[0.04] px-2.5 py-1 text-[12px] font-black tabular-nums text-gray-600 dark:bg-white/[0.06] dark:text-zinc-300">{got}/{list.length}</span>
                         </div>

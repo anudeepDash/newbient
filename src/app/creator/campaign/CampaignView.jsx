@@ -308,7 +308,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
         <>
             {(brief || hasBriefFiles) && (
                 <section className="space-y-3">
-                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('The brief')}</h2>
+                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('The brief')}</h2>
                     {brief && <BriefText html={brief} />}
                     <BriefFiles campaign={campaign} />
                 </section>
@@ -318,7 +318,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
 
             {artistCount > 0 && (
                 <section className="space-y-3">
-                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
+                    <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{artistCount === 1 ? t('Artist') : t('Artists')}</h2>
                     <ArtistLineup key={id} lineup={campaign.lineup} />
                 </section>
             )}
@@ -328,7 +328,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     const deliverables = tasks.length > 0 && (
         <section className="space-y-3">
             <div className="flex items-end justify-between gap-3">
-                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Deliverables')}</h2>
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Deliverables')}</h2>
                 {canWork && progress.total > 0 && progress.approved > 0 && (
                     <span className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('{approved}/{total} approved', { approved: progress.approved, total: progress.total })}</span>
                 )}
@@ -400,7 +400,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             {deliverables}
 
             {!brief && !hasBriefFiles && !tasks.length && (
-                <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} className="icon-first-line" /> {t('The full brief is shared with picked creators.')}</p>
+                <p className="flex items-center gap-2 text-[14px] text-gray-600 dark:text-zinc-400"><Megaphone size={16} className="icon-first-line" /> {t('The full brief is shared with picked creators.')}</p>
             )}
 
             <MediaCredits media={campaign.media} />

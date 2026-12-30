@@ -72,7 +72,7 @@ const AccountMergeFlow = ({ match, email = '', onDone, onCancel, cancelLabel = '
                     <Button className="w-full" variant="secondary" onClick={() => run('google', proveWithGoogle)} loading={busy === 'google'} disabled={inApp || Boolean(busy)}>
                         {t('Confirm with Google')}
                     </Button>
-                    {inApp && <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Open this page in your browser (Safari or Chrome) to confirm with Google.')}</p>}
+                    {inApp && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Open this page in your browser (Safari or Chrome) to confirm with Google.')}</p>}
                 </div>
             )}
 
@@ -104,7 +104,7 @@ const AccountMergeFlow = ({ match, email = '', onDone, onCancel, cancelLabel = '
             {error && <p role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400">{error}</p>}
 
             {onCancel && (
-                <button type="button" onClick={onCancel} className="h-10 text-[13px] font-semibold text-gray-500 underline-offset-2 hover:underline dark:text-zinc-400">
+                <button type="button" onClick={onCancel} className="h-10 text-[13px] font-semibold text-gray-600 underline-offset-2 hover:underline dark:text-zinc-400">
                     {t(cancelLabel)}
                 </button>
             )}

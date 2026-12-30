@@ -27,7 +27,7 @@ export const Field = ({ label, value, icon: Icon, href, format, allowZero, child
                 </span>
             )}
             <div className="min-w-0 flex-1">
-                {label && <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{label}</p>}
+                {label && <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{label}</p>}
                 <div className={cn('break-words text-[15px] font-semibold text-gray-900 dark:text-white', valueClassName)}>{body}</div>
             </div>
         </div>
@@ -42,14 +42,14 @@ export const Stat = ({ label, value, icon: Icon, tone = 'default', format, allow
             {label && (
                 // One line always: three tiles share a phone's width, and a label like "Spots left" used to break in two
                 // with its icon stranded beside it. On phones only the highlighted tile keeps its icon (as on the cards).
-                <span className="mb-0.5 flex max-w-full items-center gap-1 px-1 text-[9px] font-black uppercase tracking-[0.08em] text-gray-500 dark:text-zinc-400 sm:tracking-widest">
+                <span className="mb-0.5 flex max-w-full items-center gap-1 px-1 text-[9px] font-black uppercase tracking-[0.08em] text-gray-600 dark:text-zinc-400 sm:tracking-widest">
                     {Icon && <Icon size={9} className={cn('shrink-0', tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : 'hidden sm:block')} />}
                     <span className="truncate">{label}</span>
                 </span>
             )}
             <span className={cn(
                 'max-w-full truncate px-1 text-[12px] font-black',
-                tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : 'text-gray-900 dark:text-white'
+                tone === 'accent' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-900 dark:text-white'
             )}>
                 {valueOf(value, format)}
             </span>
@@ -74,7 +74,7 @@ export const Section = ({ title, action, when, children, className, bodyClassNam
         <section className={cn('space-y-3', className)}>
             {(title || action) && (
                 <div className="flex items-center justify-between gap-3 px-1">
-                    {title && <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{title}</h2>}
+                    {title && <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{title}</h2>}
                     {action}
                 </div>
             )}

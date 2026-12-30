@@ -78,7 +78,7 @@ export const PriceLine = ({ label, value, tone, className }) => {
         <div className={cn('flex items-baseline justify-between gap-3 text-[14px]', className)}>
             {/* Wraps rather than being cut: "Balance, due by Sun, 24 Jan" lost its date on a phone. */}
             <span className="min-w-0 leading-snug text-gray-600 dark:text-zinc-400">{label}</span>
-            <span className={cn('shrink-0 font-bold tabular-nums', tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>{value}</span>
+            <span className={cn('shrink-0 font-bold tabular-nums', tone === 'accent' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>{value}</span>
         </div>
     );
 };
@@ -98,10 +98,10 @@ export const StepDots = ({ steps, current }) => {
                         'flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black tabular-nums',
                         i < at ? 'bg-emerald-500 text-white dark:bg-neon-green dark:text-black'
                             : i === at ? 'bg-gray-900 text-white dark:bg-white dark:text-black'
-                                : 'bg-black/[0.06] text-gray-500 dark:bg-white/[0.08] dark:text-zinc-400'
+                                : 'bg-black/[0.06] text-gray-600 dark:bg-white/[0.08] dark:text-zinc-400'
                     )}>{i + 1}</span>
                     {/* Phones name only the step you're on: all three names ran under the sheet's close button. */}
-                    <span className={cn('whitespace-nowrap text-[12px] font-bold', i === at ? 'text-gray-900 dark:text-white' : 'hidden text-gray-500 dark:text-zinc-400 sm:inline')}>{label}</span>
+                    <span className={cn('whitespace-nowrap text-[12px] font-bold', i === at ? 'text-gray-900 dark:text-white' : 'hidden text-gray-600 dark:text-zinc-400 sm:inline')}>{label}</span>
                     {i < steps.length - 1 && <span className="mx-0.5 h-px w-4 bg-black/10 dark:bg-white/15" aria-hidden="true" />}
                 </li>
             ))}

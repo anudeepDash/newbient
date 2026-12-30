@@ -289,7 +289,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
             </Section>
 
             {!uid && !closed && gig.formId && (
-                <p className="px-1 text-[14px] text-gray-500 dark:text-zinc-400">{t('Tap Apply to sign in. Your application is linked to your account, so you can check its status here.')}</p>
+                <p className="px-1 text-[14px] text-gray-600 dark:text-zinc-400">{t('Tap Apply to sign in. Your application is linked to your account, so you can check its status here.')}</p>
             )}
         </ExpandedCard>
     );

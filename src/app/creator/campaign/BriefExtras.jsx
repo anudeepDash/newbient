@@ -46,7 +46,7 @@ export const BriefFiles = ({ campaign, task = null }) => {
                             {/* The icon stays with the name when a long one wraps; a short row is still centred on it. */}
                             <span className="min-w-0 flex-1 self-center">
                                 <span className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-gray-900 dark:text-white">{f.name}</span>
-                                <span className="block text-[12.5px] text-gray-500 dark:text-zinc-400">{[t(KIND_LABEL[kind]), fileSizeLabel(f.size), t('Opens here')].filter(Boolean).join(' · ')}</span>
+                                <span className="block text-[12.5px] text-gray-600 dark:text-zinc-400">{[t(KIND_LABEL[kind]), fileSizeLabel(f.size), t('Opens here')].filter(Boolean).join(' · ')}</span>
                             </span>
                             <ChevronRight size={18} className="shrink-0 self-center text-gray-400" />
                         </Link>
@@ -131,8 +131,8 @@ export const ScriptPicker = ({ campaign, task = null, scripts, canPick, picked, 
         <section className="space-y-3">
             <div>
                 {task
-                    ? <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Scripts for this deliverable')}</h4>
-                    : <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Scripts')}</h2>}
+                    ? <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('Scripts for this deliverable')}</h4>
+                    : <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Scripts')}</h2>}
                 <p className="mt-1 text-[14px] text-gray-600 dark:text-zinc-400">
                     {!canPick
                         ? t('Shortlisted creators pick one of these {count} scripts.', { count: scripts.length })
@@ -168,7 +168,7 @@ export const ScriptPicker = ({ campaign, task = null, scripts, canPick, picked, 
             )}
             {error && <Notice tone="error">{error}</Notice>}
             {canPick && locked && pickedNo === null && (
-                <p className="flex items-center gap-2 text-[13.5px] text-gray-500 dark:text-zinc-400"><Lock size={15} className="icon-first-line" /> {t('Message the team if you need to pick one now.')}</p>
+                <p className="flex items-center gap-2 text-[13.5px] text-gray-600 dark:text-zinc-400"><Lock size={15} className="icon-first-line" /> {t('Message the team if you need to pick one now.')}</p>
             )}
 
             <ol className="space-y-2.5">

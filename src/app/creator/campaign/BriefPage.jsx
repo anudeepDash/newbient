@@ -86,7 +86,7 @@ const FileBody = ({ file }) => {
         <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-white/70 p-8 text-center ring-1 ring-inset ring-black/[0.07] dark:bg-white/[0.04] dark:ring-white/[0.08]">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/[0.05] dark:bg-white/[0.08]"><Paperclip size={22} /></span>
             <p className="text-[15px] font-bold">{file.name}</p>
-            <p className="text-[13.5px] text-gray-500 dark:text-zinc-400">{t('This kind of file can’t be shown here. Open it in a new tab instead.')}</p>
+            <p className="text-[13.5px] text-gray-600 dark:text-zinc-400">{t('This kind of file can’t be shown here. Open it in a new tab instead.')}</p>
             <Button href={file.url} target="_blank" rel="noopener noreferrer" icon={ExternalLink}>{t('Open file')}</Button>
         </div>
     );
@@ -142,7 +142,7 @@ const BriefPage = () => {
                     <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neon-green/15 text-emerald-700 dark:text-neon-green sm:flex"><FileText size={17} /></span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-[14.5px] font-bold leading-tight">{file.name}</p>
-                        <p className="truncate text-[12px] leading-tight text-gray-500 dark:text-zinc-400">{[...where, fileSizeLabel(file.size)].filter(Boolean).join(' · ')}</p>
+                        <p className="truncate text-[12px] leading-tight text-gray-600 dark:text-zinc-400">{[...where, fileSizeLabel(file.size)].filter(Boolean).join(' · ')}</p>
                     </div>
                     <button type="button" onClick={() => download(file)} aria-label={t('Download')} title={t('Download')}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-black/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.07]">

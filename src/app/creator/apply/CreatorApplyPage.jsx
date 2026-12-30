@@ -61,7 +61,7 @@ const Block = ({ label, done, hint, children }) => (
         <div className="flex items-center gap-2">
             <span className={cn('h-2 w-2 rounded-full transition-colors', done ? 'bg-neon-green shadow-[0_0_8px_rgba(57,255,20,0.9)]' : 'bg-black/20 dark:bg-white/25')} aria-hidden="true" />
             <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{label}</h2>
-            {hint && <span className="ml-auto text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{hint}</span>}
+            {hint && <span className="ml-auto text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{hint}</span>}
         </div>
         {children}
     </section>
@@ -89,7 +89,7 @@ const ManualFollowers = ({ app }) => {
         ) : app.manualFollowers && !app.manualCount ? (
             <p className="text-[13px] font-medium text-red-600 dark:text-red-400">{t('Enter a number, like 12500 or 12.5k.')}</p>
         ) : (
-            <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('We’ll check it on your profile before you’re approved.')}</p>
+            <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('We’ll check it on your profile before you’re approved.')}</p>
         )}
         <button type="button" onClick={() => app.check(app.handle)} className="text-[13px] font-bold text-gray-700 underline underline-offset-2 dark:text-zinc-300">{t('Try the automatic check again')}</button>
     </div>
@@ -105,7 +105,7 @@ const HandleInput = ({ app, belowMin, oauthError }) => {
             <label className={cn('relative flex h-16 items-center rounded-[1.25rem] pl-4 pr-3', GLASS, lookup.state === 'invalid' || lookup.state === 'not_found' ? 'ring-red-500/60 dark:ring-red-500/60' : 'focus-within:ring-2 focus-within:ring-neon-green/70')}>
                 <span className="sr-only">{t('Instagram username')}</span>
                 <Instagram size={20} className="mr-2 shrink-0 text-gray-500 dark:text-zinc-400" />
-                <span className="text-[18px] font-bold text-gray-400 dark:text-zinc-400">@</span>
+                <span className="text-[18px] font-bold text-gray-600 dark:text-zinc-400">@</span>
                 <input
                     value={handle}
                     onChange={(e) => app.setHandle(e.target.value)}
@@ -123,7 +123,7 @@ const HandleInput = ({ app, belowMin, oauthError }) => {
                             : null}
                 </span>
             </label>
-            {lookup.state === 'checking' && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Reading your public profile. This can take up to a minute.')}</p>}
+            {lookup.state === 'checking' && <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Reading your public profile. This can take up to a minute.')}</p>}
             {lookup.state === 'invalid' && <p className="px-1 text-[13px] font-medium text-red-600 dark:text-red-400">{t('Use letters, numbers, dots and underscores. No links.')}</p>}
             {lookup.state === 'not_found' && <p className="px-1 text-[13px] font-medium text-red-600 dark:text-red-400">{t('We couldn’t find @{handle} on Instagram. Check the spelling, or add your followers below.', { handle: lookup.handle })}</p>}
             {app.manualAllowed && <ManualFollowers app={app} />}
@@ -168,7 +168,7 @@ const ConnectInstagram = ({ app, belowMin, oauthError, onConnect }) => {
                         {app.connecting ? <Loader2 size={20} className="animate-spin" /> : <Instagram size={22} />}
                         {t('Connect with Instagram')}
                     </button>
-                    <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('For Creator or Business accounts. We read your followers from Instagram, so you’re verified straight away.')}</p>
+                    <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('For Creator or Business accounts. We read your followers from Instagram, so you’re verified straight away.')}</p>
                 </div>
             )}
             {account && found.alreadyRegistered && <Notice tone="error">{t('This Instagram account is already linked to another Newbi creator profile.')}</Notice>}
@@ -391,7 +391,7 @@ const ApplyFlow = ({ Frame = PageFrame, onClose }) => {
                         <ConnectInstagram app={app} belowMin={belowMin} oauthError={oauthError} onConnect={connectInstagram} />
                         {!app.connected && (
                             <>
-                                <p className="flex items-center gap-3 px-1 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">
+                                <p className="flex items-center gap-3 px-1 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">
                                     <span className="h-px flex-1 bg-black/10 dark:bg-white/10" aria-hidden="true" />
                                     {t('or type your username')}
                                     <span className="h-px flex-1 bg-black/10 dark:bg-white/10" aria-hidden="true" />
@@ -445,14 +445,14 @@ const ApplyFlow = ({ Frame = PageFrame, onClose }) => {
                             <ChoiceChip key={g.id} selected={app.gender === g.id} onClick={() => app.setGender(g.id)} className="py-2">{t(g.label)}</ChoiceChip>
                         ))}
                     </div>
-                    <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Some brands brief campaigns for women or men only. This helps us match you.')}</p>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Some brands brief campaigns for women or men only. This helps us match you.')}</p>
                 </Block>
 
                 <label className={cn('flex min-h-[56px] cursor-pointer items-center gap-3 rounded-[1.25rem] px-5 text-[14px] font-semibold text-gray-800 dark:text-zinc-200', GLASS)}>
                     <input type="checkbox" checked={app.whatsappOptIn} onChange={(e) => app.setWhatsappOptIn(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#39FF14]" />
                     {t('Send my tickets and updates on WhatsApp')}
                 </label>
-                {referredBy && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Invite code')} <span className="font-bold text-gray-800 dark:text-zinc-200">{referredBy}</span> {t('applied.')}</p>}
+                {referredBy && <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Invite code')} <span className="font-bold text-gray-800 dark:text-zinc-200">{referredBy}</span> {t('applied.')}</p>}
             </div>
     );
 
@@ -464,7 +464,7 @@ const ApplyFlow = ({ Frame = PageFrame, onClose }) => {
                     <aside className="sticky top-24 space-y-4 pt-[7.5rem]">
                         {pass}
                         <div className={cn('rounded-[1.5rem] p-4', GLASS)}>{dock}</div>
-                        <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Name, email and phone come from your Newbi account. Rates and bio can be added later.')}</p>
+                        <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Name, email and phone come from your Newbi account. Rates and bio can be added later.')}</p>
                     </aside>
                 </div>
             </PageBody>

@@ -58,7 +58,7 @@ const Avatar = ({ person, size = 40, className }) => {
 const RankPill = ({ rank, size = 32 }) => (
     <span
         className={cn('flex shrink-0 items-center justify-center rounded-full font-extrabold tabular-nums',
-            MEDALS[rank]?.ring || 'bg-black/[0.05] text-gray-500 dark:bg-white/[0.07] dark:text-zinc-400')}
+            MEDALS[rank]?.ring || 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.07] dark:text-zinc-400')}
         style={{ width: size, height: size, fontSize: size > 30 ? 13 : 11 }}
     >
         {rank}
@@ -87,7 +87,7 @@ const InviteCard = ({ link, code, onCopy }) => {
             <Button className="flex-1" icon={WhatsAppLogo} href={whatsappShareUrl(link)} target="_blank" rel="noopener noreferrer">WhatsApp</Button>
             <Button variant="secondary" icon={Share2} onClick={() => shareInvite(link, onCopy)}>{t('Share')}</Button>
         </div>
-        {code && <p className="text-[12px] text-gray-500 dark:text-zinc-400">{t('Your invite code')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{code}</span> {t('is built into the link.')}</p>}
+        {code && <p className="text-[12px] text-gray-600 dark:text-zinc-400">{t('Your invite code')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{code}</span> {t('is built into the link.')}</p>}
     </HeroPanel>
     );
 };
@@ -106,12 +106,12 @@ const TierCard = ({ approved }) => {
                     <Medal size={22} />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('Your tier')}</p>
+                    <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('Your tier')}</p>
                     <p className={cn('font-heading text-[22px] font-extrabold leading-tight tracking-tight', tier && tone.text)}>{tier ? tier.label : t('No tier yet')}</p>
                 </div>
                 <div className="text-right">
                     <p className="font-heading text-[26px] font-extrabold leading-none tabular-nums">{approved}</p>
-                    <p className="text-[11px] font-semibold text-gray-500 dark:text-zinc-400">{t('approved')}</p>
+                    <p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">{t('approved')}</p>
                 </div>
             </div>
 
@@ -132,11 +132,11 @@ const TierCard = ({ approved }) => {
                     const a = accent(tr.tone);
                     return (
                         <li key={tr.id} className={cn('flex items-start gap-3 rounded-2xl px-3 py-2.5', reached ? a.soft : 'bg-black/[0.02] dark:bg-white/[0.02]')}>
-                            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-black tabular-nums', reached ? a.solid : 'bg-black/[0.06] text-gray-500 dark:bg-white/[0.07] dark:text-zinc-400')}>
+                            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-black tabular-nums', reached ? a.solid : 'bg-black/[0.06] text-gray-600 dark:bg-white/[0.07] dark:text-zinc-400')}>
                                 {reached ? <Check size={14} strokeWidth={3} /> : tr.min}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className={cn('block text-[14px] font-bold', reached && a.text)}>{tr.label} <span className="font-semibold text-gray-400">{t('· {n} approved', { n: tr.min })}</span></span>
+                                <span className={cn('block text-[14px] font-bold', reached && a.text, reached && tr.tone === 'blue' && 'text-sky-700')}>{tr.label} <span className="font-semibold text-gray-600 dark:text-zinc-400">{t('· {n} approved', { n: tr.min })}</span></span>
                                 <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t(tr.reward)}</span>
                             </span>
                         </li>
@@ -156,10 +156,10 @@ const StatTile = ({ icon: Icon, tone, label, value, hint }) => {
             <div className="flex items-center gap-2">
                 <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', a.chip)}><Icon size={16} /></span>
                 {/* Two lines on the narrowest phones rather than "All-time …". */}
-                <p className="min-w-0 text-[12px] font-semibold leading-tight text-gray-500 dark:text-zinc-400">{label}</p>
+                <p className="min-w-0 text-[12px] font-semibold leading-tight text-gray-600 dark:text-zinc-400">{label}</p>
             </div>
             <p className="mt-2 truncate font-heading text-[24px] font-extrabold leading-tight tabular-nums">{value}</p>
-            {hint && <p className="mt-0.5 line-clamp-2 text-[12px] text-gray-500 dark:text-zinc-400">{hint}</p>}
+            {hint && <p className="mt-0.5 line-clamp-2 text-[12px] text-gray-600 dark:text-zinc-400">{hint}</p>}
         </div>
     );
 };
@@ -179,7 +179,7 @@ const PodiumCard = ({ row, leader, me, tall }) => {
             </div>
             <p className="mt-2 w-full truncate text-[13px] font-extrabold">{me ? t('You') : displayName(row)}</p>
             <p className={cn('mt-1 font-heading text-[26px] font-extrabold leading-none tabular-nums', medal.card.text)}>{row.score}</p>
-            <p className="text-[11px] font-semibold text-gray-500 dark:text-zinc-400">{t('approved')}</p>
+            <p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">{t('approved')}</p>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                 <div className={cn('h-full rounded-full', medal.bar)} style={{ width: `${Math.max(6, (row.score / leader) * 100)}%` }} />
             </div>
@@ -205,7 +205,7 @@ const BoardRow = ({ row, leader, me }) => {
             </span>
             <span className="w-12 shrink-0 text-right">
                 <span className="block text-[18px] font-extrabold leading-none tabular-nums">{row.score}</span>
-                <span className="text-[11px] text-gray-500 dark:text-zinc-400">{t('approved')}</span>
+                <span className="text-[11px] text-gray-600 dark:text-zinc-400">{t('approved')}</span>
             </span>
         </li>
     );
@@ -235,7 +235,7 @@ const Leaderboard = ({ referrals, myUid }) => {
                             aria-selected={period === p.id}
                             onClick={() => setPeriod(p.id)}
                             className={cn('h-9 whitespace-nowrap rounded-xl px-3 text-[13px] font-bold transition-colors',
-                                period === p.id ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white')}
+                                period === p.id ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white')}
                         >
                             {t(p.label)}
                         </button>
@@ -267,7 +267,7 @@ const Leaderboard = ({ referrals, myUid }) => {
                     )}
                 </>
             )}
-            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-400">
+            <p className="px-1 text-[12px] text-gray-600 dark:text-zinc-400">
                 {period === 'month'
                     ? t('Ranked by approved referrals from creators who applied this month (resets on the 1st). Applications still in review don’t count yet.')
                     : t('Ranked by approved referrals. Applications still in review don’t count yet.')}
@@ -300,7 +300,7 @@ const YourReferrals = ({ list }) => {
                             <Avatar person={p} size={40} />
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-[15px] font-bold">{displayName(p)}</p>
-                                {p.name && handle && <p className="truncate text-[13px] text-gray-500 dark:text-zinc-400">@{handle}</p>}
+                                {p.name && handle && <p className="truncate text-[13px] text-gray-600 dark:text-zinc-400">@{handle}</p>}
                             </div>
                             <ToneChip tone={chip.tone}>{chip.label}</ToneChip>
                         </li>
@@ -353,7 +353,7 @@ const HowItWorks = () => {
                 </li>
             ))}
         </ol>
-        <p className="mt-4 border-t border-black/[0.06] pt-3 text-[12px] text-gray-500 dark:border-white/[0.06] dark:text-zinc-400">
+        <p className="mt-4 border-t border-black/[0.06] pt-3 text-[12px] text-gray-600 dark:border-white/[0.06] dark:text-zinc-400">
             {t('Only approved creators count. Inviting yourself or a second account doesn’t count, and we can remove referrals that break the rules.')}
         </p>
     </section>

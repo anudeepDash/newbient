@@ -150,7 +150,7 @@ const ProfileDetails = () => {
                     ) : null}
                     {past.length > 0 && (
                         <div className="mt-4 space-y-2">
-                            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t('Past')}</p>
+                            <p className="px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{t('Past')}</p>
                             <Rail className={PANEL_RAIL}>{past.map(p => <PassTicket key={p.ref} pass={p} from={location} compact />)}</Rail>
                         </div>
                     )}
@@ -189,7 +189,7 @@ const ProfileDetails = () => {
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>
-                                        <span className="block text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{t(hint)}</span>
+                                        <span className="block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t(hint)}</span>
                                     </span>
                                     <ChevronRight size={17} className="shrink-0 self-center text-gray-400" />
                                 </Row>
@@ -209,7 +209,7 @@ const ProfileDetails = () => {
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>
-                                        <span className="block text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{t(hint)}</span>
+                                        <span className="block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t(hint)}</span>
                                     </span>
                                     <ChevronRight size={17} className="shrink-0 self-center text-gray-400" />
                                 </Row>

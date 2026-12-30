@@ -142,7 +142,7 @@ const AppLayout = () => {
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
                                         'relative flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-bold transition-colors',
-                                        active ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
+                                        active ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                                     )}
                                 >
                                     {active && (
@@ -227,7 +227,7 @@ const AppLayout = () => {
                                 className={cn(
                                     'relative flex h-12 items-center justify-center rounded-full transition-[padding,color] duration-300',
                                     // Under 360px the five tabs plus a label don't fit, so the active tab is icon-only there too.
-                                    active ? 'gap-2 pl-4 pr-5 text-gray-900 max-[359px]:w-12 max-[359px]:px-0 dark:text-white' : 'w-12 text-gray-500 active:scale-95 dark:text-zinc-400'
+                                    active ? 'gap-2 pl-4 pr-5 text-gray-900 max-[359px]:w-12 max-[359px]:px-0 dark:text-white' : 'w-12 text-gray-600 active:scale-95 dark:text-zinc-400'
                                 )}
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                             >

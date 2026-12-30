@@ -80,7 +80,7 @@ const GuestlistTaskFields = ({ task, value, onChange, onUploading }) => {
                             <Paperclip size={16} /> {uploading ? t('Uploading…') : t('Choose a file')}
                         </button>
                     )}
-                    {isPresent(task.fileTypeHint) && !value.fileUrl && <span className="block text-[12px] text-gray-500 dark:text-zinc-400">{task.fileTypeHint}</span>}
+                    {isPresent(task.fileTypeHint) && !value.fileUrl && <span className="block text-[12px] text-gray-600 dark:text-zinc-400">{task.fileTypeHint}</span>}
                     <input ref={inputRef} type="file" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </div>
             )}

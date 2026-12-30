@@ -14,7 +14,7 @@ const BUTTON_VARIANTS = {
     // Liquid glass.
     secondary: 'bg-white/60 text-gray-900 ring-1 ring-inset ring-black/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_6px_18px_-10px_rgba(0,0,0,0.3)] backdrop-blur-xl hover:bg-white/80 dark:bg-white/[0.08] dark:text-white dark:ring-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] dark:hover:bg-white/[0.12]',
     ghost: 'text-gray-600 hover:bg-black/[0.04] hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white',
-    danger: 'bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400',
+    danger: 'bg-red-500/10 text-red-700 hover:bg-red-500/15 dark:text-red-400',
 };
 
 export const Button = forwardRef(({ variant = 'primary', size = 'md', loading, disabled, icon: Icon, to, href, className, children, ...props }, ref) => {
@@ -41,7 +41,7 @@ Button.displayName = 'Button';
 
 /* Glass fields, like the landing site's panels: a soft fill, a hairline ring, and a neon ring on focus. */
 export const INPUT = cn(
-    'w-full rounded-2xl bg-white/70 text-[16px] font-medium text-gray-900 outline-none transition-shadow placeholder:font-normal placeholder:text-gray-400',
+    'w-full rounded-2xl bg-white/70 text-[16px] font-medium text-gray-900 outline-none transition-shadow placeholder:font-normal placeholder:text-gray-500',
     'ring-1 ring-inset ring-black/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] focus:ring-2 focus:ring-emerald-500/70',
     'dark:bg-white/[0.05] dark:text-white dark:ring-white/[0.1] dark:placeholder:text-zinc-500 dark:focus:ring-neon-green/70'
 );
@@ -59,7 +59,7 @@ export const TextInput = forwardRef(({ label, hint, error, className, inputClass
                 {...props}
             />
             {error ? <span role="alert" className="block px-1 text-[13px] font-medium text-red-600 dark:text-red-400">{error}</span>
-                : hint && <span className="block px-1 text-[12px] text-gray-500 dark:text-zinc-400">{hint}</span>}
+                : hint && <span className="block px-1 text-[12px] text-gray-600 dark:text-zinc-400">{hint}</span>}
         </label>
     );
 });

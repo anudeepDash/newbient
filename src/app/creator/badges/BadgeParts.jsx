@@ -68,20 +68,20 @@ export const BadgeTile = ({ badge, onOpen }) => {
             )}
             <BadgeMedal badge={badge} size={78} className="relative transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3" />
             <span className="relative w-full space-y-1 px-1">
-                <span className={cn('line-clamp-2 block break-words text-[13px] font-extrabold leading-tight', !badge.earned && 'text-gray-500 dark:text-zinc-400')}>
+                <span className={cn('line-clamp-2 block break-words text-[13px] font-extrabold leading-tight', !badge.earned && 'text-gray-600 dark:text-zinc-400')}>
                     {secret ? t('Secret') : t(badge.name)}
                 </span>
                 {badge.earned ? (
-                    <span className="block text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-zinc-400">{t(BADGE_TIERS[badge.tier].label)}</span>
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-zinc-400">{t(BADGE_TIERS[badge.tier].label)}</span>
                 ) : secret ? (
-                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-400"><Lock size={10} /> {t('Hidden')}</span>
+                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400"><Lock size={10} /> {t('Hidden')}</span>
                 ) : badge.target > 1 ? (
                     <span className="block space-y-1">
                         <ProgressBar ratio={badge.ratio} glow={glow} className="mx-auto w-14" />
-                        <span className="block text-[11px] font-bold tabular-nums text-gray-400 dark:text-zinc-400">{badge.value.toLocaleString('en-IN')}/{badge.target.toLocaleString('en-IN')}</span>
+                        <span className="block text-[11px] font-bold tabular-nums text-gray-600 dark:text-zinc-400">{badge.value.toLocaleString('en-IN')}/{badge.target.toLocaleString('en-IN')}</span>
                     </span>
                 ) : (
-                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-400"><Lock size={10} /> {t('Locked')}</span>
+                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-600 dark:text-zinc-400"><Lock size={10} /> {t('Locked')}</span>
                 )}
             </span>
         </button>
@@ -146,7 +146,7 @@ const BadgeSteps = ({ steps }) => {
                     <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full', s.done ? 'bg-emerald-500 text-white dark:bg-neon-green dark:text-black' : 'border border-dashed border-black/20 dark:border-white/20')}>
                         {s.done && <Check size={12} strokeWidth={3} />}
                     </span>
-                    <span className={s.done ? 'text-gray-400 line-through dark:text-zinc-500' : ''}>{t(s.label)}</span>
+                    <span className={s.done ? 'text-gray-600 line-through dark:text-zinc-500' : ''}>{t(s.label)}</span>
                 </li>
             ))}
         </ul>
@@ -177,7 +177,7 @@ export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
                         <div className="space-y-2">
                             <div className="flex items-center justify-center gap-2">
                                 <TierChip tier={badge.tier} />
-                                <span className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{t(familyLabel(badge.family))}</span>
+                                <span className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{t(familyLabel(badge.family))}</span>
                             </div>
                             <h2 className="font-heading text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{secret ? t('Secret badge') : t(badge.name)}</h2>
                             <p className="mx-auto max-w-xs text-[15px] text-gray-600 dark:text-zinc-300">
@@ -190,7 +190,7 @@ export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
                             </p>
                         ) : !secret && (
                             <div className="mx-auto max-w-xs space-y-1.5 rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
-                                <div className="flex justify-between text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+                                <div className="flex justify-between text-[12px] font-bold text-gray-600 dark:text-zinc-400">
                                     <span>{t('Progress')}</span>
                                     <span className="tabular-nums">{badge.value.toLocaleString('en-IN')} / {badge.target.toLocaleString('en-IN')}</span>
                                 </div>
@@ -234,7 +234,7 @@ export const BadgeShelf = ({ badges, className }) => {
             </span>
             <span className="flex flex-col">
                 <span className="font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-gray-900 dark:text-white">{earned.length}</span>
-                <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{earned.length === 1 ? t('Badge') : t('Badges')}</span>
+                <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{earned.length === 1 ? t('Badge') : t('Badges')}</span>
             </span>
             <ChevronRight size={16} className="shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5" />
         </Link>

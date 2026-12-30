@@ -57,7 +57,7 @@ const Step = ({ done, n, title, children }) => (
             {done ? <Check size={14} /> : n}
         </span>
         <div className="min-w-0 flex-1">
-            <p className={cn('text-[14.5px] font-bold', done && 'text-gray-500 dark:text-zinc-400')}>{title}</p>
+            <p className={cn('text-[14.5px] font-bold', done && 'text-gray-600 dark:text-zinc-400')}>{title}</p>
             {children}
         </div>
     </li>
@@ -133,13 +133,13 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                     <section key={i} className="space-y-3 rounded-3xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
                         <h3 className="text-[15px] font-extrabold">
                             {people > 1 ? t('Traveller {n}', { n: i + 1 }) : t('Traveller')}
-                            {(data.booking.names?.[i] || tr.name) && <span className="font-semibold text-gray-500 dark:text-zinc-400"> · {data.booking.names?.[i] || tr.name}</span>}
+                            {(data.booking.names?.[i] || tr.name) && <span className="font-semibold text-gray-600 dark:text-zinc-400"> · {data.booking.names?.[i] || tr.name}</span>}
                         </h3>
                         <TextInput label={t('Full name, as on the ID')} value={tr.name} onChange={(e) => setTraveller(i, { name: e.target.value })} error={bad(`t${i}.name`)} autoComplete="off" />
                         <div className="grid grid-cols-2 gap-3">
                             <TextInput label={t('Age')} type="number" inputMode="numeric" min="1" max="110" value={tr.age} onChange={(e) => setTraveller(i, { age: e.target.value })} error={bad(`t${i}.age`)} />
                             <label className="block">
-                                <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-500 dark:text-zinc-400">({t('optional')})</span>}</span>
+                                <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-600 dark:text-zinc-400">({t('optional')})</span>}</span>
                                 <GlassSelect className={SELECT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
                                     <option value="">{t('Prefer not to say')}</option>
                                     <option value="female">{t('Female')}</option>
@@ -166,7 +166,7 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                                     {hasPhoto[i] ? <Check size={18} className="icon-first-line" /> : <Camera size={18} className="icon-first-line" />}
                                     <span className="min-w-0 flex-1">
                                         {uploading === i ? t('Uploading…') : hasPhoto[i] ? t('ID photo added. Tap to replace it') : t('Add a photo of the ID')}
-                                        {!hasPhoto[i] && uploading !== i && <span className="block text-[12px] font-medium text-gray-500 dark:text-zinc-400">{t('The side with the name and number, all four corners in view')}</span>}
+                                        {!hasPhoto[i] && uploading !== i && <span className="block text-[12px] font-medium text-gray-600 dark:text-zinc-400">{t('The side with the name and number, all four corners in view')}</span>}
                                     </span>
                                 </span>
                                 <input type="file" accept="image/*" disabled={uploading >= 0} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t('Photo of the ID for traveller {n}', { n: i + 1 })}
@@ -187,7 +187,7 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                         <TextInput label={t('How they’re related')} value={form.emergency.relation} onChange={(e) => setEmergency({ relation: e.target.value })} error={bad('emergency.relation')} placeholder={t('Mother · Brother · Friend')} autoComplete="off" />
                     </div>
                     <label className="block">
-                        <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Anything the trip team should know')} <span className="font-normal text-gray-500 dark:text-zinc-400">({t('optional')})</span></span>
+                        <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Anything the trip team should know')} <span className="font-normal text-gray-600 dark:text-zinc-400">({t('optional')})</span></span>
                         <textarea className={cn(INPUT, 'min-h-[84px] px-4 py-3')} maxLength={300} value={form.notes} onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))} placeholder={t('Allergies, medicines, food you don’t eat')} />
                     </label>
                 </section>
@@ -299,7 +299,7 @@ const TripBooking = ({ bookingRef }) => {
             <dl className="grid grid-cols-3 gap-2 text-center">
                 {[[t('Total'), rupees(b.total)], [t('Paid'), rupees(b.paid)], [t('Balance'), b.balance > 0 ? rupees(b.balance) : t('None')]].map(([k, v]) => (
                     <div key={k} className="rounded-2xl bg-white/60 px-1 py-2.5 dark:bg-white/[0.05]">
-                        <dt className="text-[11px] font-bold uppercase tracking-wide text-gray-500 dark:text-zinc-400">{k}</dt>
+                        <dt className="text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-zinc-400">{k}</dt>
                         <dd className="mt-0.5 text-[16px] font-black tabular-nums">{v}</dd>
                     </div>
                 ))}

@@ -41,7 +41,7 @@ const kindOf = (pass) => {
 
 const StubCell = ({ label, value, className }) => (
     <div className={cn('min-w-0', className)}>
-        <p className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{label}</p>
+        <p className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{label}</p>
         <p className="mt-0.5 truncate text-[15px] font-black leading-tight text-gray-900 dark:text-white">{value}</p>
     </div>
 );
@@ -138,7 +138,7 @@ const PassTicket = ({ pass, from = null, compact = false, className }) => {
                 <div className="relative flex shrink-0 items-center justify-between gap-3 px-5" style={{ height: STUB - 2 }}>
                     <StubCell label={t('Admit')} value={qty} className="shrink-0" />
                     <div className="min-w-0 text-right">
-                        <p className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{hasQr ? t('Pass code') : t('Reference')}</p>
+                        <p className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{hasQr ? t('Pass code') : t('Reference')}</p>
                         <p className={cn('mt-0.5 truncate font-mono text-[13px] font-black leading-[1.45] tracking-[0.1em] text-gray-900 dark:text-white', compact && 'xl:text-[12px] xl:tracking-[0.04em]')}>{pass.ref}</p>
                     </div>
                 </div>

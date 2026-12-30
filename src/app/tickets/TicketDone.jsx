@@ -33,7 +33,7 @@ const Timeline = ({ steps }) => (
                     {s.done ? <Check size={14} strokeWidth={3} /> : s.now ? <Hourglass size={12} /> : <Circle size={8} />}
                 </span>
                 <div className="min-w-0 pt-0.5">
-                    <p className={cn('text-[14px] font-bold', !s.done && !s.now && 'text-gray-500 dark:text-zinc-400')}>{s.label}</p>
+                    <p className={cn('text-[14px] font-bold', !s.done && !s.now && 'text-gray-600 dark:text-zinc-400')}>{s.label}</p>
                     {s.hint && <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{s.hint}</p>}
                 </div>
             </li>
@@ -98,7 +98,7 @@ const TicketDone = ({ result, event }) => {
 
             <button type="button" onClick={copy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-black/[0.12] px-4 py-3 text-left dark:border-white/[0.14]">
                 <span className="min-w-0">
-                    <span className="block text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('Booking reference')}</span>
+                    <span className="block text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('Booking reference')}</span>
                     <span className="block truncate font-mono text-[20px] font-black tracking-wider">{result.bookingRef}</span>
                 </span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-gray-500 dark:text-zinc-400 dark:bg-white/[0.06]">

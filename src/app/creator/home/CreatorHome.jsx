@@ -73,10 +73,10 @@ const HeroStats = ({ stats, badges }) => {
                             </span>
                         )}
                         <div className="flex flex-col">
-                            <span className={'font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums ' + (s.tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>
+                            <span className={'font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums ' + (s.tone === 'accent' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>
                                 {s.value}
                             </span>
-                            <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t(s.label)}</span>
+                            <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{t(s.label)}</span>
                         </div>
                     </div>
                 );

@@ -148,7 +148,7 @@ export const ExternalTicketButton = ({ pass, token, className }) => {
             <Button className="w-full max-[359px]:px-3 max-[359px]:text-[14px]" size="lg" icon={isPdf ? FileText : ExternalLink} loading={busy} onClick={() => open(isPdf ? null : ext.url)}>
                 {isPdf ? tr('View / Download PDF') : tr('Open ticket')}
             </Button>
-            {isPresent(ext.provider) && <p className="text-center text-[13px] text-gray-500 dark:text-zinc-400">{tr('Issued by {provider}', { provider: ext.provider })}</p>}
+            {isPresent(ext.provider) && <p className="text-center text-[13px] text-gray-600 dark:text-zinc-400">{tr('Issued by {provider}', { provider: ext.provider })}</p>}
             {error && <p role="alert" className="text-center text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
         </div>
     );

@@ -69,7 +69,7 @@ const PayOnline = ({ event, co, onPay }) => {
                         <span className="text-[14px] font-extrabold">{co.part ? t('To pay now') : t('Amount to pay')}</span>
                         <span className="font-heading text-[28px] font-black leading-none tracking-tight tabular-nums">{rupees(amount)}</span>
                     </div>
-                    <p className="text-[12px] text-gray-500 dark:text-zinc-400">
+                    <p className="text-[12px] text-gray-600 dark:text-zinc-400">
                         {co.platformFee > 0
                             ? (co.part && co.payPlan === 'part' ? (platformFeeWhen(event) === 'balance' ? t('The platform fee is in the balance, not in this payment.') : t('Includes the platform fee. The balance has no extra fee.')) : t('Platform fee included. Nothing else is added.'))
                             : t('No booking fee. This is all you pay.')}{co.bookingRef && <> · {t('Booking')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{co.bookingRef}</span></>}
@@ -110,7 +110,7 @@ const PayOnline = ({ event, co, onPay }) => {
 
             <Box>
                 <h3 className="text-[14px] font-extrabold">{t('Choose how to pay')}</h3>
-                <p className="mt-0.5 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Tap one to pay. Razorpay opens right on it.')}</p>
+                <p className="mt-0.5 text-[12.5px] text-gray-600 dark:text-zinc-400">{t('Tap one to pay. Razorpay opens right on it.')}</p>
                 <PayMethodButtons className="mt-3" onPick={onPay} disabled={co.busy || !co.payments.gateway} label={t} />
             </Box>
 
@@ -120,13 +120,13 @@ const PayOnline = ({ event, co, onPay }) => {
                     {NEXT.map(([text, Icon], i) => (
                         <li key={text} className="flex items-center gap-3 text-[13.5px] text-gray-700 dark:text-zinc-300">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:bg-neon-green/15 dark:text-neon-green"><Icon size={14} /></span>
-                            <span><span className="font-black text-gray-400 dark:text-zinc-400">{i + 1}.</span> {t(text)}</span>
+                            <span><span className="font-black text-gray-600 dark:text-zinc-400">{i + 1}.</span> {t(text)}</span>
                         </li>
                     ))}
                 </ol>
             </Box>
 
-            <p className="flex justify-center gap-1.5 pb-1 text-[12px] text-gray-500 dark:text-zinc-400">
+            <p className="flex justify-center gap-1.5 pb-1 text-[12px] text-gray-600 dark:text-zinc-400">
                 <ShieldCheck size={14} className="icon-first-line" /> <span>{t('Secured by Razorpay. Your payment details never reach Newbi.')}</span>
             </p>
         </div>

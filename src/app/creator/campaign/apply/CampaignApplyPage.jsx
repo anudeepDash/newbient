@@ -185,7 +185,7 @@ const CampaignApplyPage = () => {
                     [t('Post by'), formatDeadline(campaign.postingDeadline)],
                 ].filter(([, v]) => isPresent(v)).map(([k, v]) => (
                     <div key={k}>
-                        <dt className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{k}</dt>
+                        <dt className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{k}</dt>
                         <dd className="font-semibold text-gray-900 dark:text-white">{v}</dd>
                     </div>
                 ))}
@@ -194,13 +194,13 @@ const CampaignApplyPage = () => {
             <ArtistLineup lineup={campaign.lineup} />
             {isPresent(campaign.deliverablesText) && (
                 <div className="space-y-1">
-                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('What you’ll post')}</p>
+                    <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('What you’ll post')}</p>
                     <p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{campaign.deliverablesText}</p>
                 </div>
             )}
             {perks.length > 0 && (
                 <div className="space-y-1.5">
-                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('What you get')}</p>
+                    <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('What you get')}</p>
                     <ul className="space-y-1 text-[15px]">
                         {perks.map(p => <li key={p.tier}><span className="font-bold capitalize">{p.tier}</span> · {p.text}</li>)}
                     </ul>
@@ -313,7 +313,7 @@ const CampaignApplyPage = () => {
 
                         {serverError && <Notice tone="error" title={serverError} />}
                         <Button type="submit" size="lg" icon={Send} loading={sending} className="w-full">{t('Send application')}</Button>
-                        <p className="text-center text-[12px] text-gray-500 dark:text-zinc-400">{t('Only the Newbi team sees your phone, email and follower count.')}</p>
+                        <p className="text-center text-[12px] text-gray-600 dark:text-zinc-400">{t('Only the Newbi team sees your phone, email and follower count.')}</p>
                     </form>
                 )}
             </div>

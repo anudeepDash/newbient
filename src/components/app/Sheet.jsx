@@ -358,7 +358,7 @@ const Sheet = ({
                                 {header ? <div className="min-w-0 flex-1">{header}</div> : (
                                     <div className="min-w-0">
                                         {title && <h2 className="font-heading text-[20px] font-extrabold tracking-[-0.02em]">{title}</h2>}
-                                        {subtitle && <p className="mt-0.5 text-[13px] text-gray-500 dark:text-zinc-400">{subtitle}</p>}
+                                        {subtitle && <p className="mt-0.5 text-[13px] text-gray-600 dark:text-zinc-400">{subtitle}</p>}
                                     </div>
                                 )}
                                 {dismissible && (

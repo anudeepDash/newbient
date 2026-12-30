@@ -242,7 +242,7 @@ const Card = ({
                     {(isPresent(eyebrow) || eyebrowLogo) && (
                         <div className="mb-1.5 flex items-center gap-1.5">
                             {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
-                            {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-neon-green">{eyebrow}</span>}
+                            {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-neon-green">{eyebrow}</span>}
                         </div>
                     )}
                     {isPresent(title) && (
@@ -273,7 +273,7 @@ const Card = ({
                         {shownStats.slice(0, 3).map((st, i) => (
                             // Content centred, so a short value next to a two-line one never leaves a gap.
                             <div key={st.label || i} className="flex min-w-[3.75rem] flex-col justify-center rounded-xl bg-white/60 px-2.5 py-2 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]">
-                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-500 dark:text-zinc-400">
+                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-600 dark:text-zinc-400">
                                     {/* Only the highlighted tile keeps its icon, so labels fit on narrow cards. */}
                                     {st.icon && st.tone === 'accent' && <st.icon size={10} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
                                     <span className="truncate">{st.label}</span>

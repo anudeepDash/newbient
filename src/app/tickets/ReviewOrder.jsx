@@ -190,10 +190,10 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         <div className="space-y-1.5 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
                             <PriceLine label={t('Pay now to book')} value={rupees(co.split.payNow)} />
                             <PriceLine label={t('Balance, due by {date}', { date: dayLabel({ date: co.split.dueDate }) })} value={rupees(co.split.balance)} />
-                            <p className="text-[12px] text-gray-500 dark:text-zinc-400">{t('Or pay it all at once on the next step.')}</p>
+                            <p className="text-[12px] text-gray-600 dark:text-zinc-400">{t('Or pay it all at once on the next step.')}</p>
                         </div>
                     )}
-                    {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-400">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
+                    {co.total > 0 && <p className="text-[12px] text-gray-600 dark:text-zinc-400">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
                 </div>
             </Box>
 
@@ -215,7 +215,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                             </span>
                         </label>
                     )}
-                    <p className="-mt-1 mb-3 text-[12.5px] text-gray-500 dark:text-zinc-400">
+                    <p className="-mt-1 mb-3 text-[12.5px] text-gray-600 dark:text-zinc-400">
                         {co.travellerNames.length > 1
                             ? t('The full name of each of the {n} travellers, as on their ID. You’ll add their IDs before the trip.', { n: co.travellerNames.length })
                             : t('The full name, as on the ID. You’ll add the ID before the trip.')}
@@ -290,7 +290,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         hint={t('Your account has no email, so we’ll send the ticket here.')}
                     />
                 )}
-                <p className="mt-3 text-[12px] text-gray-500 dark:text-zinc-400">{trip ? t('Your booking is in the app, by email and on WhatsApp. Only the trip team sees these details.') : t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
+                <p className="mt-3 text-[12px] text-gray-600 dark:text-zinc-400">{trip ? t('Your booking is in the app, by email and on WhatsApp. Only the trip team sees these details.') : t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
             </Box>
 
             {terms.length > 0 && (
@@ -298,7 +298,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                     <details className="group">
                         <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] font-extrabold [&::-webkit-details-marker]:hidden">
                             <ShieldCheck size={16} className="shrink-0 text-gray-500 dark:text-zinc-400" /> {t('Terms and conditions')}
-                            <span className="ml-auto text-[12px] font-semibold text-gray-500 dark:text-zinc-400 group-open:hidden">{t('Read')}</span>
+                            <span className="ml-auto text-[12px] font-semibold text-gray-600 dark:text-zinc-400 group-open:hidden">{t('Read')}</span>
                         </summary>
                         <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-gray-600 dark:text-zinc-400">
                             {terms.map((line, i) => <li key={i}>{line}</li>)}

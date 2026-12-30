@@ -121,19 +121,19 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     const Summary = () => (
         co.count ? (
             <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">
+                <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">
                     {trip
                         ? `${co.people} ${co.people === 1 ? t('traveller') : t('travellers')}`
                         : `${co.count} ${co.count === 1 ? t('ticket') : t('tickets')}${co.people > co.count ? ` · ${t('admits {n}', { n: co.people })}` : ''}`}
                 </p>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-[22px] font-black leading-tight tabular-nums">
                     {free ? t('Free') : rupees(dueNow ?? co.total)}
-                    {!free && dueNow !== null && <span className="whitespace-nowrap text-[13px] font-bold text-gray-500 dark:text-zinc-400">{t('now, of {total}', { total: rupees(co.total) })}</span>}
-                    {dueNow === null && co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal + co.platformFee)}</span>}
+                    {!free && dueNow !== null && <span className="whitespace-nowrap text-[13px] font-bold text-gray-600 dark:text-zinc-400">{t('now, of {total}', { total: rupees(co.total) })}</span>}
+                    {dueNow === null && co.discount > 0 && <span className="text-[14px] font-bold text-gray-600 line-through dark:text-zinc-400">{rupees(co.subtotal + co.platformFee)}</span>}
                 </p>
             </div>
         ) : (
-            <p className="min-w-0 flex-1 text-[15px] font-semibold text-gray-500 dark:text-zinc-400">
+            <p className="min-w-0 flex-1 text-[15px] font-semibold text-gray-600 dark:text-zinc-400">
                 {co.sale.state !== 'open' ? t('Not on sale') : co.soldOut ? t('Sold out') : trip ? t('Pick a package') : t('Pick your tickets')}
             </p>
         )

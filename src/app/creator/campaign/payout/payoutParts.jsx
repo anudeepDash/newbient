@@ -34,7 +34,7 @@ const ModeButton = ({ selected, icon: Icon, title, hint, onClick }) => (
         </span>
         <span className="min-w-0">
             <span className="block text-[15px] font-bold">{title}</span>
-            <span className="block text-[12.5px] text-gray-500 dark:text-zinc-400">{hint}</span>
+            <span className="block text-[12.5px] text-gray-600 dark:text-zinc-400">{hint}</span>
         </span>
     </button>
 );
@@ -46,9 +46,9 @@ export const DetailsSummary = ({ details }) => {
         <div className="flex items-center gap-3 rounded-2xl bg-black/[0.03] p-3.5 dark:bg-white/[0.04]">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-gray-700 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.06] dark:text-zinc-200 dark:ring-white/[0.08]"><Icon size={20} /></span>
             <div className="min-w-0">
-                <p className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{details.mode === 'bank' ? (details.bankName || t('Bank account')) : t('UPI')}</p>
+                <p className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{details.mode === 'bank' ? (details.bankName || t('Bank account')) : t('UPI')}</p>
                 <p className="break-words font-mono text-[15px] font-semibold">{details.label}</p>
-                {isPresent(details.name) && <p className="truncate text-[13px] text-gray-500 dark:text-zinc-400">{details.name}</p>}
+                {isPresent(details.name) && <p className="truncate text-[13px] text-gray-600 dark:text-zinc-400">{details.name}</p>}
             </div>
         </div>
     );
@@ -92,7 +92,7 @@ export const PayoutMethodFields = ({ form, set, errors, setErrors }) => {
 export const PayoutTrust = () => {
     const t = useT();
     return (
-        <div className="flex gap-3 rounded-2xl px-1 text-[13px] text-gray-500 dark:text-zinc-400">
+        <div className="flex gap-3 rounded-2xl px-1 text-[13px] text-gray-600 dark:text-zinc-400">
             <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />
             <p>{t('Only the Newbi team sees these details, and only to pay you. We will never ask for your UPI PIN, a password or an OTP.')}</p>
         </div>

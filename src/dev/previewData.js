@@ -435,7 +435,7 @@ const SAMPLE_FORM = {
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /* Answers the server calls the sample screens make; everything else goes through untouched. */
-const sampleServer = (name) => {
+const sampleServer = (name, { signedOut = false } = {}) => {
     if (window.__nbSampleAccountFetch) return;
     window.__nbSampleAccountFetch = true;
     const real = window.fetch.bind(window);
@@ -458,6 +458,8 @@ const sampleServer = (name) => {
             }
             if (type === 'giveaway-board' && sampleId.startsWith('sample-gw')) return json(giveawayBoard(name));
             if (!type && sampleId === 'sample-form') return json({ success: true, form: SAMPLE_FORM });
+            // A place on a sample guestlist without an account: answered as if it went through.
+            if (action === 'register-guestlist-guest' && /"guestlistId":"sample-gl/.test(String(init?.body || ''))) return json({ success: true, ref: null, status: 'pending' });
             // Anything sent for a sample guestlist, giveaway or form stops here: nothing is saved.
             if (init?.method === 'POST' && /"(guestlistId|giveawayId|formId|id)":"sample-/.test(String(init.body || ''))) {
                 return json({ success: false, code: 'SAMPLE', error: 'This is a sample, so nothing is saved here.' }, 400);
@@ -467,7 +469,7 @@ const sampleServer = (name) => {
             const ref = String(url.searchParams.get('ref') || '').toUpperCase();
             if (!ref.startsWith('SMPL')) return real(input, init);
             const pass = sampleTripPass(ref, name, POSTERS.live) || passes.find(p => p.ref === ref);
-            return pass ? json({ success: true, pass: { ...pass, isHolder: true } }) : json({ success: false, code: 'NOT_FOUND', error: 'We couldn’t find this pass.' }, 404);
+            return pass ? json({ success: true, pass: { ...pass, isHolder: !signedOut } }) : json({ success: false, code: 'NOT_FOUND', error: 'We couldn’t find this pass.' }, 404);
         }
         if (url.pathname === '/api/creator-join') {
             if (action === 'outreach-mine') {
@@ -479,6 +481,9 @@ const sampleServer = (name) => {
                     ],
                 });
             }
+            // Sign-in codes: never sent, and never right.
+            if (action === 'otp-send') return json({ success: true, resendIn: 30 });
+            if (action === 'otp-verify') return json({ success: false, code: 'wrong_code', error: 'That code isn’t right. Check it and try again.' }, 400);
             if (action === 'nb-streak-claim') {
                 const now = window.__nbPreviewPoints || samplePoints();
                 const streak = { current: (now.streak?.current || 0) + 1, best: Math.max(now.streak?.best || 0, (now.streak?.current || 0) + 1), lastDay: istDay(0) };
@@ -509,18 +514,23 @@ const sampleServer = (name) => {
  * Puts the sample records where the app's own listeners would have put them.
  * Call before the stand-in account is set, so the session opens on these.
  */
-export const applySampleData = (name) => {
+export const applySampleData = (name, { signedOut = false } = {}) => {
     const doc = profileDoc(name);
     const off = () => () => {};
     // Read by rewards/useNbPoints.js in place of the live balance.
-    window.__nbPreviewPoints = window.__nbPreviewPoints || samplePoints();
+    if (!signedOut) window.__nbPreviewPoints = window.__nbPreviewPoints || samplePoints();
     // Sample ticket sales and trips, added to whatever this tab already has.
     try {
         const have = JSON.parse(sessionStorage.getItem('nb-sample-events') || '[]');
         const missing = [...sampleEvents(), ...sampleTrips(POSTERS.live)].filter(e => !have.some(h => h.id === e.id));
         if (missing.length) sessionStorage.setItem('nb-sample-events', JSON.stringify([...have, ...missing]));
     } catch { /* storage blocked */ }
-    sampleServer(name);
+    sampleServer(name, { signedOut });
+    if (signedOut) {
+        useAppStore.setState({ campaignsById: { ...useAppStore.getState().campaignsById, ...CAMPAIGNS } });
+        window.__nbPreview = { appStore: useAppStore };
+        return;
+    }
     useAppStore.setState({
         subscribeProfile: (uid) => {
             if (uid) useAppStore.setState({ profileDoc: doc, profile: toProfile(doc, useAppStore.getState().authUser), profileLoaded: true });

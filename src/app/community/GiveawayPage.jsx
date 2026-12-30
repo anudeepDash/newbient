@@ -344,7 +344,7 @@ const GiveawayPage = ({ overlay = false }) => {
                         <div className="rounded-3xl bg-white/60 p-5 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]">
                             <SpinWheel wheel={g.wheel} spinsLeft={spinsLeft} history={me.spins || []} onSpin={doSpin} />
                             {spinsLeft === 0 && g.bonusSpinEvery > 0 && (
-                                <p className="mt-4 text-center text-[13px] font-semibold text-gray-500 dark:text-zinc-400 sm:text-left">{g.bonusSpinEvery === 1 ? t('Invite a friend to earn another spin.') : t('Every {n} friends you invite earn another spin.', { n: g.bonusSpinEvery })}</p>
+                                <p className="mt-4 text-center text-[13px] font-semibold text-gray-600 dark:text-zinc-400 sm:text-left">{g.bonusSpinEvery === 1 ? t('Invite a friend to earn another spin.') : t('Every {n} friends you invite earn another spin.', { n: g.bonusSpinEvery })}</p>
                             )}
                         </div>
                     </Section>
@@ -374,7 +374,10 @@ const GiveawayPage = ({ overlay = false }) => {
                 onClose={() => busy !== 'enter' && setStep(null)}
                 title={t('Enter the giveaway')}
                 subtitle={g.name}
-                footer={<Button className="w-full" size="lg" onClick={enter} loading={busy === 'enter'}>{t('Enter')}</Button>}
+                footer={<div className="space-y-3">
+                    {error && <p role="alert" className="text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
+                    <Button className="w-full" size="lg" onClick={enter} loading={busy === 'enter'}>{t('Enter')}</Button>
+                </div>}
             >
                 <div className="space-y-4">
                     {needed.includes('city') && <TextInput label={t('City')} autoComplete="address-level2" value={form.city} onChange={e => setForm(f => ({ ...f, city: e.target.value }))} />}
@@ -386,7 +389,6 @@ const GiveawayPage = ({ overlay = false }) => {
                             <textarea rows={3} value={form.answer} onChange={e => setForm(f => ({ ...f, answer: e.target.value }))} className={cn(INPUT, 'px-4 py-3.5')} />
                         </label>
                     )}
-                    {error && <p role="alert" className="text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
                 </div>
             </Sheet>
 
@@ -436,7 +438,7 @@ const GiveawayPage = ({ overlay = false }) => {
                             })}
                         </div>
                         {quizResult === 'right' && <p className="text-center font-heading text-[28px] font-black text-emerald-600 dark:text-neon-green">+{quizFor.points}</p>}
-                        {quizResult === 'wrong' && <p className="text-center text-[14px] text-gray-500 dark:text-zinc-400">{t('No points for this one. Plenty more ways to score below.')}</p>}
+                        {quizResult === 'wrong' && <p className="text-center text-[14px] text-gray-600 dark:text-zinc-400">{t('No points for this one. Plenty more ways to score below.')}</p>}
                         {quizResult === 'error' && error && <p role="alert" className="text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
                     </div>
                 )}

@@ -22,7 +22,7 @@ const Credit = ({ label, name, link, className }) => {
     const t = useT();
     if (!name) return null;
     return (
-        <p className={cn('text-[12.5px] text-gray-500 dark:text-zinc-400', className)}>
+        <p className={cn('text-[12.5px] text-gray-600 dark:text-zinc-400', className)}>
             {t(label)}: {link
                 ? <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-800 underline decoration-black/20 underline-offset-2 dark:text-zinc-200 dark:decoration-white/25">{name}</a>
                 : <span className="font-semibold text-gray-800 dark:text-zinc-200">{name}</span>}
@@ -54,7 +54,7 @@ const Video = ({ video, playing, onPlay, className }) => {
             <div className="px-1">
                 {video.title && <p className="line-clamp-2 text-[14.5px] font-bold leading-snug text-gray-900 dark:text-white">{video.title}</p>}
                 <Credit label="Video" name={video.credit} link={video.link} />
-                {provider !== 'file' && !playing && <p className="text-[11.5px] text-gray-500 dark:text-zinc-400">{t('Plays from {name}, which sets its own cookies.', { name: PROVIDERS[provider] })}</p>}
+                {provider !== 'file' && !playing && <p className="text-[11.5px] text-gray-600 dark:text-zinc-400">{t('Plays from {name}, which sets its own cookies.', { name: PROVIDERS[provider] })}</p>}
             </div>
         </li>
     );
