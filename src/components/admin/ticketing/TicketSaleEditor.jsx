@@ -35,6 +35,7 @@ import { Panel, Button, Badge } from '../ui';
 import { Choice, Field, Toggle, fieldCls, areaCls } from '../uploads/UploadKit';
 import { ImageSlot } from '../events/EditorParts';
 import LineupEditor from '../events/LineupEditor';
+import { keepArtists } from '../../../lib/savedArtists';
 import MediaEditor from '../events/MediaEditor';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -498,6 +499,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                     createdAt: new Date().toISOString(),
                 }, publishing && announce && data.listed);
             }
+            if (!trip) keepArtists(data.lineup);
             if (extras) await afterSave({ id, payload: data, event: editing ? raw : null, asDraft, wasDraft, publishing, notify: notify && data.listed, announce: announce && data.listed });
             if (asDraft) addToast('Draft saved. It stays hidden until you publish.', 'success');
             else addToast(editing && !wasDraft ? (trip ? 'Trip saved.' : 'Ticket sale saved.') : (data.listed ? 'It’s live in the app’s Explore.' : 'It’s live. Only people with the link can buy.'), 'success', editing && !wasDraft ? undefined : { title: trip ? 'Trip created' : 'Ticket sale published' });

@@ -230,26 +230,36 @@ describe('Shows sold on other apps', () => {
         const ravi = { name: 'MC Ravi', image: 'https://firebasestorage.googleapis.com/r', bio: 'From Delhi.', songs: [song(1)] };
         expect((await call(db, { action: 'admin-saved-save', body: { artist: ravi }, user: { uid: 'u1' } })).code).toBe(403);
         expect((await admin('admin-saved-save', { artist: { name: 'Only a name' } })).code).toBe(400);
-        await admin('admin-saved-save', { artist: ravi });
-        const typed = (await publish({ artists: [{ name: 'mc ravi' }] }));
+        const kept = async () => Object.fromEntries((await admin('admin-saved', {})).data.artists.map(a => [a.name, a]));
+        // Saving a show keeps its artists by itself; a bare name isn't worth keeping.
+        const first = await publish({ title: 'First', artists: [{ ...ravi, role: 'Headliner' }, { name: 'Just a name' }] });
+        expect(Object.keys(await kept())).toEqual(['MC Ravi']);
+        const typed = await publish({ artists: [{ name: 'mc ravi' }] });
         expect(typed.artists[0]).toMatchObject({ name: 'mc ravi', bio: 'From Delhi.', songs: [song(1)] });
-        const own = await publish({ title: 'Another night', artists: [{ name: 'MC Ravi', bio: 'Our own words.' }] });
-        expect(own.artists[0]).toMatchObject({ bio: 'Our own words.', image: ravi.image });
         const [imported] = (await admin('admin-import', { shows: [{ ...SHOW, title: 'Imported', ticketUrl: 'https://www.skillboxes.com/events/z', lineup: ['MC Ravi', 'DJ Tara'] }] }, { reader: async () => ({ status: 403, html: '' }) })).data.added;
         expect(imported.artists.map(a => a.songs?.length || 0)).toEqual([1, 0]);
+        // An edit in Saved artists reaches the shows using it.
         const { shows } = (await admin('admin-saved-save', { artist: { ...ravi, name: 'MC Ravi (Live)', bio: 'New words.' }, key: 'mcravi' })).data;
-        expect(shows.map(s => s.title).sort()).toEqual(['Imported', 'Nightshift']);
+        expect(shows.map(s => s.title).sort()).toEqual(['First', 'Imported', 'Nightshift']);
         const bio = (id) => db.store.get(`show_listings/${id}`).artists[0].bio;
-        expect([typed, own, imported].map(s => bio(s.id))).toEqual(['New words.', 'Our own words.', 'New words.']);
+        // Different words on one show are kept for the next one, and change no other show. A blank never wipes what's kept.
+        await publish({ title: 'Another night', artists: [{ name: 'MC Ravi (Live)', bio: 'Our own words.' }] });
+        expect([first, typed, imported].map(s => bio(s.id))).toEqual(['New words.', 'New words.', 'New words.']);
+        expect((await kept())['MC Ravi (Live)']).toMatchObject({ bio: 'Our own words.', image: ravi.image, songs: [song(1)] });
+        await admin('admin-saved-keep', { artists: [{ name: 'MC Ravi (Live)', instagram: 'mcravi' }, { name: 'Zoya', bio: 'Sings.' }] });
+        expect(await kept()).toMatchObject({ 'MC Ravi (Live)': { bio: 'Our own words.', instagram: 'mcravi' }, Zoya: { bio: 'Sings.' } });
+        expect((await call(db, { action: 'admin-saved-keep', body: { artists: [ravi] }, user: { uid: 'u1' } })).code).toBe(403);
+        await admin('admin-saved-remove', { key: 'zoya' });
         // An edit by hand is left alone, even when it empties something.
         expect((await admin('admin-save', { id: typed.id, show: { ...typed, artists: [{ name: 'MC Ravi (Live)' }] }, publish: true })).data.show.artists[0].bio).toBe('');
-        // Songs someone says are right are kept too.
+        // Songs only guessed at aren't kept until someone says they're right.
         await admin('admin-artists', { id: imported.id, artists: [{ name: 'DJ Tara', songs: [song(2)], unsure: true }] });
+        expect((await kept())['DJ Tara']).toBeUndefined();
         await admin('admin-songs', { id: imported.id, name: 'DJ Tara', ok: true });
         const saved = (await admin('admin-saved', {})).data.artists;
-        expect(saved.map(a => [a.name, a.songs.length])).toEqual([['DJ Tara', 1], ['MC Ravi (Live)', 1]]);
+        expect(saved.map(a => [a.name, a.songs.length])).toEqual([['DJ Tara', 1], ['MC Ravi', 1], ['MC Ravi (Live)', 1]]);
         await admin('admin-saved-remove', { key: 'djtara' });
-        expect((await admin('admin-saved', {})).data.artists).toHaveLength(1);
+        expect((await admin('admin-saved', {})).data.artists).toHaveLength(2);
     });
 
     it('takes pages read on the team’s computer for sites that refuse us, and fills shows already listed', async () => {

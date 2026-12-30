@@ -7,8 +7,18 @@ import { artistKey } from './artists';
  * artist on a page is worse than none. Everyone else comes from the ticket page or
  * the weekly list. Admin only.
  */
-const ask = async (params) => {
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const GAP_MS = 700;
+let last = 0;
+/* One request at a time with a pause between, and once more after a longer one if they say it's too many. */
+const ask = async (params, again = true) => {
+    await wait(Math.max(0, last + GAP_MS - Date.now()));
+    last = Date.now();
     const res = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: 'json', origin: '*', ...params })}`, { credentials: 'omit' });
+    if (res.status === 429 && again) {
+        await wait(Math.min(20, Math.max(5, Number(res.headers.get('retry-after')) || 5)) * 1000);
+        return ask(params, false);
+    }
     if (!res.ok) throw new Error(`Wikidata answered ${res.status}`);
     return res.json();
 };

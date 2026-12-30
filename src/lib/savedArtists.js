@@ -4,8 +4,8 @@ import { artistKey, cleanLineup, spotifyArtistId } from './artists';
 
 /*
  * Artists saved once to use again (api/_lib/savedArtists.js), for the admin's
- * line-up editor: listed shows, ticket sales and campaigns. Read once per page
- * load. If it can't be read, the editor works as before without it.
+ * line-up editor: listed shows, ticket sales and campaigns. Saving any of those
+ * keeps its artists by itself; there's nothing to press. Read once per page load. If it can't be read, the editor works as before without it.
  */
 const FIELDS = ['role', 'image', 'instagram', 'spotify', 'bio'];
 let state = { artists: [], loaded: false, error: '' };
@@ -50,10 +50,14 @@ export const missingFrom = (row, saved) => {
     if (!r.songs.length && s.songs.length && !spotifyArtistId(r.spotify || s.spotify)) patch.songs = s.songs;
     return Object.keys(patch).length ? patch : null;
 };
-/* Is there something here worth keeping that isn't saved as it is? */
-export const canSave = (row, saved) => {
-    if (!artistKey(row.name)) return false;
-    const r = clean(row);
-    if (!(r.image || r.bio || r.instagram || r.spotify || r.songs.length)) return false;
-    return !saved || JSON.stringify(r) !== JSON.stringify(clean(saved));
+/* Nothing filled in but the name, so everything saved can go in without asking. */
+export const isBare = (row) => { const r = clean(row); return !(FIELDS.some(k => r[k]) || r.songs.length); };
+
+/* After a ticket sale or campaign is saved: keeps its artists for next time. Quiet, since the save itself went fine. */
+export const keepArtists = async (rows) => {
+    const artists = cleanLineup(rows);
+    if (!artists.length) return;
+    const res = await showsApi('admin-saved-keep', { artists }, { timeoutMs: 30000 });
+    if (res.ok) loadSavedArtists();
+    else console.warn('Artists not kept:', res.error);
 };

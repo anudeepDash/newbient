@@ -344,6 +344,7 @@ const ShowListings = () => {
         const ready = list.filter(s => s.detailsAt);
         const thin = list.filter(s => !s.detailsAt);
         let error = '';
+        let missed = 0;
         for (let i = 0; i < thin.length && !error && alive.current; i += 6) {
             const res = await showsApi('admin-details', { ids: thin.slice(i, i + 6).map(s => s.id) }, { timeoutMs: 60000 });
             if (!res.ok) { error = res.error; break; }
@@ -354,11 +355,13 @@ const ShowListings = () => {
             if (error || !alive.current) break;
             setFilling({ done: i, of: list.length });
             const res = await fillArtists(s).catch(() => ({ ok: false, error: 'Apple is asking us to slow down. Try the rest in a few minutes.' }));
-            if (res.ok) replace(res.show); else error = res.error;
+            if (res.ok) { replace(res.show); if (res.missed) missed += 1; } else error = res.error;
         }
         if (!alive.current) return;
         setFilling(null);
-        if (error) toast(error, 'error'); else toast(list.length === 1 ? 'Songs and details added.' : `${list.length} shows filled in.`);
+        if (error) toast(error, 'error');
+        else if (missed) toast(`Artists on ${missed} ${missed === 1 ? 'show' : 'shows'} couldn’t be looked up. Press “Fill them in” again in a few minutes.`, 'warning');
+        else toast(list.length === 1 ? 'Songs and details added.' : `${list.length} shows filled in.`);
     };
     const remove = async (list) => {
         if (deleting || !list.length) return;
@@ -508,7 +511,7 @@ const ShowListings = () => {
                     </>
                 )}
             </div>
-            <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); if (!s.artistsAt) fillPages([s]); }} />
+            <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); loadSavedArtists(); if (!s.artistsAt) fillPages([s]); }} />
             <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter('check'); fillPages(list); }} />
             <SongsCheckSheet open={songs} onClose={() => { setSongs(false); loadSavedArtists(); }} shows={current} onSaved={replace} />
             <SavedArtistsSheet open={artists} onClose={() => setArtists(false)} onShows={list => list.forEach(replace)} />
