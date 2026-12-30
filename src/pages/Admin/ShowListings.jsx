@@ -14,6 +14,7 @@ import Clock from '../../icons/clock';
 import MousePointerClick from '../../icons/mouse-pointer-click';
 import CheckCircle from '../../icons/circle-check';
 import TrendingUp from '../../icons/trending-up';
+import RefreshCw from '../../icons/refresh-cw';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import Sheet from '../../components/admin/Sheet';
 import ThemedDate from '../../components/admin/ThemedDate';
@@ -40,6 +41,7 @@ import { APP_ORIGIN } from '../../app/host';
  * a person checks it and publishes. Many at once: "Add with Claude"
  * (components/admin/ImportShowsSheet). Shows we sell ourselves are in Ticket sales.
  * "To check" holds drafts and anything the daily check or a visitor flagged.
+ * Drafts whose ticket page couldn't be read can be looked at again, all together.
  */
 
 const toast = (msg, tone = 'success') => useStore.getState().addToast(msg, tone);
@@ -190,12 +192,12 @@ const TapsSheet = ({ show, onClose }) => {
     );
 };
 
-const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
+const Row = ({ s, today, onEdit, onStatus, onTaps, onCheck }) => {
     const over = s.date && lastDay(s) < today;
     const flagged = s.status === 'live' && s.flags?.length > 0;
     const missing = s.status === 'draft' ? missingToPublish(s) : [];
     // What our own look at the ticket page found, for a show that came from Claude's list.
-    const checked = s.status === 'draft' && { match: 'Matches its ticket page', unread: 'We couldn’t check this one. Open its ticket page and compare.' }[s.check];
+    const checked = s.status === 'draft' && { match: 'Matches its ticket page', unread: `We couldn’t read its page${s.platform ? ` on ${s.platform}` : ''}. Open it and compare.` }[s.check];
     return (
         <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <button type="button" onClick={() => onEdit(s)} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
@@ -224,6 +226,7 @@ const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
                     {s.status === 'live' && <MenuItem icon={Copy} onClick={() => copy(`${APP_ORIGIN}/shows/${s.id}`, 'Show page link copied.')}>Copy show page link</MenuItem>}
                     {s.status === 'live' && <MenuItem icon={Copy} hint="Counted as Instagram" onClick={() => copy(shareLinkOf(s, 'instagram'), 'Ticket link copied.')}>Copy ticket link for Instagram</MenuItem>}
                     {s.status === 'live' && <MenuItem icon={Copy} hint="Counted as WhatsApp" onClick={() => copy(shareLinkOf(s, 'whatsapp'), 'Ticket link copied.')}>Copy ticket link for WhatsApp</MenuItem>}
+                    {s.status === 'draft' && s.ticketUrl && <MenuItem icon={RefreshCw} hint="Takes the price from its ticket page" onClick={() => onCheck([s])}>Check it again</MenuItem>}
                     {s.ticketUrl && <MenuItem icon={ExternalLink} as="a" href={s.ticketUrl} target="_blank" rel="noopener noreferrer">Open ticket page</MenuItem>}
                     {s.status === 'live' ? <MenuItem icon={EyeOff} onClick={() => onStatus(s, 'hidden')}>Hide from Explore</MenuItem> : <MenuItem icon={Eye} onClick={() => onStatus(s, 'live')}>Publish</MenuItem>}
                 </Menu>
@@ -242,6 +245,7 @@ const ShowListings = () => {
     const [taps, setTaps] = useState(null);
     const [note, setNote] = useState(false);
     const [importing, setImporting] = useState(false);
+    const [checking, setChecking] = useState(null); // { done, of }
     const role = useStore(s => s.user?.role);
 
     const load = useCallback(async () => {
@@ -258,6 +262,23 @@ const ShowListings = () => {
         replace(res.data.show);
         toast(to === 'live' ? 'It’s live.' : 'Hidden from Explore.');
     };
+    // A few at a time: each one opens a page on someone else's site.
+    const checkAgain = async (list) => {
+        if (checking) return;
+        let read = 0;
+        let error = '';
+        for (let i = 0; i < list.length && !error; i += 6) {
+            setChecking({ done: i, of: list.length });
+            const res = await showsApi('admin-check', { ids: list.slice(i, i + 6).map(s => s.id) }, { timeoutMs: 60000 });
+            if (!res.ok) { error = res.error; break; }
+            res.data.shows.forEach(replace);
+            read += res.data.shows.filter(s => s.check !== 'unread').length;
+        }
+        setChecking(null);
+        if (error) toast(error, 'error');
+        else if (list.length === 1) toast(read ? 'Checked against its ticket page.' : 'We still couldn’t read its page. Open it and compare.', read ? 'success' : 'error');
+        else toast(read === list.length ? `All ${read} checked.` : `${read} of ${list.length} checked.`);
+    };
 
     const parts = useMemo(() => {
         const list = rows || [];
@@ -271,6 +292,7 @@ const ShowListings = () => {
             over: list.filter(over),
         };
     }, [rows, today]);
+    const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl);
     const q = search.trim().toLowerCase();
     const shown = (parts[filter] || []).filter(s => !q || [s.title, s.venue, s.city, s.platform, s.type].some(v => String(v || '').toLowerCase().includes(q)));
     const sum = (key) => parts.live.reduce((n, s) => n + (s[key] || 0), 0);
@@ -298,6 +320,12 @@ const ShowListings = () => {
                         <SegmentedTabs value={filter} onChange={setFilter} items={[['check', 'To check'], ['live', 'Live'], ['hidden', 'Hidden'], ['over', 'Over']].map(([value, label]) => ({ value, label, count: parts[value].length }))} />
                     </div>
                 </div>
+                {filter === 'check' && (unread.length > 0 || checking) && (
+                    <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-[14px] font-semibold">{checking ? `Checking ${Math.min(checking.done + 6, checking.of)} of ${checking.of}…` : unread.length === 1 ? 'We couldn’t check 1 show against its ticket page.' : `We couldn’t check ${unread.length} shows against their ticket pages.`}</p>
+                        <Button variant="secondary" className="h-10 shrink-0" disabled={Boolean(checking)} onClick={() => checkAgain(unread)}><RefreshCw size={14} /> {checking ? 'Checking…' : 'Check again'}</Button>
+                    </Panel>
+                )}
                 {loadError ? (
                     <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-700 dark:text-red-300"><span>{loadError}</span><Button variant="secondary" className="h-10" onClick={load}>Try again</Button></Panel>
                 ) : rows === null ? (
@@ -305,7 +333,7 @@ const ShowListings = () => {
                 ) : !shown.length ? (
                     <Panel><EmptyState icon={Ticket} title={rows.length ? 'Nothing here' : 'No shows listed yet'} description={rows.length ? 'Try another tab or search.' : 'Paste a ticket link, or let Claude find a whole list. You check each one and publish.'} action={!rows.length && <Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> Add a show</Button>} /></Panel>
                 ) : (
-                    <Panel className="overflow-hidden"><ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">{shown.map(s => <Row key={s.id} s={s} today={today} onEdit={setEditing} onStatus={status} onTaps={setTaps} />)}</ul></Panel>
+                    <Panel className="overflow-hidden"><ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">{shown.map(s => <Row key={s.id} s={s} today={today} onEdit={setEditing} onStatus={status} onTaps={setTaps} onCheck={checkAgain} />)}</ul></Panel>
                 )}
             </div>
             <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={replace} />

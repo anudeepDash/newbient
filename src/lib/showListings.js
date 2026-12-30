@@ -10,7 +10,7 @@ export const SHOW_TYPES = ['Hip-hop', 'Indie', 'EDM', 'Techno', 'Bollywood', 'Pu
 const PLATFORMS = [
     [/(^|\.)district\.in$/, 'District'], [/(^|\.)bookmyshow\.com$/, 'BookMyShow'], [/(^|\.)insider\.in$/, 'Insider'], [/(^|\.)skillboxes\.com$/, 'SkillBox'],
     [/(^|\.)thumpn\./, 'thumpN'], [/(^|\.)sortmyscene\.com$/, 'SortMyScene'], [/(^|\.)highape\.com$/, 'HighApe'], [/(^|\.)townscript\.com$/, 'Townscript'],
-    [/(^|\.)allevents\.in$/, 'AllEvents'], [/(^|\.)eventbrite\./, 'Eventbrite'], [/(^|\.)ticketmaster\./, 'Ticketmaster'],
+    [/(^|\.)allevents\.in$/, 'AllEvents'], [/(^|\.)eventbrite\./, 'Eventbrite'], [/(^|\.)ticketmaster\./, 'Ticketmaster'], [/(^|\.)thepianoman\.in$/, 'The Piano Man'],
 ];
 
 const hostOf = (url) => { try { const u = new URL(url); return u.protocol === 'https:' ? u.hostname.toLowerCase() : ''; } catch { return ''; } };

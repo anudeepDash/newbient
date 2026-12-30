@@ -2,7 +2,7 @@
  * Reads one ticket page the team pasted and pulls out what the page says about
  * the show, to fill the form in the admin. It uses the event details ticket
  * sites publish for search engines (schema.org JSON-LD), then the page's own
- * title. The show's banner comes along too: Newbi has the organisers' permission
+ * title. Sites that don't publish them are read by SITES below. The show's banner comes along too: Newbi has the organisers' permission
  * for those (owner, 2026-12-30). It never takes the description. Also used by
  * the daily check on live shows.
  *
@@ -35,14 +35,14 @@ const assertPublic = async (url, lookup) => {
 };
 
 /* → { status, body, type, url }: the file at a public address, up to max bytes. status 0: the site didn't answer. */
-const fetchPublic = async (start, { accept, wanted, max, fetcher = fetch, lookup = (h) => dns.lookup(h, { all: true }) }) => {
+const fetchPublic = async (start, { accept, wanted, max, post, fetcher = fetch, lookup = (h) => dns.lookup(h, { all: true }) }) => {
     const none = Buffer.alloc(0);
     let url = start;
     for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
         await assertPublic(url, lookup);
         let res;
         try {
-            res = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'NewbiShowCheck/1.0', Accept: accept } });
+            res = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'NewbiShowCheck/1.0', Accept: accept, ...(post ? { 'Content-Type': 'application/json' } : {}) }, ...(post ? { method: 'POST', body: JSON.stringify(post) } : {}) });
         } catch { return { status: 0, body: none, type: '', url }; }
         const next = res.status >= 300 && res.status < 400 && res.headers.get('location');
         if (next) { url = new URL(next, url).href; continue; }
@@ -64,8 +64,46 @@ const fetchPublic = async (start, { accept, wanted, max, fetcher = fetch, lookup
     return { status: 0, body: none, type: '', url };
 };
 
+const asEventPage = (event) => `<script type="application/ld+json">${JSON.stringify(event).replace(/</g, '\\u003c')}</script>`;
+
+/*
+ * SkillBox's own page arrives empty and fills itself in: it asks this address for
+ * the show, with no sign-in. We ask the same thing and put the answer in the form
+ * other ticket sites publish, so everything after this reads it the same way.
+ */
+const SKILLBOX_SHOW = 'https://www.skillboxes.com/servers/v3/api/event-new/event-details';
+const skillBoxSlug = (url) => /^https:\/\/(?:www\.)?skillboxes\.com\/events\/([\w-]+)\/?(?:[?#].*)?$/i.exec(url)?.[1] || '';
+const fetchSkillBox = async (url, slug, opts) => {
+    const { status, body } = await fetchPublic(SKILLBOX_SHOW, { ...opts, accept: 'application/json', wanted: /json/, max: MAX_BYTES, post: { slug } });
+    let answer = null;
+    try { answer = JSON.parse(body.toString('utf8')); } catch { /* not an answer we know */ }
+    if (answer?.success === false && /invalid event/i.test(answer.error?.message || '')) return { status: 404, html: '', url };
+    const e = answer?.success && answer.data;
+    // A 404 from this address is about the address, not the show.
+    if (!e?.event_display_name) return { status: status === 200 ? 200 : 0, html: '', url };
+    const local = (v) => String(v || '').slice(0, 16).replace(' ', 'T') || undefined;
+    const amounts = [e.converted_min_price_data, e.converted_max_price_data].map(x => Number(x?.converted_amount)).filter(n => n > 0);
+    const soldOut = /sold ?out/i.test(e.book_button_text || '');
+    return {
+        status: 200,
+        url,
+        html: asEventPage({
+            '@type': 'Event',
+            name: e.event_display_name,
+            startDate: local(e.date_from),
+            endDate: local(e.date_to),
+            genre: [e.category_name, ...[].concat(e.subcategories || []).map(x => (typeof x === 'string' ? x : x?.category_name || x?.name))].filter(Boolean).join(', '),
+            location: { name: /to be announced|^tba$/i.test(e.venue_name || '') ? '' : e.venue_name || '', address: { addressLocality: e.city_name || '' } },
+            offers: (amounts.length ? amounts : e.is_free_ticket === true ? [0] : []).map(price => ({ price, ...(soldOut ? { availability: 'SoldOut' } : {}) })),
+            image: e.meta_event_cover_image || '',
+        }),
+    };
+};
+
 /* → { status, html, url }. status 0: the site didn't answer. Throws only for an address we won't fetch. A page cut off part way is still read. */
 export const fetchPage = async (start, opts = {}) => {
+    const slug = skillBoxSlug(start);
+    if (slug) return fetchSkillBox(start, slug, opts);
     const { status, body, url } = await fetchPublic(start, { ...opts, accept: 'text/html', wanted: /html/, max: MAX_BYTES });
     return { status, html: body.toString('utf8'), url };
 };
@@ -111,6 +149,24 @@ const prices = (offers) => {
     return all.length ? { from: Math.min(...all), to: Math.max(...all) } : null;
 };
 
+/* The Piano Man writes its shows out plainly: the name, "01.01.27", "SEATING TIME 8:30PM" and a price per section. */
+const pianoMan = (html) => {
+    const part = (name) => decode(new RegExp(`class="${name}[^"]*">([\\s\\S]*?)</div>`).exec(html)?.[1]);
+    const [, d, m, y] = /(\d{2})\.(\d{2})\.(\d{2})\b/.exec(part('cs-venue-date')) || [];
+    const [, h, min, half] = /(\d{1,2}):(\d{2}) ?([AP])M/i.exec(part('cs-venue-time')) || [];
+    if (!d || !part('cs-title')) return null;
+    const date = `20${y}-${m}-${d}`;
+    const at = h && `${String((Number(h) % 12) + (/p/i.test(half) ? 12 : 0)).padStart(2, '0')}:${min}`;
+    return {
+        '@type': 'MusicEvent',
+        name: part('cs-title'),
+        startDate: date,
+        doorTime: at ? `${date}T${at}` : undefined,
+        offers: [...html.matchAll(/<h3[^>]*>\s*(?:&#8377;|₹)\s*([\d,]+)\s*<\/h3>/g)].map(x => ({ price: x[1] })),
+    };
+};
+const SITES = [[/^https:\/\/(www\.)?thepianoman\.in\/event\//, pianoMan]];
+
 /*
  * What the page says. Only what was found: a missing field is left out, never guessed.
  * → { found, show, sessions: [{ date, time }], banner }. show is the first sitting;
@@ -122,6 +178,7 @@ export const readShowHtml = (html, url) => {
     for (const m of String(html).matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
         try { events.push(...findEvents(JSON.parse(m[1].trim()))); } catch { /* broken JSON: try the next one */ }
     }
+    if (!events.length) events.push(...SITES.filter(([re]) => re.test(url)).map(([, read]) => read(String(html))).filter(Boolean));
     const event = events[0];
     const meta = (name) => decode(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)`, 'i').exec(html)?.[1]);
     if (!event) return { found: false, sessions: [], banner: '', show: { ticketUrl: url, platform, title: meta('og:title').slice(0, 140) } };
@@ -137,16 +194,18 @@ export const readShowHtml = (html, url) => {
         title: decode(event.name).slice(0, 140),
         date: start.date,
         time: start.time,
+        gates: inIndia(event.doorTime).time,
         // A night that ends after midnight isn't a two-day show.
         endDate: end.date && start.date && (Date.parse(end.date) - Date.parse(start.date) > 86400000 || (end.date > start.date && (end.time || '23:59') > '09:00')) ? end.date : undefined,
         venue: decode(place.name).slice(0, 140),
-        city: decode(address.addressLocality).slice(0, 60),
+        city: decode(address.addressLocality).slice(0, 60).replace(/^new delhi$/i, 'Delhi'),
         priceFrom: price && price.from > 0 ? price.from : undefined,
         priceTo: price && price.to > price.from ? price.to : undefined,
         free: price && price.to === 0 ? true : undefined,
         lineup: [].concat(event.performer || []).map(p => decode(p?.name || (typeof p === 'string' ? p : ''))).filter(Boolean).slice(0, 12),
         type: typesIn(`${event.name} ${event['@type']} ${event.genre || ''}`)[0],
-        soldOut: availability.length > 0 && availability.every(a => /SoldOut|OutOfStock/i.test(a)),
+        // Left out when the page doesn't say either way, so a sold-out tick made by hand stays.
+        soldOut: availability.some(Boolean) ? availability.every(a => /SoldOut|OutOfStock/i.test(a)) : undefined,
         cancelled: /Cancelled/i.test(String(event.eventStatus || '')),
     };
     return {
