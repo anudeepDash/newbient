@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useAppStore } from '../../lib/store/appStore';
 import { showsApi } from '../../lib/showsApi';
 
@@ -7,10 +7,11 @@ import { showsApi } from '../../lib/showsApi';
  * and the ones you've said you're going to.
  *
  *   useShowListings() → { shows, loaded }
- *   useGoing(show)    → { going, count, busy, toggle }
+ *   useShowDetails(id) → { show, done }: one show with its artists, songs and what to know
+ *   useGoing(show)    → { going, count, setGoing, remind, setRemind }
  */
 
-let state = { shows: [], loaded: false, mine: null, mineFor: null, counts: {} };
+let state = { shows: [], loaded: false, mine: null, reminders: [], mineFor: null, counts: {} };
 const listeners = new Set();
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()); };
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -38,13 +39,29 @@ export const useShowListings = () => {
     return { shows: s.shows, loaded: s.loaded };
 };
 
+/* The full page of one show. The list leaves this out, since songs for every show would make Explore slow to open. */
+export const useShowDetails = (id) => {
+    const [found, setFound] = useState({ id: null, show: null });
+    useEffect(() => {
+        let alive = true;
+        const sample = devSamples().find(s => s.id === id);
+        if (sample) { setFound({ id, show: sample }); return undefined; }
+        fetch(`/api/forms?${new URLSearchParams({ type: 'shows', action: 'show', id })}`)
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .then(d => { if (alive) setFound({ id, show: d?.show || null }); });
+        return () => { alive = false; };
+    }, [id]);
+    return { show: found.id === id ? found.show : null, done: found.id === id };
+};
+
 export const useGoing = (show) => {
     const s = useSyncExternalStore(subscribe, snapshot, snapshot);
     const uid = useAppStore(st => st.authUser?.uid) || null;
     useEffect(() => {
         if (state.mineFor === uid) return;
-        set({ mineFor: uid, mine: null });
-        if (uid) showsApi('mine', null, { method: 'GET' }).then((r) => { if (state.mineFor === uid) set({ mine: r.ok ? r.data.ids : [] }); });
+        set({ mineFor: uid, mine: null, reminders: [] });
+        if (uid) showsApi('mine', null, { method: 'GET' }).then((r) => { if (state.mineFor === uid) set({ mine: r.ok ? r.data.ids : [], reminders: (r.ok && r.data.remind) || [] }); });
     }, [uid]);
     const id = show?.id;
     const going = Boolean(uid && s.mine?.includes(id));
@@ -63,5 +80,12 @@ export const useGoing = (show) => {
         else set(before);
         return res;
     }, [id, show?.going]);
-    return { going, count, setGoing };
+    const setRemind = useCallback(async (on) => {
+        const before = state.reminders;
+        set({ reminders: on ? [...new Set([...before, id])] : before.filter(x => x !== id) });
+        const res = await showsApi('remind', { id, on });
+        if (!res.ok) set({ reminders: before });
+        return res;
+    }, [id]);
+    return { going, count, setGoing, remind: going && s.reminders.includes(id), setRemind };
 };

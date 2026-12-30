@@ -4,22 +4,28 @@
  * check that each one is still right. Shared pieces are in src/lib/showListings.js.
  *
  *   GET  /api/forms?type=shows                          live shows, cached at the edge
- *   GET  /api/forms?type=shows&action=mine              ids of shows you're going to
+ *   GET  /api/forms?type=shows&action=show&id=…         one live show with its artists, songs and details, cached at the edge
+ *   GET  /api/forms?type=shows&action=mine              ids of shows you're going to, and which to remind you about
  *   POST /api/forms?type=shows&action=going             { id, on }: signed in
+ *   POST /api/forms?type=shows&action=remind            { id, on }: a reminder the day before; signed in and going
+ *   POST /api/forms?type=shows&action=my-link           { id }: an approved creator's own counted link to a show
  *   POST /api/forms?type=shows&action=report            { id, what }: signed in, one each
  *   GET  /api/forms?type=shows&action=picks             your city, types of show and the weekend note
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
- *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, save, status
+ *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, details, artists, songs, saved artists, save, status, delete
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
  * Collections, written only here: show_listings; show_taps (one doc per show per
  * day, counts by where the tap came from, nothing about the person);
- * show_going (one doc per person per show); show_reports.
+ * show_going (one doc per person per show); show_reports; show_links (a creator's
+ * link to a show and how many went on to the ticket page from it).
  */
 import crypto from 'node:crypto';
 import { getDb, FieldValue, istDate, nowIso } from './db.js';
+import { artistKey, cleanLineup } from '../../src/lib/artists.js';
 import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from '../../src/lib/showListings.js';
 import { savePicture } from './media.js';
+import { fillFromSaved, listSaved, loadSaved, rememberSongs, removeSaved, saveArtist } from './savedArtists.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
 const LISTINGS = 'show_listings';
@@ -45,7 +51,23 @@ const copyBanner = async (url) => {
 };
 const isOurs = (url) => /^https:\/\/(firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//.test(url);
 
-/* What the team typed, cleaned. */
+/* What to know before going: the same fields as our own shows (upcoming_events.info). */
+const readInfo = (v = {}) => {
+    const i = v || {};
+    return Object.fromEntries(Object.entries({
+        languages: str(i.languages, 60),
+        dressCode: str(i.dressCode, 60),
+        seating: ['standing', 'seated', 'mixed'].includes(i.seating) ? i.seating : '',
+        venueType: ['indoor', 'outdoor', 'both'].includes(i.venueType) ? i.venueType : '',
+        parking: i.parking === true,
+        accessible: i.accessible === true,
+        kidFriendly: i.kidFriendly === true,
+        petFriendly: i.petFriendly === true,
+    }).filter(([, x]) => x));
+};
+const lines = (v) => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => str(x, 160)).filter(Boolean).slice(0, 15);
+
+/* What the team typed, cleaned. artists is the full line-up (src/lib/artists.js); lineup is just their names, for lists. */
 export const readListing = (b = {}) => {
     const ticketUrl = https(b.ticketUrl);
     const free = b.free === true;
@@ -53,12 +75,19 @@ export const readListing = (b = {}) => {
     const priceTo = free ? null : rupees(b.priceTo);
     const date = day(b.date);
     const endDate = day(b.endDate);
+    const names = (Array.isArray(b.lineup) ? b.lineup : String(b.lineup || '').split(',')).map(x => str(x, 60)).filter(Boolean);
+    const artists = cleanLineup(Array.isArray(b.artists) ? b.artists : names.map(name => ({ name })));
     return {
         title: str(b.title, 140),
         type: SHOW_TYPES.includes(b.type) ? b.type : '',
         description: String(b.description ?? '').trim().slice(0, 1200),
         image: https(b.image),
-        lineup: (Array.isArray(b.lineup) ? b.lineup : String(b.lineup || '').split(',')).map(x => str(x, 60)).filter(Boolean).slice(0, 20),
+        artists,
+        lineup: artists.map(a => a.name),
+        info: readInfo(b.info),
+        know: lines(b.know),
+        address: str(b.address, 240),
+        endTime: clock(b.endTime),
         date,
         endDate: endDate > date ? endDate : '',
         time: clock(b.time),
@@ -96,6 +125,19 @@ export const liveListings = async (db, today = istDate()) => {
         .map(({ id, ...l }) => publicListing(id, l));
 };
 
+/* Everything on a show's own page. Songs found only by the artist's name wait for a person to say they're right. */
+export const fullListing = (id, l) => ({
+    ...publicListing(id, l),
+    ...Object.fromEntries(['info', 'know', 'address', 'endTime', 'ticketTypes'].map(k => [k, l[k]]).filter(([, v]) => v && Object.keys(v).length)),
+    artists: cleanLineup((l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }))).map(a => (a.unsure ? { ...a, songs: [] } : a))),
+});
+
+const oneListing = async (db, id) => {
+    const snap = await db.collection(LISTINGS).doc(str(id, 60) || '-').get();
+    if (!snap.exists || snap.data().status !== 'live') throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
+    return { show: fullListing(snap.id, snap.data()) };
+};
+
 const CODE = 'abcdefghjkmnpqrstuvwxyz23456789';
 const makeCode = () => Array.from({ length: 6 }, () => CODE[crypto.randomInt(0, CODE.length)]).join('');
 const dedupeKey = (l) => `${l.title.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${l.date}`;
@@ -107,6 +149,44 @@ const adminList = async (db) => {
     return { shows: snap.docs.map(d => ({ id: d.id, ...d.data() })), today: istDate() };
 };
 
+/*
+ * Fills a listing's page from its ticket page: artists, address, when it ends,
+ * ticket types and what to know. Only what's empty is filled, so nothing the team
+ * wrote changes; ticket types follow the page, as the price does.
+ */
+const withDetails = (l, read) => {
+    const more = read?.more;
+    if (!more) return l;
+    const have = l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }));
+    const found = new Map(more.artists.map(a => [artistKey(a.name), a]));
+    const artists = [
+        ...have.map((a) => {
+            const seen = found.get(artistKey(a.name));
+            found.delete(artistKey(a.name));
+            return seen ? { ...a, ...Object.fromEntries(['role', 'instagram', 'spotify', 'appleId'].filter(k => !a[k] && seen[k]).map(k => [k, seen[k]])) } : a;
+        }),
+        ...found.values(),
+    ].slice(0, 40);
+    const sitting = read.sessions.find(s => s.date === l.date && s.time === l.time) || read.sessions.find(s => s.date === l.date);
+    return {
+        ...l,
+        artists,
+        lineup: artists.map(a => a.name),
+        info: { ...more.info, ...(l.info || {}) },
+        know: l.know?.length ? l.know : more.know,
+        address: l.address || more.address,
+        age: l.age || more.age,
+        gates: l.gates || more.gates,
+        endTime: l.endTime || (l.endDate ? '' : sitting?.end || ''),
+        ticketTypes: more.ticketTypes,
+        detailsAt: nowIso(),
+    };
+};
+
+/* The same listing with its artists filled from the saved ones (savedArtists.js). */
+const withSaved = (l, saved) => (l.artists?.length ? { ...l, artists: l.artists.map(a => fillFromSaved(a, saved)) } : l);
+const savedFor = (db, l) => loadSaved(db, (l.artists || []).map(a => a.name));
+
 const adminRead = async (db, body, { reader = fetchPage } = {}) => {
     const url = https(body.url);
     if (!url) throw new ShowError('LINK', 'Paste the full https link of the ticket page.');
@@ -115,13 +195,18 @@ const adminRead = async (db, body, { reader = fetchPage } = {}) => {
         const show = { ticketUrl: url, platform: platformOf(url) };
         return { found: false, show, note: 'That site didn’t let us read the page, so fill this in by hand.' };
     }
-    const { found, show, banner } = readShowHtml(page.html, url);
+    const html = readShowHtml(page.html, url);
+    const { found, banner } = html;
+    const filled = withDetails(html.show, html);
+    const show = withSaved(filled, await savedFor(db, filled));
     // Shown from the ticket site for now: saving the show makes our own copy.
     const read = { found, show: { ...show, ...(banner ? { image: banner } : {}) } };
     return { ...read, note: read.found ? null : 'The page doesn’t list its details in a way we can read, so fill this in by hand.' };
 };
 
-const adminSave = async (db, body, { staffEmail, banner = copyBanner }) => {
+const ticketTypes = (v) => (Array.isArray(v) ? v : []).map(x => ({ name: str(x?.name, 60), price: rupees(x?.price), soldOut: x?.soldOut === true })).filter(x => x.name && x.price).slice(0, 12);
+
+const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) => {
     const l = readListing(body.show);
     if (!l.title) throw new ShowError('VALIDATION', 'Add the name of the show.');
     const publish = body.publish === true;
@@ -142,9 +227,17 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner }) => {
         l.image = await banner(l.image);
         if (!l.image) throw new ShowError('BANNER', 'We couldn’t copy that banner. Remove it, or upload the picture yourself.');
     }
+    // Kept from before: which Apple Music page is theirs, for finding songs later.
+    const appleIds = new Map((old.artists || []).concat(Array.isArray(body.show?.artists) ? body.show.artists : []).filter(a => /^\d+$/.test(a?.appleId || '')).map(a => [artistKey(a.name), a.appleId]));
+    l.artists = l.artists.map(a => (appleIds.has(artistKey(a.name)) ? { ...a, appleId: appleIds.get(artistKey(a.name)) } : a));
+    // A new show picks up saved artists. An edit is left as the person made it.
+    if (!before) Object.assign(l, withSaved(l, await savedFor(db, l)));
     const now = nowIso();
     const next = {
         ...l,
+        ticketTypes: old.ticketTypes || ticketTypes(body.show?.ticketTypes),
+        detailsAt: old.detailsAt || (body.show?.detailsAt ? now : null),
+        songsAt: old.songsAt || null,
         dedupe: key,
         status: publish ? 'live' : old.status || 'draft',
         // A person has just looked at it: whatever the checks flagged is settled.
@@ -163,6 +256,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner }) => {
         updatedBy: staffEmail,
     };
     await ref.set(next);
+    if (old.status === 'live' && next.status === 'live') await tellAboutChange(db, { id: ref.id, ...old }, next, send);
     return { show: { id: ref.id, ...next } };
 };
 
@@ -191,7 +285,8 @@ const sharesAWord = (a, b) => { const other = words(b); return [...words(a)].som
  */
 export const compareWithPage = (l, page) => {
     if (page.status === 404 || page.status === 410) return { ...l, link: 'broken', check: 'differs', flags: ['The ticket link doesn’t open'] };
-    const { found, show, sessions } = page.html ? readShowHtml(page.html, l.ticketUrl) : { found: false };
+    const read = page.html ? readShowHtml(page.html, l.ticketUrl) : { found: false };
+    const { found, show, sessions } = read;
     if (!found) return { ...l, check: 'unread', flags: [] };
     const flags = [];
     if (show.title && !sharesAWord(show.title, l.title)) flags.push(`The ticket page is for “${show.title}”`);
@@ -204,7 +299,7 @@ export const compareWithPage = (l, page) => {
     const filled = Object.fromEntries(['date', 'time', 'gates', 'venue', 'city', 'type'].filter(k => !l[k] && show[k]).map(k => [k, show[k]]));
     if (filled.time && times.length) [filled.time] = times;
     const price = show.priceFrom && !l.free ? { priceFrom: show.priceFrom, priceTo: show.priceTo || null } : {};
-    return { ...l, ...filled, ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
+    return { ...withDetails({ ...l, ...filled }, read), ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
 };
 
 /* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
@@ -221,7 +316,8 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
     // One at a time, so two of the same show in one group can't both get in.
     for (const [i, raw] of list.entries()) {
         // Never featured, paid or coded from an import: those are the team's to decide.
-        const l = compareWithPage({ ...raw, image: '', description: '', code: '', codeNote: '', pinned: false, promoted: false, national: false }, pages[i]);
+        const compared = compareWithPage({ ...raw, image: '', description: '', code: '', codeNote: '', pinned: false, promoted: false, national: false }, pages[i]);
+        const l = withSaved(compared, await savedFor(db, compared));
         const skip = (why) => skipped.push({ title: l.title, why });
         if (l.date && lastDay(l) < today) { skip('it has already happened'); continue; }
         if (ours.has(dedupeKey(l))) { skip('Newbi sells this one itself'); continue; }
@@ -258,11 +354,12 @@ const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = c
         const page = await reader(first.ticketUrl).catch(() => ({ status: 0, html: '' }));
         const from = !first.image && page.html ? readShowHtml(page.html, first.ticketUrl).banner : '';
         const image = from ? await banner(from) : '';
+        const saved = await savedFor(db, compareWithPage(first, page));
         // Read again: someone may have edited or published it while the page loaded.
         return db.runTransaction(async (tx) => {
             const l = (await tx.get(ref)).data();
             if (l?.status !== 'draft' || l.ticketUrl !== first.ticketUrl) return l ? { id, ...l } : null;
-            const seen = compareWithPage(l, page);
+            const seen = withSaved(compareWithPage(l, page), saved);
             // Not getting through this time doesn't undo what an earlier look found.
             if (seen.check === 'unread' && l.check) return { id, ...l };
             const next = { ...seen, image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
@@ -273,16 +370,104 @@ const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = c
     return { shows: shows.filter(Boolean) };
 };
 
+/* Fills in the page of a few shows, live ones too (withDetails). Never touches the name, date, price or status. */
+const adminDetails = async (db, body, { staffEmail, reader = fetchPage }) => {
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(id => str(id, 60)).filter(Boolean))].slice(0, 10);
+    const shows = await Promise.all(ids.map(async (id) => {
+        const ref = db.collection(LISTINGS).doc(id);
+        const first = (await ref.get()).data();
+        if (!first) return null;
+        const page = first.ticketUrl ? await reader(first.ticketUrl).catch(() => ({ status: 0, html: '' })) : { html: '' };
+        const read = page.html ? readShowHtml(page.html, first.ticketUrl) : null;
+        const saved = await savedFor(db, withDetails(first, read?.found ? read : null));
+        return db.runTransaction(async (tx) => {
+            const l = (await tx.get(ref)).data();
+            if (!l) return null;
+            // Looked at, even when the page said nothing, so it isn't offered again and again.
+            const next = { ...withSaved(withDetails(l, read?.found ? read : null), saved), detailsAt: nowIso(), updatedAt: nowIso(), updatedBy: staffEmail };
+            tx.set(ref, next);
+            return { id, ...next };
+        });
+    }));
+    return { shows: shows.filter(Boolean) };
+};
+
+/* One show's artists, changed safely while other edits go on. change(artist) → the new one. */
+const changeArtists = (db, id, change, extra = {}) => {
+    const ref = db.collection(LISTINGS).doc(str(id, 60) || '-');
+    return db.runTransaction(async (tx) => {
+        const l = (await tx.get(ref)).data();
+        if (!l) throw new ShowError('NOT_FOUND', 'That show isn’t here any more.', 404);
+        const artists = (l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }))).map(change);
+        const patch = { artists, lineup: artists.map(a => a.name), ...extra };
+        tx.update(ref, patch);
+        return { show: { id: ref.id, ...l, ...patch } };
+    });
+};
+
+/*
+ * Songs and photos the admin's browser looked up (src/components/admin/shows/fillArtists.js).
+ * Fills only what's empty. unsure: found by name alone, so the page waits for "right artist".
+ */
+const adminArtists = async (db, body) => {
+    const found = new Map((Array.isArray(body.artists) ? body.artists : []).slice(0, 40).map(a => [artistKey(a?.name), a]));
+    return changeArtists(db, body.id, (a) => {
+        const f = found.get(artistKey(a.name));
+        if (!f) return a;
+        const [clean] = cleanLineup([{ ...f, name: a.name }]);
+        const songs = !a.songs?.length && clean.songs.length ? { songs: clean.songs, unsure: f.unsure === true } : {};
+        return { ...a, ...songs, ...(!a.image && clean.image ? { image: clean.image } : {}) };
+    }, { songsAt: nowIso() });
+};
+
+/* Songs found by name: right ones go on the page and are kept for the artist's next show, wrong ones are dropped. */
+const adminSongs = async (db, body, { staffEmail }) => {
+    const key = artistKey(body.name);
+    const out = await changeArtists(db, body.id, a => (artistKey(a.name) !== key ? a : body.ok === true ? { ...a, unsure: false } : { ...a, unsure: false, songs: [] }));
+    if (body.ok === true) await rememberSongs(db, out.show.artists.find(a => artistKey(a.name) === key), staffEmail);
+    return out;
+};
+
+const adminSaved = (db) => listSaved(db);
+const adminSavedSave = async (db, body, { staffEmail }) => {
+    const { error, ...out } = await saveArtist(db, body, staffEmail);
+    if (error) throw new ShowError('VALIDATION', error);
+    return out;
+};
+
+/* Gone for good, up to 10 at a time, with who was going, reports, taps and creators’ links. Squads for them say the show isn’t listed any more. */
+const deleteOne = async (db, id) => {
+    // The show first, so nothing can be added to it while the rest goes.
+    await db.collection(LISTINGS).doc(id).delete();
+    for (const name of ['show_going', 'show_reports', 'show_taps', 'show_links']) {
+        for (;;) {
+            const snap = await db.collection(name).where('show', '==', id).limit(400).get();
+            if (snap.empty) break;
+            const batch = db.batch();
+            snap.docs.forEach(d => batch.delete(d.ref));
+            await batch.commit();
+        }
+    }
+};
+const adminDelete = async (db, body) => {
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(id => str(id, 60)).filter(id => id && !id.includes('/')))].slice(0, 10);
+    if (!ids.length) throw new ShowError('VALIDATION', 'Pick the shows to delete.');
+    await Promise.all(ids.map(id => deleteOne(db, id)));
+    return { deleted: ids };
+};
+
 /* Taps by day and by place, newest first. */
 const adminTaps = async (db, body) => {
     const snap = await db.collection('show_taps').where('show', '==', str(body.id, 60)).limit(400).get();
     const days = snap.docs.map(d => d.data()).sort((a, b) => b.day.localeCompare(a.day));
     const by = {};
     days.forEach(d => Object.entries(d).forEach(([k, n]) => { if (k.startsWith('from_')) by[k.slice(5)] = (by[k.slice(5)] || 0) + n; }));
-    return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by };
+    const links = (await db.collection('show_links').where('show', '==', str(body.id, 60)).limit(200).get()).docs.map(d => d.data()).filter(x => x.taps > 0);
+    const creators = links.sort((a, b) => b.taps - a.taps).slice(0, 50).map(x => ({ name: x.name, taps: x.taps }));
+    return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by, creators };
 };
 
-const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 
@@ -311,7 +496,66 @@ export const setGoing = async (db, { id, on }, uid) => {
 
 const mineGoing = async (db, uid) => {
     const snap = await db.collection('show_going').where('uid', '==', uid).limit(300).get();
-    return { ids: snap.docs.map(d => d.data().show) };
+    return { ids: snap.docs.map(d => d.data().show), remind: snap.docs.filter(d => d.data().remind).map(d => d.data().show) };
+};
+
+/* A reminder the day before, only for someone who asked and is going. */
+export const setReminder = async (db, { id, on }, uid) => {
+    const ref = db.collection('show_going').doc(`${str(id, 60) || '-'}_${uid}`);
+    await db.runTransaction(async (tx) => {
+        if (!(await tx.get(ref)).exists) throw new ShowError('NOT_GOING', 'Say you’re going first.');
+        tx.update(ref, { remind: on === true });
+    });
+    return { remind: on === true };
+};
+
+/* An approved creator's own link to a show: one each, counted on /go. Nothing about who tapped is kept. */
+export const creatorLink = async (db, { id }, uid) => {
+    const show = str(id, 60) || '-';
+    const [listing, creator] = await Promise.all([db.collection(LISTINGS).doc(show).get(), db.collection('creators').doc(uid).get()]);
+    if (!listing.exists || listing.data().status !== 'live') throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
+    if (creator.data()?.profileStatus !== 'approved') throw new ShowError('FORBIDDEN', 'Only approved creators have their own links.', 403);
+    const ref = db.collection('show_links').doc(`${show}_${uid}`);
+    const link = await db.runTransaction(async (tx) => {
+        const had = await tx.get(ref);
+        if (had.exists) return had.data();
+        const made = { show, uid, code: makeCode(), name: str(creator.data().name || creator.data().displayName, 80) || 'Creator', taps: 0, createdAt: nowIso() };
+        tx.set(ref, made);
+        return made;
+    });
+    return { code: link.code, taps: link.taps || 0 };
+};
+
+const sendDefault = async (...args) => (await import('./notify.js')).notify(...args);
+const goingWithReminder = async (db, show) => (await db.collection('show_going').where('show', '==', show).limit(1000).get()).docs.filter(d => d.data().remind);
+const about = (id, l) => ({ showId: id, eventName: l.title, venue: [l.venue, l.city].filter(Boolean).join(', '), date: l.date, time: l.time || l.gates || '', image: l.image || '' });
+
+/* The date, time or venue of a live show changed: whoever asked for a reminder hears about it. */
+const tellAboutChange = async (db, old, next, send = sendDefault) => {
+    if (!['date', 'time', 'venue'].some(k => old[k] && next[k] !== old[k]) || lastDay(next) < istDate()) return;
+    const people = await goingWithReminder(db, old.id);
+    await Promise.allSettled(people.map(d => send('show-changed', d.data().uid, about(old.id, next))));
+};
+
+/* The day before: one reminder each for people who asked. Run by the daily mail worker. */
+export const runShowReminders = async (db, { now = Date.now(), deadline = Date.now() + 8000, send = sendDefault } = {}) => {
+    const tomorrow = istDate(new Date(now + 86_400_000));
+    const shows = (await db.collection(LISTINGS).where('date', '==', tomorrow).limit(200).get()).docs.filter(d => d.data().status === 'live');
+    let sent = 0;
+    for (const show of shows) {
+        for (const d of await goingWithReminder(db, show.id)) {
+            if (Date.now() > deadline) return { sent };
+            const claimed = await db.runTransaction(async (tx) => {
+                const cur = (await tx.get(d.ref)).data();
+                if (!cur?.remind || cur.remindedFor === tomorrow) return false;
+                tx.update(d.ref, { remindedFor: tomorrow });
+                return true;
+            }).catch(() => false);
+            if (!claimed) continue;
+            await send('show-reminder', d.data().uid, about(show.id, show.data())).then(() => { sent += 1; }, e => console.warn('[shows] reminder:', e.message));
+        }
+    }
+    return { sent };
 };
 
 const REPORTS = { date: 'Someone says the date or venue is wrong', price: 'Someone says the price is wrong', link: 'Someone says the ticket link doesn’t work', off: 'Someone says it’s cancelled or sold out' };
@@ -329,13 +573,18 @@ export const reportShow = async (db, { id, what }, uid) => {
     return { reported: true };
 };
 
-export const handleShows = async (req, res, { db = getDb(), verify, staff, reader, banner } = {}) => {
+export const handleShows = async (req, res, { db = getDb(), verify, staff, reader, banner, send } = {}) => {
     const action = String(req.query?.action || '');
     try {
         if (req.method === 'GET' && !action) {
             const shows = await liveListings(db);
             res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
             return res.status(200).json({ success: true, shows });
+        }
+        if (req.method === 'GET' && action === 'show') {
+            const one = await oneListing(db, req.query?.id);
+            res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+            return res.status(200).json({ success: true, ...one });
         }
         res.setHeader('Cache-Control', 'private, no-store');
         const verifyToken = verify || (await import('./auth.js')).verifyToken;
@@ -349,11 +598,13 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff, reade
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
         const body = req.body || {};
         if (action === 'going') return res.status(200).json({ success: true, ...(await setGoing(db, body, user.uid)) });
+        if (action === 'remind') return res.status(200).json({ success: true, ...(await setReminder(db, body, user.uid)) });
+        if (action === 'my-link') return res.status(200).json({ success: true, ...(await creatorLink(db, body, user.uid)) });
         if (action === 'report') return res.status(200).json({ success: true, ...(await reportShow(db, body, user.uid)) });
         if (ADMIN[action]) {
             const isStaff = staff || (await import('./mailing.js')).isStaffCaller;
             if (!(await isStaff(user, db))) throw new ShowError('FORBIDDEN', 'Only the Newbi team can do this.', 403);
-            return res.status(200).json({ success: true, ...(await ADMIN[action](db, body, { staffEmail: user.email || user.uid, ...(reader ? { reader } : {}), ...(banner ? { banner } : {}) })) });
+            return res.status(200).json({ success: true, ...(await ADMIN[action](db, body, { staffEmail: user.email || user.uid, ...(reader ? { reader } : {}), ...(banner ? { banner } : {}), ...(send ? { send } : {}) })) });
         }
         return res.status(400).json({ success: false, error: 'Unknown action' });
     } catch (e) {
@@ -379,11 +630,14 @@ export const handleGo = async (req, res, { db = getDb() } = {}) => {
         const doc = snap.docs[0];
         if (!doc || doc.data().status !== 'live' || !isTicketLink(doc.data().ticketUrl)) return leave(home);
         if (!BOT.test(String(req.headers['user-agent'] || ''))) {
-            const from = TAP_SOURCES.includes(req.query?.s) ? req.query.s : 'link';
+            const by = /^[a-z0-9]{6}$/.test(String(req.query?.by || '')) ? req.query.by : '';
+            const mine = by && (await db.collection('show_links').where('code', '==', by).limit(1).get()).docs.find(d => d.data().show === doc.id);
+            const from = mine ? 'creator' : TAP_SOURCES.includes(req.query?.s) ? req.query.s : 'link';
             const today = istDate();
             await Promise.all([
                 db.collection('show_taps').doc(`${doc.id}_${today}`).set({ show: doc.id, day: today, total: FieldValue.increment(1), [`from_${from}`]: FieldValue.increment(1) }, { merge: true }),
                 db.collection(LISTINGS).doc(doc.id).update({ taps: FieldValue.increment(1) }),
+                mine && mine.ref.update({ taps: FieldValue.increment(1) }),
             ]).catch(e => console.warn('[go] not counted:', e.message));
         }
         return leave(doc.data().ticketUrl);
@@ -404,10 +658,11 @@ export const checkAgainst = (l, page, now = nowIso()) => {
     }
     // Many ticket sites turn robots away. That says nothing about the show, so nothing changes.
     if (!page.html) return { triedAt: now };
-    const { found, show, sessions } = readShowHtml(page.html, l.ticketUrl);
+    const { found, show, sessions, more } = readShowHtml(page.html, l.ticketUrl);
     if (!found) return { link: 'ok', triedAt: now };
     const patch = { link: 'ok', checkedAt: now, triedAt: now, ...(show.soldOut === undefined ? {} : { soldOut: show.soldOut }) };
     if (show.priceFrom && !l.free && (show.priceFrom !== l.priceFrom || (show.priceTo || null) !== (l.priceTo || null))) { patch.priceFrom = show.priceFrom; patch.priceTo = show.priceTo || null; }
+    if (more?.ticketTypes.length) patch.ticketTypes = more.ticketTypes;
     if (sessions.length && !sessions.some(s => s.date === l.date)) flags.add(`The ticket page now says ${show.date}`);
     if (show.cancelled) flags.add('The ticket page says it’s cancelled');
     return { ...patch, flags: [...flags] };

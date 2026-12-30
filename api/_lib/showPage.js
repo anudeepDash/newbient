@@ -12,6 +12,7 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { isTicketLink, platformOf, typesIn } from '../../src/lib/showListings.js';
+import { districtFacts, ticketTypesIn } from './showFacts.js';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_PICTURE = 8 * 1024 * 1024;
@@ -93,7 +94,7 @@ const fetchSkillBox = async (url, slug, opts) => {
             startDate: local(e.date_from),
             endDate: local(e.date_to),
             genre: [e.category_name, ...[].concat(e.subcategories || []).map(x => (typeof x === 'string' ? x : x?.category_name || x?.name))].filter(Boolean).join(', '),
-            location: { name: /to be announced|^tba$/i.test(e.venue_name || '') ? '' : e.venue_name || '', address: { addressLocality: e.city_name || '' } },
+            location: { name: /to be announced|^tba$/i.test(e.venue_name || '') ? '' : e.venue_name || '', address: { addressLocality: e.city_name || '', streetAddress: e.venue_address || '' } },
             offers: (amounts.length ? amounts : e.is_free_ticket === true ? [0] : []).map(price => ({ price, ...(soldOut ? { availability: 'SoldOut' } : {}) })),
             image: e.meta_event_cover_image || '',
         }),
@@ -149,6 +150,12 @@ const prices = (offers) => {
     return all.length ? { from: Math.min(...all), to: Math.max(...all) } : null;
 };
 
+/* "763, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038": one line, without the venue's name or the country. */
+const addressLine = (place, address) => {
+    const line = decode(typeof place.address === 'string' ? place.address : address.streetAddress).replace(/,?\s*India\.?$/i, '').slice(0, 240);
+    return line.toLowerCase() === decode(place.name).toLowerCase() ? '' : line;
+};
+
 /* The Piano Man writes its shows out plainly: the name, "01.01.27", "SEATING TIME 8:30PM" and a price per section. */
 const pianoMan = (html) => {
     const part = (name) => decode(new RegExp(`class="${name}[^"]*">([\\s\\S]*?)</div>`).exec(html)?.[1]);
@@ -169,8 +176,9 @@ const SITES = [[/^https:\/\/(www\.)?thepianoman\.in\/event\//, pianoMan]];
 
 /*
  * What the page says. Only what was found: a missing field is left out, never guessed.
- * → { found, show, sessions: [{ date, time }], banner }. show is the first sitting;
- * sessions has all of them.
+ * → { found, show, sessions: [{ date, time, end }], banner, more }. show is the first
+ * sitting; sessions has all of them; more is what fills the show's own page
+ * (showFacts.js): artists, address, ticket types and what to know.
  */
 export const readShowHtml = (html, url) => {
     const platform = platformOf(url);
@@ -181,7 +189,7 @@ export const readShowHtml = (html, url) => {
     if (!events.length) events.push(...SITES.filter(([re]) => re.test(url)).map(([, read]) => read(String(html))).filter(Boolean));
     const event = events[0];
     const meta = (name) => decode(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)`, 'i').exec(html)?.[1]);
-    if (!event) return { found: false, sessions: [], banner: '', show: { ticketUrl: url, platform, title: meta('og:title').slice(0, 140) } };
+    if (!event) return { found: false, sessions: [], banner: '', more: null, show: { ticketUrl: url, platform, title: meta('og:title').slice(0, 140) } };
     const start = inIndia(event.startDate);
     const end = inIndia(event.endDate);
     const place = [].concat(event.location || [])[0] || {};
@@ -211,7 +219,17 @@ export const readShowHtml = (html, url) => {
     return {
         found: true,
         // Only the same show: some pages list other shows too.
-        sessions: events.filter(e => e.name === event.name).map(e => inIndia(e.startDate)).filter(s => s.date),
+        // An end a minute or so before midnight is a filler, not a time.
+        sessions: events.filter(e => e.name === event.name).map((e) => {
+            const [from, to] = [inIndia(e.startDate), inIndia(e.endDate)];
+            return { ...from, ...(to.time && !/^23:5/.test(to.time) && Date.parse(to.date) - Date.parse(from.date) <= 86400000 ? { end: to.time } : {}) };
+        }).filter(s => s.date),
+        more: {
+            artists: [], info: {}, know: [], age: '', gates: show.gates || '',
+            ...(platform === 'District' ? districtFacts(html) : null),
+            address: addressLine(place, address),
+            ticketTypes: ticketTypesIn(event.offers),
+        },
         banner: pictureOf(event.image, url) || pictureOf(meta('og:image'), url),
         show: Object.fromEntries(Object.entries(show).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))),
     };

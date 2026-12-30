@@ -32,8 +32,11 @@ export const missingToPublish = (l) => [
 
 export const lastDay = (l) => (l.endDate && l.endDate > l.date ? l.endDate : l.date);
 
-/* Our counted link to the ticket page. from: where the tap was ('explore', 'show', 'whatsapp'…). */
-export const goPath = (code, from) => `/go/${encodeURIComponent(code)}${from ? `?s=${encodeURIComponent(from)}` : ''}`;
+/* Our counted link to the ticket page. from: where the tap was ('explore', 'show', 'whatsapp'…). by: the creator whose link they came in on. */
+export const goPath = (code, from, by) => {
+    const q = new URLSearchParams({ ...(from ? { s: from } : {}), ...(by ? { by } : {}) }).toString();
+    return `/go/${encodeURIComponent(code)}${q ? `?${q}` : ''}`;
+};
 
 const TYPE_WORDS = [['Comedy', /comed|stand-?up|open mic/i], ['Hip-hop', /hip.?hop|\brap\b/i], ['Techno', /techno/i], ['EDM', /\bedm\b|electronic|house music/i], ['Festival', /festival|\bfest\b/i], ['Indie', /indie/i], ['Punjabi', /punjabi/i], ['Bollywood', /bollywood/i], ['Rock and metal', /\brock\b|metal/i], ['Pop', /\bpop\b/i], ['Theatre', /theatre|\bplay\b/i], ['Classical and folk', /classical|folk|qawwali|ghazal|sufi/i], ['Club night', /club night|dj night|nightclub/i]];
 /* The types of show some words point to ("Punjabi hip-hop night" → Hip-hop, Punjabi). */

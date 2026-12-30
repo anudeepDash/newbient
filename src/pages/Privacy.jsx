@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '30 December 2026';
+const UPDATED = '31 December 2026';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -68,7 +68,8 @@ const sections = [
                 <UL items={[
                     'Your picks for shows: city, the types you like, and whether you asked for the weekend note on WhatsApp, with the date you turned it on or off.',
                     'Squads: when you start or join a squad for a show, everyone with its link sees your first name. You can leave at any time.',
-                    'Shows you say you’re going to, and problems you report on a show’s page. Other people see only how many are going, never who.',
+                    'Shows you say you’re going to, and problems you report on a show’s page. Other people see only how many are going, never who. If you ask for a reminder, we keep that too, send it the day before, and tell you if the show changes.',
+                    'Creators’ show links: when a creator shares their own link to a show, we count how many people went on to the ticket page from it. We don’t keep who they were.',
                     'Giveaway entries: your name, contact details, city, college, Instagram handle, your answer, tasks and referral points. The top entries’ names and scores, and the winner’s name, are shown on the giveaway page.',
                     'Searches in Explore: when you use the smart search, the words you type or say go to our AI provider to find shows (see Service providers). Voice search uses your browser’s own speech recognition, which may send the audio to the browser maker (Google in Chrome, Apple in Safari); we only receive the text. The microphone is only used when you tap it.',
                     'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in or a streak bonus), and your balance. Points are not money and are only ever used inside Newbi.',
@@ -181,8 +182,8 @@ const sections = [
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
-                    ['Apple Music', 'Song previews on some event and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
-                    ['Spotify', 'The music player on some event and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
+                    ['Apple Music', 'Song previews on some event, show and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
+                    ['Spotify', 'The music player on some event, show and campaign pages. It loads only when you tap Play, and Spotify may then set its own cookies.'],
                 ]} />
                 <P>
                     Some of these providers store data outside India. We use providers with recognised security practices, and we

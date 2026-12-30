@@ -38,3 +38,24 @@ export const findSongs = async (nameOrLink) => {
     const results = await ask('lookup', { id: String(id), entity: 'song', limit: '25' });
     return { artist: results.find(r => r.wrapperType === 'artist')?.artistName || '', songs: pickSongs(results) };
 };
+
+/** Several artists in one go, by Apple Music id. → Map(id → songs) */
+export const songsByIds = async (ids) => {
+    const results = await ask('lookup', { id: ids.join(','), entity: 'song', limit: '12' });
+    // Each artist comes first, then their songs (some credited to whoever they sang with).
+    const out = new Map();
+    let songs = null;
+    for (const r of results) {
+        if (r.wrapperType === 'artist') { songs = []; out.set(String(r.artistId), songs); } else songs?.push(r);
+    }
+    return new Map([...out].map(([id, list]) => [id, pickSongs(list)]));
+};
+
+/** By name alone, in one request: songs by whoever has exactly that name. A person should check they're the right artist. */
+export const songsByName = async (name) => {
+    const wanted = String(name || '').trim().toLowerCase();
+    const results = (await ask('search', { term: wanted, media: 'music', entity: 'song', attribute: 'artistTerm', limit: '40' }))
+        .filter(r => String(r.artistName || '').trim().toLowerCase() === wanted);
+    // Two artists can share a name: keep to the first one's songs, never a mix.
+    return pickSongs(results.filter(r => r.artistId === results[0].artistId));
+};
