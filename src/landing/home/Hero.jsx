@@ -50,14 +50,14 @@ function PathSticker({ path, order, active, nudge, onPick }) {
     const { ref, ...drag } = useThrow();
     const Icon = path.icon;
     return (
-        <span className={`absolute z-10 ${path.pos} ${nudge && !active ? 'nb-nudge' : ''}`} style={{ '--n': order }}>
+        <span className={`relative z-10 ${nudge && !active ? 'nb-nudge' : ''}`} style={{ '--n': order }}>
             <button
                 ref={ref}
                 type="button"
                 aria-pressed={active}
                 onClick={(e) => onPick(path.id, e.currentTarget)}
                 {...drag}
-                className={`nb-path ${STICKER} min-h-[50px] cursor-pointer touch-pan-y px-4 text-[15px] max-[359px]:gap-1.5 max-[359px]:px-2.5 max-[359px]:text-[13px] sm:px-5 sm:text-[17px] lg:min-h-[58px] lg:px-6 lg:text-[18px] ${active
+                className={`nb-path ${STICKER} min-h-[50px] cursor-pointer touch-pan-y px-4 text-[15px] max-[374px]:gap-1.5 max-[374px]:px-2.5 max-[374px]:text-[13px] sm:px-5 sm:text-[17px] lg:min-h-[58px] lg:px-6 lg:text-[18px] ${active
                     ? 'nb-path-slot border-dashed border-gray-950/35 dark:border-white/40'
                     : 'border-black bg-white text-black shadow-[4px_4px_0_#000] dark:shadow-[4px_4px_0_#39FF14]'}`}
                 style={{ rotate: `${path.tilt}deg` }}
@@ -132,7 +132,7 @@ function Torch({ start, onDone }) {
 }
 
 /*
- * Home hero. The stickers around the N. are the way in: pick what you are here
+ * Home hero. The stickers under the N. are the way in: pick what you are here
  * for and the card shows that one thing, with one main button.
  */
 export default function Hero({ onChooseAudience, hide = '' }) {
@@ -187,16 +187,19 @@ export default function Hero({ onChooseAudience, hide = '' }) {
                     </p>
                 </div>
 
-                <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-3 h-[252px] w-full max-w-[400px] sm:h-[320px] sm:max-w-[480px] lg:row-span-2 lg:mt-0 lg:h-[min(60svh,520px)] lg:max-w-[560px]">
+                <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-4 flex w-full max-w-[400px] flex-col items-center gap-3 sm:max-w-[440px] sm:gap-5 lg:row-span-2 lg:mt-0 lg:max-w-[470px] lg:gap-7">
                     <div aria-hidden="true" className="absolute inset-[12%] rounded-full bg-neon-green/25 blur-3xl dark:bg-neon-green/15" />
-                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-1/2 aspect-[579/476] h-[38%] -translate-x-1/2 -translate-y-1/2 lg:h-[54%] nb-mark-${path.id}`}>
+                    <div aria-hidden="true" className={`nb-mark relative aspect-[579/476] h-[84px] sm:h-[150px] lg:h-[min(36svh,320px)] nb-mark-${path.id}`}>
                         <img src={newbiIcon} alt="" width="579" height="476" draggable="false" className="h-full w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.25)]" />
                         <span onClick={tapDot} className="absolute bottom-0 right-0 h-[46%] w-[38%] rounded-full" />
                     </div>
-                    {paths.map((p, i) => <PathSticker key={p.id} path={p} order={i} nudge={!touched} active={p.id === path.id} onPick={pick} />)}
+                    {/* One tight group, two by two, right under the mark. */}
+                    <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-3 sm:gap-x-3 lg:gap-x-3.5 lg:gap-y-4">
+                        {paths.map((p, i) => <PathSticker key={p.id} path={p} order={i} nudge={!touched} active={p.id === path.id} onPick={pick} />)}
+                    </div>
                 </div>
 
-                <div ref={card} className="mt-4 scroll-mb-4 scroll-mt-24 pt-6 lg:mt-0 lg:max-w-[34rem] lg:self-start lg:pt-0">
+                <div ref={card} className="mt-3 scroll-mb-4 scroll-mt-24 pt-6 lg:mt-0 lg:max-w-[34rem] lg:self-start lg:pt-0">
                     <PathCard path={path} from={picked.from} onChooseAudience={onChooseAudience} />
                 </div>
             </div>

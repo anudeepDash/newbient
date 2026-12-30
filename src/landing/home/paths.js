@@ -5,7 +5,7 @@ import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import { APP_LINKS } from '../links';
 
 /*
- * What people come to newbi.live for. Each one is a sticker around the N. in the
+ * What people come to newbi.live for. Each one is a sticker under the N. in the
  * hero; picking it fills the card beside it. A link can open with one already
  * picked: newbi.live/?for=brand (also go, create, campus).
  *
@@ -21,7 +21,7 @@ export const PATHS = [
         text: 'Shows, guestlists and group trips. Book it, and your QR pass gets you in.',
         cta: { label: "See what's on", href: APP_LINKS.explore },
         more: { label: 'Join free', href: APP_LINKS.join },
-        pos: 'left-0 top-1', tilt: -4,
+        tilt: -2,
     },
     {
         id: 'create',
@@ -31,7 +31,7 @@ export const PATHS = [
         text: 'Make reels for shows and brands. Earn passes, products and paid work.',
         cta: { label: 'Become a creator', href: APP_LINKS.creatorApply },
         more: { label: 'How it works', to: '/creator' },
-        pos: 'right-1 top-1', tilt: 3,
+        tilt: 2,
     },
     {
         id: 'campus',
@@ -41,7 +41,7 @@ export const PATHS = [
         text: 'Fests, artists, sponsors and brand days, run with students at your college.',
         cta: { label: 'Talk about my college', to: '/#enquire', audience: 'college' },
         more: { label: 'What we do', to: '/what-we-do' },
-        pos: 'left-0 bottom-1', tilt: 3,
+        tilt: 2,
     },
     {
         id: 'brand',
@@ -51,6 +51,6 @@ export const PATHS = [
         text: 'Creators, events, campus and PR, planned and run by one team.',
         cta: { label: 'Plan a campaign', to: '/#enquire', audience: 'brand' },
         more: { label: 'What we do', to: '/what-we-do' },
-        pos: 'right-1 bottom-1', tilt: -3,
+        tilt: -2,
     },
 ];
