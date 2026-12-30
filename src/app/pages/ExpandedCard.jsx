@@ -36,7 +36,8 @@ const heroWidth = () => {
 
 /* The poster, edge to edge, fading into the card; the kind icon stands in when there's none.
    ambientColor: the admin's glow colour (lib/ambientColor.js). */
-export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [] }) => {
+/* whole: show a tall poster whole instead of cropping it (SmoothImage). */
+export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [], whole = false }) => {
     const shown = chips.filter(c => c && (c.node || isPresent(c.label)));
     return (
         <div className="relative aspect-video w-full shrink-0">
@@ -44,7 +45,7 @@ export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [] }) =>
             <div className="absolute inset-0" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)' }}>
                 {image ? (
                     <>
-                        <SmoothImage src={sizedImage(image, heroWidth())} placeholder={sizedImage(image, heroWidth() > 960 ? 960 : 160)} fetchPriority="high" className="relative h-full w-full object-cover" />
+                        <SmoothImage src={sizedImage(image, heroWidth())} placeholder={sizedImage(image, heroWidth() > 960 ? 960 : 160)} fetchPriority="high" whole={whole} className="relative h-full w-full object-cover" />
                         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.35)_100%)]" />
                     </>
                 ) : Icon ? (

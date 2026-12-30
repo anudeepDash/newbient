@@ -71,6 +71,10 @@ const ALIASES = {
     panchkula: 'chandigarh', nasik: 'nashik', secunderabad: 'hyderabad', benares: 'varanasi',
 };
 
+/* Every city we know, for a picker: the big ones first, the rest by name. */
+const BIG = ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai', 'Kolkata', 'Ahmedabad', 'Goa', 'Jaipur', 'Chandigarh', 'Kochi'];
+export const ALL_CITIES = [...BIG, ...Object.values(CITIES).map(c => c[2]).filter(n => !BIG.includes(n)).sort((a, b) => a.localeCompare(b))];
+
 /* How far away still counts as near: a trip you'd make for one evening. */
 export const NEAR_KM = 90;
 

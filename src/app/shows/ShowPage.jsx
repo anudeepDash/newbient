@@ -107,7 +107,7 @@ const ShowPage = ({ overlay = false }) => {
 
     const first = dayOf(show.date);
     const days = show.endDate ? `${format(first, 'EEE d MMM')} to ${format(dayOf(show.endDate), 'EEE d MMM')}` : format(first, 'EEEE d MMMM');
-    const times = [show.time && clock(show.time), show.gates && t('gates {time}', { time: clock(show.gates) })].filter(Boolean).join(', ');
+    const times = [show.time && clock(show.time), show.gates && t(show.time ? 'gates {time}' : 'Gates {time}', { time: clock(show.gates) })].filter(Boolean).join(', ');
     const place = [show.venue, show.city].filter(Boolean).join(', ');
     const map = show.mapUrl || (show.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null);
     const amount = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
@@ -115,16 +115,16 @@ const ShowPage = ({ overlay = false }) => {
 
     const bar = (
         <ActionBar onShare={() => shareLink({ title: show.title, url: `${APP_ORIGIN}/shows/${encodeURIComponent(show.id)}` })}>
-            {show.soldOut ? <BarStatus icon={Ticket}>{t('Sold out on {platform}.', { platform: show.platform })}</BarStatus>
+            {show.soldOut ? <BarStatus icon={Ticket}>{show.platform ? t('Sold out on {platform}.', { platform: show.platform }) : t('Sold out')}</BarStatus>
                 : show.linkBroken ? <BarStatus icon={Hourglass}>{t('Tickets: check back soon.')}</BarStatus>
-                    : <Button size="lg" href={goPath(show.go, 'show')} target="_blank" rel="noopener" className="flex-1">{t('Get tickets on {platform}', { platform: show.platform })}</Button>}
+                    : <Button size="lg" href={goPath(show.go, 'show')} target="_blank" rel="noopener" className="flex-1">{show.platform ? t('Get tickets on {platform}', { platform: show.platform }) : t('Get tickets')}</Button>}
         </ActionBar>
     );
 
     return (
         <ExpandedPage
             {...frame}
-            hero={<ExpandedHero image={show.image || brandThumb(show.title)} chips={[show.promoted && { label: t('Promoted'), tone: 'accent' }]} />}
+            hero={<ExpandedHero whole image={show.image || brandThumb(show.title)} chips={[show.promoted && { label: t('Promoted'), tone: 'accent' }]} />}
             bar={bar}
         >
             <ExpandedTitle title={show.title}>
@@ -147,7 +147,7 @@ const ShowPage = ({ overlay = false }) => {
                         <span className="block">{place}</span>
                         {map && <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green"><Navigation size={14} /> {t('Get directions')}</a>}
                     </Field>
-                    {price && <Field icon={Ticket} label={t('Tickets')}><span className="block">{price}</span>{!show.free && <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{t('Sold on {platform}. Check the final price there.', { platform: show.platform })}</span>}</Field>}
+                    {price && <Field icon={Ticket} label={t('Tickets')}><span className="block">{price}</span>{!show.free && show.platform && <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{t('Sold on {platform}. Check the final price there.', { platform: show.platform })}</span>}</Field>}
                     {show.lineup?.length > 0 && <Field icon={Mic2} label={t('Lineup')}>{show.lineup.join(', ')}</Field>}
                 </div>
             </Section>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cityLabelOf, isNear, nearestCity } from '../src/lib/cityGeo.js';
+import { ALL_CITIES, cityLabelOf, isNear, nearestCity } from '../src/lib/cityGeo.js';
 import { cityFromHeaders } from '../api/_lib/nearCity.js';
 
 describe('Which city is near', () => {
@@ -12,6 +12,12 @@ describe('Which city is near', () => {
         expect(isNear('', 'Delhi')).toBe(false);
         expect(cityLabelOf('bangalore')).toBe('Bengaluru');
         expect(cityLabelOf('Tiny Town')).toBe('Tiny Town');
+    });
+
+    it('offers every city once, by the name we use', () => {
+        expect(new Set(ALL_CITIES).size).toBe(ALL_CITIES.length);
+        expect(ALL_CITIES.length).toBeGreaterThan(50);
+        ALL_CITIES.forEach(c => expect(cityLabelOf(c)).toBe(c));
     });
 
     it('turns a point into a city, or nothing when none is close', () => {

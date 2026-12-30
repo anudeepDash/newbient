@@ -77,7 +77,7 @@ const DeckCard = React.forwardRef(({ item, depth, gone, entering, hint, handlers
         >
             <div className={cn('nb-deck-tilt relative', top && hint && 'nb-deck-nudge')}>
                 {/* The app's own card, the same as on Home and Creator. Solid here, so the cards behind don't show through it. */}
-                <Card {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />
+                <Card wholeImage {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />
                 {/* The front card catches the light under a mouse; the ones behind sit in its shadow. */}
                 <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 rounded-[1.75rem]', front ? 'nb-deck-glare' : 'bg-black/30')} />
             </div>

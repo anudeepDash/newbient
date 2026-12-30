@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Ticket from '../../icons/ticket';
 import Plus from '../../icons/plus';
 import Send from '../../icons/send';
+import Sparkles from '../../icons/sparkles';
 import Copy from '../../icons/copy';
 import Pencil from '../../icons/pencil';
 import EyeOff from '../../icons/eye-off';
@@ -21,6 +22,7 @@ import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, StatTile, Menu, 
 import { Panel } from '../../components/admin/ticketing/kit';
 import { Field, areaCls, fieldCls } from '../../components/admin/uploads/UploadKit';
 import { ImagePicker } from '../../components/admin/content/ContentKit';
+import ImportShowsSheet from '../../components/admin/ImportShowsSheet';
 import WeekendNoteSheet from '../../components/admin/WeekendNoteSheet';
 import { canSeeOutreach } from '../../components/admin/campaigns/outreach/outreachApi';
 import StudioSelect from '../../components/ui/StudioSelect';
@@ -35,7 +37,8 @@ import { APP_ORIGIN } from '../../app/host';
 /*
  * Shows sold on other apps, listed on Explore (api/_lib/showListings.js).
  * Paste a ticket link: the server reads what the page says and fills the form,
- * a person checks it and publishes. Shows we sell ourselves are in Ticket sales.
+ * a person checks it and publishes. Many at once: "Add with Claude"
+ * (components/admin/ImportShowsSheet). Shows we sell ourselves are in Ticket sales.
  * "To check" holds drafts and anything the daily check or a visitor flagged.
  */
 
@@ -81,7 +84,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
     };
     const save = async (publish) => {
         setBusy(publish ? 'publish' : 'save'); setError('');
-        const res = await showsApi('admin-save', { id: show?.id, show: form, publish, allowDuplicate: duplicate });
+        const res = await showsApi('admin-save', { id: show?.id, show: form, publish, allowDuplicate: duplicate }, { timeoutMs: 45000 });
         setBusy('');
         if (!res.ok) { setDuplicate(res.code === 'DUPLICATE'); setError(res.code === 'DUPLICATE' ? `${res.error} Save again to keep both.` : res.error); return; }
         toast(publish ? 'It’s live. Explore shows it within a few minutes.' : 'Saved.');
@@ -121,7 +124,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
                 <div className="space-y-5">
                     {note && <p className="rounded-xl bg-amber-500/10 p-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">{note}</p>}
                     {show?.flags?.length > 0 && <ul className="space-y-1 rounded-xl bg-amber-500/10 p-3 text-[13px] font-semibold text-amber-800 dark:text-amber-300">{show.flags.map(f => <li key={f}>{f}</li>)}</ul>}
-                    <ImagePicker label="Poster" hint="Only the organiser’s or artist’s own poster, with their OK" value={form.image} onChange={image => set({ image })} optional />
+                    <ImagePicker label="Banner" hint="Taken from the ticket page. Change it if there’s a better one" value={form.image} onChange={image => set({ image })} optional />
                     <Field label="Show"><input {...text('title')} /></Field>
                     <div className="grid grid-cols-2 gap-3">
                         <Field label="Type"><StudioSelect name="type" value={form.type} onChange={e => set({ type: e?.target ? e.target.value : e })} options={SHOW_TYPES.map(v => ({ value: v, label: v }))} placeholder="Pick one" /></Field>
@@ -190,6 +193,9 @@ const TapsSheet = ({ show, onClose }) => {
 const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
     const over = s.date && lastDay(s) < today;
     const flagged = s.status === 'live' && s.flags?.length > 0;
+    const missing = s.status === 'draft' ? missingToPublish(s) : [];
+    // What our own look at the ticket page found, for a show that came from Claude's list.
+    const checked = s.status === 'draft' && { match: 'Matches its ticket page', unread: 'We couldn’t check this one. Open its ticket page and compare.' }[s.check];
     return (
         <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <button type="button" onClick={() => onEdit(s)} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
@@ -197,7 +203,10 @@ const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
                 <span className="min-w-0">
                     <span className="block truncate text-[15px] font-bold">{s.title}</span>
                     <span className="block truncate text-[13px] text-gray-500">{[niceDate(s.date), s.venue, s.city].filter(Boolean).join(' · ')}</span>
-                    {flagged && <span className="mt-0.5 block text-[12px] font-semibold text-amber-700 dark:text-amber-300">{s.flags.join('. ')}</span>}
+                    {(flagged || (s.status === 'draft' && s.flags?.length > 0)) && <span className="mt-0.5 block text-[12px] font-semibold text-amber-700 dark:text-amber-300">{s.flags.join('. ')}</span>}
+                    {checked && <span className={`mt-0.5 block text-[12px] font-semibold ${s.check === 'match' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{checked}</span>}
+                    {missing.length > 0 && <span className="mt-0.5 block text-[12px] text-gray-500">Still needs {missing.join(', ')}</span>}
+                    {s.status === 'draft' && !s.image && <span className="mt-0.5 block text-[12px] text-gray-500">No banner, so it shows a Newbi one</span>}
                 </span>
             </button>
             <div className="flex shrink-0 items-center gap-2">
@@ -206,6 +215,8 @@ const Row = ({ s, today, onEdit, onStatus, onTaps }) => {
                     {s.soldOut && <Badge tone="gray">Sold out</Badge>}
                     {s.status === 'live' && <span className="whitespace-nowrap text-[13px] tabular-nums text-gray-500">{s.taps || 0} taps · {s.going || 0} going</span>}
                 </span>
+                {s.status === 'draft' && !over && !missing.length && !s.flags?.length && <Button variant="secondary" className="h-10" onClick={() => onStatus(s, 'live')}>Publish</Button>}
+                {s.status === 'draft' && s.ticketUrl && <Button as="a" href={s.ticketUrl} target="_blank" rel="noopener noreferrer" variant="ghost" className="h-10 w-10 px-0" aria-label={`Open the ticket page for ${s.title}`}><ExternalLink size={16} /></Button>}
                 {flagged && <Button variant="secondary" className="h-10" onClick={() => onStatus(s, 'live')}><CheckCircle size={14} /> It’s right</Button>}
                 <Menu title="Show actions" trigger={({ toggle }) => <Button variant="ghost" onClick={toggle} aria-label={`More for ${s.title}`} className="h-10 w-10 px-0"><MoreHorizontal size={17} /></Button>}>
                     <MenuItem icon={Pencil} onClick={() => onEdit(s)}>Edit</MenuItem>
@@ -230,6 +241,7 @@ const ShowListings = () => {
     const [editing, setEditing] = useState(null); // null | 'new' | a show
     const [taps, setTaps] = useState(null);
     const [note, setNote] = useState(false);
+    const [importing, setImporting] = useState(false);
     const role = useStore(s => s.user?.role);
 
     const load = useCallback(async () => {
@@ -267,8 +279,9 @@ const ShowListings = () => {
         <AdminCommunityHubLayout
             studioHeader={{ title: 'Listed shows', icon: Ticket, description: 'Shows on Explore whose tickets are sold on other apps' }}
             action={(
-                <div className="flex w-full gap-2 sm:w-auto">
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     {canSeeOutreach(role) && <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={() => setNote(true)}><Send size={15} /> Weekend note</Button>}
+                    <Button variant="secondary" className="h-11 flex-1 sm:flex-none" onClick={() => setImporting(true)}><Sparkles size={15} /> Add with Claude</Button>
                     <Button variant="accent" className="h-11 flex-1 sm:flex-none" onClick={() => setEditing('new')}><Plus size={15} /> Add a show</Button>
                 </div>
             )}
@@ -290,12 +303,13 @@ const ShowListings = () => {
                 ) : rows === null ? (
                     <Panel className="p-8 text-center text-[13px] text-gray-500">Loading shows…</Panel>
                 ) : !shown.length ? (
-                    <Panel><EmptyState icon={Ticket} title={rows.length ? 'Nothing here' : 'No shows listed yet'} description={rows.length ? 'Try another tab or search.' : 'Paste a ticket link and we fill in what the page says. You check it and publish.'} action={!rows.length && <Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> Add a show</Button>} /></Panel>
+                    <Panel><EmptyState icon={Ticket} title={rows.length ? 'Nothing here' : 'No shows listed yet'} description={rows.length ? 'Try another tab or search.' : 'Paste a ticket link, or let Claude find a whole list. You check each one and publish.'} action={!rows.length && <Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> Add a show</Button>} /></Panel>
                 ) : (
                     <Panel className="overflow-hidden"><ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">{shown.map(s => <Row key={s.id} s={s} today={today} onEdit={setEditing} onStatus={status} onTaps={setTaps} />)}</ul></Panel>
                 )}
             </div>
             <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={replace} />
+            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} onAdded={(list) => { list.forEach(replace); setFilter('check'); }} />
             <WeekendNoteSheet open={note} onClose={() => setNote(false)} />
             <TapsSheet show={taps} onClose={() => setTaps(null)} />
         </AdminCommunityHubLayout>
