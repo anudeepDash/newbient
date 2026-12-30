@@ -91,10 +91,10 @@ const FormPage = ({ overlay = false }) => {
             onClose={close}
             back={back}
             label={form.title}
-            hero={<ExpandedHero image={isPresent(form.image) ? form.image : null} ambientColor={form.ambientColor} icon={FormIcon} chips={[{ icon: MapPin, label: form.city }, { label: closed ? t('Closed') : null }]} />}
+            hero={<ExpandedHero image={isPresent(form.image) ? form.image : null} ambientColor={form.ambientColor} icon={FormIcon} chips={[{ label: closed ? t('Closed') : null }]} />}
             bar={bar}
         >
-            <ExpandedTitle title={form.title} />
+            <ExpandedTitle title={form.title} place={{ icon: MapPin, label: form.city }} />
             {isPresent(description) && <p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{description}</p>}
 
             {native ? (

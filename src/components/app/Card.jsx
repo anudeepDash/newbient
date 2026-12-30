@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ArrowRight from '../../icons/arrow-right';
 import Instagram from '../../icons/instagram';
 import Ticket from '../../icons/ticket';
-import CalendarDays from '../../icons/calendar-days';
+import ListChecks from '../../icons/list-checks';
 import Briefcase from '../../icons/briefcase';
 import Gift from '../../icons/gift';
 import ClipboardList from '../../icons/clipboard-list';
@@ -39,8 +39,9 @@ import { brandThumb } from '../../lib/brandThumbs';
 
 export const CARD_TYPES = {
     campaign: { icon: Instagram, label: 'Campaign', cta: 'View opportunity' },
-    event: { icon: CalendarDays, label: 'Event', cta: 'View event' },
-    guestlist: { icon: Ticket, label: 'Guestlist', cta: 'Get on the list' },
+    // A show is a ticket (its date pill already carries the calendar); a guestlist is a list, as on Explore's tiles.
+    event: { icon: Ticket, label: 'Event', cta: 'View event' },
+    guestlist: { icon: ListChecks, label: 'Guestlist', cta: 'Get on the list' },
     gig: { icon: Briefcase, label: 'Gig', cta: 'View gig' },
     giveaway: { icon: Gift, label: 'Giveaway', cta: 'Enter giveaway' },
     form: { icon: ClipboardList, label: 'Form', cta: 'Open form' },
@@ -67,11 +68,12 @@ const TONES = {
     danger: 'bg-red-500/10 text-red-600 border-red-500/20 dark:text-red-400',
 };
 
+/* Chips over a picture: solid enough to read on any poster, bright or dark (a see-through chip turns muddy on a light one). */
 const GLASS_TONES = {
-    default: 'bg-black/60 text-white border-white/15',
-    accent: 'bg-neon-green/20 text-neon-green border-neon-green/30',
-    warn: 'bg-amber-500/25 text-amber-200 border-amber-500/30',
-    danger: 'bg-red-500/25 text-red-200 border-red-500/30',
+    default: 'bg-[#0b0d12]/90 text-white border-white/15',
+    accent: 'bg-neon-green text-black border-black/20',
+    warn: 'bg-amber-400 text-black border-black/20',
+    danger: 'bg-red-500 text-white border-black/20',
 };
 
 const stripHtml = (html) => String(html || '')
@@ -91,12 +93,13 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
     if (inBody) return <MetaPill icon={Icon} label={label} tone={tone} iconOnly={iconOnly} className={className} />;
     return (
         <span className={cn(
-            'flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-widest shadow-lg transform-gpu sm:backdrop-blur-sm',
-            iconOnly ? 'p-1.5' : 'px-2.5 py-1',
+            // One height for every chip, with or without a label, so a row of them lines up.
+            'flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-xl border font-mono text-[10px] font-black uppercase leading-none tracking-widest shadow-lg transform-gpu',
+            iconOnly ? 'w-7 justify-center' : 'px-2.5',
             GLASS_TONES[tone] || GLASS_TONES.default,
             className
         )}>
-            {Icon && <Icon size={iconOnly ? 13 : 9} className={cn('shrink-0', (iconOnly || tone === 'default') && 'text-neon-green')} />}
+            {Icon && <Icon size={iconOnly ? 14 : 12} className={cn('shrink-0', tone === 'default' && 'text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );
@@ -106,8 +109,8 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
 export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false, className }) => {
     if (!isPresent(label) && !(iconOnly && Icon)) return null;
     return (
-        <span className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase tracking-widest', iconOnly ? 'p-1' : 'px-2.5 py-1', TONES[tone] || TONES.default, className)}>
-            {Icon && <Icon size={iconOnly ? 12 : 10} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
+        <span className={cn('flex h-6 shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase leading-none tracking-widest', iconOnly ? 'w-6 justify-center' : 'px-2.5', TONES[tone] || TONES.default, className)}>
+            {Icon && <Icon size={iconOnly ? 13 : 11} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );
@@ -141,7 +144,8 @@ const Card = ({
     // No picture yet: Newbi logo artwork (lib/brandThumbs), the same one for the same title.
     const image = imageProp || brandThumb(title);
     const text = stripHtml(description);
-    const shownChips = [{ icon: kind.icon }, ...(chips || []).filter(c => c && isPresent(c.label))];
+    // chips are where it is (a city, a venue): one line under the title, not a pill beside the type mark.
+    const places = (chips || []).filter(c => c && isPresent(c.label));
     const shownMeta = (meta || []).filter(m => m && isPresent(m.label));
     const shownStats = (stats || []).filter(s => s && isPresent(s.value, { allowZero: s.allowZero }));
     const hasProgress = typeof progress === 'number' && Number.isFinite(progress);
@@ -217,12 +221,12 @@ const Card = ({
             <div className="relative z-10 flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5">
 
                 {/*
-                  * The type mark, city, status and meta as pills, under the picture rather than
-                  * over it, on one line: the status always shows, a long city shortens, and a meta
-                  * pill that doesn't fit wraps out of the one-line box and is hidden.
+                  * The type mark, status and meta as pills, under the picture rather than
+                  * over it, on one line: the status always shows, and a meta pill that doesn't
+                  * fit wraps out of the one-line box and is hidden.
                   */}
                 <div className="relative z-10 mb-2.5 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider">
-                    {shownChips.map((chip, i) => <MetaPill key={`c${i}`} icon={chip.icon} label={chip.label} tone={chip.tone} iconOnly={!isPresent(chip.label)} className={isPresent(chip.label) ? 'min-w-0 shrink' : undefined} />)}
+                    <MetaPill icon={kind.icon} iconOnly />
                     {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
                     {shownMeta.length > 0 && (
                         <div className="flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-4 overflow-hidden">
@@ -250,6 +254,12 @@ const Card = ({
                             )}
                         </div>
                     )}
+                    {places.map((place, i) => (
+                        <p key={`p${i}`} className="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300">
+                            {place.icon && <place.icon size={13} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
+                            <span className="min-w-0 truncate">{place.label}</span>
+                        </p>
+                    ))}
                     {isPresent(text) && <p className="line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-zinc-400">{text}</p>}
                     {children}
                 </div>
@@ -260,7 +270,7 @@ const Card = ({
                         {shownStats.slice(0, 3).map((st, i) => (
                             // Content centred, so a short value next to a two-line one never leaves a gap.
                             <div key={st.label || i} className="flex min-w-[3.75rem] flex-col justify-center rounded-xl bg-white/60 px-2.5 py-2 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]">
-                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-500 dark:text-zinc-500">
+                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-500 dark:text-zinc-400">
                                     {/* Only the highlighted tile keeps its icon, so labels fit on narrow cards. */}
                                     {st.icon && st.tone === 'accent' && <st.icon size={10} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
                                     <span className="truncate">{st.label}</span>

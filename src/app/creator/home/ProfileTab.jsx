@@ -13,6 +13,10 @@ import BadgeCheck from '../../../icons/badge-check';
 import UserRound from '../../../icons/user-round';
 import Trash2 from '../../../icons/trash-2';
 import Smartphone from '../../../icons/smartphone';
+import Quote from '../../../icons/quote';
+import Youtube from '../../../icons/youtube';
+import Linkedin from '../../../icons/linkedin';
+import Twitter from '../../../icons/twitter';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
 import { Button, Field, Section, Sheet, TextInput, hasContent } from '../../../components/app';
 import { CREATOR_NICHE_OPTIONS, COLLAB_OPTIONS, GENDER_IDS } from '../../../lib/creator/options';
@@ -223,10 +227,10 @@ const ProfileTab = ({ creator, profile }) => {
                 <Field label={t('Gender')} icon={UserRound} value={GENDER_IDS.has(creator.gender) ? t(creator.gender) : null} />
                 <Field label={t('Works on')} icon={Handshake} value={collab} />
                 <Field label={t('Rate')} icon={IndianRupee} value={creator.commercials} />
-                <Field label={t('About')} value={creator.bio} valueClassName="font-medium" />
-                <Field label="YouTube" value={creator.youtube ? `@${String(creator.youtube).replace(/^@/, '')}` : null} href={creator.youtube ? `https://youtube.com/@${String(creator.youtube).replace(/^@/, '')}` : undefined} />
-                <Field label="LinkedIn" value={creator.linkedin || null} href={creator.linkedin ? `https://www.linkedin.com/in/${creator.linkedin}` : undefined} />
-                <Field label="X" value={creator.twitter ? `@${String(creator.twitter).replace(/^@/, '')}` : null} href={creator.twitter ? `https://x.com/${String(creator.twitter).replace(/^@/, '')}` : undefined} />
+                <Field label={t('About')} icon={Quote} value={creator.bio} valueClassName="font-medium" />
+                <Field label="YouTube" icon={Youtube} value={creator.youtube ? `@${String(creator.youtube).replace(/^@/, '')}` : null} href={creator.youtube ? `https://youtube.com/@${String(creator.youtube).replace(/^@/, '')}` : undefined} />
+                <Field label="LinkedIn" icon={Linkedin} value={creator.linkedin || null} href={creator.linkedin ? `https://www.linkedin.com/in/${creator.linkedin}` : undefined} />
+                <Field label="X" icon={Twitter} value={creator.twitter ? `@${String(creator.twitter).replace(/^@/, '')}` : null} href={creator.twitter ? `https://x.com/${String(creator.twitter).replace(/^@/, '')}` : undefined} />
             </FieldCard>
             {(!creator.bio || !creator.commercials) && (
                 <button type="button" onClick={openEdit} className="flex w-full items-center justify-between gap-3 rounded-3xl border border-dashed border-black/[0.12] px-5 py-4 text-left dark:border-white/[0.12]">

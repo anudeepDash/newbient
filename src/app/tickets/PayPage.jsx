@@ -269,7 +269,7 @@ const PayPage = ({ overlay, onClose }) => {
                 <Card>
                     <label htmlFor="pay-amount" className="block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Amount')}</label>
                     <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-heading text-[28px] font-black text-gray-400 dark:text-zinc-500">₹</span>
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-heading text-[28px] font-black text-gray-400 dark:text-zinc-400">₹</span>
                         <input
                             id="pay-amount"
                             type="number"
@@ -293,8 +293,8 @@ const PayPage = ({ overlay, onClose }) => {
                 {error && <Notice tone="error" title={error} />}
                 <button type="submit" hidden aria-hidden tabIndex={-1} />
             </form>
-            <p className="flex items-center justify-center gap-1.5 pb-1 text-[12px] text-gray-500 dark:text-zinc-500">
-                <ShieldCheck size={14} /> {t('Secured by Razorpay. Your card and bank details never reach Newbi.')}
+            <p className="flex justify-center gap-1.5 pb-1 text-[12px] text-gray-500 dark:text-zinc-400">
+                <ShieldCheck size={14} className="icon-first-line" /> <span>{t('Secured by Razorpay. Your card and bank details never reach Newbi.')}</span>
             </p>
             <PayProblem problem={problem} busy={busy} onRetry={pay} onCheck={checkAgain} onClose={() => setProblem(null)} />
         </ExpandedPage>

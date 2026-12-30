@@ -17,7 +17,8 @@ export const useBodyScrollLock = (isLocked) => {
   useEffect(() => {
     if (!isLocked) return;
 
-    if (locks === 0) {
+    // `saved` still set with no locks: a release is waiting (below), so the page is still locked as it was.
+    if (locks === 0 && !saved) {
       const { style } = document.body;
       saved = { overflow: style.overflow, position: style.position, width: style.width, top: style.top, scrollY: window.scrollY };
       style.overflow = 'hidden';
@@ -30,13 +31,20 @@ export const useBodyScrollLock = (isLocked) => {
     return () => {
       locks = Math.max(0, locks - 1);
       if (locks > 0 || !saved) return;
-      const { style } = document.body;
-      style.overflow = saved.overflow;
-      style.position = saved.position;
-      style.width = saved.width;
-      style.top = saved.top;
-      window.scrollTo(0, saved.scrollY);
-      saved = null;
+      // Not straight away: when one sheet is swapped for another (a loading
+      // sheet for the loaded one) the new one locks again in the same moment.
+      // Unlocking in between laid the whole page out twice and jumped its
+      // scroll while the sheet was still sliding, which showed as a stutter.
+      setTimeout(() => {
+        if (locks > 0 || !saved) return;
+        const { style } = document.body;
+        style.overflow = saved.overflow;
+        style.position = saved.position;
+        style.width = saved.width;
+        style.top = saved.top;
+        window.scrollTo(0, saved.scrollY);
+        saved = null;
+      }, 0);
     };
   }, [isLocked]);
 };

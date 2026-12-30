@@ -27,7 +27,7 @@ export const Field = ({ label, value, icon: Icon, href, format, allowZero, child
                 </span>
             )}
             <div className="min-w-0 flex-1">
-                {label && <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{label}</p>}
+                {label && <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{label}</p>}
                 <div className={cn('break-words text-[15px] font-semibold text-gray-900 dark:text-white', valueClassName)}>{body}</div>
             </div>
         </div>
@@ -40,9 +40,11 @@ export const Stat = ({ label, value, icon: Icon, tone = 'default', format, allow
     return (
         <div className={cn('flex min-w-0 flex-1 flex-col items-center rounded-xl border border-black/[0.04] bg-black/[0.02] px-1 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]', className)}>
             {label && (
-                <span className="mb-0.5 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">
-                    {Icon && <Icon size={9} className={tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : undefined} />}
-                    {label}
+                // One line always: three tiles share a phone's width, and a label like "Spots left" used to break in two
+                // with its icon stranded beside it. On phones only the highlighted tile keeps its icon (as on the cards).
+                <span className="mb-0.5 flex max-w-full items-center gap-1 px-1 text-[9px] font-black uppercase tracking-[0.08em] text-gray-500 dark:text-zinc-400 sm:tracking-widest">
+                    {Icon && <Icon size={9} className={cn('shrink-0', tone === 'accent' ? 'text-emerald-600 dark:text-neon-green' : 'hidden sm:block')} />}
+                    <span className="truncate">{label}</span>
                 </span>
             )}
             <span className={cn(

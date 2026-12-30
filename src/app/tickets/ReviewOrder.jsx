@@ -80,7 +80,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
                     <div className="mt-3 space-y-2">
                         {co.offers.map(o => (
                             <div key={o.code} className="flex items-center gap-3 rounded-2xl border border-dashed border-[#39FF14]/40 bg-white/[0.04] px-3.5 py-2.5">
-                                <TicketPercent size={18} className="shrink-0 text-[#39FF14]" />
+                                <TicketPercent size={18} className="icon-first-line text-[15px] text-[#39FF14]" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-mono text-[15px] font-bold">{o.code}</p>
                                     <p className="text-[12px] font-semibold text-[#39FF14]">{offerLabel(t, o)}</p>
@@ -103,7 +103,7 @@ const NewbiBanner = ({ co, showOffers, trip }) => {
 
                 <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[12px] font-semibold text-zinc-300">
                     {perks.map(({ icon: Icon, label }) => (
-                        <li key={label} className="flex items-center gap-1.5"><Icon size={13} className="shrink-0 text-[#39FF14]" /> {label}</li>
+                        <li key={label} className="flex items-center gap-1.5"><Icon size={13} className="icon-first-line text-[#39FF14]" /> {label}</li>
                     ))}
                 </ul>
             </div>
@@ -124,11 +124,12 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
         <div className="space-y-4">
             <Box>
                 <div className="flex gap-3">
-                    {image && <img src={sizedImage(image, 320)} alt="" className="aspect-video w-28 shrink-0 self-start rounded-xl object-cover" />}
+                    {/* A smaller picture on the narrowest phones, so the title and venue beside it aren't cut short. */}
+                    {image && <img src={sizedImage(image, 320)} alt="" className="aspect-video w-28 shrink-0 self-start rounded-xl object-cover max-[359px]:w-20" />}
                     <div className="min-w-0 space-y-1">
-                        <p className="line-clamp-2 text-[16px] font-extrabold leading-tight">{event.title}</p>
-                        {when && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><CalendarDays size={13} className="shrink-0" /> {when}</p>}
-                        {where && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><MapPin size={13} className="shrink-0" /> <span className="truncate">{where}</span></p>}
+                        <p className="line-clamp-3 text-[16px] font-extrabold leading-tight">{event.title}</p>
+                        {when && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><CalendarDays size={13} className="icon-first-line" /> {when}</p>}
+                        {where && <p className="flex gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><MapPin size={13} className="icon-first-line" /> <span className="line-clamp-2 min-w-0">{where}</span></p>}
                     </div>
                 </div>
             </Box>
@@ -146,7 +147,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                     <div className="mt-4 border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
                         {co.coupon ? (
                             <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3 dark:border-neon-green/30 dark:bg-neon-green/[0.06]">
-                                <TicketPercent size={18} className="shrink-0 text-emerald-600 dark:text-neon-green" />
+                                <TicketPercent size={18} className="icon-first-line text-[15px] text-emerald-600 dark:text-neon-green" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-mono text-[15px] font-bold">{co.coupon.code}</p>
                                     <p className="text-[13px] text-emerald-700 dark:text-neon-green">{t('{amount} off', { amount: rupees(co.discount) })}</p>
@@ -189,10 +190,10 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         <div className="space-y-1.5 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
                             <PriceLine label={t('Pay now to book')} value={rupees(co.split.payNow)} />
                             <PriceLine label={t('Balance, due by {date}', { date: dayLabel({ date: co.split.dueDate }) })} value={rupees(co.split.balance)} />
-                            <p className="text-[12px] text-gray-500 dark:text-zinc-500">{t('Or pay it all at once on the next step.')}</p>
+                            <p className="text-[12px] text-gray-500 dark:text-zinc-400">{t('Or pay it all at once on the next step.')}</p>
                         </div>
                     )}
-                    {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
+                    {co.total > 0 && <p className="text-[12px] text-gray-500 dark:text-zinc-400">{co.platformFee > 0 ? t('Platform fee included. Nothing else is added.') : t('No booking fee. This is all you pay.')}</p>}
                 </div>
             </Box>
 
@@ -258,7 +259,7 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                                             </button>
                                         ))}
                                     </div>}
-                                    {badGender && <p className="text-[12.5px] font-semibold text-red-600 dark:text-red-400">{gendersError}</p>}
+                                    {badGender && <p role="alert" className="text-[12.5px] font-semibold text-red-600 dark:text-red-400">{gendersError}</p>}
                                 </div>
                             );
                         })}
@@ -289,15 +290,15 @@ const ReviewOrder = ({ event, co, customer, needsEmail, email, onEmail, emailErr
                         hint={t('Your account has no email, so we’ll send the ticket here.')}
                     />
                 )}
-                <p className="mt-3 text-[12px] text-gray-500 dark:text-zinc-500">{trip ? t('Your booking is in the app, by email and on WhatsApp. Only the trip team sees these details.') : t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
+                <p className="mt-3 text-[12px] text-gray-500 dark:text-zinc-400">{trip ? t('Your booking is in the app, by email and on WhatsApp. Only the trip team sees these details.') : t('Your ticket is in the app, by email and on WhatsApp. Only the event team sees these details.')}</p>
             </Box>
 
             {terms.length > 0 && (
                 <Box>
                     <details className="group">
                         <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] font-extrabold [&::-webkit-details-marker]:hidden">
-                            <ShieldCheck size={16} className="shrink-0 text-gray-500" /> {t('Terms and conditions')}
-                            <span className="ml-auto text-[12px] font-semibold text-gray-500 group-open:hidden">{t('Read')}</span>
+                            <ShieldCheck size={16} className="shrink-0 text-gray-500 dark:text-zinc-400" /> {t('Terms and conditions')}
+                            <span className="ml-auto text-[12px] font-semibold text-gray-500 dark:text-zinc-400 group-open:hidden">{t('Read')}</span>
                         </summary>
                         <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-gray-600 dark:text-zinc-400">
                             {terms.map((line, i) => <li key={i}>{line}</li>)}

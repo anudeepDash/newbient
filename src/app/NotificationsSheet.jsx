@@ -31,7 +31,7 @@ const PushOffer = () => {
     };
     return (
         <div className="mb-4 flex items-center gap-3 rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.04]">
-            <Bell size={20} className="shrink-0 text-gray-500 dark:text-zinc-400" />
+            <Bell size={20} className="icon-first-line text-[14px] leading-snug text-gray-500 dark:text-zinc-400" />
             <p className="min-w-0 flex-1 text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{t('Get updates about your passes and campaigns on this device. You can turn them off any time.')}</p>
             <Button size="sm" onClick={turnOn} loading={busy}>{t('Turn on')}</Button>
         </div>
@@ -92,8 +92,8 @@ const NotificationsSheet = ({ open, onClose }) => {
             <AuthGate title={t('Your notifications')} message={t('Sign in to see updates about your passes, campaigns and giveaways.')}>
                 <PushOffer />
                 {notifications.length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 py-12 text-center text-gray-500 dark:text-zinc-500">
-                        <Bell size={28} />
+                    <div className="flex flex-col items-center gap-3 py-12 text-center text-gray-500 dark:text-zinc-400">
+                        <Bell size={40} variant="sticker" className="-rotate-6" />
                         <p className="text-[15px] font-semibold">{t('You’re all caught up.')}</p>
                     </div>
                 ) : (
@@ -112,7 +112,7 @@ const NotificationsSheet = ({ open, onClose }) => {
                                     <span className="min-w-0 flex-1">
                                         {isPresent(n.title) && <span className="block text-[15px] font-bold leading-snug">{n.title}</span>}
                                         {isPresent(n.content || n.message) && <span className="mt-0.5 block text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{n.content || n.message}</span>}
-                                        {timeAgo(n.createdAt) && <span className="mt-1 block text-[12px] text-gray-400 dark:text-zinc-500">{timeAgo(n.createdAt)}</span>}
+                                        {timeAgo(n.createdAt) && <span className="mt-1 block text-[12px] text-gray-400 dark:text-zinc-400">{timeAgo(n.createdAt)}</span>}
                                     </span>
                                 </button>
                             </li>

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import Share2 from '../../../icons/share-2';
 import Copy from '../../../icons/copy';
-import MessageCircle from '../../../icons/message-circle';
 import UsersRound from '../../../icons/users-round';
 import Trophy from '../../../icons/trophy';
 import Crown from '../../../icons/crown';
@@ -11,7 +10,7 @@ import CalendarDays from '../../../icons/calendar-days';
 import Medal from '../../../icons/medal';
 import Check from '../../../icons/check';
 import TicketPercent from '../../../icons/ticket-percent';
-import { Button } from '../../../components/app';
+import { Button, WhatsAppLogo } from '../../../components/app';
 import { accent } from '../../../components/admin/theme';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
@@ -85,10 +84,10 @@ const InviteCard = ({ link, code, onCopy }) => {
             <Copy size={15} className="shrink-0 text-gray-400" />
         </button>
         <div className="flex flex-wrap gap-2 pt-1">
-            <Button className="flex-1" icon={MessageCircle} href={whatsappShareUrl(link)} target="_blank" rel="noopener noreferrer">WhatsApp</Button>
+            <Button className="flex-1" icon={WhatsAppLogo} href={whatsappShareUrl(link)} target="_blank" rel="noopener noreferrer">WhatsApp</Button>
             <Button variant="secondary" icon={Share2} onClick={() => shareInvite(link, onCopy)}>{t('Share')}</Button>
         </div>
-        {code && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{t('Your invite code')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{code}</span> {t('is built into the link.')}</p>}
+        {code && <p className="text-[12px] text-gray-500 dark:text-zinc-400">{t('Your invite code')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{code}</span> {t('is built into the link.')}</p>}
     </HeroPanel>
     );
 };
@@ -112,7 +111,7 @@ const TierCard = ({ approved }) => {
                 </div>
                 <div className="text-right">
                     <p className="font-heading text-[26px] font-extrabold leading-none tabular-nums">{approved}</p>
-                    <p className="text-[11px] font-semibold text-gray-500">{t('approved')}</p>
+                    <p className="text-[11px] font-semibold text-gray-500 dark:text-zinc-400">{t('approved')}</p>
                 </div>
             </div>
 
@@ -132,7 +131,7 @@ const TierCard = ({ approved }) => {
                     const reached = approved >= tr.min;
                     const a = accent(tr.tone);
                     return (
-                        <li key={tr.id} className={cn('flex items-center gap-3 rounded-2xl px-3 py-2.5', reached ? a.soft : 'bg-black/[0.02] dark:bg-white/[0.02]')}>
+                        <li key={tr.id} className={cn('flex items-start gap-3 rounded-2xl px-3 py-2.5', reached ? a.soft : 'bg-black/[0.02] dark:bg-white/[0.02]')}>
                             <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-black tabular-nums', reached ? a.solid : 'bg-black/[0.06] text-gray-500 dark:bg-white/[0.07] dark:text-zinc-400')}>
                                 {reached ? <Check size={14} strokeWidth={3} /> : tr.min}
                             </span>
@@ -156,7 +155,8 @@ const StatTile = ({ icon: Icon, tone, label, value, hint }) => {
         <div className={cn(CARD, 'rounded-2xl p-4')}>
             <div className="flex items-center gap-2">
                 <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', a.chip)}><Icon size={16} /></span>
-                <p className="truncate text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{label}</p>
+                {/* Two lines on the narrowest phones rather than "All-time …". */}
+                <p className="min-w-0 text-[12px] font-semibold leading-tight text-gray-500 dark:text-zinc-400">{label}</p>
             </div>
             <p className="mt-2 truncate font-heading text-[24px] font-extrabold leading-tight tabular-nums">{value}</p>
             {hint && <p className="mt-0.5 line-clamp-2 text-[12px] text-gray-500 dark:text-zinc-400">{hint}</p>}
@@ -179,7 +179,7 @@ const PodiumCard = ({ row, leader, me, tall }) => {
             </div>
             <p className="mt-2 w-full truncate text-[13px] font-extrabold">{me ? t('You') : displayName(row)}</p>
             <p className={cn('mt-1 font-heading text-[26px] font-extrabold leading-none tabular-nums', medal.card.text)}>{row.score}</p>
-            <p className="text-[11px] font-semibold text-gray-500">{t('approved')}</p>
+            <p className="text-[11px] font-semibold text-gray-500 dark:text-zinc-400">{t('approved')}</p>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                 <div className={cn('h-full rounded-full', medal.bar)} style={{ width: `${Math.max(6, (row.score / leader) * 100)}%` }} />
             </div>
@@ -205,7 +205,7 @@ const BoardRow = ({ row, leader, me }) => {
             </span>
             <span className="w-12 shrink-0 text-right">
                 <span className="block text-[18px] font-extrabold leading-none tabular-nums">{row.score}</span>
-                <span className="text-[11px] text-gray-500">{t('approved')}</span>
+                <span className="text-[11px] text-gray-500 dark:text-zinc-400">{t('approved')}</span>
             </span>
         </li>
     );
@@ -223,7 +223,8 @@ const Leaderboard = ({ referrals, myUid }) => {
 
     return (
         <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3 px-1">
+            {/* Wraps on the narrowest phones, where the title and the switch don't fit on one line. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
                 <h2 className="flex items-center gap-2 font-heading text-[20px] font-black tracking-tight"><Trophy size={18} className="text-amber-500" /> {t('Leaderboard')}</h2>
                 <div className="inline-flex gap-1 rounded-2xl bg-black/[0.04] p-1 dark:bg-white/[0.05]" role="tablist" aria-label={t('Leaderboard period')}>
                     {PERIODS.map(p => (
@@ -266,7 +267,7 @@ const Leaderboard = ({ referrals, myUid }) => {
                     )}
                 </>
             )}
-            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">
+            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-400">
                 {period === 'month'
                     ? t('Ranked by approved referrals from creators who applied this month (resets on the 1st). Applications still in review don’t count yet.')
                     : t('Ranked by approved referrals. Applications still in review don’t count yet.')}
@@ -352,7 +353,7 @@ const HowItWorks = () => {
                 </li>
             ))}
         </ol>
-        <p className="mt-4 border-t border-black/[0.06] pt-3 text-[12px] text-gray-500 dark:border-white/[0.06] dark:text-zinc-500">
+        <p className="mt-4 border-t border-black/[0.06] pt-3 text-[12px] text-gray-500 dark:border-white/[0.06] dark:text-zinc-400">
             {t('Only approved creators count. Inviting yourself or a second account doesn’t count, and we can remove referrals that break the rules.')}
         </p>
     </section>

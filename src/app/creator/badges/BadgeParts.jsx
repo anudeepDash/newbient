@@ -72,16 +72,16 @@ export const BadgeTile = ({ badge, onOpen }) => {
                     {secret ? t('Secret') : t(badge.name)}
                 </span>
                 {badge.earned ? (
-                    <span className="block text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-zinc-500">{t(BADGE_TIERS[badge.tier].label)}</span>
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-zinc-400">{t(BADGE_TIERS[badge.tier].label)}</span>
                 ) : secret ? (
-                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-500"><Lock size={10} /> {t('Hidden')}</span>
+                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-400"><Lock size={10} /> {t('Hidden')}</span>
                 ) : badge.target > 1 ? (
                     <span className="block space-y-1">
                         <ProgressBar ratio={badge.ratio} glow={glow} className="mx-auto w-14" />
-                        <span className="block text-[11px] font-bold tabular-nums text-gray-400 dark:text-zinc-500">{badge.value.toLocaleString('en-IN')}/{badge.target.toLocaleString('en-IN')}</span>
+                        <span className="block text-[11px] font-bold tabular-nums text-gray-400 dark:text-zinc-400">{badge.value.toLocaleString('en-IN')}/{badge.target.toLocaleString('en-IN')}</span>
                     </span>
                 ) : (
-                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-500"><Lock size={10} /> {t('Locked')}</span>
+                    <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-gray-400 dark:text-zinc-400"><Lock size={10} /> {t('Locked')}</span>
                 )}
             </span>
         </button>
@@ -177,7 +177,7 @@ export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
                         <div className="space-y-2">
                             <div className="flex items-center justify-center gap-2">
                                 <TierChip tier={badge.tier} />
-                                <span className="text-[12px] font-bold text-gray-500 dark:text-zinc-500">{t(familyLabel(badge.family))}</span>
+                                <span className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{t(familyLabel(badge.family))}</span>
                             </div>
                             <h2 className="font-heading text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{secret ? t('Secret badge') : t(badge.name)}</h2>
                             <p className="mx-auto max-w-xs text-[15px] text-gray-600 dark:text-zinc-300">

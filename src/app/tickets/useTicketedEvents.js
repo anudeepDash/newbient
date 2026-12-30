@@ -39,12 +39,21 @@ export const fromPrice = (event) => {
     return prices.length ? Math.min(...prices) : null;
 };
 
+/*
+ * Dev server only (never in a production build): sample sales kept in this
+ * tab's sessionStorage under 'nb-sample-events', to look at the ticket screens
+ * without saving anything. Nothing reads this on the live site.
+ */
+const devSamples = () => {
+    if (!import.meta.env.DEV) return [];
+    try { return JSON.parse(sessionStorage.getItem('nb-sample-events') || '[]'); } catch { return []; }
+};
+
 const load = async () => {
     if (!db) return [];
     const snap = await getDocs(query(collection(db, 'upcoming_events'), where('isTicketed', '==', true)));
     const today = todayIST();
-    return snap.docs
-        .map(d => ({ ...d.data(), id: d.id }))
+    return [...devSamples(), ...snap.docs.map(d => ({ ...d.data(), id: d.id }))]
         .filter(e => !isHidden(e) && e.title)
         .map(e => ({ ...e, day: eventDay(e.date) }))
         .filter(e => e.day && e.day >= today)

@@ -22,16 +22,25 @@ export const SectionHeader = ({ title, to, linkLabel = 'See all' }) => {
     );
 };
 
-/* Phones: a swipeable row of cards. Larger screens: a grid. */
+/*
+ * Phones: a swipeable row of cards. Larger screens: a grid.
+ * A scrolling row cuts off whatever hangs outside it, so on phones it carries
+ * spare room above and below for the cards' shadows; without it a ticket's
+ * shadow ended in a hard grey edge under the row. The outer box hands that
+ * room back, so the row takes the same space on the page as before (and a
+ * parent's space-y, which sets margins on its children, can't undo it).
+ */
 export const Rail = ({ children, className }) => (
-    <div className={cn(
-        '-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        'sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 lg:gap-6',
-        className
-    )}>
-        {React.Children.map(children, child => child && (
-            <div className="w-[84%] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">{child}</div>
-        ))}
+    <div className="flow-root">
+        <div className={cn(
+            '-mx-4 -mb-8 -mt-3 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-3 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            'sm:mx-0 sm:mb-0 sm:mt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-2 sm:pt-0 lg:grid-cols-3 lg:gap-6',
+            className
+        )}>
+            {React.Children.map(children, child => child && (
+                <div className="w-[84%] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">{child}</div>
+            ))}
+        </div>
     </div>
 );
 
@@ -53,8 +62,8 @@ export const CardSkeleton = () => (
 export const EmptyState = ({ icon: Icon, title, message, action }) => (
     <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-black/[0.1] px-6 py-10 text-center dark:border-white/[0.1]">
         {Icon && (
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-gray-500 dark:bg-white/[0.05] dark:text-zinc-400">
-                <Icon size={22} />
+            <span className="flex h-12 w-12 items-center justify-center">
+                <Icon size={40} variant="sticker" className="-rotate-6" />
             </span>
         )}
         <p className="text-[16px] font-bold">{title}</p>

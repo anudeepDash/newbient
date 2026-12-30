@@ -61,12 +61,12 @@ const GuestlistTaskFields = ({ task, value, onChange, onUploading }) => {
 
             {task.allowFileUpload !== false && (
                 <div className="space-y-1.5">
-                    <span className="block text-[13px] font-semibold text-gray-600 dark:text-zinc-400">{task.requireFileUpload ? t('File') : t('File (optional)')}</span>
+                    <span className="block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{task.requireFileUpload ? t('File') : t('File (optional)')}</span>
                     {value.fileUrl ? (
                         <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3">
                             <Paperclip size={16} className="shrink-0 text-emerald-700 dark:text-neon-green" />
                             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{value.fileName || t('Uploaded file')}</span>
-                            <button type="button" aria-label={t('Remove file')} onClick={() => set({ fileUrl: '', fileName: '', fileType: '', fileSize: 0 })} className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-black/5 dark:hover:bg-white/10">
+                            <button type="button" aria-label={t('Remove file')} onClick={() => set({ fileUrl: '', fileName: '', fileType: '', fileSize: 0 })} className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-gray-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10">
                                 <X size={16} />
                             </button>
                         </div>
@@ -80,7 +80,7 @@ const GuestlistTaskFields = ({ task, value, onChange, onUploading }) => {
                             <Paperclip size={16} /> {uploading ? t('Uploading…') : t('Choose a file')}
                         </button>
                     )}
-                    {isPresent(task.fileTypeHint) && !value.fileUrl && <span className="block text-[12px] text-gray-500 dark:text-zinc-500">{task.fileTypeHint}</span>}
+                    {isPresent(task.fileTypeHint) && !value.fileUrl && <span className="block text-[12px] text-gray-500 dark:text-zinc-400">{task.fileTypeHint}</span>}
                     <input ref={inputRef} type="file" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 </div>
             )}

@@ -52,6 +52,13 @@ import { sizedImage } from '../../lib/image';
  * profile, which is also where it can be deleted.
  */
 
+/*
+ * The passes sit in a panel, in the narrower of this page's two columns: on phones the row runs to
+ * the panel's own edge (its padding is wider than the page's), and the grid goes to three columns
+ * only on the widest screens, so a ticket is never too narrow for its date and pass code.
+ */
+const PANEL_RAIL = '-mx-5 px-5 scroll-px-5 sm:mx-0 sm:px-0 lg:grid-cols-2 xl:grid-cols-3';
+
 const ProfileDetails = () => {
     const t = useT();
     const authUser = useAppStore(s => s.authUser);
@@ -135,16 +142,16 @@ const ProfileDetails = () => {
             <div className="min-w-0 space-y-6">
                 <Panel label={t('Your passes')}>
                     {upcoming.length > 0 ? (
-                        <Rail>{upcoming.map(p => <PassTicket key={p.ref} pass={p} from={location} />)}</Rail>
+                        <Rail className={PANEL_RAIL}>{upcoming.map(p => <PassTicket key={p.ref} pass={p} from={location} compact />)}</Rail>
                     ) : passesLoaded ? (
                         <p className="flex items-center gap-2 px-1 py-2 text-[14px] text-gray-600 dark:text-zinc-400">
-                            <Ticket size={15} className="shrink-0" /> {t('Tickets, guestlist passes and campaign passes you get show up here.')}
+                            <Ticket size={15} className="icon-first-line" /> {t('Tickets, guestlist passes and campaign passes you get show up here.')}
                         </p>
                     ) : null}
                     {past.length > 0 && (
                         <div className="mt-4 space-y-2">
                             <p className="px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t('Past')}</p>
-                            <Rail>{past.map(p => <PassTicket key={p.ref} pass={p} from={location} />)}</Rail>
+                            <Rail className={PANEL_RAIL}>{past.map(p => <PassTicket key={p.ref} pass={p} from={location} compact />)}</Rail>
                         </div>
                     )}
                 </Panel>
@@ -178,13 +185,13 @@ const ProfileDetails = () => {
                             const Row = href ? 'a' : Link;
                             return (
                             <li key={label}>
-                                <Row {...(href ? { href } : { to })} className={`flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
+                                <Row {...(href ? { href } : { to })} className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>
-                                        <span className="block truncate text-[13px] text-gray-500 dark:text-zinc-400">{t(hint)}</span>
+                                        <span className="block text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{t(hint)}</span>
                                     </span>
-                                    <ChevronRight size={17} className="shrink-0 text-gray-400" />
+                                    <ChevronRight size={17} className="shrink-0 self-center text-gray-400" />
                                 </Row>
                             </li>
                             );
@@ -198,13 +205,13 @@ const ProfileDetails = () => {
                             const Row = href ? 'a' : 'button';
                             return (
                             <li key={label}>
-                                <Row {...(href ? { href } : { type: 'button', onClick })} className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
+                                <Row {...(href ? { href } : { type: 'button', onClick })} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>
-                                        <span className="block truncate text-[13px] text-gray-500 dark:text-zinc-400">{t(hint)}</span>
+                                        <span className="block text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{t(hint)}</span>
                                     </span>
-                                    <ChevronRight size={17} className="shrink-0 text-gray-400" />
+                                    <ChevronRight size={17} className="shrink-0 self-center text-gray-400" />
                                 </Row>
                             </li>
                             );

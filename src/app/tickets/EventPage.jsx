@@ -107,8 +107,10 @@ const ReadMore = ({ text }) => {
 const Disclosure = ({ title, icon: Icon, children }) => (
     <details className="group border-b border-black/[0.05] last:border-0 dark:border-white/[0.06]">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
-            {Icon && <Icon size={16} className="shrink-0 text-gray-500 dark:text-zinc-400" />}
-            <span className="min-w-0 flex-1 text-[15px] font-bold">{title}</span>
+            <span className="flex min-w-0 flex-1 gap-3 text-[15px]">
+                {Icon && <Icon size={16} className="icon-first-line text-gray-500 dark:text-zinc-400" />}
+                <span className="min-w-0 flex-1 font-bold">{title}</span>
+            </span>
             <ChevronDown size={18} className="shrink-0 text-gray-400 transition-transform group-open:rotate-180" />
         </summary>
         <div className="pb-4 text-[14px] leading-relaxed text-gray-600 dark:text-zinc-400">{children}</div>
@@ -236,10 +238,8 @@ const EventPage = ({ overlay = false }) => {
             image={banner}
             ambientColor={event.ambientColor}
             icon={KindIcon}
-            chips={[
-                { icon: MapPin, label: event.city },
-                { label: statusChip, tone: 'warn' },
-            ]}
+            // The venue is in Details below, so the picture carries no place badge.
+            chips={[{ label: statusChip, tone: 'warn' }]}
         />
     );
 
@@ -260,7 +260,7 @@ const EventPage = ({ overlay = false }) => {
                     {presenters.length > 0 && (
                         // Who presents the show: each one's logo, or their name when there's no logo.
                         <div className="mt-5" aria-label={t('Presented by')}>
-                            <p className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-500">{t('Presented by')}</p>
+                            <p className="text-[11px] font-black uppercase tracking-widest text-gray-500 dark:text-zinc-400">{t('Presented by')}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
                             {presenters.map((p, i) => (p.logo ? (
                                 <img key={`${p.name}-${i}`} src={sizedImage(p.logo, 320)} alt={p.name || t('Presenter logo')} title={p.name || undefined}
@@ -278,8 +278,10 @@ const EventPage = ({ overlay = false }) => {
 
                 {myPasses.length > 0 && (
                     <Link to={appPath(`/p/${myPasses[0].ref}`)} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-emerald-500/[0.08] px-4 py-3 text-[14px] font-bold text-emerald-800 ring-1 ring-inset ring-emerald-500/25 dark:bg-neon-green/[0.07] dark:text-neon-green dark:ring-neon-green/20">
-                        <Check size={18} className="shrink-0" />
-                        <span className="min-w-0 flex-1">{myPasses[0].status === 'pending' ? t('Your booking is being verified') : trip ? t('You’re booked on this trip') : t('You have tickets for this show')}</span>
+                        <span className="flex min-w-0 flex-1 gap-3">
+                            <Check size={18} className="icon-first-line" />
+                            <span className="min-w-0 flex-1">{myPasses[0].status === 'pending' ? t('Your booking is being verified') : trip ? t('You’re booked on this trip') : t('You have tickets for this show')}</span>
+                        </span>
                         <ChevronRight size={18} className="shrink-0" />
                     </Link>
                 )}
@@ -331,7 +333,7 @@ const EventPage = ({ overlay = false }) => {
                                     {[event.venueAddress, event.city].filter(isPresent).length > 0 && <span className="block text-[13.5px] font-medium text-gray-600 dark:text-zinc-400">{trip ? `${t('Leaves from')} ` : ''}{[event.venueAddress, event.city].filter(isPresent).join(', ')}</span>}
                                     {directions && (trip ? isPresent(event.locationUrl) || isPresent(event.venueAddress) : true) && (
                                         <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green">
-                                            <Navigation size={14} /> {trip ? t('Directions to the pickup point') : t('Get directions')}
+                                            <span className="flex gap-1.5"><Navigation size={14} className="icon-first-line" /> <span>{trip ? t('Directions to the pickup point') : t('Get directions')}</span></span>
                                         </a>
                                     )}
                                 </>
@@ -402,7 +404,7 @@ const EventPage = ({ overlay = false }) => {
 
                 <MediaCredits media={event.media} />
 
-                <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-500">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
+                <p className="px-1 text-[12.5px] text-gray-500 dark:text-zinc-400">{t('Presented by {name}', { name: presenters.map(p => p.name).filter(Boolean).join(' × ') || 'Newbi Entertainment' })} · {t('No booking fee')}</p>
             </ExpandedPage>
 
             <TicketSheet event={event} open={bookOpen} onClose={closeBooking} startTier={startTier} />

@@ -26,8 +26,8 @@ const Row = ({ icon: Icon, accent, title, text, action }) => {
     const t = useT();
     return (
     <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0 lg:py-0">
-        <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', accent ? 'bg-neon-green text-black shadow-[0_8px_24px_-10px_rgba(57,255,20,0.8)]' : 'bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green')}>
-            <Icon size={20} strokeWidth={2.2} />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+            <Icon size={36} variant="sticker" accent={accent ? '#39FF14' : '#FF4F8B'} className="-rotate-6" />
         </span>
         <div className="min-w-0 flex-1">
             <p className="font-heading text-[16px] font-extrabold tracking-[-0.02em]">{t(title)}</p>

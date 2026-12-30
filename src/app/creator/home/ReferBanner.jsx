@@ -79,10 +79,11 @@ const ReferBanner = ({ creator, referrals }) => {
             >
                 <X size={16} />
             </button>
-            <div className="flex gap-3 pr-8">
+            <div className="flex gap-3">
                 <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tone.chip)}><Medal size={20} /></span>
                 <div className="min-w-0 flex-1">
-                    <p className="font-heading text-[17px] font-extrabold leading-snug tracking-tight">{title}</p>
+                    {/* Only the title keeps clear of the × ; the line under it uses the full width. */}
+                    <p className="pr-8 font-heading text-[17px] font-extrabold leading-snug tracking-tight">{title}</p>
                     <p className="mt-0.5 text-[14px] text-gray-600 dark:text-zinc-400">{body}</p>
                 </div>
             </div>
@@ -92,8 +93,9 @@ const ReferBanner = ({ creator, referrals }) => {
                 </div>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button size="sm" icon={WhatsAppLogo} href={whatsappShareUrl(link)} target="_blank" rel="noopener noreferrer">{t('Invite on WhatsApp')}</Button>
-                <Button size="sm" variant="secondary" icon={Copy} onClick={copy}>{t('Copy link')}</Button>
+                {/* Phones: the two buttons grow to fill the row (each keeps its label on one line), so the Leaderboard link reads as the card's last line. */}
+                <Button size="sm" className="whitespace-nowrap max-sm:flex-auto" icon={WhatsAppLogo} href={whatsappShareUrl(link)} target="_blank" rel="noopener noreferrer">{t('Invite on WhatsApp')}</Button>
+                <Button size="sm" className="whitespace-nowrap max-sm:flex-auto" variant="secondary" icon={Copy} onClick={copy}>{t('Copy link')}</Button>
                 <Button size="sm" variant="ghost" to={appPath('/creator/referrals')} className="ml-auto">{t('Leaderboard')} <ChevronRight size={15} /></Button>
             </div>
         </section>

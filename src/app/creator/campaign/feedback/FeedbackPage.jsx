@@ -54,7 +54,7 @@ const TextArea = ({ label, value, onChange, max, rows = 3, error, placeholder })
         />
         <span className="flex justify-between gap-3 px-1 text-[12px]">
             <span className="font-medium text-red-600 dark:text-red-400">{error || ''}</span>
-            {max && value.length > max * 0.7 && <span className="text-gray-500 dark:text-zinc-500">{value.length}/{max}</span>}
+            {max && value.length > max * 0.7 && <span className="text-gray-500 dark:text-zinc-400">{value.length}/{max}</span>}
         </span>
     </label>
 );
@@ -258,7 +258,7 @@ const FeedbackPage = () => {
                                 ))}
                             </div>
                             {errors.consent && <p className="px-1 text-[13px] font-medium text-red-600 dark:text-red-400">{errors.consent}</p>}
-                            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">{t('We only publish it if you say yes, and you can change your mind from this link any time.')}</p>
+                            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-400">{t('We only publish it if you say yes, and you can change your mind from this link any time.')}</p>
                         </div>
                     )}
                 </Card>

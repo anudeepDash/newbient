@@ -1604,7 +1604,10 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 .theme-ghumi [class~="bg-emerald-500"], .theme-ghumi [class~="bg-emerald-600"] { background-color: var(--g-cobalt) !important; color: #fff !important; }
 .theme-ghumi [class*="bg-emerald-500/"], .theme-ghumi [class*="bg-neon-green/"] { background-color: var(--g-soft) !important; }
 .theme-ghumi [class*="border-emerald-"], .theme-ghumi [class*="border-neon-green"] { border-color: var(--g-accent) !important; }
-.theme-ghumi [class*="ring-emerald-"], .theme-ghumi [class*="ring-neon-green"] { --tw-ring-color: var(--g-accent) !important; }
+/* A text box carries focus:ring-emerald…: its ring turns cobalt only while it has the focus, not all the time. */
+.theme-ghumi [class*="ring-emerald-"]:not([class*="focus:ring-"]), .theme-ghumi [class*="ring-neon-green"]:not([class*="focus:ring-"]),
+.theme-ghumi [class*="focus:ring-emerald-"]:focus { --tw-ring-color: var(--g-accent) !important; }
+.theme-ghumi-panel [data-sheet-footer] { background: var(--g-bar) !important; border-color: var(--g-line) !important; }
 .theme-ghumi [class*="accent-emerald-"] { accent-color: var(--g-cobalt); }
 .theme-ghumi [class*="from-emerald-"] { --tw-gradient-from: var(--g-soft) !important; }
 
@@ -1634,6 +1637,13 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 @media (prefers-reduced-motion: reduce) {
   .page-sheen { animation: none; opacity: 0; }
 }
+
+/* An icon beside text that can wrap sits on the first line, not the middle of
+   the block. Put this on the icon: its box becomes one text line tall, so a
+   one-line row looks the same as before. The row has to be as tall as its
+   content; where it has a fixed or minimum height, wrap icon and text in an
+   inner <span className="flex gap-2"> first (see BarStatus). */
+.icon-first-line { flex-shrink: 0; align-self: flex-start; height: 1.5em; height: 1lh; }
 
 /* Tick boxes in the site's look: a rounded box that fills with the accent and a drawn tick.
    Only the ones the design already coloured (accent-…); hidden and custom ones are left alone. */

@@ -18,7 +18,7 @@ import ThemedSelect from '../ThemedSelect';
  * preview in the form builder (`preview` — fully interactive, never submits).
  */
 
-const inputCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
+const inputCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500';
 const draftKey = (id) => `nb_form_draft_${id}`;
 
 const formatBytes = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -57,21 +57,21 @@ const FileInput = ({ field, value, onChange, disabled, accent }) => {
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${accent}1f`, color: accent }}><FileText size={18} /></span>
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-semibold">{files[0].name || 'Uploaded file'}</p>
-                        {files[0].size ? <p className="text-[12px] text-gray-500">{formatBytes(files[0].size)}</p> : null}
+                        {files[0].size ? <p className="text-[12px] text-gray-500 dark:text-zinc-400">{formatBytes(files[0].size)}</p> : null}
                     </div>
-                    <button type="button" onClick={() => onChange([])} aria-label="Remove file" className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 dark:hover:bg-white/5"><X size={16} /></button>
+                    <button type="button" onClick={() => onChange([])} aria-label="Remove file" className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/5"><X size={16} /></button>
                 </div>
             ) : (
                 <button
                     type="button"
                     onClick={() => inputRef.current?.click()}
                     disabled={uploading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-black/10 px-4 py-6 text-[14px] font-semibold text-gray-500 transition-colors hover:border-black/25 disabled:opacity-60 dark:border-white/10 dark:hover:border-white/25"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-black/10 px-4 py-6 text-[14px] font-semibold text-gray-500 dark:text-zinc-400 transition-colors hover:border-black/25 disabled:opacity-60 dark:border-white/10 dark:hover:border-white/25"
                 >
                     {uploading ? <><Loader size={16} className="animate-spin" /> Uploading…</> : <><Upload size={16} /> Choose a file</>}
                 </button>
             )}
-            <p className="mt-1 text-[12px] text-gray-500">{accept.label} · up to {maxMb} MB</p>
+            <p className="mt-1 text-[12px] text-gray-500 dark:text-zinc-400">{accept.label} · up to {maxMb} MB</p>
             {problem && <p role="alert" className="mt-1 text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
             <input ref={inputRef} type="file" accept={accept.accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
@@ -83,7 +83,7 @@ const Question = ({ field, value, onChange, error, preview, accent }) => {
         return (
             <div className="pt-2">
                 <h3 className="text-[18px] font-bold text-gray-900 dark:text-white">{field.label}</h3>
-                {field.help && <p className="mt-1 text-[14px] text-gray-500">{field.help}</p>}
+                {field.help && <p className="mt-1 text-[14px] text-gray-500 dark:text-zinc-400">{field.help}</p>}
                 <div className="mt-3 h-px bg-black/[0.08] dark:bg-white/[0.08]" />
             </div>
         );
@@ -165,7 +165,7 @@ const Question = ({ field, value, onChange, error, preview, accent }) => {
                 {field.label || 'Untitled question'}
                 {field.required && <span className="ml-1 text-red-500" aria-label="required">*</span>}
             </label>
-            {field.help && <p className="-mt-0.5 mb-2 text-[13px] text-gray-500">{field.help}</p>}
+            {field.help && <p className="-mt-0.5 mb-2 text-[13px] text-gray-500 dark:text-zinc-400">{field.help}</p>}
             {control}
             {error && <p role="alert" className="mt-1.5 text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
         </div>
@@ -263,9 +263,9 @@ const FormRenderer = ({ form, preview = false, onSubmitted, prefill, className }
     if (closed) {
         return (
             <div className={cn('px-6 py-14 text-center', className)} style={style}>
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-gray-500 dark:bg-white/5"><Lock size={22} /></span>
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-gray-500 dark:text-zinc-400 dark:bg-white/5"><Lock size={22} /></span>
                 <h3 className="mt-4 text-[18px] font-bold">{closed}</h3>
-                <p className="mt-1 text-[14px] text-gray-500">Thanks for your interest. Keep an eye on the community page for the next one.</p>
+                <p className="mt-1 text-[14px] text-gray-500 dark:text-zinc-400">Thanks for your interest. Keep an eye on the community page for the next one.</p>
             </div>
         );
     }
@@ -275,7 +275,7 @@ const FormRenderer = ({ form, preview = false, onSubmitted, prefill, className }
             <div className={cn('px-6 py-14 text-center', className)} style={style}>
                 <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: `${accent}1f`, color: accent }}><CheckCircle2 size={24} /></span>
                 <h3 className="mt-4 text-[18px] font-bold">{preview ? 'Preview: answers look good' : 'Thanks, your answers are in'}</h3>
-                <p className="mx-auto mt-1 max-w-md whitespace-pre-line text-[14px] text-gray-500">{form.confirmationMessage || "We'll be in touch if we need anything else."}</p>
+                <p className="mx-auto mt-1 max-w-md whitespace-pre-line text-[14px] text-gray-500 dark:text-zinc-400">{form.confirmationMessage || "We'll be in touch if we need anything else."}</p>
                 {(preview || !form.onePerPerson) && (
                     <button type="button" onClick={() => { setAnswers({}); setErrors({}); setDone(false); }} className="mt-5 h-11 rounded-xl border border-black/10 px-4 text-[14px] font-semibold dark:border-white/10">
                         {preview ? 'Back to the form' : 'Send another response'}
@@ -298,7 +298,7 @@ const FormRenderer = ({ form, preview = false, onSubmitted, prefill, className }
             {fields.map(field => (
                 <Question key={field.id} field={field} value={answers[field.id]} onChange={(v) => setAnswer(field.id, v)} error={errors[field.id]} preview={preview} accent={accent} />
             ))}
-            {fields.some(f => f.required && !NO_ANSWER_TYPES.includes(f.type)) && <p className="text-[12px] text-gray-500"><span className="text-red-500">*</span> Required</p>}
+            {fields.some(f => f.required && !NO_ANSWER_TYPES.includes(f.type)) && <p className="text-[12px] text-gray-500 dark:text-zinc-400"><span className="text-red-500">*</span> Required</p>}
             {problem && <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-3 text-[14px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
             <button
                 type="submit"

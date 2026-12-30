@@ -233,22 +233,22 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
     let status = null;
     if (inCampaign) {
         if (!canWork) {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><Hourglass size={17} className="shrink-0 text-amber-600 dark:text-amber-300" /> {t('Applied. We’ll let you know if you’re picked.')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><span className="flex gap-2"><Hourglass size={17} className="icon-first-line text-amber-600 dark:text-amber-300" /> <span className="min-w-0">{t('Applied. We’ll let you know if you’re picked.')}</span></span></p>;
         } else if (progress.requiredDone) {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-bold text-emerald-700 dark:text-neon-green"><CircleCheck size={18} className="shrink-0" /> {t('All required deliverables approved')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-bold text-emerald-700 dark:text-neon-green"><span className="flex gap-2"><CircleCheck size={18} className="icon-first-line" /> <span className="min-w-0">{t('All required deliverables approved')}</span></span></p>;
         } else if (nextTask) {
             status = <Button className="flex-1" size="lg" onClick={() => setSubmitting(nextTask)}>{tasks.length > 1 ? t('Submit next deliverable') : t('Submit deliverable')}</Button>;
             if (hasSubmitForm(nextTask)) {
                 status = <Button className="flex-1" size="lg" href={nextTask.googleFormLink} target="_blank" rel="noopener noreferrer">{t('Open the submission form')}</Button>;
             }
         } else if (tasks.some(tk => taskWindow(tk) === 'upcoming' && statusOf(tk) === 'not_started')) {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><Hourglass size={17} className="shrink-0 text-sky-600 dark:text-sky-300" /> {t('Your next deliverable opens soon. We’ll let you know.')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><span className="flex gap-2"><Hourglass size={17} className="icon-first-line text-sky-600 dark:text-sky-300" /> <span className="min-w-0">{t('Your next deliverable opens soon. We’ll let you know.')}</span></span></p>;
         } else if (!tasks.some(tk => statusOf(tk) === 'submitted') && tasks.some(tk => taskWindow(tk) === 'closed')) {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><Lock size={17} className="shrink-0 text-gray-500 dark:text-zinc-400" /> {t('Submissions are closed')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><span className="flex gap-2"><Lock size={17} className="icon-first-line text-gray-500 dark:text-zinc-400" /> <span className="min-w-0">{t('Submissions are closed')}</span></span></p>;
         } else if (tasks.length) {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><Hourglass size={17} className="shrink-0 text-sky-600 dark:text-sky-300" /> {t('Everything’s in review')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><span className="flex gap-2"><Hourglass size={17} className="icon-first-line text-sky-600 dark:text-sky-300" /> <span className="min-w-0">{t('Everything’s in review')}</span></span></p>;
         } else {
-            status = <p className="flex min-h-[48px] flex-1 items-center gap-2 text-[14px] font-bold text-emerald-700 dark:text-neon-green"><CircleCheck size={18} className="shrink-0" /> {t('You’re in this campaign')}</p>;
+            status = <p className="flex min-h-[48px] flex-1 items-center text-[14px] font-bold text-emerald-700 dark:text-neon-green"><span className="flex gap-2"><CircleCheck size={18} className="icon-first-line" /> <span className="min-w-0">{t('You’re in this campaign')}</span></span></p>;
         }
     }
 
@@ -400,7 +400,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             {deliverables}
 
             {!brief && !hasBriefFiles && !tasks.length && (
-                <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} /> {t('The full brief is shared with picked creators.')}</p>
+                <p className="flex items-center gap-2 text-[14px] text-gray-500 dark:text-zinc-400"><Megaphone size={16} className="icon-first-line" /> {t('The full brief is shared with picked creators.')}</p>
             )}
 
             <MediaCredits media={campaign.media} />
@@ -425,7 +425,7 @@ const CampaignView = ({ campaign: source, variant = 'page', initialTaskId, onClo
             {deliverables}
 
             {isPresent(campaign.whatsappLink) && (
-                <Button variant="secondary" icon={WhatsAppLogo} href={campaign.whatsappLink} target="_blank" rel="noopener noreferrer">{t('Join the campaign WhatsApp group')}</Button>
+                <Button className="w-full" variant="secondary" icon={WhatsAppLogo} href={campaign.whatsappLink} target="_blank" rel="noopener noreferrer">{t('Join the WhatsApp group')}</Button>
             )}
 
             <TicketSlot campaign={campaign} creator={creator} />

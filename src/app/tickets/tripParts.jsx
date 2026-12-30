@@ -231,10 +231,6 @@ export const TripPackages = ({ tiers, canBook, onBook, partPay = false }) => {
                                     <h3 className="font-heading text-[19px] font-extrabold lowercase leading-tight tracking-tight">{tier.name}</h3>
                                     {isPresent(tier.badge) && <span className="rounded-full px-2 py-0.5 text-[11px] font-extrabold lowercase" style={{ background: PINK, color: INK }}>{t(tier.badge)}</span>}
                                 </div>
-                                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-semibold" style={{ color: 'var(--g-muted)' }}>
-                                    {isPresent(tier.duration) && <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden="true" /> {tier.duration}</span>}
-                                    {tier.admits > 1 && <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden="true" /> {t('For {n} people', { n: tier.admits })}</span>}
-                                </p>
                             </div>
                             <p className="shrink-0 text-right">
                                 {tier.originalPrice && <span className="block text-[12.5px] font-bold line-through tabular-nums" style={{ color: 'var(--g-muted)' }}>{rupees(tier.originalPrice)}</span>}
@@ -242,12 +238,20 @@ export const TripPackages = ({ tiers, canBook, onBook, partPay = false }) => {
                                 {tier.price > 0 && <span className="mt-1 block text-[11.5px] font-semibold" style={{ color: 'var(--g-muted)' }}>{tier.admits > 1 ? t('for {n} people', { n: tier.admits }) : t('per person')}</span>}
                             </p>
                         </div>
+                        {/* Under the name and price, not beside the price: there it wrapped with the clock floating between the lines. */}
+                        {(isPresent(tier.duration) || tier.admits > 1) && (
+                            <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] font-semibold" style={{ color: 'var(--g-muted)' }}>
+                                {isPresent(tier.duration) && <span className="inline-flex gap-1"><Clock size={13} className="icon-first-line" aria-hidden="true" /> {tier.duration}</span>}
+                                {tier.admits > 1 && <span className="inline-flex gap-1"><Users size={13} className="icon-first-line" aria-hidden="true" /> {t('For {n} people', { n: tier.admits })}</span>}
+                            </p>
+                        )}
                         {isPresent(tier.description) && <p className="text-[14px] leading-snug" style={{ color: 'var(--g-muted)' }}>{tier.description}</p>}
                         <PackageLists tier={tier} />
                         {partPay && tier.bookingAmount > 0 && tier.bookingAmount < tier.price && (
                             <p className="rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: 'var(--g-soft)' }}>{t('Book with {amount} now, the rest later', { amount: rupees(tier.bookingAmount) })}</p>
                         )}
-                        {canBook && <Button variant="secondary" className="w-full" onClick={() => onBook(tier.id)}>{t('Book {name}', { name: tier.name })}</Button>}
+                        {/* A long package name doesn't fit a button on one line; it's the card's own title, so the button needn't repeat it. */}
+                        {canBook && <Button variant="secondary" className="w-full" aria-label={t('Book {name}', { name: tier.name })} onClick={() => onBook(tier.id)}>{tier.name.length <= 18 ? t('Book {name}', { name: tier.name }) : t('Book this package')}</Button>}
                     </div>
                 </article>
             ))}

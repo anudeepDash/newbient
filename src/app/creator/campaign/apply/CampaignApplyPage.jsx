@@ -185,7 +185,7 @@ const CampaignApplyPage = () => {
                     [t('Post by'), formatDeadline(campaign.postingDeadline)],
                 ].filter(([, v]) => isPresent(v)).map(([k, v]) => (
                     <div key={k}>
-                        <dt className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{k}</dt>
+                        <dt className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{k}</dt>
                         <dd className="font-semibold text-gray-900 dark:text-white">{v}</dd>
                     </div>
                 ))}
@@ -194,13 +194,13 @@ const CampaignApplyPage = () => {
             <ArtistLineup lineup={campaign.lineup} />
             {isPresent(campaign.deliverablesText) && (
                 <div className="space-y-1">
-                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{t('What you’ll post')}</p>
+                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('What you’ll post')}</p>
                     <p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{campaign.deliverablesText}</p>
                 </div>
             )}
             {perks.length > 0 && (
                 <div className="space-y-1.5">
-                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{t('What you get')}</p>
+                    <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{t('What you get')}</p>
                     <ul className="space-y-1 text-[15px]">
                         {perks.map(p => <li key={p.tier}><span className="font-bold capitalize">{p.tier}</span> · {p.text}</li>)}
                     </ul>
@@ -214,7 +214,7 @@ const CampaignApplyPage = () => {
         return (
             <PageBody>
                 <div className="mx-auto max-w-lg space-y-5 py-6 text-center">
-                    <CircleCheck size={44} className="mx-auto text-emerald-600 dark:text-neon-green" />
+                    <CircleCheck size={48} variant="sticker" className="mx-auto" />
                     <h1 className="font-heading text-[28px] font-extrabold tracking-[-0.03em]">
                         {done.updated ? t('Application updated') : done.firstName ? t('You’re in, {name}!', { name: done.firstName }) : t('You’re in!')}
                     </h1>
@@ -225,7 +225,7 @@ const CampaignApplyPage = () => {
                     </p>
                     {done.cityGroup && (
                         <div className="space-y-3 rounded-[1.5rem] bg-white p-5 text-left ring-1 ring-inset ring-black/[0.06] dark:bg-[#0c0e14] dark:ring-white/[0.08]">
-                            <p className="flex items-center gap-2 text-[16px] font-bold"><Users size={18} /> {t('Join the {city} creators community', { city: done.cityGroup.city })}</p>
+                            <p className="flex items-center gap-2 text-[16px] font-bold"><Users size={18} className="icon-first-line" /> {t('Join the {city} creators community', { city: done.cityGroup.city })}</p>
                             <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('Paid gigs, guestlist passes and meetups in {city} drop there first.', { city: done.cityGroup.city })}</p>
                             <Button href={done.cityGroup.url} target="_blank" rel="noopener noreferrer" icon={WhatsAppLogo} className="w-full bg-[#25D366]">{t('Join on WhatsApp')}</Button>
                         </div>
@@ -313,7 +313,7 @@ const CampaignApplyPage = () => {
 
                         {serverError && <Notice tone="error" title={serverError} />}
                         <Button type="submit" size="lg" icon={Send} loading={sending} className="w-full">{t('Send application')}</Button>
-                        <p className="text-center text-[12px] text-gray-500 dark:text-zinc-500">{t('Only the Newbi team sees your phone, email and follower count.')}</p>
+                        <p className="text-center text-[12px] text-gray-500 dark:text-zinc-400">{t('Only the Newbi team sees your phone, email and follower count.')}</p>
                     </form>
                 )}
             </div>

@@ -60,8 +60,10 @@ export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [] }) =>
 };
 
 /* Meta pills, the brand line, the title, then whatever goes under it (a StatRow). */
-export const ExpandedTitle = ({ meta = [], eyebrow, title, children }) => {
+export const ExpandedTitle = ({ meta = [], eyebrow, title, place, children }) => {
     const shownMeta = meta.filter(m => m && isPresent(m.label));
+    // Where it is, once: a line under the title, for pages whose details don't already say (never a second badge on the picture).
+    const PlaceIcon = place?.icon;
     return (
         <div className="space-y-3">
             {shownMeta.length > 0 && (
@@ -71,6 +73,12 @@ export const ExpandedTitle = ({ meta = [], eyebrow, title, children }) => {
             )}
             {eyebrow}
             <h1 className="font-heading text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[30px]">{title}</h1>
+            {isPresent(place?.label) && (
+                <p className="flex items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300">
+                    {PlaceIcon && <PlaceIcon size={14} className="icon-first-line text-emerald-600 dark:text-neon-green" />}
+                    <span className="min-w-0">{place.label}</span>
+                </p>
+            )}
             {children}
         </div>
     );
@@ -90,11 +98,14 @@ export const ActionBar = ({ children, onShare, shareLabel = 'Share' }) => {
 /* A status line in the action bar ("You're on the list."), the same height as a button. */
 export const BarStatus = ({ icon: Icon, tone = 'default', children }) => (
     <p className={cn(
-        'flex min-h-[48px] flex-1 items-center gap-2 text-[14px]',
+        'flex min-h-[48px] flex-1 items-center text-[14px]',
         tone === 'success' ? 'font-bold text-emerald-700 dark:text-neon-green' : 'font-semibold text-gray-700 dark:text-zinc-300'
     )}>
-        {Icon && <Icon size={17} className={cn('shrink-0', tone === 'warn' && 'text-amber-600 dark:text-amber-300')} />}
-        {children}
+        {/* The inner row keeps the icon on the first line when the text wraps. */}
+        <span className="flex gap-2">
+            {Icon && <Icon size={17} className={cn('icon-first-line', tone === 'warn' && 'text-amber-600 dark:text-amber-300')} />}
+            <span className="min-w-0">{children}</span>
+        </span>
     </p>
 );
 

@@ -8,7 +8,7 @@ import Navigation from '../../icons/navigation';
 import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
-import { ExternalTicketButton, PassQr, entryLine, passWhen, venueLine } from './passParts';
+import { ExternalTicketButton, PassQr, entryLine, passWhen, venueLine, whenUnbroken } from './passParts';
 import { useT } from '../../i18n';
 import { sizedImage } from '../../lib/image';
 
@@ -36,7 +36,7 @@ const Detail = ({ label, children, className }) => {
     if (!isPresent(children)) return null;
     return (
         <div className={cn('min-w-0', className)}>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">{label}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{label}</p>
             <div className="mt-0.5 break-words text-[15px] font-bold leading-snug text-gray-900 dark:text-white">{children}</div>
         </div>
     );
@@ -47,7 +47,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     const t = useT();
     const event = pass.event || {};
     const title = event.title || pass.campaignTitle || t('Your pass');
-    const when = passWhen(event);
+    const when = whenUnbroken(passWhen(event));
     const venue = venueLine(event);
     const map = /^https:\/\//i.test(String(event.mapUrl || '')) ? event.mapUrl : null;
     const revoked = pass.status === 'revoked';
@@ -108,7 +108,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                                     {venue && <span className="block">{venue}</span>}
                                     {map && (
                                         <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green">
-                                            <Navigation size={14} /> {t('Get directions')}
+                                            <span className="flex gap-1.5"><Navigation size={14} className="icon-first-line" /> <span>{t('Get directions')}</span></span>
                                         </a>
                                     )}
                                 </>
@@ -135,8 +135,8 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
             {/* ── The stub ── */}
             <div className={cn(PIECE, 'rounded-b-[1.75rem] rounded-t-xl px-5 pb-6 pt-5')} style={notched('top')}>
                 {revoked ? (
-                    <p className="flex items-center justify-center gap-2 py-3 text-[15px] font-bold text-red-700 dark:text-red-300">
-                        <Ban size={17} /> {t('This pass was cancelled.')}
+                    <p className="flex justify-center gap-2 py-3 text-[15px] font-bold text-red-700 dark:text-red-300">
+                        <Ban size={17} className="icon-first-line" /> <span>{t('This pass was cancelled.')}</span>
                     </p>
                 ) : voided ? (
                     <div className="flex items-start gap-3 py-1">
@@ -155,15 +155,15 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                         </div>
                     </div>
                 ) : pending ? (
-                    <p className="flex items-center justify-center gap-2 py-3 text-center text-[15px] font-semibold text-amber-800 dark:text-amber-300">
-                        <Hourglass size={17} className="shrink-0" /> {t('Waiting for approval. We’ll send your pass as soon as you’re in.')}
+                    <p className="flex justify-center gap-2 py-3 text-[15px] font-semibold text-amber-800 dark:text-amber-300">
+                        <Hourglass size={17} className="icon-first-line" /> <span>{t('Waiting for approval. We’ll send your pass as soon as you’re in.')}</span>
                     </p>
                 ) : showQr ? (
                     <div className="relative">
                         <PassQr value={pass.ref} size={208} dimmed={checkedIn} />
                         {checkedIn && (
                             <span className="absolute inset-x-0 top-0 flex h-[232px] items-center justify-center">
-                                <span className="flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-[15px] font-black text-white shadow-lg">
+                                <span className="flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-[15px] font-black text-white shadow-lg">
                                     <CircleCheck size={18} /> {t('Checked in')}
                                 </span>
                             </span>
@@ -171,8 +171,8 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                         {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>}
                     </div>
                 ) : confirmed ? (
-                    <div className="flex items-center gap-3">
-                        <CircleCheck size={30} className="shrink-0 text-emerald-600 dark:text-neon-green" />
+                    <div className="flex items-start gap-3">
+                        <CircleCheck size={34} variant="sticker" className="shrink-0" />
                         <div className="min-w-0">
                             <p className="font-heading text-[18px] font-black leading-tight">
                                 {onList
@@ -189,17 +189,17 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                 {!revoked && !replaced && !voided && (
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">{t('Admit')}</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{t('Admit')}</p>
                             <p className="font-heading text-[22px] font-black leading-none">{qty}</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">{showQr ? t('Pass code') : t('Reference')}</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">{showQr ? t('Pass code') : t('Reference')}</p>
                             <p className="font-mono text-[18px] font-black tracking-[0.2em]">{pass.ref}</p>
                         </div>
                     </div>
                 )}
 
-                {offline && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-500">{t('Offline copy saved on this phone.')}</p>}
+                {offline && <p className="mt-3 text-center text-[13px] text-gray-500 dark:text-zinc-400">{t('Offline copy saved on this phone.')}</p>}
             </div>
         </article>
     );

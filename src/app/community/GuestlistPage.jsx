@@ -261,10 +261,7 @@ const GuestlistPage = ({ overlay = false }) => {
             image={gl.image}
             ambientColor={gl.ambientColor}
             icon={KindIcon}
-            chips={[
-                { icon: MapPin, label: gl.city },
-                { label: statusChip, tone: gl.open ? 'warn' : 'default' },
-            ]}
+            chips={[{ label: statusChip, tone: gl.open ? 'warn' : 'default' }]}
         />
     );
     const lineUp = (gl.artists || []).join(', ');
@@ -272,7 +269,7 @@ const GuestlistPage = ({ overlay = false }) => {
     return (
         <>
             <ExpandedPage overlay={overlay} onClose={close} back={back} label={gl.title} hero={hero} bar={bar}>
-                <ExpandedTitle meta={[{ icon: CalendarDays, label: when }]} title={gl.title}>
+                <ExpandedTitle place={{ icon: MapPin, label: gl.city }} meta={[{ icon: CalendarDays, label: when }]} title={gl.title}>
                     <StatRow>
                         <Stat label={t('Entry')} value={gl.mode === 'rsvp' ? t('Name on list') : t('QR pass')} icon={KindIcon} tone="accent" />
                         <Stat label={t('Spots left')} value={gl.open && gl.spotsLeft !== null ? gl.spotsLeft : null} icon={Users} allowZero />

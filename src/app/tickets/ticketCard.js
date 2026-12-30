@@ -67,14 +67,13 @@ export const ticketCard = (e, from) => {
         title: e.title,
         eyebrow: e.category || e.performanceType || null,
         description: e.description,
-        chips: [{ icon: MapPin, label: e.city }],
+        chips: [{ icon: MapPin, label: [venueName(e), e.city].filter(isPresent).join(', ') }],
         meta: [
             { icon: CalendarDays, label: dayLabel(e.day) },
             { icon: Clock, label: isPresent(e.time) ? clock(e.time) : null },
         ],
         stats: [
             { label: tNow('Tickets'), value: sale.state === 'open' ? rupees(fromPrice(e)) : sale.state === 'upcoming' ? tNow('Soon') : tNow('Closed'), icon: IndianRupee, tone: 'accent' },
-            { label: tNow('Venue'), value: venueName(e) || null, icon: MapPin },
         ],
         cta: { label: sale.state === 'open' ? tNow('Book tickets') : tNow('See details') },
         // Opens like every other card: a sheet over the list.

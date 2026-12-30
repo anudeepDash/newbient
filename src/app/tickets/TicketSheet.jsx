@@ -86,6 +86,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
         }
     }, [trip, co.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // A long booking (four travellers) can have its problem off screen: bring the first one into view.
+    const showProblem = () => setTimeout(() => topRef.current?.parentElement?.querySelector('[role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+
     const confirmReview = () => {
         co.setError('');
         if (needsEmail && !EMAIL_RE.test(email.trim())) { setEmailError(t('Enter the email to send your ticket to.')); return; }
@@ -95,10 +98,10 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
             if (booker.message) { co.setError(t(booker.message)); return; }
             const missing = travellerNamesProblem(co.travellerNames.map(n => n.trim()));
             setNamesError(missing ? t(missing) : '');
-            if (missing) { co.setError(t(missing)); return; }
+            if (missing) { co.setError(t(missing)); showProblem(); return; }
             const noGender = travellerGendersProblem(co.travellerGenders);
             setGendersError(noGender ? t(noGender) : '');
-            if (noGender) { co.setError(t(noGender)); return; }
+            if (noGender) { co.setError(t(noGender)); showProblem(); return; }
         }
         if (!co.agreed) { co.setError(t('Tick the box to agree to the terms.')); return; }
         if (missingFields(useAppStore.getState().profile, requirementsFor('tickets')).length) { setEditAll(false); setProfileOpen(true); }
@@ -123,9 +126,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                         ? `${co.people} ${co.people === 1 ? t('traveller') : t('travellers')}`
                         : `${co.count} ${co.count === 1 ? t('ticket') : t('tickets')}${co.people > co.count ? ` · ${t('admits {n}', { n: co.people })}` : ''}`}
                 </p>
-                <p className="flex items-baseline gap-2 text-[22px] font-black leading-tight tabular-nums">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-[22px] font-black leading-tight tabular-nums">
                     {free ? t('Free') : rupees(dueNow ?? co.total)}
-                    {!free && dueNow !== null && <span className="text-[13px] font-bold text-gray-500 dark:text-zinc-400">{t('now, of {total}', { total: rupees(co.total) })}</span>}
+                    {!free && dueNow !== null && <span className="whitespace-nowrap text-[13px] font-bold text-gray-500 dark:text-zinc-400">{t('now, of {total}', { total: rupees(co.total) })}</span>}
                     {dueNow === null && co.discount > 0 && <span className="text-[14px] font-bold text-gray-400 line-through">{rupees(co.subtotal + co.platformFee)}</span>}
                 </p>
             </div>
@@ -188,8 +191,8 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
             const confirmed = co.result.status !== 'pending';
             return (
                 <div className="flex gap-2">
-                    <Button variant="secondary" size="lg" className="flex-1" onClick={onClose}>{t('Done')}</Button>
-                    <Button size="lg" className="flex-[2]" icon={Ticket} to={appPath(`/p/${co.result.bookingRef}`)}>
+                    <Button variant="secondary" size="lg" className="flex-1 max-[359px]:flex-auto" onClick={onClose}>{t('Done')}</Button>
+                    <Button size="lg" className="flex-[2] whitespace-nowrap px-4 max-[359px]:flex-auto max-[359px]:px-3" icon={Ticket} to={appPath(`/p/${co.result.bookingRef}`)}>
                         {confirmed ? (trip ? t('Open my booking') : t('Open my pass')) : (trip ? t('Track my booking') : t('Track my ticket'))}
                     </Button>
                 </div>

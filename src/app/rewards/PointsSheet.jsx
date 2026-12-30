@@ -16,14 +16,15 @@ import { DAILY_POINTS, WEEK_BONUS, streakState } from './useNbPoints';
  * last few earnings. Read-only: nothing here spends or claims.
  */
 
+/* The icon and the points line up with the title, so they stay put when the line under it wraps. */
 const Row = ({ icon: Icon, title, text, value }) => (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex items-start gap-3 py-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green"><Icon size={18} /></span>
         <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold">{title}</span>
-            {text && <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{text}</span>}
+            <span className="block text-[15px] font-bold leading-snug">{title}</span>
+            {text && <span className="mt-0.5 block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{text}</span>}
         </span>
-        {value && <span className="shrink-0 font-heading text-[15px] font-extrabold tabular-nums text-emerald-700 dark:text-neon-green">{value}</span>}
+        {value && <span className="shrink-0 font-heading text-[15px] font-extrabold leading-snug tabular-nums text-emerald-700 dark:text-neon-green">{value}</span>}
     </li>
 );
 
@@ -36,8 +37,8 @@ const PointsSheet = ({ open, onClose, points }) => {
     return (
         <Sheet open={open} onClose={onClose} title={t('NB points')}>
             <div className="space-y-5">
-                <div className="flex items-center gap-4 rounded-3xl bg-[#0b0d12] p-5 text-white">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-neon-green text-black shadow-[0_0_18px_rgba(57,255,20,0.45)]"><Coins size={24} /></span>
+                <div className="flex items-center gap-4 rounded-3xl bg-[#0b0d12] p-5 text-white dark:bg-white/[0.06] dark:ring-1 dark:ring-inset dark:ring-white/[0.1]">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center"><Coins size={46} variant="sticker" accent="#FACC15" /></span>
                     <div className="min-w-0 flex-1">
                         <p className="font-heading text-[30px] font-black leading-none tabular-nums">{points.balance.toLocaleString('en-IN')}</p>
                         <p className="mt-1 text-[13px] text-zinc-400">

@@ -122,8 +122,10 @@ const Row = ({ icon: Icon, label, children }) => (
 const Disclosure = ({ title, icon: Icon, children }) => (
     <details className="group border-b last:border-0" style={{ borderColor: 'var(--g-line)' }}>
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
-            {Icon && <Icon size={16} className="shrink-0" style={{ color: 'var(--g-accent)' }} />}
-            <span className="min-w-0 flex-1 text-[15px] font-bold">{title}</span>
+            <span className="flex min-w-0 flex-1 gap-3 text-[15px]">
+                {Icon && <Icon size={16} className="icon-first-line" style={{ color: 'var(--g-accent)' }} />}
+                <span className="min-w-0 flex-1 font-bold">{title}</span>
+            </span>
             <ChevronDown size={18} className="shrink-0 transition-transform group-open:rotate-180" style={{ color: 'var(--g-muted)' }} />
         </summary>
         <div className="pb-4 text-[14px] leading-relaxed" style={{ color: 'var(--g-muted)' }}>{children}</div>
@@ -135,13 +137,17 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
     const t = useT();
     const pickup = [event.venueAddress, event.city].filter(isPresent).join(', ');
     const report = /^\d{2}:\d{2}$/.test(String(event.doorsOpen || '')) ? clock(event.doorsOpen) : '';
+    // Packages can each have their own booking amount; hold is the lowest, so it's only "per person" when they all match.
+    const sameHold = tiers.every(x => x.admits <= 1 && Number(x.bookingAmount) === hold);
     const smallFacts = facts.filter(f => !['duration', 'doors'].includes(f.key));
     return (
         <div className="space-y-8 pt-6">
             {myPass && (
                 <Link to={appPath(`/p/${myPass.ref}`)} className="flex min-h-[56px] items-center gap-3 rounded-2xl px-4 py-3 text-[14.5px] font-bold" style={{ background: LIME, color: INK, border: `2px solid ${INK}`, borderBottomWidth: 4 }}>
-                    <Check size={18} className="shrink-0" />
-                    <span className="min-w-0 flex-1">{myPass.status === 'pending' ? t('Your booking is being verified') : t('You’re booked on this trip. Open your booking')}</span>
+                    <span className="flex min-w-0 flex-1 gap-3">
+                        <Check size={18} className="icon-first-line" />
+                        <span className="min-w-0 flex-1">{myPass.status === 'pending' ? t('Your booking is being verified') : t('You’re booked on this trip. Open your booking')}</span>
+                    </span>
                     <ChevronRight size={18} className="shrink-0" />
                 </Link>
             )}
@@ -165,7 +171,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
             {tiers.length > 0 && (
                 <GSection title={t('packages')}>
                     {onlyGenderOf(event) && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{onlyGenderOf(event) === 'female' ? t('A women-only trip: only women can book, and every traveller on a booking must be a woman.') : t('A men-only trip: only men can book, and every traveller on a booking must be a man.')}</p>}
-                    {hold && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{t('Book with {amount} per person now and pay the rest by {date}.', { amount: rupees(hold), date: dayLabel({ date: event.balanceDueDate }) })}</p>}
+                    {hold && <p className="rounded-2xl px-4 py-3 text-[14px] font-semibold leading-snug" style={{ background: 'var(--g-soft)' }}>{t(sameHold ? 'Book with {amount} per person now and pay the rest by {date}.' : 'Book from {amount} now, depending on the package, and pay the rest by {date}.', { amount: rupees(hold), date: dayLabel({ date: event.balanceDueDate }) })}</p>}
                     {tripFeePerPerson(event) > 0 && tiers.some(x => x.price > 0) && <p className="px-1 text-[13px] font-semibold leading-snug" style={{ color: 'var(--g-muted)' }}>{hold && platformFeeWhen(event) === 'balance' ? t('Plus a {fee} platform fee per person, paid once with the final payment.', { fee: rupees(tripFeePerPerson(event)) }) : t('Plus a {fee} platform fee per person, paid once when you book.', { fee: rupees(tripFeePerPerson(event)) })}</p>}
                     <TripPackages tiers={tiers} canBook={sale.state === 'open'} onBook={onBook} partPay={Boolean(hold)} />
                 </GSection>
@@ -179,7 +185,7 @@ export const TripBody = ({ event, sale, tiers, photos, departures, places, inclu
                         {pickup && <span className="block text-[13.5px] font-medium" style={{ color: 'var(--g-muted)' }}>{t('Pickup')}: {pickup}</span>}
                         {directions && (isPresent(event.locationUrl) || isPresent(event.venueAddress)) && (
                             <a href={directions} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold" style={{ color: 'var(--g-accent)' }}>
-                                <Navigation size={14} /> {t('Directions to the pickup point')}
+                                <span className="flex gap-1.5"><Navigation size={14} className="icon-first-line" /> <span>{t('Directions to the pickup point')}</span></span>
                             </a>
                         )}
                     </Row>

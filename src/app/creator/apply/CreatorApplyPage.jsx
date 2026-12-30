@@ -61,7 +61,7 @@ const Block = ({ label, done, hint, children }) => (
         <div className="flex items-center gap-2">
             <span className={cn('h-2 w-2 rounded-full transition-colors', done ? 'bg-neon-green shadow-[0_0_8px_rgba(57,255,20,0.9)]' : 'bg-black/20 dark:bg-white/25')} aria-hidden="true" />
             <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{label}</h2>
-            {hint && <span className="ml-auto text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{hint}</span>}
+            {hint && <span className="ml-auto text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{hint}</span>}
         </div>
         {children}
     </section>
@@ -82,7 +82,7 @@ const ManualFollowers = ({ app }) => {
             inputMode="decimal"
             autoComplete="off"
             placeholder={t('e.g. 12.5k or 12500')}
-            className="h-12 w-full rounded-xl bg-white/70 px-4 text-[16px] font-bold text-gray-900 outline-none ring-1 ring-inset ring-black/[0.08] placeholder:font-medium placeholder:text-gray-400 focus:ring-2 focus:ring-neon-green/70 dark:bg-white/[0.06] dark:text-white dark:ring-white/[0.12] dark:placeholder:text-zinc-600"
+            className="h-12 w-full rounded-xl bg-white/70 px-4 text-[16px] font-bold text-gray-900 outline-none ring-1 ring-inset ring-black/[0.08] placeholder:font-medium placeholder:text-gray-400 focus:ring-2 focus:ring-neon-green/70 dark:bg-white/[0.06] dark:text-white dark:ring-white/[0.12] dark:placeholder:text-zinc-500"
         />
         {app.manualBelowMin ? (
             <p className="text-[13px] font-medium text-amber-700 dark:text-amber-300">{t('Newbi Creators starts at {count} followers.', { count: app.lookup.minFollowers.toLocaleString('en-IN') })}</p>
@@ -105,7 +105,7 @@ const HandleInput = ({ app, belowMin, oauthError }) => {
             <label className={cn('relative flex h-16 items-center rounded-[1.25rem] pl-4 pr-3', GLASS, lookup.state === 'invalid' || lookup.state === 'not_found' ? 'ring-red-500/60 dark:ring-red-500/60' : 'focus-within:ring-2 focus-within:ring-neon-green/70')}>
                 <span className="sr-only">{t('Instagram username')}</span>
                 <Instagram size={20} className="mr-2 shrink-0 text-gray-500 dark:text-zinc-400" />
-                <span className="text-[18px] font-bold text-gray-400 dark:text-zinc-500">@</span>
+                <span className="text-[18px] font-bold text-gray-400 dark:text-zinc-400">@</span>
                 <input
                     value={handle}
                     onChange={(e) => app.setHandle(e.target.value)}
@@ -115,7 +115,7 @@ const HandleInput = ({ app, belowMin, oauthError }) => {
                     autoCorrect="off"
                     spellCheck={false}
                     enterKeyHint="next"
-                    className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[18px] font-bold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400 dark:text-white dark:placeholder:text-zinc-600"
+                    className="h-full min-w-0 flex-1 bg-transparent pl-0.5 text-[18px] font-bold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-400 dark:text-white dark:placeholder:text-zinc-500"
                 />
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center">
                     {lookup.state === 'checking' ? <Loader2 size={18} className="animate-spin text-gray-400" />
@@ -391,7 +391,7 @@ const ApplyFlow = ({ Frame = PageFrame, onClose }) => {
                         <ConnectInstagram app={app} belowMin={belowMin} oauthError={oauthError} onConnect={connectInstagram} />
                         {!app.connected && (
                             <>
-                                <p className="flex items-center gap-3 px-1 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-500">
+                                <p className="flex items-center gap-3 px-1 text-[12px] font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-zinc-400">
                                     <span className="h-px flex-1 bg-black/10 dark:bg-white/10" aria-hidden="true" />
                                     {t('or type your username')}
                                     <span className="h-px flex-1 bg-black/10 dark:bg-white/10" aria-hidden="true" />
@@ -452,7 +452,7 @@ const ApplyFlow = ({ Frame = PageFrame, onClose }) => {
                     <input type="checkbox" checked={app.whatsappOptIn} onChange={(e) => app.setWhatsappOptIn(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#39FF14]" />
                     {t('Send my tickets and updates on WhatsApp')}
                 </label>
-                {referredBy && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-500">{t('Invite code')} <span className="font-bold text-gray-800 dark:text-zinc-200">{referredBy}</span> {t('applied.')}</p>}
+                {referredBy && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Invite code')} <span className="font-bold text-gray-800 dark:text-zinc-200">{referredBy}</span> {t('applied.')}</p>}
             </div>
     );
 

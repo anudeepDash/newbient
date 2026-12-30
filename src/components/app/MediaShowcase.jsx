@@ -54,7 +54,7 @@ const Video = ({ video, playing, onPlay, className }) => {
             <div className="px-1">
                 {video.title && <p className="line-clamp-2 text-[14.5px] font-bold leading-snug text-gray-900 dark:text-white">{video.title}</p>}
                 <Credit label="Video" name={video.credit} link={video.link} />
-                {provider !== 'file' && !playing && <p className="text-[11.5px] text-gray-500 dark:text-zinc-500">{t('Plays from {name}, which sets its own cookies.', { name: PROVIDERS[provider] })}</p>}
+                {provider !== 'file' && !playing && <p className="text-[11.5px] text-gray-500 dark:text-zinc-400">{t('Plays from {name}, which sets its own cookies.', { name: PROVIDERS[provider] })}</p>}
             </div>
         </li>
     );

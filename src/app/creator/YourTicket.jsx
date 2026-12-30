@@ -76,13 +76,13 @@ const YourTicket = ({ campaignId, className }) => {
     return (
         <section aria-label={t('Your ticket')} className={cn('overflow-hidden rounded-3xl border border-emerald-500/25 bg-emerald-500/[0.05] dark:border-neon-green/20 dark:bg-neon-green/[0.04]', className)}>
             <div className="space-y-4 p-5">
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-neon-green/15 dark:text-neon-green">
                         {confirmation ? <CircleCheck size={20} /> : <Ticket size={20} />}
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 self-center">
                         <p className="text-[12px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-neon-green">{ticket.status === 'checked_in' ? t('Checked in') : guestlist ? t('You’re on the guestlist') : collected ? t('Pass collected') : confirmation ? t('You’re confirmed') : t('Your ticket')}</p>
-                        <p className="truncate text-[17px] font-black">{event.title || ticket.campaignTitle}</p>
+                        <p className="break-words text-[17px] font-black leading-snug">{event.title || ticket.campaignTitle}</p>
                     </div>
                 </div>
 

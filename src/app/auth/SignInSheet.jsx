@@ -214,9 +214,9 @@ const SignInSheet = () => {
                         <OptionButton icon={<Phone size={19} />} onClick={() => { setStep('phone'); setError(''); }}>{t('Continue with phone')}</OptionButton>
                         <OptionButton icon={<Mail size={19} />} onClick={() => { setStep('email'); setError(''); }}>{t('Continue with email')}</OptionButton>
                         {isInAppBrowser() && (
-                            <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-500">{t('Google sign-in opens in this window and brings you back here.')}</p>
+                            <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Google sign-in opens in this window and brings you back here.')}</p>
                         )}
-                        <p className="px-1 pt-2 text-[12px] leading-relaxed text-gray-400 dark:text-zinc-500">
+                        <p className="px-1 pt-2 text-[12px] leading-relaxed text-gray-400 dark:text-zinc-400">
                             {t('By continuing you agree to Newbi’s')} <a href={landingUrl('/terms')} className="underline">{t('Terms')}</a> {t('and')} <a href={landingUrl('/privacy')} className="underline">{t('Privacy Policy')}</a>.
                         </p>
                     </>
