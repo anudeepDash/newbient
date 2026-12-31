@@ -111,7 +111,7 @@ export const SuggestField = ({ label, error, hint, id, ...props }) => (
     </label>
 );
 
-export const niceDay = (d, opts = { day: 'numeric', month: 'short' }) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', opts);
+export const niceDay = (d, opts = { day: 'numeric', month: 'short' }) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', opts) : '');
 export const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 /* A photo made small enough to send, turned the right way up. Resolves to a JPEG data URL. */
