@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useStableLocation } from '../../hooks/useStableLocation';
 import ChevronDown from '../../icons/chevron-down';
 import X from '../../icons/x';
 import Compass from '../../icons/compass';
@@ -92,7 +93,7 @@ const ExplorePage = () => {
     const t = useT();
     useDynamicMeta({ page: 'explore' });
     useAppContent({ campaigns: false });
-    const location = useLocation();
+    const location = useStableLocation();
     const [params, setParams] = useSearchParams();
     const profileCity = useAppStore(s => s.profile?.city || '');
 

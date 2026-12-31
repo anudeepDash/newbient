@@ -80,5 +80,6 @@ export const studentShows = ({ items = [], city = '', priced = [] }) => {
     const has = new Set(priced.map(id => `listing:${id}`));
     const listed = items.filter(i => i.campus && i.to && i.onSale !== false && !has.has(i.key));
     const near = (i) => !city || !i.city || isNear(i.city, city);
-    return [...listed.filter(near), ...listed.filter(i => !near(i))];
+    const order = (i) => (i.ours ? 0 : 2) + (near(i) ? 0 : 1);
+    return [...listed].sort((a, b) => order(a) - order(b));
 };

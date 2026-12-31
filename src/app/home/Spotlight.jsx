@@ -142,7 +142,7 @@ const ShowLead = ({ pool, near }) => {
     return (
         <Frame
             image={item.image} color={item.ambientColor} title={item.title} to={item.to} state={item.linkState}
-            eyebrow={reason ? t('Picked for you') : near && item.city && isNear(item.city, near) ? t('On near you') : t('Start here')}
+            eyebrow={item.ours && !item.promoted ? t('Featured') : item.promoted ? t('Promoted') : reason ? t('Picked for you') : near && item.city && isNear(item.city, near) ? t('On near you') : t('Start here')}
             lines={[{ icon: CalendarDays, text: whenLabel(item, { plain: true }) }, { icon: MapPin, text: [item.venue, item.city && !String(item.venue || '').includes(item.city) ? item.city : null].filter(Boolean).join(', ') }]}
             why={[why, item.priceLabel].filter(Boolean).join(' · ')}
             // On a phone the card itself opens the show, so it needs no row of buttons.

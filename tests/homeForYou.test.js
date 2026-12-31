@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasTaste, learn, rankCampaigns, rankForYou, tagsOf, tasteFrom } from '../src/lib/taste.js';
+import { hasTaste, learn, rankCampaigns, rankForYou, rankOursFirst, tagsOf, tasteFrom } from '../src/lib/taste.js';
 import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../src/app/home/homeRows.js';
 import { greetingFor } from '../src/app/pages/greeting.js';
 
@@ -117,6 +117,18 @@ describe('the greeting', () => {
     });
 });
 
+describe('our own first', () => {
+    it('puts ours ahead of better-fitting shows sold elsewhere, other cities included', () => {
+        const items = [
+            ...['a', 'b', 'c'].map(k => show(k, { city: 'Delhi', genre: 'Techno' })),
+            ...['x', 'y', 'z'].map(k => show(k, { city: 'Delhi', ours: true, when: new Date(NOW + 40 * DAY) })), show('trip', { city: 'Bengaluru', ours: true, kind: 'trips' }),
+        ];
+        const ranked = rankOursFirst(items, { taste: tasteFrom({ picks: { types: ['Techno'] }, now: NOW }), city: 'Delhi', max: 6, now: NOW });
+        expect(ranked.map(r => Boolean(r.item.ours))).toEqual([true, true, true, true, false, false]);
+        expect(ranked[3].item.key).toBe('trip');
+    });
+});
+
 describe('what Home leads with', () => {
     const now = new Date('2027-01-05T10:00:00');
     const at = (n) => new Date(2027, 0, 5 + n);
@@ -133,6 +145,11 @@ describe('what Home leads with', () => {
         // Too few to share with the row below: just the one.
         expect(leadFor({ ranked: ranked.slice(0, 4), now }).pool).toHaveLength(1);
         expect(leadFor({ now })).toBe(null);
+    });
+
+    it('keeps the rest of our own shows in the row below, and goes through others in the lead', () => {
+        const mixed = [...[1, 2, 3].map(n => ({ item: show(`ours${n}`, { ours: true }) })), ...[1, 2, 3].map(n => ({ item: show(`other${n}`) }))];
+        expect(leadFor({ ranked: mixed, now }).pool.map(r => r.item.key)).toEqual(['ours1', 'other1', 'other2']);
     });
 
     it('lays out seven days: yours, what’s due, and how many are on, a festival on each of its days', () => {

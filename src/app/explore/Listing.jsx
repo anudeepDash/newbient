@@ -67,6 +67,8 @@ const PosterCard = ({ item, className, wide, withCity }) => {
                 ) : <PosterFallback kind={item.kind} />}
                 {/* A paid placement always says so (the plan's honesty rule). */}
                 {item.promoted && <span className="absolute bottom-2 left-2 rounded-md bg-[#0b0d12]/90 px-1.5 py-1 text-[10px] font-bold leading-none text-white">{t('Promoted')}</span>}
+                {/* Ours, where they're mixed with shows sold elsewhere (Home). */}
+                {item.ours && !item.promoted && <span className="absolute bottom-2 left-2 rounded-md bg-neon-green px-1.5 py-1 text-[10px] font-bold leading-none text-black">{t('Featured')}</span>}
             </span>
             <span className={cn('mt-2.5 line-clamp-2 font-heading font-extrabold leading-[1.2] tracking-[-0.02em]', wide ? 'text-[18px]' : 'text-[15px] sm:text-[17px]')}>{item.title}</span>
             <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{[withCity && item.city, lineOf(item, t)].filter(Boolean).join(' · ')}</span>

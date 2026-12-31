@@ -15,6 +15,7 @@ import { nicheKey, isCampaignCityMatch } from './constants.js';
  *
  *   tasteFrom({ picks, passes, going, learned }) → { 'type:Techno': { weight, why }, … }
  *   rankForYou(items, { taste, city })           → [{ item, score, reason }]
+ *   rankOursFirst(items, …)                      → the same, with our own ahead of the rest
  *   rankCampaigns(campaigns, { creator, city })  → [{ campaign, reason, isNew }]
  *
  * An item is Explore's shape (app/explore/exploreItems), plus `words` (more text to
@@ -105,8 +106,9 @@ const nearYou = (item, city) => !city || !item.city || isNear(item.city, city);
  * The few to lead Home with. Near comes first: something in another city shows only
  * when it matches a taste, or when there's hardly anything near. Each type already
  * chosen counts a little less, so one taste doesn't fill the whole row.
+ * anywhere: keep the ones in other cities too, after the near ones (used for our own).
  */
-export const rankForYou = (items, { taste = {}, city = '', max = 6, now = Date.now() } = {}) => {
+export const rankForYou = (items, { taste = {}, city = '', max = 6, now = Date.now(), anywhere = false } = {}) => {
     const scored = items.filter(i => i.onSale !== false).map((item) => {
         const matches = tagsOf(item).filter(tag => taste[tag]).sort((a, b) => taste[b].weight - taste[a].weight);
         const liked = matches.reduce((sum, tag, n) => sum + taste[tag].weight / (n + 1), 0);
@@ -116,7 +118,7 @@ export const rankForYou = (items, { taste = {}, city = '', max = 6, now = Date.n
         return { item, near, liked, best: matches[0] || null, score: liked + (near ? 2.5 : -1) + soon + (item.featured ? 0.75 : 0) };
     });
     const close = scored.filter(s => s.near);
-    const pool = close.length >= 3 ? scored.filter(s => s.near || s.liked >= 3) : [...scored];
+    const pool = close.length >= 3 && !anywhere ? scored.filter(s => s.near || s.liked >= 3) : [...scored];
     const out = [];
     const used = new Map();
     while (pool.length && out.length < max) {
@@ -130,6 +132,12 @@ export const rankForYou = (items, { taste = {}, city = '', max = 6, now = Date.n
     }
     return out;
 };
+
+/* Home's order: our own shows, trips and guestlists first, then shows sold on other apps, each ranked by fit. */
+export const rankOursFirst = (items, { max = 6, ...rest } = {}) => [
+    ...rankForYou(items.filter(i => i.ours), { ...rest, max, anywhere: true }),
+    ...rankForYou(items.filter(i => !i.ours), { ...rest, max }),
+].slice(0, max);
 
 /* ── Campaigns ── */
 

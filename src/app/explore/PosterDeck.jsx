@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import ChevronLeft from '../../icons/chevron-left';
 import ChevronRight from '../../icons/chevron-right';
@@ -31,6 +31,9 @@ import { KIND_ONE } from './exploreParts';
  * or people take the deck for the whole page (owner, 2026-12-31). On phones it has
  * dots only, since a swipe does the arrows' job.
  *
+ * On desktop a card on its way out fades away before it reaches the words beside
+ * the deck (.nb-deck-window).
+ *
  * How it moves is in src/index.css (.nb-deck…): a card's place in the stack is
  * CSS variables set here from its depth, and the drag adds two more straight
  * on the element, so React never re-renders while a finger moves.
@@ -38,8 +41,8 @@ import { KIND_ONE } from './exploreParts';
 
 const AUTO_MS = 4500;
 // How long a card takes to leave: thrown by someone, or gliding off by itself. The same times are in index.css.
-const FLING_MS = 230;
-const GLIDE_MS = 420;
+const FLING_MS = 300;
+const GLIDE_MS = 560;
 const LAND_MS = 200;
 const FLING_PX = 48;
 const FLING_SPEED = 0.3; // px per ms
@@ -54,7 +57,7 @@ const BURIED = { y: 'calc(-9% - 16px)', s: 0.82 };
 
 const pose = ({ depth, gone, entering }) => {
     const off = (gone?.dir && gone) || entering;
-    if (off) return { '--x': `${off.dir * 620}px`, '--y': '0px', '--r': `${off.dir * 18}deg`, '--s': 1, opacity: 0 };
+    if (off) return { '--x': `${off.dir * 560}px`, '--y': '0px', '--r': `${off.dir * 8}deg`, '--s': 1, opacity: 0 };
     const p = POSES[depth] || BURIED;
     return { '--x': '0px', '--y': p.y, '--r': '0deg', '--s': p.s, opacity: depth < POSES.length ? 1 : 0 };
 };
@@ -65,6 +68,8 @@ const DeckCard = React.forwardRef(({ item, depth, gone, entering, hint, handlers
     const leaving = Boolean(gone?.dir);
     const front = leaving || (depth === 0 && !entering);
     const top = depth === 0 && !entering && !gone;
+    // Drawn once: a swipe only moves the card, so what's on it isn't worked out again mid-swipe.
+    const face = useMemo(() => <Card wholeImage compact {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />, [item.card]);
     return (
         <div
             ref={ref}
@@ -79,7 +84,7 @@ const DeckCard = React.forwardRef(({ item, depth, gone, entering, hint, handlers
         >
             <div className={cn('nb-deck-tilt relative', top && hint && 'nb-deck-nudge')}>
                 {/* The app's own card, the same as on Home and Creator. Solid here, so the cards behind don't show through it. */}
-                <Card wholeImage compact {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />
+                {face}
                 {/* The front card catches the light under a mouse; the ones behind sit in its shadow. */}
                 <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 rounded-[1.75rem]', front ? 'nb-deck-glare' : 'bg-black/30')} />
             </div>
@@ -92,7 +97,7 @@ DeckCard.displayName = 'DeckCard';
 const Glow = ({ color }) => (color ? (
     <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -top-24 bottom-0 -z-10 opacity-40 blur-2xl transition-[background] duration-700 dark:opacity-50"
+        className="pointer-events-none absolute -inset-x-6 -top-24 bottom-0 -z-10 opacity-40 dark:opacity-50"
         style={{ background: `radial-gradient(60% 55% at 60% 55%, ${color}, transparent 75%)` }}
     />
 ) : null);
@@ -229,7 +234,7 @@ const PosterDeck = ({ items, header, index = true }) => {
                     d.lastT = e.timeStamp;
                     d.dx = dx;
                     el.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-                    el.style.setProperty('--dr', `${(dx * 0.04).toFixed(2)}deg`);
+                    el.style.setProperty('--dr', `${(dx * 0.02).toFixed(2)}deg`);
                 }
             }
             if (e.pointerType === 'mouse' && !d?.on) lean(el, e);
@@ -328,7 +333,8 @@ const PosterDeck = ({ items, header, index = true }) => {
 
                 {/* The deck; the room above it is for the strips of the cards behind. */}
                 <div className={cn('relative mt-3 lg:mt-0', count > 2 ? 'pt-5' : count > 1 && 'pt-3')}>
-                    <div className="nb-deck relative z-10 mx-auto w-full max-w-[26rem]">
+                    <div className="nb-deck-window relative z-10">
+                    <div className="nb-deck relative mx-auto w-full max-w-[26rem]">
                         {items.map((item, i) => (
                             <DeckCard
                                 key={item.key}
@@ -341,6 +347,7 @@ const PosterDeck = ({ items, header, index = true }) => {
                                 handlers={handlers}
                             />
                         ))}
+                    </div>
                     </div>
                     {count > 1 && <div className="relative mt-3.5 flex items-center justify-center lg:hidden">{dots}<button type="button" onClick={next} className="sr-only">{t('Next')}</button></div>}
                 </div>
