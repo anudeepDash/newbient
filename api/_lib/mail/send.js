@@ -36,7 +36,9 @@ const compactData = (data) => {
 /**
  * sendTransactional(event, to, data, opts)
  * opts: { uid, ref: {collection, id}, cc, bcc, attachments, replyTo, sender, fromName, fromEmail,
- *         idempotencyKey, origin, retries }
+ *         idempotencyKey, origin, retries, private }
+ * private: the address and what's in the email are never written down, in the log or the
+ * server's output. That also means the worker can't retry it later: it sends now or fails.
  */
 export const sendTransactional = async (event, to, data = {}, opts = {}) => {
     const db = getDb();
@@ -73,15 +75,17 @@ export const sendTransactional = async (event, to, data = {}, opts = {}) => {
         } catch (e) { /* carry on */ }
     }
 
+    const hidden = opts.private === true;
+    const say = (text) => (hidden ? String(text).split(recipient).join('[address]') : String(text));
     const base = {
         event,
-        to: recipient,
+        ...(hidden ? {} : { to: recipient }),
         uid: opts.uid || null,
         ref: opts.ref || null,
         kind: rendered.kind,
         account: account.quotaId,
         from: account.fromEmail,
-        subject: rendered.subject,
+        ...(hidden ? {} : { subject: rendered.subject }),
         createdAt: nowIso(),
         status: 'sending',
         attempts: 0,
@@ -90,7 +94,7 @@ export const sendTransactional = async (event, to, data = {}, opts = {}) => {
 
     const granted = await reserveQuota(account.quotaId, 1, 'transactional', db);
     if (!granted) {
-        await logRef.set({ status: 'retry', error: 'Daily sending limit reached', nextAttemptAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), payload: opts.attachments?.length ? null : { event, to: recipient, data: compactData(data), opts: { uid: opts.uid || null, ref: opts.ref || null, sender: opts.sender || null } } }, { merge: true }).catch(() => {});
+        await logRef.set(hidden ? { status: 'failed', error: 'Daily sending limit reached', failedAt: nowIso() } : { status: 'retry', error: 'Daily sending limit reached', nextAttemptAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), payload: opts.attachments?.length ? null : { event, to: recipient, data: compactData(data), opts: { uid: opts.uid || null, ref: opts.ref || null, sender: opts.sender || null } } }, { merge: true }).catch(() => {});
         return { ok: false, id: logRef.id, status: 'deferred', error: 'Daily sending limit reached' };
     }
 
@@ -133,8 +137,8 @@ export const sendTransactional = async (event, to, data = {}, opts = {}) => {
         }
     }
 
-    const retryable = lastError && isTransientError(lastError) && !(opts.attachments && opts.attachments.length);
-    const error = String(lastError?.message || 'Send failed').slice(0, 300);
+    const retryable = !hidden && lastError && isTransientError(lastError) && !(opts.attachments && opts.attachments.length);
+    const error = say(lastError?.message || 'Send failed').slice(0, 300);
     await logRef.set({
         status: retryable ? 'retry' : 'failed',
         error,
@@ -146,7 +150,7 @@ export const sendTransactional = async (event, to, data = {}, opts = {}) => {
             payload: { event, to: recipient, data: compactData(data), opts: { uid: opts.uid || null, ref: opts.ref || null, sender: opts.sender || null } },
         } : {}),
     }, { merge: true }).catch(() => {});
-    console.error(`[MAIL] ${event} to ${recipient} failed: ${error}`);
+    console.error(`[MAIL] ${event} to ${say(recipient)} failed: ${error}`);
     return { ok: false, id: logRef.id, status: retryable ? 'retry' : 'failed', error };
 };
 
