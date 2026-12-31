@@ -8,6 +8,7 @@ import TriangleAlert from '../../icons/triangle-alert';
 import Lock from '../../icons/lock';
 import { Button, Sheet, TextInput, INPUT } from '../../components/app';
 import { cn } from '../../lib/utils';
+import { noteTrip } from '../home/useTripBookings';
 import { callTicketApi } from '../../lib/ticketApi';
 import { loadRazorpay, razorpayBrand } from '../../lib/razorpayCheckout';
 import { ID_TYPES, ID_RETENTION_DAYS, cleanTripDetails, detailsSeed, tripDetailsProblems } from '../../lib/trips';
@@ -213,6 +214,8 @@ const TripBooking = ({ bookingRef }) => {
         else if (!res.unavailable) setMissing(true);
     }, [bookingRef]);
     useEffect(() => { load(); }, [load]);
+    // Home's "Your move" follows what's paid and filled in here.
+    useEffect(() => { if (data?.booking) noteTrip(bookingRef, data.booking); }, [bookingRef, data]);
 
     // Not the booker (a shared pass link), or not a trip booking: nothing to show.
     if (missing || !data) return null;

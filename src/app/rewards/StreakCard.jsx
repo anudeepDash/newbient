@@ -65,7 +65,8 @@ const DayDots = ({ done, claimedToday }) => {
     );
 };
 
-const StreakStrip = ({ className }) => {
+/* compact: one line under Home's greeting, without the label; the week's dots show where there's room. */
+const StreakStrip = ({ className, compact = false }) => {
     const t = useT();
     const points = useNbPoints();
     const [burst, setBurst] = useState(null);
@@ -89,15 +90,17 @@ const StreakStrip = ({ className }) => {
 
     return (
         <div className={cn('relative space-y-2.5', className)}>
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
-                <Flame size={12} className="text-orange-500" /> {t('Your daily streak')}
-            </p>
+            {!compact && (
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                    <Flame size={12} className="text-orange-500" /> {t('Your daily streak')}
+                </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
                 {/* The streak: flame with the day count, and this week's dots. */}
                 <button
                     type="button"
                     onClick={() => setSheetOpen(true)}
-                    className={cn(PILL, 'gap-2.5 pl-1.5 pr-3 transition-colors hover:bg-white dark:hover:bg-white/[0.07]')}
+                    className={cn(PILL, 'gap-2.5 pl-1.5 pr-3 transition-colors hover:bg-white dark:hover:bg-white/[0.07]', compact && 'max-sm:pr-1.5')}
                     aria-label={s.claimedToday ? t('{count}-day streak, claimed today', { count: s.current }) : t('Daily streak')}
                 >
                     <span
@@ -107,7 +110,7 @@ const StreakStrip = ({ className }) => {
                         <Flame size={14} strokeWidth={2.4} />
                         <span className="mt-0.5 font-heading text-[11px] font-black tabular-nums">{s.current}</span>
                     </span>
-                    <DayDots done={done} claimedToday={s.claimedToday} />
+                    <span className={compact ? 'hidden sm:block' : undefined}><DayDots done={done} claimedToday={s.claimedToday} /></span>
                 </button>
 
                 {/* Your points: opens the points sheet. */}

@@ -31,7 +31,7 @@ export const Rail = ({ children, className }) => (
         className
     )}>
         {React.Children.map(children, child => child && (
-            <div className="w-[84%] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">{child}</div>
+            <div className="w-[84%] max-w-[360px] shrink-0 snap-start only:w-full only:max-w-none sm:w-auto sm:max-w-none">{child}</div>
         ))}
     </div>
 );

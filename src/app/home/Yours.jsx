@@ -8,10 +8,10 @@ import { brandThumb } from '../../lib/brandThumbs';
 import { appPath } from '../host';
 import { ToneChip } from '../creator/ui';
 import { outreachStatus } from '../creator/home/useOutreachMine';
-import { passWhen, venueLine } from '../passes/passParts';
+import { venueLine } from '../passes/passParts';
 import { dayKey } from '../explore/exploreItems';
 import { GLASS, SectionHeader } from '../pages/parts';
-import { dayText } from './homeRows';
+import { dayText, passDayLine } from './homeRows';
 import { useT } from '../../i18n';
 
 /*
@@ -53,18 +53,14 @@ const Panel = ({ title, to, count, children }) => {
 
 const Go = <ChevronRight size={18} className="shrink-0 text-gray-400" />;
 
-export const YourTickets = ({ rows }) => {
+/* more: the first one is already at the top of Home (Spotlight), so this is the rest. */
+export const YourTickets = ({ rows, more = false }) => {
     const t = useT();
     const from = useLocation();
     if (!rows.length) return null;
-    // "Today · 8:00 PM", "Tue 5 Jan · 7:30 PM": no year, so the time fits beside the button.
-    const when = (event, days) => {
-        const line = passWhen(event)?.replace(/ \d{4}(?= ·|$)/, '');
-        const near = event.lastDate ? null : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : null;
-        return near && line ? [near, ...line.split(' · ').slice(1)].join(' · ') : line;
-    };
+    const when = (event, days) => passDayLine(event, days, t);
     return (
-        <Panel title={rows.length === 1 ? t('Your ticket') : t('Your tickets')} to={appPath('/profile')} count={rows.length}>
+        <Panel title={more ? t('More tickets') : rows.length === 1 ? t('Your ticket') : t('Your tickets')} to={appPath('/profile')} count={rows.length}>
             {rows.slice(0, MAX).map(({ key, pass, show, title, days }) => {
                 if (show) return <Row key={key} to={show.to} state={{ backgroundLocation: from }} image={show.image} title={title} lines={[when({ date: dayKey(show.when), time: show.timeLabel }, days), show.venue || show.city]} end={<ToneChip className="shrink-0">{t('Going')}</ToneChip>} />;
                 const qr = pass.qr !== false && pass.mode !== 'rsvp' && pass.status === 'issued';
@@ -87,12 +83,12 @@ const campaignLine = (t, r) => {
     return r.inReview ? t('Sent. The team is checking it.') : t('You’re picked. Tasks open soon.');
 };
 
-export const YourCampaigns = ({ rows }) => {
+export const YourCampaigns = ({ rows, more = false }) => {
     const t = useT();
     const from = useLocation();
     if (!rows.length) return null;
     return (
-        <Panel title={t('Your campaigns')} to={appPath('/creator/deliverables')} count={rows.length}>
+        <Panel title={more ? t('Your other campaigns') : t('Your campaigns')} to={appPath('/creator/deliverables')} count={rows.length}>
             {rows.slice(0, MAX).map((r) => {
                 if (r.outreach) {
                     const { label, tone, path } = outreachStatus(r.outreach);

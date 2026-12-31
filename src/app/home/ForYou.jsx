@@ -24,7 +24,8 @@ export const Why = ({ children }) => (
     </p>
 );
 
-const reasonText = (t, { item, reason }) => {
+/* Why a show was picked, in a few words; null when nothing about you put it there. */
+export const reasonText = (t, { item, reason }) => {
     if (!reason) return null;
     const at = reason.tag.indexOf(':');
     const kind = reason.tag.slice(0, at);

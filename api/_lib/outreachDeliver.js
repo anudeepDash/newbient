@@ -180,6 +180,8 @@ export const handleMine = async (req, res, { db, token }) => {
             status: a.status,
             appliedAt: a.firstSubmittedAt || null,
             hubUrl: a.status === 'removed' ? null : submitUrlFor(campaignId, appId) || null,
+            // The team asked where to pay them, and they haven't said yet (Home's "Your move").
+            ...(a.status !== 'removed' && a.payoutDetailsRequest?.requestedAt && !hasPayoutDetails(a.payoutDetails) ? { needsPayout: true } : {}),
         };
     }))).filter(Boolean).sort((x, y) => String(y.appliedAt || '').localeCompare(String(x.appliedAt || '')));
     return send(res, 200, { success: true, items });

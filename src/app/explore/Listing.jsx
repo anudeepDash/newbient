@@ -46,10 +46,11 @@ const lineOf = (item, t) => {
 
 const PosterCard = ({ item, className, wide }) => {
     const t = useT();
+    // A website card with nothing to open is only a card.
+    const Root = item.to ? Link : 'div';
     return (
-        <Link
-            to={item.to}
-            state={item.linkState}
+        <Root
+            {...(item.to ? { to: item.to, state: item.linkState } : {})}
             style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
             className={cn('group block min-w-0 transition-transform duration-200 active:scale-[0.98]', className)}
         >
@@ -69,7 +70,7 @@ const PosterCard = ({ item, className, wide }) => {
             </span>
             <span className={cn('mt-2.5 line-clamp-2 font-heading font-extrabold leading-[1.2] tracking-[-0.02em]', wide ? 'text-[18px]' : 'text-[15px] sm:text-[17px]')}>{item.title}</span>
             <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{lineOf(item, t)}</span>
-        </Link>
+        </Root>
     );
 };
 
