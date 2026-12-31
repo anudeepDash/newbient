@@ -77,10 +77,11 @@ t('unverified password account with a staff email edits a campaign', 'DENY', { w
 t('visitor reads events', 'ALLOW', { who: null, method: 'get', path: 'upcoming_events/e1', existing: { title: 'x' } });
 t('random user edits a campaign', 'DENY', { who: 'rando', method: 'update', path: 'campaigns/c1', existing: { title: 'a' }, data: { title: 'b' } });
 t('editor edits a campaign', 'ALLOW', { who: 'editor', method: 'update', path: 'campaigns/c1', existing: { title: 'a' }, data: { title: 'b' } });
-for (const id of ['general', 'contact_info', 'payment_info', 'creator_groups']) t(`visitor reads site settings: ${id}`, 'ALLOW', { method: 'get', path: `site_settings/${id}`, existing: { a: 1 } });
+for (const id of ['general', 'contact_info', 'creator_groups']) t(`visitor reads site settings: ${id}`, 'ALLOW', { method: 'get', path: `site_settings/${id}`, existing: { a: 1 } });
 t('visitor reads the AI keys', 'DENY', { method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
 t('random user reads the AI keys', 'DENY', { who: 'rando', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
 t('unverified admin email reads the AI keys', 'DENY', { who: 'unverifiedSA', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('visitor reads the old UPI record', 'DENY', { method: 'get', path: 'site_settings/payment_info', existing: { a: 1 } });
 t('visitor reads the invoice details', 'DENY', { method: 'get', path: 'site_settings/invoice_defaults', existing: { a: 1 } });
 t('founder reads the invoice details', 'ALLOW', { who: 'founder', method: 'get', path: 'site_settings/invoice_defaults', existing: { a: 1 } });
 t('founder saves the invoice details', 'ALLOW', { who: 'founder', method: 'create', path: 'site_settings/invoice_defaults', data: { a: 1 } });
