@@ -66,7 +66,12 @@ service cloud.firestore {
     match /announcements/{id} { allow read: if true; allow write: if isStaff(); }
     match /concerts/{id} { allow read: if true; allow write: if isStaff(); }
     match /gallery/{id} { allow read: if true; allow write: if isStaff(); }
-    match /site_settings/{id} { allow read: if true; allow write: if isStaff(); }
+    // Only the settings the site needs are public, named one by one, so a new record stays private
+    // until it's added here. ai_config holds API keys: staff only.
+    match /site_settings/{id} {
+      allow get: if id in ['general', 'contact_info', 'payment_info', 'creator_groups'] || isStaff();
+      allow list, write: if isStaff();
+    }
     match /app_state/{id} { allow read: if true; allow write: if isStaff(); }
     match /volunteer_gigs/{id} { allow read: if true; allow write: if isStaff(); }
     match /campaigns/{id} { allow read: if true; allow write: if isStaff(); }

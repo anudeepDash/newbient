@@ -77,6 +77,13 @@ t('unverified password account with a staff email edits a campaign', 'DENY', { w
 t('visitor reads events', 'ALLOW', { who: null, method: 'get', path: 'upcoming_events/e1', existing: { title: 'x' } });
 t('random user edits a campaign', 'DENY', { who: 'rando', method: 'update', path: 'campaigns/c1', existing: { title: 'a' }, data: { title: 'b' } });
 t('editor edits a campaign', 'ALLOW', { who: 'editor', method: 'update', path: 'campaigns/c1', existing: { title: 'a' }, data: { title: 'b' } });
+for (const id of ['general', 'contact_info', 'payment_info', 'creator_groups']) t(`visitor reads site settings: ${id}`, 'ALLOW', { method: 'get', path: `site_settings/${id}`, existing: { a: 1 } });
+t('visitor reads the AI keys', 'DENY', { method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('random user reads the AI keys', 'DENY', { who: 'rando', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('unverified admin email reads the AI keys', 'DENY', { who: 'unverifiedSA', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('founder reads the AI keys', 'ALLOW', { who: 'founder', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('editor saves site settings', 'ALLOW', { who: 'editor', method: 'update', path: 'site_settings/general', existing: { a: 1 }, data: { a: 2 } });
+t('visitor lists site settings', 'DENY', { method: 'list', path: 'site_settings/general' });
 t('random user edits site settings', 'DENY', { who: 'rando', method: 'update', path: 'site_settings/general', existing: { a: 1 }, data: { a: 2 } });
 t('random user marks an invoice paid', 'DENY', { who: 'rando', method: 'update', path: 'invoices/i1', existing: { status: 'Due' }, data: { status: 'Paid' } });
 t('visitor opens an invoice link (unchanged)', 'ALLOW', { who: null, method: 'get', path: 'invoices/i1', existing: { status: 'Due' } });
