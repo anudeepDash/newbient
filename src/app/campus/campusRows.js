@@ -1,3 +1,4 @@
+import { programWords } from '../../lib/campusRoles';
 import { isNear } from '../../lib/cityGeo';
 
 /*
@@ -65,7 +66,7 @@ export const campusOnHome = ({ tasks = [], programs = [], brands = [], today }) 
         lead,
         moves: [
             ...[...open].sort((a, b) => Boolean(b.ambassadors) - Boolean(a.ambassadors)).slice(0, 2).map(task => ({ key: `campus:${task.id}`, kind: 'campusTask', rank: 4.2, title: task.title, points: task.points, extra: task.extra, day: task.ends, path: `/campus?task=${task.id}`, due: null })),
-            ...(next ? [{ key: `campus:${next.id}`, kind: 'campusBrand', rank: 4.4, title: next.brand, gets: next.gets, day: next.closes, path: `/campus?brand=${next.id}`, due: null }] : []),
+            ...(next ? [{ key: `campus:${next.id}`, kind: 'campusBrand', rank: 4.4, title: programWords(next).title, gets: next.gets, day: next.closes, path: `/campus?brand=${next.id}`, due: null }] : []),
         ],
     };
 };

@@ -8,9 +8,11 @@ import Hourglass from '../../icons/hourglass';
 import IdCardIcon from '../../icons/id-card';
 import Megaphone from '../../icons/megaphone';
 import Award from '../../icons/award';
+import BriefcaseBusiness from '../../icons/briefcase-business';
 import HeartHandshake from '../../icons/heart-handshake';
 import { Button, MetaPill } from '../../components/app';
 import { campusApi } from '../../lib/showsApi';
+import { PROGRAM_KINDS, kindOf, programWords } from '../../lib/campusRoles';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
@@ -34,6 +36,7 @@ import { useConfirm } from './ConfirmSheet';
 import AlertsRow from './AlertsRow';
 import BadgesStrip from './BadgesStrip';
 import CampusLead from './CampusLead';
+import { DetailsRow, DetailsSheet } from './DetailsForm';
 import CampusMoves from './CampusMoves';
 import { campusLead, campusMoves, studentShows, todayIST } from './campusRows';
 import NewbiId from './NewbiId';
@@ -51,11 +54,11 @@ import { useCampusBadges } from './useCampusBadges';
  * Verified, top to bottom, in the order it matters (campusRows.js decides):
  *   hello, with the streak, points and your Newbi ID a tap away (NewbiId.jsx)
  *   the lead, one big thing, when there is one · Your move · your badges
- *   student prices · brands looking for ambassadors · shows listed for students
+ *   student prices · ambassador programmes, internships, event work · shows listed for students
  *   what you've sent · certificates · what opens here and isn't open now
  * Only shows the team lists for students are here ("Show on Campus" or a student price);
  * everything else that's on is Explore's. A section with nothing in it isn't drawn.
- * ?task= and ?brand= open that task or brand, so a card or a message can link to it.
+ * ?task= and ?brand= open that task or programme, ?details=1 your saved details, so a card or a message can link to it.
  */
 
 const toast = (msg, tone = 'success') => useLegacyStore.getState().addToast?.(msg, tone);
@@ -143,7 +146,8 @@ const Program = ({ p }) => {
             <span className="flex items-center gap-3">
                 <BrandLogo src={p.logo} className="h-14 w-14" />
                 <span className="min-w-0">
-                    <span className="block break-words font-heading text-[18px] font-extrabold leading-[1.2] tracking-[-0.02em]">{p.brand}</span>
+                    <span className="block break-words font-heading text-[18px] font-extrabold leading-[1.2] tracking-[-0.02em]">{kindOf(p) === 'ambassador' ? p.brand : p.role}</span>
+                    {kindOf(p) !== 'ambassador' && <span className="block truncate text-[14px] font-semibold">{p.brand}</span>}
                     <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{t('{from} to {to}', { from: niceDay(p.starts), to: niceDay(p.ends) })}</span>
                 </span>
             </span>
@@ -168,7 +172,7 @@ const Certificates = ({ brands }) => {
     return (
         <section className="space-y-3">
             <SectionHeader title={t('Your certificates')} />
-            <div className="grid gap-3 sm:grid-cols-2">{over.map(b => <Row key={b.id} to={appPath(`/campus/certificate/${b.id}`)} icon={Award} title={b.brand} body={t('{from} to {to}', { from: niceDay(b.starts), to: niceDay(b.ends, { day: 'numeric', month: 'short', year: 'numeric' }) })} />)}</div>
+            <div className="grid gap-3 sm:grid-cols-2">{over.map(b => <Row key={b.id} to={appPath(`/campus/certificate/${b.id}`)} icon={Award} title={kindOf(b) === 'ambassador' ? b.brand : programWords(b).is} body={t('{from} to {to}', { from: niceDay(b.starts), to: niceDay(b.ends, { day: 'numeric', month: 'short', year: 'numeric' }) })} />)}</div>
         </section>
     );
 };
@@ -185,13 +189,14 @@ const Soon = ({ home }) => {
     const none = [
         !home.tasks.length && { icon: ClipboardCheck, title: t('Tasks'), body: t('Do one, send proof, get NB points.') },
         !home.prices.length && { icon: BadgePercent, title: t('Student prices'), body: t('Lower prices on shows, agreed with the organiser.') },
-        !home.programs.length && { icon: HeartHandshake, title: t('Brand ambassadors'), body: t('Represent a brand at your college, with a certificate at the end.') },
+        !home.programs.some(p => kindOf(p) === 'ambassador') && { icon: HeartHandshake, title: t('Brand ambassadors'), body: t('Represent a brand at your college, with a certificate at the end.') },
+        !home.programs.some(p => kindOf(p) !== 'ambassador') && { icon: BriefcaseBusiness, title: t('Internships and event work'), body: t('Roles at Newbi, at brands and at shows, open to students here.') },
     ].filter(Boolean);
     if (!none.length) return null;
     return (
         <section className={cn('rounded-[2rem] p-5 sm:p-7', GLASS)}>
             <h2 className="font-heading text-[20px] font-extrabold tracking-[-0.03em] lg:text-[24px]">{t('Opens here next')}</h2>
-            <ul className={cn('mt-4 grid gap-4', none.length > 1 && 'lg:grid-cols-3 lg:gap-6')}>
+            <ul className={cn('mt-4 grid gap-4', none.length > 1 && 'lg:grid-cols-2 lg:gap-6')}>
                 {none.map(x => (
                     <li key={x.title} className="flex items-center gap-4">
                         <x.icon size={40} variant="sticker" className="shrink-0 -rotate-6" />
@@ -199,7 +204,7 @@ const Soon = ({ home }) => {
                     </li>
                 ))}
             </ul>
-            <p className="mt-5 text-[14px] text-gray-600 dark:text-zinc-400">{t('Nothing open right now. The next one goes to the top of this page.')}</p>
+            <p className="mt-5 text-[14px] text-gray-600 dark:text-zinc-400">{t('None open right now. The next one goes to the top of this page.')}</p>
         </section>
     );
 };
@@ -222,7 +227,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     const uid = useAppStore(s => s.authUser?.uid);
     const closeSheet = () => setParams({}, { replace: true });
     const leave = async () => {
-        const yes = await ask({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and you’d have to verify again to come back. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), yes: t('Remove them'), no: t('Keep them') });
+        const yes = await ask({ title: t('Remove your student details?'), body: t('We delete your college, course, saved details and anything you’ve sent for tasks, and you’d have to verify again to come back. You also leave any brand’s programme and lose any certificates here, so save those first. Your NB points stay.'), yes: t('Remove them'), no: t('Keep them') });
         if (!yes) return;
         setLeaving(true);
         const r = await campusApi('leave');
@@ -254,21 +259,26 @@ const Open = ({ student, brands, items, showsReady, city }) => {
                     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">{prices.map(p => <PriceCard key={p.id} p={p} />)}</div>
                 </section>
             )}
-            {programs.length > 0 && (
-                <section className="space-y-3">
-                    <SectionHeader title={t('Be a brand’s ambassador')} />
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{programs.map(p => <Program key={p.id} p={p} />)}</div>
-                </section>
-            )}
+            {Object.entries(PROGRAM_KINDS).map(([kind, { group }]) => {
+                const list = programs.filter(p => kindOf(p) === kind);
+                return list.length > 0 && (
+                    <section key={kind} className="space-y-3">
+                        <SectionHeader title={t(group)} />
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(p => <Program key={p.id} p={p} />)}</div>
+                    </section>
+                );
+            })}
             {settled && <StudentShows items={otherShows} />}
             <SentTasks tasks={sent} />
             <Certificates brands={brands} />
             {settled && home && <Soon home={home} />}
+            <DetailsRow student={student} onOpen={() => setParams({ details: '1' }, { replace: true })} />
             <AlertsRow student={student} />
             <button type="button" onClick={leave} disabled={leaving} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{t('Remove my student details')}</button>
             {/* The campus, faded into the foot of the page. */}
             <img src={art} alt="" width={720} height={602} loading="lazy" className="pointer-events-none mx-auto !mt-0 w-[86%] max-w-[520px] select-none opacity-[0.16] [mask-image:linear-gradient(to_bottom,#000_45%,transparent_96%)] dark:opacity-[0.2]" />
             <TaskSheet task={mine.tasks.find(x => x.id === params.get('task')) || null} onClose={closeSheet} />
+            <DetailsSheet open={params.get('details') === '1'} student={student} onClose={closeSheet} />
             {confirmSheet}
             <CampusBadgeUnlock uid={uid ? `campus:${uid}` : null} badges={badges} ready={badgesReady && !params.toString()} />
             <ProgramSheet program={mine.programs.find(x => x.id === params.get('brand')) || null} onClose={closeSheet} />

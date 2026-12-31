@@ -5,6 +5,7 @@ import CalendarDays from '../../icons/calendar-days';
 import ClipboardCheck from '../../icons/clipboard-check';
 import MapPin from '../../icons/map-pin';
 import RefreshCw from '../../icons/refresh-cw';
+import { programWords } from '../../lib/campusRoles';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { appPath } from '../host';
@@ -60,7 +61,7 @@ const CampusLead = ({ lead }) => {
         const look = {
             again: { box: 'bg-[#ffb21f]', eyebrow: t('Send this one again'), line: task.mine?.note, cta: t('Fix it') },
             ending: { box: 'bg-[#ff5fa2]', eyebrow: days <= 0 ? t('Ends today') : days === 1 ? t('Ends tomorrow') : t('Ends in {n} days', { n: days }), line: earns(t, task), cta: t('Do it now') },
-            brand: { box: 'bg-neon-green', eyebrow: t('For {brand}’s ambassadors', { brand: task.by }), line: earns(t, task), cta: t('See the task') },
+            brand: { box: 'bg-neon-green', eyebrow: t('For you, from {brand}', { brand: task.by }), line: earns(t, task), cta: t('See the task') },
             open: { box: 'bg-[#ffd83d]', eyebrow: task.by || t('Task for you'), line: [earns(t, task), t('ends {date}', { date: niceDay(task.ends) })].filter(Boolean).join(' · '), cta: t('See the task') },
         }[why];
         return <Bright {...look} title={task.title} to={appPath(`/campus?task=${task.id}`)} art={<Big icon={why === 'again' ? RefreshCw : ClipboardCheck} />} />;
@@ -68,7 +69,7 @@ const CampusLead = ({ lead }) => {
     if (lead.kind === 'certificate') return <Bright box="bg-[#b9a6ff]" eyebrow={t('Your certificate is ready')} title={t('{brand}, done.', { brand: lead.brand.brand })} line={t('Save it as a PDF or a picture.')} cta={t('See it')} to={appPath(`/campus/certificate/${lead.brand.id}`)} art={<Big icon={Award} />} />;
     if (lead.kind === 'program') {
         const p = lead.program;
-        return <Bright box="bg-[#6fdcff]" eyebrow={t('Looking for ambassadors')} title={t('Be {brand}’s ambassador', { brand: p.brand })} line={[p.gets, t('apply by {date}', { date: niceDay(p.closes) })].join(' · ')} cta={t('See what it takes')} to={appPath(`/campus?brand=${p.id}`)} art={<BrandLogo src={p.logo} className="h-20 w-20 rotate-6 rounded-[1.4rem] border-[3px] border-black shadow-[4px_4px_0_#000] sm:h-44 sm:w-44 sm:rounded-[2.4rem] sm:border-[4px]" />} />;
+        return <Bright box="bg-[#6fdcff]" eyebrow={t(programWords(p).seeking)} title={programWords(p).title} line={[p.gets, t('apply by {date}', { date: niceDay(p.closes) })].join(' · ')} cta={t('See what it takes')} to={appPath(`/campus?brand=${p.id}`)} art={<BrandLogo src={p.logo} className="h-20 w-20 rotate-6 rounded-[1.4rem] border-[3px] border-black shadow-[4px_4px_0_#000] sm:h-44 sm:w-44 sm:rounded-[2.4rem] sm:border-[4px]" />} />;
     }
     if (lead.kind === 'price') {
         const p = lead.price;

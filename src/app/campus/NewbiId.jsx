@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import BadgeCheck from '../../icons/badge-check';
 import Camera from '../../icons/camera';
+import Share2 from '../../icons/share-2';
 import X from '../../icons/x';
 import mark from '../../assets/logo/newbi-icon.svg';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -11,27 +12,30 @@ import { sizedImage } from '../../lib/image';
 import { uploadFile } from '../../lib/media';
 import { useAppStore } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
+import { rolesLine } from '../../lib/campusRoles';
 import { useT } from '../../i18n';
+import { landingUrl } from '../host';
 import { byRarity } from '../../lib/creator/achievements';
 import BadgeMedal from '../creator/badges/BadgeMedal';
+import { drawIdPicture } from './idPicture';
 import { BrandPatch, niceDay } from './parts';
 import { useCampusBadges } from './useCampusBadges';
 
 /*
- * Your Newbi ID: a pass on your phone. On the page it's a button with your
- * photo; tapping it opens the ID out of that photo to fill the screen: a neon
+ * Your Newbi ID. The button on the page is a strip of the ID itself: neon, your photo, the
+ * tick. Tapping it brings the ID up as a card over a darkened page, out of that button: a neon
  * block that says you're a verified student, your photo across its edge, then your name,
  * college and the date it lasts to. The words behind the photo keep moving, so a screenshot
- * gives itself away. For people who ask for less motion it just appears.
+ * gives itself away. Under the card, by your thumb: share a picture of it, and close.
  */
 
 const LINE = 'NEWBI CAMPUS ✦ VERIFIED STUDENT ✦ ';
 
 /* Rows of words sliding past each other. Held still for people who ask for less motion (index.css). */
-const Drift = ({ rows }) => (
+const Drift = ({ rows, small }) => (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex -rotate-6 scale-110 select-none flex-col justify-center gap-0.5 overflow-hidden font-heading font-extrabold leading-none tracking-[-0.03em] text-black/[0.09]">
         {Array.from({ length: rows }, (_, i) => (
-            <span key={i} className={cn('nb-id-drift block w-max whitespace-nowrap text-[34px]', i % 2 && 'nb-id-drift-back')}>{LINE.repeat(6)}</span>
+            <span key={i} className={cn('nb-id-drift block w-max whitespace-nowrap', small ? 'text-[19px]' : 'text-[30px]', i % 2 && 'nb-id-drift-back')}>{LINE.repeat(6)}</span>
         ))}
     </span>
 );
@@ -73,12 +77,12 @@ const PhotoButton = ({ has }) => {
     );
 };
 
-const FullScreen = ({ s, brands, from, onClose }) => {
+const Popup = ({ s, brands, from, onClose }) => {
     const t = useT();
     const still = useReducedMotion();
     const closer = useRef(null);
-    const hasPhoto = useAppStore(x => Boolean(x.profile?.photoURL || x.authUser?.photoURL));
-    const now = brands.filter(b => !b.over);
+    const photo = useAppStore(x => x.profile?.photoURL || x.authUser?.photoURL || '');
+    const now = brands.filter(b => !b.over).slice(0, 3);
     const medals = useCampusBadges().badges.filter(b => b.earned).sort(byRarity).slice(0, 4);
     useBodyScrollLock(true);
     useEffect(() => {
@@ -88,53 +92,81 @@ const FullScreen = ({ s, brands, from, onClose }) => {
         window.addEventListener('keydown', onKey);
         return () => { window.removeEventListener('keydown', onKey); before?.focus?.({ preventScroll: true }); };
     }, [onClose]);
-    // Opens out of the photo that was tapped, and goes back into it.
-    const spot = `${from.x}px ${from.y}px`;
-    const wipe = still
-        ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
-        : { initial: { clipPath: `circle(28px at ${spot})` }, animate: { clipPath: `circle(${Math.ceil(Math.hypot(window.innerWidth, window.innerHeight))}px at ${spot})` }, exit: { clipPath: `circle(0px at ${spot})` }, transition: { duration: 0.5, ease: [0.3, 0.9, 0.3, 1] } };
+
+    // The picture is ready before it's asked for: phones only open their share sheet straight from a tap.
+    const picture = useRef(null);
+    const [ready, setReady] = useState(false);
+    const [note, setNote] = useState('');
+    const who = `${s.name}|${s.college}|${photo}|${now.map(b => b.id).join()}`;
+    useEffect(() => {
+        let alive = true;
+        setReady(false);
+        drawIdPicture({ student: s, photo, brands: now }).catch(() => null).then((blob) => { if (alive) { picture.current = blob; setReady(true); } });
+        return () => { alive = false; };
+    }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
+    const share = () => {
+        setNote('');
+        const blob = picture.current;
+        if (!blob) { setNote(t('The picture couldn’t be made here. Try another browser.')); return; }
+        const file = new File([blob], 'newbi-id.png', { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], text: t('I’m on Newbi Campus: {url}', { url: landingUrl('/campus') }) }).catch(() => {}); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'newbi-id.png'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setNote(t('Saved as a picture.'));
+    };
+
+    // Grows out of the button that was tapped, and goes back into it.
+    const away = { opacity: 0, scale: 0.3, x: from.x - window.innerWidth / 2, y: from.y - window.innerHeight / 2, rotate: -8 };
+    const card = still ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+        : { initial: away, animate: { opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }, exit: { ...away, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }, transition: { type: 'spring', stiffness: 300, damping: 24 } };
     // Then the pieces land one after another.
-    const land = (n, first, spring) => (still ? {} : { initial: { opacity: 0, ...first }, animate: { opacity: 1, y: 0, scale: 1, rotate: spring?.rotate ?? 0 }, transition: { type: 'spring', stiffness: 380, damping: spring?.damping ?? 26, delay: 0.16 + n * 0.07 } });
+    const land = (n, first, spring) => (still ? {} : { initial: { opacity: 0, ...first }, animate: { opacity: 1, y: 0, scale: 1, rotate: spring?.rotate ?? 0 }, transition: { type: 'spring', stiffness: 380, damping: spring?.damping ?? 26, delay: 0.14 + n * 0.07 } });
     return (
-        <motion.div {...wipe} role="dialog" aria-modal="true" aria-label={t('Newbi ID')} className="fixed inset-0 z-[120] overflow-y-auto bg-white text-gray-950 dark:bg-[#0b0d12] dark:text-white">
-            <div className="relative isolate mx-auto flex min-h-dvh max-w-[30rem] flex-col">
-                <Watermark className="-z-10 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 w-[4.5rem]" />
-                <div className="flex h-14 shrink-0 items-center justify-between bg-black px-2 pt-[env(safe-area-inset-top)] text-white [box-sizing:content-box]">
-                    <button ref={closer} type="button" onClick={onClose} aria-label={t('Close')} className="flex h-11 w-11 items-center justify-center rounded-full"><X size={22} /></button>
-                    <p className="font-heading text-[18px] font-extrabold tracking-[-0.02em]">{t('Newbi ID')}</p>
-                    <span className="w-11" />
-                </div>
-                <div className="relative h-[17rem] shrink-0 overflow-hidden bg-neon-green text-black">
-                    <Drift rows={9} />
-                    {/* Stamped on. */}
-                    <motion.p {...land(3, { scale: 1.9, rotate: -8 }, { damping: 18 })} className="relative flex items-center justify-center gap-2 pt-8 font-heading text-[24px] font-extrabold tracking-[-0.02em]"><BadgeCheck size={28} /> {t('Verified student')}</motion.p>
-                </div>
-                <div className="relative -mt-40 px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center">
-                    <div className="relative z-10 mx-auto h-52 w-52">
-                        <motion.div {...(still ? { style: { rotate: -3 } } : land(0, { scale: 0.3, rotate: -50 }, { rotate: -3, damping: 13 }))} className={cn(FRAME, 'h-full w-full rounded-[2.4rem] border-[4px] text-[104px] shadow-[5px_5px_0_#000] dark:shadow-[5px_5px_0_rgba(255,255,255,0.92)]')}><Picture name={s.name} width={480} /></motion.div>
-                        {/* The brand's patch, stamped onto the corner of the photo last. More than one pile up it, each tucked under the one below. */}
-                        {now.slice(0, 3).map((b, i) => (
-                            <motion.div key={b.id} {...(still ? {} : land(4 + i, { scale: 2.4, rotate: 40 }, { rotate: i % 2 ? -8 : 10, damping: 14 }))} style={{ zIndex: 3 - i, bottom: `${-1.75 + i * 3.7}rem`, right: `${-2.5 - (i % 2) * 0.6}rem` }} className="absolute h-[6.25rem] w-[6.25rem]"><BrandPatch src={b.logo} label={t('Ambassador for {brand}', { brand: b.brand })} className="h-full w-full" /></motion.div>
-                        ))}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} role="dialog" aria-modal="true" aria-label={t('Newbi ID')} onClick={(e) => { if (e.target === e.currentTarget || e.target.dataset.away) onClose(); }} className="fixed inset-0 z-[120] overflow-y-auto bg-black/80">
+            <div data-away="1" className="flex min-h-dvh flex-col items-center justify-center gap-5 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
+                <motion.div {...card} className="relative isolate w-full max-w-[23.5rem] shrink-0 overflow-hidden rounded-[2.25rem] bg-white pb-7 text-gray-950 dark:bg-[#12151c] dark:text-white">
+                    <Watermark className="-z-10 bottom-4 right-4 w-14" />
+                    <div className="relative h-[12.5rem] overflow-hidden bg-neon-green text-black">
+                        <Drift rows={8} />
+                        {/* Stamped on. */}
+                        <motion.p {...land(3, { scale: 1.9, rotate: -8 }, { damping: 18 })} className="relative flex items-center justify-center gap-2 pt-6 font-heading text-[21px] font-extrabold tracking-[-0.02em]"><BadgeCheck size={25} /> {t('Verified student')}</motion.p>
                     </div>
-                    <motion.p {...land(1, { y: 26 })} className="mt-9 break-words font-heading text-[36px] font-extrabold leading-[1.08] tracking-[-0.035em]">{s.name}</motion.p>
-                    <motion.div {...land(2, { y: 22 })}>
-                        <p className="mx-auto mt-2.5 max-w-[24rem] break-words text-[19px] font-bold leading-snug">{s.college}</p>
-                        <p className="mt-1 text-[16px] text-gray-600 dark:text-zinc-400">{[s.course, t('Class of {year}', { year: s.gradYear })].filter(Boolean).join(' · ')}</p>
-                        {now.length > 0 && <p className="mx-auto mt-3 w-max max-w-full rounded-full bg-neon-green px-4 py-2 text-[15px] font-bold leading-tight text-black">{t('Ambassador for {brand}', { brand: now.map(b => b.brand).join(', ') })}</p>}
-                    </motion.div>
-                    <motion.div {...land(3, { y: 18 })}>
-                        <p className="mt-4 text-[16px] font-semibold">{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
-                        {medals.length > 0 && <p className="mt-4 flex justify-center gap-1.5">{medals.map(b => <BadgeMedal key={b.id} badge={b} size={46} compact />)}</p>}
-                        <PhotoButton has={hasPhoto} />
-                    </motion.div>
-                </div>
+                    <div className="relative -mt-[7.75rem] px-5 text-center">
+                        <div className="relative z-10 mx-auto h-40 w-40">
+                            <motion.div {...(still ? { style: { rotate: -3 } } : land(0, { scale: 0.3, rotate: -50 }, { rotate: -3, damping: 13 }))} className={cn(FRAME, 'h-full w-full rounded-[2rem] border-[4px] text-[80px] shadow-[4px_4px_0_#000] dark:shadow-[4px_4px_0_rgba(255,255,255,0.92)]')}><Picture name={s.name} width={480} /></motion.div>
+                            {/* The brand's patch, stamped onto the corner of the photo last. More than one pile up it, each tucked under the one below. */}
+                            {now.map((b, i) => (
+                                <motion.div key={b.id} {...(still ? {} : land(4 + i, { scale: 2.4, rotate: 40 }, { rotate: i % 2 ? -8 : 10, damping: 14 }))} style={{ zIndex: 3 - i, bottom: `${-1.4 + i * 2.9}rem`, right: `${-2.1 - (i % 2) * 0.5}rem` }} className="absolute h-20 w-20"><BrandPatch src={b.logo} label={rolesLine([b])} className="h-full w-full" /></motion.div>
+                            ))}
+                        </div>
+                        <motion.p {...land(1, { y: 26 })} className="mt-7 break-words font-heading text-[30px] font-extrabold leading-[1.06] tracking-[-0.035em]">{s.name}</motion.p>
+                        <motion.div {...land(2, { y: 22 })}>
+                            <p className="mt-2 break-words text-[16px] font-bold leading-snug">{s.college}</p>
+                            <p className="mt-0.5 text-[14px] text-gray-600 dark:text-zinc-400">{[s.course, t('Class of {year}', { year: s.gradYear })].filter(Boolean).join(' · ')}</p>
+                            {now.length > 0 && <p className="mx-auto mt-3 w-max max-w-full rounded-[1.1rem] bg-neon-green px-4 py-1.5 text-[14px] font-bold leading-tight text-black">{rolesLine(now)}</p>}
+                        </motion.div>
+                        <motion.div {...land(3, { y: 18 })}>
+                            <p className="mt-3 text-[14px] font-semibold">{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
+                            {medals.length > 0 && <p className="mt-3 flex justify-center gap-1.5">{medals.map(b => <BadgeMedal key={b.id} badge={b} size={40} compact />)}</p>}
+                            <PhotoButton has={Boolean(photo)} />
+                        </motion.div>
+                    </div>
+                </motion.div>
+                <motion.div {...land(4, { y: 24 })} className="w-full max-w-[23.5rem] shrink-0">
+                    <div className="flex items-center gap-3">
+                        <button type="button" onClick={share} disabled={!ready} className="flex h-14 flex-1 items-center justify-center gap-2.5 rounded-full bg-neon-green font-heading text-[17px] font-bold text-black transition-transform active:scale-[0.97] disabled:opacity-60"><Share2 size={19} /> {t('Share my ID')}</button>
+                        <button ref={closer} type="button" onClick={onClose} aria-label={t('Close')} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.94]"><X size={24} /></button>
+                    </div>
+                    {note && <p role="status" className="mt-3 text-center text-[14px] font-semibold text-white">{note}</p>}
+                </motion.div>
             </div>
         </motion.div>
     );
 };
 
-/* The button under the hello, with your photo on it. */
+/* A strip of the ID: neon, the moving words, your photo and the tick. */
 const IdButton = ({ s, brands }) => {
     const t = useT();
     const [from, setFrom] = useState(null);
@@ -142,16 +174,18 @@ const IdButton = ({ s, brands }) => {
     const [params, setParams] = useSearchParams();
     const asked = params.get('id') === '1';
     const close = useCallback(() => setFrom(null), []);
-    const open = useCallback(() => { const b = button.current.firstChild.getBoundingClientRect(); setFrom({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); }, []);
+    const open = useCallback(() => { const b = button.current.getBoundingClientRect(); setFrom({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); }, []);
     // A link straight to the ID (/campus?id=1), from the badge for adding a photo.
     useEffect(() => { if (asked) { open(); setParams({}, { replace: true }); } }, [asked, open, setParams]);
     return (
         <>
-            <button ref={button} type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-black pl-2 pr-5 font-heading text-[16px] font-bold text-white transition-transform duration-200 active:scale-[0.96] dark:bg-white dark:text-black">
-                <span className={cn(FRAME, 'nb-id-hello h-10 w-10 rounded-[0.8rem] text-[20px]')}><Picture name={s.name} width={160} /></span>
-                {t('My ID')}
+            <button ref={button} type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="relative flex h-14 shrink-0 items-center gap-2.5 overflow-hidden rounded-[1.1rem] border-[3px] border-black bg-neon-green pl-1.5 pr-4 font-heading text-[17px] font-extrabold tracking-[-0.02em] text-black transition-transform duration-200 active:scale-[0.96] dark:border-white">
+                <Drift rows={3} small />
+                <span className={cn(FRAME, 'nb-id-hello relative h-10 w-10 shrink-0 rounded-[0.75rem] border-[2.5px] text-[19px]')}><Picture name={s.name} width={160} /></span>
+                <span className="relative">{t('My ID')}</span>
+                <BadgeCheck size={19} className="relative -ml-1 shrink-0" />
             </button>
-            {createPortal(<AnimatePresence>{from && <FullScreen s={s} brands={brands} from={from} onClose={close} />}</AnimatePresence>, document.body)}
+            {createPortal(<AnimatePresence>{from && <Popup s={s} brands={brands} from={from} onClose={close} />}</AnimatePresence>, document.body)}
         </>
     );
 };

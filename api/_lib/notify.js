@@ -16,6 +16,7 @@
  * campaign-ticket and pass-confirmed always use it; creator-approved and
  * campaign-invite only if those optional templates are set up too.
  */
+import { programWords } from '../../src/lib/campusRoles.js';
 import { getDb, nowIso, SITE_URL, APP_URL } from './db.js';
 import { sendTransactional } from './mail/send.js';
 import { sendTemplate, toE164, isTemplateLive, loadApprovedTemplates } from './whatsapp.js';
@@ -109,6 +110,11 @@ const reentryTitle = (d, n) => `Your ${d.reentryLabel ? `${short(d.reentryLabel,
 const reentryBody = (d) => (d.newCode ? 'A new QR code. Your earlier one no longer works. Show this one at the entrance.' : 'Show the same QR code at the entrance again.');
 const reentryPush = (d) => ({ title: reentryTitle(d, 26), body: reentryBody(d), link: passLink(d), tag: `pass-${d.ref || d.eventName || ''}` });
 const reentryInApp = (d) => ({ title: reentryTitle(d, 60), message: reentryBody(d), type: 'ticket', link: passLink(d) });
+
+/* Campus programmes: "You're in: Design intern at Fizz", or for an ambassador "You're Fizz's ambassador". */
+const yoursIs = (d, cut = (v) => v) => { const w = programWords({ ...d, brand: cut(d.brand, 30), role: cut(d.role || '', 30) }); return w.tag === 'Ambassador' ? `You’re ${w.is}` : `You’re in: ${w.is}`; };
+const aRole = (d) => ({ Ambassador: 'an ambassador', Intern: 'an intern', Crew: 'on the crew' })[programWords(d).tag];
+const thanksFor = (d) => { const w = programWords(d); return w.tag === 'Ambassador' ? `Thank you for being ${w.is}.` : `Thank you for your work: ${w.is}.`; };
 
 export const EVENTS = {
     'pass-confirmed': {
@@ -372,25 +378,25 @@ export const EVENTS = {
         push: (d) => ({ title: short(d.title, 60), body: join(short(d.body, 110), d.more), link: d.link, tag: 'campus-news' }),
         inApp: (d) => ({ title: d.title, message: [d.body, d.more].filter(Boolean).join(/[.!?]$/.test(d.body || '') ? ' ' : '. '), type: 'info', link: d.link }),
     },
-    // Brand ambassadors.
+    // Ambassadors, interns and event crew (words in src/lib/campusRoles.js).
     'campus-ambassador-yes': {
-        push: (d) => ({ title: `You’re ${short(d.brand, 30)}’s ambassador`, body: 'See what’s first in Campus.', link: '/campus', tag: 'campus-ambassador' }),
-        inApp: (d) => ({ title: `You’re ${d.brand}’s ambassador`, message: d.note || 'Their logo is on your Campus ID, and their tasks show up in Campus.', type: 'info', link: '/campus' }),
+        push: (d) => ({ title: yoursIs(d, short), body: 'See what’s first in Campus.', link: '/campus', tag: 'campus-ambassador' }),
+        inApp: (d) => ({ title: yoursIs(d), message: d.note || 'Their logo is on your Campus ID, and their tasks show up in Campus.', type: 'info', link: '/campus' }),
     },
     'campus-ambassador-no': {
-        inApp: (d) => ({ title: `${d.brand}: not this time`, message: d.note || 'The places went to others. Other brands look for ambassadors in Campus too.', type: 'info', link: '/campus' }),
+        inApp: (d) => ({ title: `${d.brand}: not this time`, message: d.note || 'The places went to others. New ones open in Campus.', type: 'info', link: '/campus' }),
     },
     'campus-ambassador-off': {
-        push: (d) => ({ title: `${short(d.brand, 30)}: you’re no longer an ambassador`, body: short(d.note, 120), link: '/campus', tag: 'campus-ambassador' }),
-        inApp: (d) => ({ title: `${d.brand}: you’re no longer an ambassador`, message: d.note, type: 'info', link: '/campus' }),
+        push: (d) => ({ title: `${short(d.brand, 30)}: you’re no longer ${aRole(d)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-ambassador' }),
+        inApp: (d) => ({ title: `${d.brand}: you’re no longer ${aRole(d)}`, message: d.note, type: 'info', link: '/campus' }),
     },
     'campus-ambassador-task': {
         push: (d) => ({ title: `New from ${short(d.brand, 40)}`, body: short(d.title, 90), link: '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: `New from ${d.brand}`, message: d.title, type: 'info', link: '/campus' }),
     },
     'campus-certificate': {
-        push: (d) => ({ title: 'Your certificate is ready', body: `Thank you for being ${short(d.brand, 40)}’s ambassador.`, link: `/campus/certificate/${d.program}`, tag: 'campus-certificate' }),
-        inApp: (d) => ({ title: 'Your certificate is ready', message: `Thank you for being ${d.brand}’s ambassador.`, type: 'info', link: `/campus/certificate/${d.program}` }),
+        push: (d) => ({ title: 'Your certificate is ready', body: thanksFor(d), link: `/campus/certificate/${d.program}`, tag: 'campus-certificate' }),
+        inApp: (d) => ({ title: 'Your certificate is ready', message: thanksFor(d), type: 'info', link: `/campus/certificate/${d.program}` }),
     },
     'show-changed': {
         push: (d) => ({ title: `Changed: ${short(d.eventName || 'your show', 34)}`, body: `Now ${join(formatDate(d.date), clock12(d.time), d.venue)}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),

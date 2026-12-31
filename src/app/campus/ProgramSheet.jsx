@@ -2,15 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import ArrowLeft from '../../icons/arrow-left';
 import Award from '../../icons/award';
 import Gift from '../../icons/gift';
-import { Button, INPUT, Sheet, TextInput } from '../../components/app';
+import { Button, INPUT, Sheet } from '../../components/app';
+import { enoughFollowers, followersFrom, missingFrom } from '../../lib/campusProfile';
+import { WORK_PLACES, kindOf, programWords } from '../../lib/campusRoles';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { daysTo, todayIST } from './campusRows';
 import { useConfirm } from './ConfirmSheet';
+import DetailsForm, { useDetails } from './DetailsForm';
 import { BrandLogo, BrandPatch, niceDay } from './parts';
 import SheetHero, { Part, Standing, Steps } from './SheetHero';
-import { reloadHome, setProgram } from './useCampus';
+import { reloadHome, setProgram, useCampus } from './useCampus';
 
 const WHY_MIN = 20;
 
@@ -53,15 +56,16 @@ const Dates = ({ p, status }) => {
 };
 
 /*
- * One brand looking for ambassadors, in two steps: what it is and what you get, then,
- * once you want it, the questions on their own. The team picks.
+ * One programme (ambassador, internship or event crew), a step at a time: what it is and
+ * what you get; the details it needs that aren't on your record yet; then why you. The
+ * details are saved to your student record, so the next application skips them. The team picks.
  */
 const ProgramSheet = ({ program, onClose }) => {
     const t = useT();
-    const [applying, setApplying] = useState(false);
+    const { student } = useCampus();
+    const [step, setStep] = useState(''); // '' · details · why
     const [why, setWhy] = useState('');
     const [answer, setAnswer] = useState('');
-    const [instagram, setInstagram] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [ask, confirmSheet] = useConfirm();
@@ -70,12 +74,18 @@ const ProgramSheet = ({ program, onClose }) => {
     const last = useRef(program);
     if (program) last.current = program;
     const p = program || last.current;
-    useEffect(() => { setApplying(false); setWhy(''); setAnswer(''); setInstagram(''); setError(''); }, [program?.id]);
-    useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [applying]);
+    useEffect(() => { setStep(''); setWhy(''); setAnswer(''); setError(''); }, [program?.id]);
+    useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [step]);
+    const needs = p?.needs || [];
+    const details = useDetails(student, needs, `${program?.id || ''}:${step === 'details'}`);
     if (!p) return null;
 
     const status = p.mine?.status;
     const canApply = !status && p.open;
+    const words = programWords(p);
+    const ambassador = kindOf(p) === 'ambassador';
+    const complete = !missingFrom({ ...student?.profile, course: student?.course }, needs).length;
+    const applying = Boolean(step) && canApply;
     const left = daysTo(p.closes, todayIST());
     const run = async (action, body) => {
         setBusy(true); setError('');
@@ -83,16 +93,17 @@ const ProgramSheet = ({ program, onClose }) => {
         setBusy(false);
         if (!r.ok) { setError(r.error); return false; }
         setProgram(r.data.program, r.data.brands);
-        setApplying(false);
+        setStep('');
         return true;
     };
     const leave = async () => {
         const inIt = status === 'picked';
         const yes = await ask(inIt
-            ? { title: t('Step down as {brand}’s ambassador?', { brand: p.brand }), body: t('Their logo leaves your Newbi ID, their tasks close, and you won’t get a certificate.'), yes: t('Step down'), no: t('Stay') }
+            ? { title: ambassador ? t('Step down as {brand}’s ambassador?', { brand: p.brand }) : t('Leave {role}?', { role: words.is }), body: t('Their logo leaves your Newbi ID, their tasks close, and you won’t get a certificate.'), yes: ambassador ? t('Step down') : t('Leave'), no: t('Stay') }
             : { title: t('Take back your application?'), body: t('We delete what you wrote. You can apply again while places are open.'), yes: t('Take it back'), no: t('Keep it') });
         if (yes && await run('ambassador-leave') && inIt) { reloadHome(); onClose(); }
     };
+    const where = [{ text: p.city || (ambassador ? t('Any college') : t('Any city')) }, p.place && { text: t(WORK_PLACES[p.place]) }, p.hours && { text: p.hours }].filter(Boolean);
     const short = Math.max(0, WHY_MIN - why.trim().length);
     const ready = !short && (!p.ask || answer.trim());
 
@@ -104,36 +115,43 @@ const ProgramSheet = ({ program, onClose }) => {
             title={p.brand}
             bleed
             bodyClassName="p-0"
-            footer={!canApply ? undefined : applying
-                ? <Button size="lg" className="w-full" loading={busy} disabled={!ready} onClick={() => run('ambassador-apply', { why, answer, instagram })}>{t('Send my application')}</Button>
-                : <Button size="lg" className="w-full" onClick={() => setApplying(true)}>{t('I want this')}</Button>}
+            footer={!canApply ? undefined : step === 'why'
+                ? <Button size="lg" className="w-full" loading={busy} disabled={!ready} onClick={() => run('ambassador-apply', { why, answer })}>{t('Send my application')}</Button>
+                : step === 'details' ? <Button size="lg" className="w-full" loading={details.busy} onClick={async () => { if (await details.save()) setStep('why'); }}>{t('Save and go on')}</Button>
+                    : <Button size="lg" className="w-full" onClick={() => setStep(complete ? 'why' : 'details')}>{t('I want this')}</Button>}
         >
             <div ref={top} />
             <SheetHero
                 box="bg-[#6fdcff]"
-                eyebrow={status === 'picked' ? t('You’re an ambassador') : t('Looking for ambassadors')}
-                title={t('Be {brand}’s ambassador', { brand: p.brand })}
+                eyebrow={status === 'picked' ? t('You’re in') : t(words.seeking)}
+                title={words.title}
                 facts={canApply ? [
                     { text: left <= 0 ? t('Closes tonight') : left === 1 ? t('Closes tomorrow') : t('Apply by {date}', { date: niceDay(p.closes) }), strong: left <= 1 },
                     { text: p.left === 1 ? t('1 place') : t('{n} places', { n: p.left }) },
-                    { text: p.city || t('Any college') },
-                ] : [{ text: p.city || t('Any college') }]}
+                    ...where,
+                ] : where}
                 art={<BrandLogo src={p.logo} name={p.brand} className="h-24 w-24 rotate-6 rounded-[1.6rem] border-[4px] border-black shadow-[4px_4px_0_#000]" />}
             />
-            {applying && canApply ? (
+            {applying && step === 'details' ? (
                 <div className="space-y-6 px-5 pb-6 pt-5 sm:px-8">
-                    <button type="button" onClick={() => setApplying(false)} className="-ml-1 flex h-10 items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><ArrowLeft size={16} /> {t('Back')}</button>
+                    <button type="button" onClick={() => setStep('')} className="-ml-1 flex h-10 items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><ArrowLeft size={16} /> {t('Back')}</button>
+                    <p className="text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{t('First, a few details. We save them to your student profile, so you won’t type them again.')}</p>
+                    <DetailsForm form={details} />
+                    {details.error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{t(details.error)}</p>}
+                </div>
+            ) : applying ? (
+                <div className="space-y-6 px-5 pb-6 pt-5 sm:px-8">
+                    <button type="button" onClick={() => setStep(needs.length ? 'details' : '')} className="-ml-1 flex h-10 items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><ArrowLeft size={16} /> {t('Back')}</button>
                     <Words autoFocus label={t('Why you?')} hint={why.trim() && short ? t('A little more: {n} letters to go.', { n: short }) : t('What you run, who you know, what you’ve done. Two or three lines is plenty.')} value={why} onChange={setWhy} />
                     {p.ask && <Words label={p.ask} value={answer} onChange={setAnswer} />}
-                    <TextInput label={t('Instagram (optional)')} value={instagram} onChange={e => setInstagram(e.target.value)} autoCapitalize="none" autoCorrect="off" placeholder="@" />
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Our team reads this with your name, college and contact details to choose.')}</p>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Our team reads this with your student profile and contact details to choose.')}</p>
                     {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
                 </div>
             ) : (
                 <div className="space-y-7 px-5 pb-7 pt-12 sm:px-8">
                     {status === 'sent' && <Standing>{t('We have your application. We’ll tell you in the app either way.')}</Standing>}
-                    {status === 'picked' && <Standing tone="good">{t('Their tasks go to the top of Campus, and your certificate is ready when it ends.')}</Standing>}
-                    {status === 'no' && <Standing>{t('Not this time. Other brands look for ambassadors here too.')}</Standing>}
+                    {status === 'picked' && <Standing tone="good">{t('Tasks from {brand} go to the top of Campus, and your certificate is ready when it ends.', { brand: p.brand })}</Standing>}
+                    {status === 'no' && <Standing>{t('Not this time. New ones open here.')}</Standing>}
                     {!status && !p.open && <Standing>{t('Applications are closed.')}</Standing>}
                     <Part title={t('What you get')}>
                         <ul className="space-y-2.5">
@@ -142,12 +160,17 @@ const ProgramSheet = ({ program, onClose }) => {
                             <Get art={<Award size={44} variant="sticker" className="rotate-3" />}>{t('A certificate, if you stay to the end')}</Get>
                         </ul>
                     </Part>
+                    {p.followers && !status && (
+                        <Standing>{enoughFollowers(student?.profile?.followers, p.followers) || !student?.profile?.followers
+                            ? t('{brand} is looking for people with {n} followers on Instagram.', { brand: p.brand, n: followersFrom(p.followers) })
+                            : t('{brand} hopes for {n} followers on Instagram. You can still apply: say why you’re right for it.', { brand: p.brand, n: followersFrom(p.followers) })}</Standing>
+                    )}
                     <Part title={t('What you’ll do')}><Steps items={p.work} /></Part>
                     {status !== 'no' && <Part title={t('When')}><Dates p={p} status={status} /></Part>}
                     {p.about && <Part title={t('About {brand}', { brand: p.brand })}><p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{p.about}</p></Part>}
                     <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('When you post about the brand, mark the post as an ad.')}</p>
                     {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
-                    {(status === 'sent' || status === 'picked') && <button type="button" onClick={leave} disabled={busy} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{status === 'picked' ? t('Step down') : t('Take back my application')}</button>}
+                    {(status === 'sent' || status === 'picked') && <button type="button" onClick={leave} disabled={busy} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{status !== 'picked' ? t('Take back my application') : ambassador ? t('Step down') : t('Leave')}</button>}
                 </div>
             )}
         </Sheet>

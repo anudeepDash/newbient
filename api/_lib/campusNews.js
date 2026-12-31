@@ -54,7 +54,7 @@ const gather = async (db, { now, today, tomorrow }) => {
     }
     for (const p of running.values()) {
         if (!programOpen(p, today) || !settled(p)) continue;
-        const item = { id: p.id, title: p.brand, gets: p.gets, city: p.city, closes: p.closes, at: at(p), doneIn: 'programs' };
+        const item = { id: p.id, title: p.brand, role: p.role || '', pkind: p.kind || '', gets: p.gets, city: p.city, closes: p.closes, at: at(p), doneIn: 'programs' };
         if (p.closes <= tomorrow) out.push({ ...item, kind: 'closing', key: `closing:${p.id}` });
         else if (fresh(p)) out.push({ ...item, kind: 'brand', key: `brand:${p.id}` });
     }

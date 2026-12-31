@@ -1,9 +1,10 @@
 import campusArt from '../../assets/campus/campus.webp';
+import { kindOf } from '../../lib/campusRoles';
 import { sizedImage } from '../../lib/image';
 import { loadImage, roundRect, wrap } from '../community/giveaway/storyCard';
 
 /*
- * An ambassador's certificate, drawn on a canvas in the browser: A4 on its side,
+ * The certificate for an ambassador, an intern or event crew (what differs is in SAYS), drawn on a canvas in the browser: A4 on its side,
  * in Newbi's sticker look. What's on the page is the same picture that is saved.
  */
 const W = 2000;
@@ -11,6 +12,11 @@ const H = 1414;
 const GREEN = '#39FF14';
 const FONT = 'Outfit, Inter, sans-serif';
 const LEFT = 130;
+const SAYS = {
+    ambassador: { top: 'Certified campus', big: 'ambassador.', seal: 'NEWBI CAMPUS • AMBASSADOR • ', did: c => `who represented ${c.brand} on campus` },
+    internship: { top: 'Certified Newbi Campus', big: 'intern.', seal: 'NEWBI CAMPUS • INTERNSHIP • ', did: c => `who completed an internship as ${c.role} with ${c.brand}` },
+    crew: { top: 'Certified event', big: 'crew.', seal: 'NEWBI CAMPUS • EVENT CREW • ', did: c => `who worked as ${c.role} for ${c.brand}` },
+};
 const nice = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const fit = (ctx, img, x, y, w, h) => {
@@ -42,7 +48,7 @@ const sticker = (ctx, text, size) => {
 };
 
 /* A round seal with a pinked edge and words running round it. */
-const seal = (ctx, r, year) => {
+const seal = (ctx, r, year, words) => {
     const burst = (radius, colour) => {
         ctx.beginPath();
         for (let i = 0; i < 48; i += 1) {
@@ -56,7 +62,6 @@ const seal = (ctx, r, year) => {
     ctx.beginPath(); ctx.arc(0, 0, r * 0.57, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
     ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `800 ${r * 0.165}px ${FONT}`;
-    const words = 'NEWBI CAMPUS • AMBASSADOR • ';
     [...words].forEach((ch, i) => { ctx.save(); ctx.rotate((i / words.length) * Math.PI * 2); ctx.fillText(ch, 0, -r * 0.735); ctx.restore(); });
     ctx.fillStyle = GREEN; ctx.font = `800 ${r * 0.4}px ${FONT}`; ctx.fillText(year, 0, r * 0.03);
 };
@@ -66,6 +71,7 @@ export const drawCertificate = async (c) => {
         loadImage('/brand/newbi-logo.svg'), loadImage(sizedImage(c.logo, 960)), loadImage(campusArt),
         ...['800 100px Outfit', '600 40px Outfit', '500 40px Outfit'].map(f => document.fonts?.load?.(f).catch(() => {})),
     ]);
+    const says = SAYS[kindOf(c)];
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -97,14 +103,14 @@ export const drawCertificate = async (c) => {
             lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.05 + size * 0.34));
         }
     });
-    turned(ctx, 1800, 700, -12, () => seal(ctx, 128, c.ends.slice(0, 4)));
+    turned(ctx, 1800, 700, -12, () => seal(ctx, 128, c.ends.slice(0, 4), says.seal));
 
     // Left: who, what and when.
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     if (ours) { const s = 120 / ours.height; ctx.drawImage(ours, LEFT, 116, ours.width * s, 120); }
     const room = 1080;
-    ctx.fillStyle = '#fff'; ctx.font = `800 118px ${FONT}`; ctx.fillText('Certified campus', LEFT, 384);
-    turned(ctx, LEFT + 8, 572, -2, () => sticker(ctx, 'ambassador.', 164));
+    ctx.fillStyle = '#fff'; sizeFor(ctx, says.top, 800, 118, 60, 1020); ctx.fillText(says.top, LEFT, 384);
+    turned(ctx, LEFT + 8, 572, -2, () => sticker(ctx, says.big, 164));
     ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = `500 40px ${FONT}`; ctx.fillText('This one belongs to', LEFT, 712);
     ctx.fillStyle = '#fff';
     const size = sizeFor(ctx, c.name, 800, 132, 44, room);
@@ -116,13 +122,13 @@ export const drawCertificate = async (c) => {
     ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = `500 40px ${FONT}`;
     const when = c.starts === c.ends ? `on ${nice(c.ends)}` : `from ${nice(c.starts)} to ${nice(c.ends)}`;
     const did = c.done > 0 ? `, and finished ${c.done} ${c.done === 1 ? 'task' : 'tasks'} for the brand` : '';
-    for (const line of wrap(ctx, `who represented ${c.brand} on campus ${when}${did}.`, room - 60, 4)) { ctx.fillText(line, LEFT, y); y += 54; }
+    for (const line of wrap(ctx, `${says.did(c)} ${when}${did}.`, room - 60, 4)) { ctx.fillText(line, LEFT, y); y += 54; }
     ctx.fillStyle = '#fff'; ctx.font = `600 30px ${FONT}`; ctx.fillText('Newbi Entertainment & Marketing LLP', LEFT, H - 104);
     ctx.fillStyle = GREEN; ctx.fillText('newbi.live', LEFT + ctx.measureText('Newbi Entertainment & Marketing LLP').width + 28, H - 104);
     return canvas;
 };
 
-export const certificateFile = (c, ext) => `${`${c.brand} ambassador ${c.name}`.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.${ext}`;
+export const certificateFile = (c, ext) => `${`${c.brand} ${c.role || 'ambassador'} ${c.name}`.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.${ext}`;
 export const certificatePdf = async (canvas) => {
     const { jsPDF } = await import('jspdf');
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });

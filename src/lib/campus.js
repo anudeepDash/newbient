@@ -2,6 +2,8 @@
  * Newbi Campus rules shared by the app, the admin and the server (api/_lib/campus.js).
  * Pure: no Firebase, so it's safe in any bundle.
  */
+import { FOLLOWERS, NEEDS } from './campusProfile.js';
+import { WORK_PLACES, kindOf } from './campusRoles.js';
 
 /* Whether everyone can see Campus. false: only the team can (src/app/campus/launch.js). true is the launch. */
 export const CAMPUS_LIVE = true;
@@ -108,12 +110,20 @@ export const readStudentPrice = (b) => {
 export const studentPriceOn = (p, show, today) => Boolean(p?.price && p.code && !show.soldOut && (!p.until || p.until >= today) && (show.endDate || show.date) >= today);
 
 /*
- * Brand ambassadors. A programme is one brand looking for students: they apply
- * until `closes`, the team picks, and those picked are its ambassadors from
- * `starts` to `ends`: its logo sits beside their name and its tasks open for them.
- * Whoever is still one when it ends gets a certificate.
+ * Programmes: a brand (or Newbi) looking for students as ambassadors, interns or event
+ * crew (campusRoles.js). They apply until `closes`, the team picks, and those picked are
+ * in it from `starts` to `ends`: its logo sits beside their name and its tasks open for
+ * them. Whoever is still in when it ends gets a certificate. `needs` are the details an
+ * applicant must have on their student record (campusProfile.js), `followers` how many the
+ * brand hopes for.
  */
 export const readProgram = (b = {}) => ({
+    kind: kindOf(b),
+    role: kindOf(b) === 'ambassador' ? '' : clean(b.role, 60),
+    place: kindOf(b) !== 'ambassador' && WORK_PLACES[b.place] ? b.place : '',
+    hours: kindOf(b) === 'ambassador' ? '' : clean(b.hours, 60),
+    needs: NEEDS.filter(id => (Array.isArray(b.needs) ? b.needs : []).includes(id)),
+    followers: FOLLOWERS.some(f => f.from && f.id === String(b.followers || '')) ? String(b.followers) : '',
     brand: clean(b.brand, 60),
     logo: link(b.logo),
     about: String(b.about ?? '').trim().slice(0, 800),
@@ -129,6 +139,8 @@ export const readProgram = (b = {}) => ({
 
 export const missingFromProgram = (p, today) => [
     !p.brand && 'the brand',
+    p.kind !== 'ambassador' && !p.role && 'the role',
+    p.kind !== 'ambassador' && !p.place && 'where they’ll work',
     !p.logo && 'its logo',
     !p.work?.length && 'what they’ll do',
     !p.gets && 'what they get',

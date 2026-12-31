@@ -11,7 +11,8 @@
  *   POST …&action=alerts       { on }               news from Campus, on or off
  *   POST …&action=task-send    { id, text | link | photo }
  *   POST …&action=price        { id }               the student code for one show
- *   POST …&action=ambassador-apply { id, why, answer, instagram }   to be a brand's ambassador
+ *   POST …&action=profile      { profile, needs }   details they keep for applications (campusProfile.js)
+ *   POST …&action=ambassador-apply { id, why, answer }   to join a programme: ambassador, intern or crew
  *   POST …&action=ambassador-leave { id }           takes back an application, or steps down
  *   GET  …&action=certificate&id=                   what's on your certificate, once a programme has ended
  *   POST …&action=admin-…      the team's screens (CAMPUS_ROLES)
@@ -20,11 +21,12 @@
  *   campus_students/{uid}, campus_codes/{uid}, campus_mail/{hash of address},
  *   campus_tasks/{id}, campus_entries/{task_uid}, campus_claims/{show_uid},
  *   campus_prices/{show} (how many took a price), campus_config/colleges,
- *   campus_programs/{id} (a brand looking for ambassadors),
+ *   campus_programs/{id} (a brand looking for ambassadors, interns or crew),
  *   campus_ambassadors/{program_uid} (who applied: sent, picked or no).
  *
  * What we keep about a student: name, college, course, city, the year they
- * finish, and that they're verified. A college address is kept only as a hash,
+ * finish, that they're verified, and what they choose to add for applications
+ * (campusProfile.js). A college address is kept only as a hash,
  * so one address can't verify two people. An ID photo is private, seen only by
  * the team, and deleted when they decide (or after ID_KEEP_DAYS).
  *
@@ -37,6 +39,8 @@ import { deletePrivate, readPrivate, savePrivate } from './media.js';
 import { addPoints, readPoints } from './nbPoints.js';
 import { isNear } from '../../src/lib/cityGeo.js';
 import { CAMPUS_BADGES } from '../../src/lib/campusBadges.js';
+import { instagramName, labelOf, missingFrom, readProfile } from '../../src/lib/campusProfile.js';
+import { kindOf } from '../../src/lib/campusRoles.js';
 import { ID_KEEP_DAYS, PROOFS, collegeEmail, collegeKey, emailDomain, missingFromProgram, missingFromTask, programOpen, programOver, readProgram, readStudent, readTask, studentPriceOn, verifiedUntil } from '../../src/lib/campus.js';
 
 // The same people who can open WhatsApp and outreach: they see ID photos.
@@ -74,7 +78,7 @@ const statusOf = (s, today) => (!s ? 'none' : s.status === 'verified' && s.until
 
 const publicStudent = (s, today) => (s ? {
     status: statusOf(s, today), name: s.name, college: s.college, course: s.course, city: s.city, gradYear: s.gradYear,
-    until: s.until || null, reason: s.status === 'again' ? s.reason || '' : '', alerts: s.alerts !== false,
+    until: s.until || null, reason: s.status === 'again' ? s.reason || '' : '', alerts: s.alerts !== false, profile: s.profile || {},
 } : { status: 'none' });
 
 const requireStudent = async (db, uid, today) => {
@@ -139,8 +143,8 @@ const emailSend = async (db, body, uid, { today, now, mail }) => {
 /* The day they were first verified. verifiedAt moves each year, when they verify again. */
 const sinceOf = (s) => s?.since || s?.verifiedAt || null;
 
-/* Their own switch, and what they've been told, outlive verifying again. */
-const kept = (s) => ({ ...(s?.alerts === false ? { alerts: false } : {}), ...(s?.news ? { news: s.news } : {}) });
+/* Their own switch, their details, and what they've been told, outlive verifying again. */
+const kept = (s) => ({ ...(s?.profile ? { profile: s.profile } : {}), ...(s?.alerts === false ? { alerts: false } : {}), ...(s?.news ? { news: s.news } : {}) });
 
 const verified = (details, today, extra) => ({
     ...details, collegeKey: collegeKey(details.college), status: 'verified', reason: '', hasId: false, idFile: null,
@@ -226,7 +230,7 @@ const tellTeamDefault = async (db, s) => {
 const tellWaitingDefault = async (db, a) => {
     const rows = await db.collection(PEOPLE).where('program', '==', a.program).get();
     if (rows.docs.filter(d => d.data().status === 'sent').length > 1) return;
-    await ringTeam(db, `Someone wants to be ${a.brand}’s ambassador`, `${a.name}, ${a.college}`);
+    await ringTeam(db, a.kind === 'ambassador' ? `Someone wants to be ${a.brand}’s ambassador` : `Someone applied: ${a.role}, ${a.brand}`, `${a.name}, ${a.college}`);
 };
 
 /*
@@ -273,31 +277,50 @@ const brandsOf = async (db, uid, today, rows = null) => {
     const mine = (rows || (await db.collection(PEOPLE).where('uid', '==', uid).limit(100).get()).docs.map(d => d.data())).filter(a => a.status === 'picked');
     const programs = await Promise.all(mine.map(a => db.collection(PROGRAMS).doc(a.program).get()));
     return programs.filter(p => p.exists).map(p => {
-        const { brand, logo, starts, ends, status } = p.data();
-        return { id: p.id, brand, logo, starts, ends, over: programOver({ status, ends }, today) };
+        const { brand, logo, starts, ends, status, role = '' } = p.data();
+        return { id: p.id, kind: kindOf(p.data()), role, brand, logo, starts, ends, over: programOver({ status, ends }, today) };
     }).sort((a, b) => b.ends.localeCompare(a.ends));
 };
 
 const publicProgram = (id, p, a, today) => ({
     id, ...Object.fromEntries(['brand', 'logo', 'about', 'work', 'gets', 'ask', 'city', 'closes', 'starts', 'ends'].map(k => [k, p[k]])),
+    kind: kindOf(p), role: p.role || '', place: p.place || '', hours: p.hours || '', needs: p.needs || [], followers: p.followers || '',
     left: Math.max(0, p.places - (p.picked || 0)), open: programOpen(p, today), mine: a ? { status: a.status } : null,
 });
+
+/* Their details for applications, all of them at once. `needs`: what the programme they're applying to can't do without. */
+const saveProfile = async (db, body, uid, { today }) => {
+    const { profile, errors, ok } = readProfile(body.profile, Array.isArray(body.needs) ? body.needs : []);
+    if (!ok) throw new CampusError('VALIDATION', 'Check the ones marked in red.', 400, { errors });
+    const ref = db.collection(STUDENTS).doc(uid);
+    return db.runTransaction(async (tx) => {
+        const s = (await tx.get(ref)).data();
+        if (!isVerified(s, today)) throw new CampusError('NOT_VERIFIED', 'Verify your college first.', 403);
+        // The course is one thing, whether typed while verifying or here.
+        const { course = '', ...rest } = profile;
+        tx.update(ref, { profile: rest, course });
+        return { student: publicStudent({ ...s, profile: rest, course }, today) };
+    });
+};
 
 const ambassadorApply = async (db, body, uid, { today, tellWaiting }) => {
     const s = await requireStudent(db, uid, today);
     const id = idOf(body.id);
     const why = String(body.why ?? '').trim().slice(0, 600);
     const answer = String(body.answer ?? '').trim().slice(0, 600);
-    const handle = str(body.instagram, 200).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+    const typed = str(body.instagram, 200);
+    const handle = instagramName(typed) || (typed ? '' : s.profile?.instagram || '');
     if (why.length < 20) throw new CampusError('VALIDATION', 'Tell us a little more about why you.');
-    if (handle && !/^[\w.]{1,30}$/.test(handle)) throw new CampusError('VALIDATION', 'That doesn’t look like an Instagram name.');
+    if (typed && !handle) throw new CampusError('VALIDATION', 'That doesn’t look like an Instagram name.');
     const [ref, mine] = [db.collection(PROGRAMS).doc(id), personRef(db, id, uid)];
     const out = await db.runTransaction(async (tx) => {
         const [p, had] = [(await tx.get(ref)).data(), (await tx.get(mine)).exists];
         if (had) throw new CampusError('ALREADY', 'You’ve already applied to this one.', 409);
         if (!p || !programOpen(p, today)) throw new CampusError('OVER', 'This one isn’t taking applications any more.', 410);
         if (p.ask && !answer) throw new CampusError('VALIDATION', 'Answer the brand’s question too.');
-        const a = { program: id, uid, brand: p.brand, name: s.name, college: s.college, course: s.course || '', city: s.city, gradYear: s.gradYear, why, answer, instagram: handle, status: 'sent', done: 0, at: nowIso() };
+        const missing = missingFrom({ ...s.profile, course: s.course }, p.needs);
+        if (missing.length) throw new CampusError('DETAILS', `First add ${missing.map(m => labelOf(m)).join(', ')}.`, 400, { missing });
+        const a = { program: id, uid, brand: p.brand, kind: kindOf(p), role: p.role || '', name: s.name, college: s.college, course: s.course || '', city: s.city, gradYear: s.gradYear, why, answer, instagram: handle, status: 'sent', done: 0, at: nowIso() };
         tx.set(mine, a);
         return { a, program: publicProgram(id, p, a, today) };
     });
@@ -325,7 +348,7 @@ const certificate = async (db, uid, { today, query }) => {
     const [p, a] = [(await db.collection(PROGRAMS).doc(id).get()).data(), (await personRef(db, id, uid).get()).data()];
     if (!p || a?.status !== 'picked') throw new CampusError('NOT_FOUND', 'There’s no certificate here.', 404);
     if (!programOver(p, today)) throw new CampusError('NOT_YET', 'Your certificate is ready when the programme ends.', 409);
-    return { certificate: { id, brand: p.brand, logo: p.logo, starts: p.starts, ends: p.ends, name: a.name, college: a.college, done: a.done || 0 } };
+    return { certificate: { id, kind: kindOf(p), role: p.role || '', brand: p.brand, logo: p.logo, starts: p.starts, ends: p.ends, name: a.name, college: a.college, done: a.done || 0 } };
 };
 
 /* Their switch for Campus news (campusNews.js). Answers to what they sent themselves always come. */
@@ -419,7 +442,7 @@ const taskSend = async (db, body, uid, { today }) => {
         if (!t || t.status !== 'live' || t.ends < today) throw new CampusError('OVER', 'This task is over.', 410);
         if (t.program) {
             const [p, a] = [(await tx.get(db.collection(PROGRAMS).doc(t.program))).data(), (await tx.get(personRef(db, t.program, uid))).data()];
-            if (a?.status !== 'picked') throw new CampusError('FORBIDDEN', 'This task is for the brand’s ambassadors.', 403);
+            if (a?.status !== 'picked') throw new CampusError('FORBIDDEN', 'This task is for people in the brand’s programme.', 403);
             if (!p || programOver(p, today)) throw new CampusError('OVER', 'This task is over.', 410);
         }
         if (had && had.status !== 'again') throw new CampusError('ALREADY', had.status === 'done' ? 'You’ve already done this one.' : 'You’ve already sent this one. We’re checking it.', 409);
@@ -452,7 +475,8 @@ const price = async (db, body, uid, { today }) => {
 
 // ── the team ────────────────────────────────────────────────────────────────
 
-const adminStudent = (d, today) => { const s = d.data(); return { uid: d.id, ...publicStudent(s, today), method: s.method, askedAt: s.askedAt, verifiedAt: s.verifiedAt || null, hasId: Boolean(s.idFile) }; };
+/* Without how to reach them: that's read when one person is opened (admin-contact). */
+const adminStudent = (d, today) => { const s = d.data(); const { profile: _, ...shown } = publicStudent(s, today); return { uid: d.id, ...shown, method: s.method, askedAt: s.askedAt, verifiedAt: s.verifiedAt || null, hasId: Boolean(s.idFile) }; };
 
 const adminList = async (db, body, { today }) => {
     const [pending, done, tasks, sent, domains, programs, people] = await Promise.all([
@@ -506,7 +530,8 @@ const adminDecide = async (db, body, { today, staffEmail, removeFile, tell }) =>
     // If the delete fails the file stays on the record, and the daily clean-up tries again.
     if (file) await removeFile(file).then(() => ref.set({ idFile: null, hasId: false }, { merge: true })).catch(e => console.error('[campus] ID photo not deleted:', e.message));
     await tell(ok ? 'campus-verified' : 'campus-again', uid, { college: s.college, reason }).catch(e => console.warn('[campus] not told:', e.message));
-    return { uid, student: publicStudent(s, today) };
+    const { profile: _, ...shown } = publicStudent(s, today);
+    return { uid, student: shown };
 };
 
 const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
@@ -522,7 +547,7 @@ const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
         if (body.id && !old) throw new CampusError('NOT_FOUND', 'That task isn’t here any more.', 404);
         if (t.program) {
             const p = (await tx.get(db.collection(PROGRAMS).doc(t.program))).data();
-            if (!p || (live && (p.status !== 'live' || programOver(p, today)))) throw new CampusError('OVER', 'That ambassador programme isn’t running, so nobody would see this task.', 409);
+            if (!p || (live && (p.status !== 'live' || programOver(p, today)))) throw new CampusError('OVER', 'That programme isn’t running, so nobody would see this task.', 409);
         }
         fresh = live && old?.status !== 'live';
         const row = { ...t, status: live ? 'live' : 'draft', liveAt: live ? (fresh ? nowIso() : old?.liveAt || old?.updatedAt || nowIso()) : null, taken: old?.taken || 0, done: old?.done || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
@@ -616,7 +641,7 @@ const endProgram = async (db, id, { by, tell, today }) => {
         return { ...old, ...change };
     });
     const people = await pickedFor(db, id);
-    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, program: id }));
+    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', program: id }));
     return { program: { id, ...p }, told: people.length };
 };
 const adminProgramEnd = (db, body, { staffEmail, tell, today }) => endProgram(db, idOf(body.id), { by: staffEmail, tell, today });
@@ -641,14 +666,23 @@ const adminAmbassador = async (db, body, { today, staffEmail, tell }) => {
         if (change) tx.update(programRef, { picked: Math.max(0, (prog.picked || 0) + change) });
         return { a: next, was: old.status, p: prog };
     });
-    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, note }).catch(e => console.warn('[campus] not told:', e.message));
+    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', note }).catch(e => console.warn('[campus] not told:', e.message));
     return { ambassador: { id: ref.id, ...a } };
 };
 
-/* How to reach one applicant: read when their sheet is opened, not sent with the list. */
-const adminContact = async (db, body) => {
-    const u = (await db.collection('users').doc(idOf(body.uid)).get()).data() || {};
-    return { email: u.email || '', phone: u.phone || u.phoneNumber || '' };
+/* How to reach one student, and the details they keep: read when their sheet is opened, not sent with the list. */
+const contactOf = async (db, uid) => {
+    const [u, s] = (await Promise.all([db.collection('users').doc(uid).get(), db.collection(STUDENTS).doc(uid).get()])).map(d => d.data() || {});
+    return { email: u.email || '', phone: s.profile?.whatsapp || u.phone || u.phoneNumber || '', course: s.course || '', profile: s.profile || {} };
+};
+const adminContact = (db, body) => contactOf(db, idOf(body.uid));
+
+/* Everyone who applied to one programme, with their details as they are now, for the team's sheet. */
+const adminProgramPeople = async (db, body) => {
+    const rows = (await db.collection(PEOPLE).where('program', '==', idOf(body.id)).get()).docs.map(d => d.data()).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    const people = [];
+    for (let i = 0; i < rows.length; i += 25) people.push(...await Promise.all(rows.slice(i, i + 25).map(async a => ({ ...a, ...(await contactOf(db, a.uid)) }))));
+    return { people };
 };
 
 /* Email endings the team has checked belong to a college. Each one lets anyone with such an address verify by themselves. */
@@ -666,8 +700,8 @@ const adminDomains = async (db, body, { staffEmail }) => {
 };
 
 const GETS = { me, home, certificate };
-const POSTS = { alerts, 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
-const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact };
+const POSTS = { alerts, profile: saveProfile, 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
+const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact, 'admin-program-people': adminProgramPeople };
 
 const defaults = {
     mail: async (...a) => (await import('./mail/send.js')).sendTransactional(...a),

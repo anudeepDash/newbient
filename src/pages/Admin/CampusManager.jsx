@@ -11,7 +11,8 @@ import Sheet from '../../components/admin/Sheet';
 import ThemedDate from '../../components/admin/ThemedDate';
 import CityInput from '../../components/admin/CityInput';
 import GlassSelect from '../../components/ui/GlassSelect';
-import { ProgramEditor, ProgramSheet, PersonSheet, programState } from '../../components/admin/campus/Ambassadors';
+import { PROGRAM_KINDS, kindOf, programWords } from '../../lib/campusRoles';
+import { ProgramEditor, ProgramSheet, PersonSheet, StudentDetails, programState } from '../../components/admin/campus/Ambassadors';
 import { Badge, Button, EmptyState, Panel, SearchInput, SegmentedTabs, StatTile } from '../../components/admin/ui';
 import { Choice, Field, areaCls, fieldCls } from '../../components/admin/uploads/UploadKit';
 import { MAX_TASK_POINTS, PROOFS, TASK_KINDS, missingFromTask, programOver, readTask } from '../../lib/campus';
@@ -20,7 +21,7 @@ import { useStore } from '../../lib/store';
 
 /*
  * Newbi Campus for the team (api/_lib/campus.js): student IDs and finished tasks to
- * check, the tasks themselves, brands' ambassadors, who's verified, and which email endings are a college's.
+ * check, the tasks themselves, programmes (ambassadors, internships, crew), who's verified, and which email endings are a college's.
  * Student prices are set on each show, in Listed shows.
  */
 
@@ -38,6 +39,14 @@ const StudentSheet = ({ student, onClose, onDone }) => {
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
     const waiting = student?.status === 'pending';
+    const [more, setMore] = useState(null);
+    useEffect(() => {
+        setMore(null);
+        if (student?.status !== 'verified') return undefined;
+        let alive = true;
+        campusApi('admin-contact', { uid: student.uid }).then(r => { if (alive && r.ok) setMore(r.data); });
+        return () => { alive = false; };
+    }, [student]);
     useEffect(() => {
         setPhoto({ src: '', error: '' }); setCollege(student?.college || ''); setReason(''); setSaying(false); setError('');
         if (!student?.hasId) return undefined;
@@ -93,6 +102,7 @@ const StudentSheet = ({ student, onClose, onDone }) => {
                         {!waiting && <Line label="How">{student.method === 'email' ? 'College email' : 'Student ID'}</Line>}
                         {!waiting && <Line label="Until">{niceDate(student.until)}</Line>}
                     </dl>
+                    {more && <StudentDetails profile={more.profile} />}
                     {waiting && <p className="text-[13px] text-gray-500">Check the name, the college and that the card is still valid. Don’t save or share the photo.</p>}
                 </div>
             )}
@@ -166,7 +176,7 @@ const TaskEditor = ({ open, task, programs, today, onClose, onDone }) => {
         const r = await campusApi('admin-task-save', { id: task?.id, task: form, live: go });
         setBusy('');
         if (!r.ok) { setError(r.error); return; }
-        toast(go ? (form.program ? 'It’s live for the ambassadors.' : 'It’s live for verified students.') : 'Saved.');
+        toast(go ? (form.program ? 'It’s live for the people in that programme.' : 'It’s live for verified students.') : 'Saved.');
         onDone();
         onClose();
     };
@@ -203,7 +213,7 @@ const TaskEditor = ({ open, task, programs, today, onClose, onDone }) => {
                     <Field label="Who sees it">
                         <GlassSelect className={fieldCls} aria-label="Who sees it" value={form.program} onChange={setProgram}>
                             <option value="">Every verified student</option>
-                            {running.map(p => <option key={p.id} value={p.id}>Only {p.brand}’s ambassadors</option>)}
+                            {running.map(p => <option key={p.id} value={p.id}>Only {kindOf(p) === 'ambassador' ? `${p.brand}’s ambassadors` : programWords(p).is}</option>)}
                         </GlassSelect>
                     </Field>
                 )}
@@ -298,7 +308,7 @@ const CampusManager = () => {
 
     return (
         <AdminCommunityHubLayout
-            studioHeader={{ title: 'Campus', icon: GraduationCap, description: 'Verified students, their tasks and brand ambassadors' }}
+            studioHeader={{ title: 'Campus', icon: GraduationCap, description: 'Verified students, their tasks, ambassadors and internships' }}
             action={(
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     <Button className="h-11 flex-1 sm:flex-none" disabled={!data} onClick={() => setDomains(true)}><Mail size={15} /> College emails</Button>
@@ -314,25 +324,25 @@ const CampusManager = () => {
                             <StatTile icon={IdCard} tone="amber" label="To check" value={waiting} onClick={() => setTab('check')} active={tab === 'check'} />
                             <StatTile icon={GraduationCap} tone="green" label="Verified students" value={data.students.length} onClick={() => setTab('students')} active={tab === 'students'} />
                             <StatTile icon={ClipboardCheck} tone="blue" label="Live tasks" value={liveTasks} onClick={() => setTab('tasks')} active={tab === 'tasks'} />
-                            <StatTile icon={HeartHandshake} tone="violet" label="Ambassadors" value={people.filter(a => a.status === 'picked' && programOf(a.program) && !programOver(programOf(a.program), today)).length} onClick={() => setTab('ambassadors')} active={tab === 'ambassadors'} />
+                            <StatTile icon={HeartHandshake} tone="violet" label="In a programme" value={people.filter(a => a.status === 'picked' && programOf(a.program) && !programOver(programOf(a.program), today)).length} onClick={() => setTab('ambassadors')} active={tab === 'ambassadors'} />
                         </div>
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                            <SegmentedTabs value={tab} onChange={setTab} className="carousel-scrollbar max-w-full self-start overflow-x-auto [&>*]:shrink-0" items={[{ value: 'check', label: 'To check', count: waiting }, { value: 'tasks', label: 'Tasks', count: data.tasks.length }, { value: 'ambassadors', label: 'Ambassadors', count: programs.length }, { value: 'students', label: 'Students', count: data.students.length }]} />
+                            <SegmentedTabs value={tab} onChange={setTab} className="carousel-scrollbar max-w-full self-start overflow-x-auto [&>*]:shrink-0" items={[{ value: 'check', label: 'To check', count: waiting }, { value: 'tasks', label: 'Tasks', count: data.tasks.length }, { value: 'ambassadors', label: 'Programmes', count: programs.length }, { value: 'students', label: 'Students', count: data.students.length }]} />
                             {tab === 'students' && <SearchInput value={search} onChange={setSearch} placeholder="Search name or college" className="sm:w-80" />}
                         </div>
                         {tab === 'check' && (waiting ? (
                             <List>
                                 {data.pending.map(s => <Item key={s.uid} title={s.name} detail={[s.college, `sent ${niceDate(s.askedAt)}`].join(' · ')} badge="Student ID" tone="amber" onClick={() => setStudent(s)} />)}
                                 {data.entries.map(e => <Item key={e.id} title={e.title} detail={[e.name, e.college, `sent ${niceDate(e.at)}`].join(' · ')} badge="Task" tone="blue" onClick={() => setEntry(e)} />)}
-                                {applied.map(a => <Item key={a.id} title={a.name} detail={[a.college, `for ${a.brand}`, `sent ${niceDate(a.at)}`].join(' · ')} badge="Ambassador" tone="violet" onClick={() => setPerson(a)} />)}
+                                {applied.map(a => <Item key={a.id} title={a.name} detail={[a.college, `for ${a.brand}`, `sent ${niceDate(a.at)}`].join(' · ')} badge={PROGRAM_KINDS[kindOf(programOf(a.program))].label} tone="violet" onClick={() => setPerson(a)} />)}
                             </List>
-                        ) : <Panel><EmptyState icon={ClipboardCheck} title="All checked" description="Student IDs, finished tasks and ambassador applications land here." /></Panel>)}
+                        ) : <Panel><EmptyState icon={ClipboardCheck} title="All checked" description="Student IDs, finished tasks and applications land here." /></Panel>)}
                         {tab === 'tasks' && (data.tasks.length ? (
-                            <List>{data.tasks.map(t => { const [label, tone] = stateOf(t); return <Item key={t.id} title={t.title} detail={[t.by || TASK_KINDS[t.kind], t.program && 'ambassadors only', t.city || 'Every city', t.ends && `ends ${niceDate(t.ends)}`, `${t.done || 0} done${t.places ? ` of ${t.places}` : ''}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setTask(t)} />; })}</List>
+                            <List>{data.tasks.map(t => { const [label, tone] = stateOf(t); return <Item key={t.id} title={t.title} detail={[t.by || TASK_KINDS[t.kind], t.program && 'its programme only', t.city || 'Every city', t.ends && `ends ${niceDate(t.ends)}`, `${t.done || 0} done${t.places ? ` of ${t.places}` : ''}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setTask(t)} />; })}</List>
                         ) : <Panel><EmptyState icon={ClipboardCheck} title="No tasks yet" description="Write one, and verified students see it in their Campus tab." action={<Button variant="accent" className="h-11" onClick={() => setTask('new')}><Plus size={14} /> New task</Button>} /></Panel>)}
                         {tab === 'ambassadors' && (programs.length ? (
-                            <List>{programs.map(p => { const [label, tone] = programState(p, today); const n = applied.filter(a => a.program === p.id).length; return <Item key={p.id} title={p.brand} detail={[p.places ? `${p.picked} of ${p.places} picked` : '', n && `${n} waiting`, p.ends && `${p.status === 'ended' ? 'ended' : 'ends'} ${niceDate(p.ends)}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setProgramId(p.id)} />; })}</List>
-                        ) : <Panel><EmptyState icon={HeartHandshake} title="No programmes yet" description="Add a brand that wants students as its ambassadors. They apply in Campus and you pick." action={<Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> New programme</Button>} /></Panel>)}
+                            <List>{programs.map(p => { const [label, tone] = programState(p, today); const n = applied.filter(a => a.program === p.id).length; return <Item key={p.id} title={kindOf(p) === 'ambassador' ? p.brand : programWords(p).is} detail={[PROGRAM_KINDS[kindOf(p)].label, p.places ? `${p.picked} of ${p.places} picked` : '', n && `${n} waiting`, p.ends && `${p.status === 'ended' ? 'ended' : 'ends'} ${niceDate(p.ends)}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setProgramId(p.id)} />; })}</List>
+                        ) : <Panel><EmptyState icon={HeartHandshake} title="No programmes yet" description="Ambassadors for a brand, an internship, or crew for a show. Students apply in Campus and you pick." action={<Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> New programme</Button>} /></Panel>)}
                         {tab === 'students' && (students.length ? (
                             <List>{students.map(s => <Item key={s.uid} title={s.name} detail={[s.college, s.course, s.city].filter(Boolean).join(' · ')} badge={s.status === 'ended' ? 'Ended' : `Until ${niceDate(s.until)}`} tone={s.status === 'ended' ? 'gray' : 'green'} onClick={() => setStudent(s)} />)}</List>
                         ) : <Panel><EmptyState icon={GraduationCap} title={search ? 'Nobody by that name' : 'No verified students yet'} /></Panel>)}
