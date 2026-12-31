@@ -479,6 +479,10 @@
             "destination": "/api/og?route=campus"
         },
         {
+            "source": "/campus/apply/:id",
+            "destination": "/api/og?route=campus-program&id=:id"
+        },
+        {
             "source": "/campus/:path*",
             "destination": "/api/og?route=campus"
         },

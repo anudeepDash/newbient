@@ -329,6 +329,12 @@ export const PAGES = {
         title: 'Campus: student prices and tasks',
         description: 'Verify your college once for student prices on shows and tasks that earn NB points. For brands, organisers and fests too.',
     },
+    // One ambassador programme, internship or crew call, shared as a link (/campus/apply/:id).
+    'campus-program': {
+        site: 'app', path: '/campus/apply/:id', image: 'campus',
+        title: 'Apply on Newbi Campus',
+        description: 'Open to college students. See what it pays and what you’ll do, and apply on Newbi.',
+    },
     notifications: {
         site: 'app', path: '/notifications', noindex: true, image: 'app',
         title: 'Notifications',

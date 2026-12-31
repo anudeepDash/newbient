@@ -3,6 +3,7 @@
  * Rules shared with the screens are in src/lib/campus.js.
  *
  *   GET  /api/forms?type=campus&action=me         where your verification stands
+ *   GET  …&action=program&id=                       one programme's public page: anyone, signed in or not
  *   GET  /api/forms?type=campus&action=home       verified: tasks and student prices
  *   POST …&action=email-send   { …details, email }  a code to a college address
  *   POST …&action=email-check  { code }             right code: verified straight away
@@ -287,6 +288,15 @@ const publicProgram = (id, p, a, today) => ({
     kind: kindOf(p), role: p.role || '', place: p.place || '', hours: p.hours || '', needs: p.needs || [], followers: p.followers || '',
     left: Math.max(0, p.places - (p.picked || 0)), open: programOpen(p, today), mine: a ? { status: a.status } : null,
 });
+
+/* What /campus/apply/<id> shows. A draft doesn't exist to anyone outside the team. */
+const publicPage = async (db, uid, { today, query }) => {
+    const id = idOf(query.id);
+    const p = (await db.collection(PROGRAMS).doc(id).get()).data();
+    if (!p || p.status === 'draft') throw new CampusError('NOT_FOUND', 'This one isn’t here any more.', 404);
+    const a = uid ? (await personRef(db, id, uid).get()).data() : null;
+    return { program: publicProgram(id, p, a, today) };
+};
 
 /* Their details for applications, all of them at once. `needs`: what the programme they're applying to can't do without. */
 const saveProfile = async (db, body, uid, { today }) => {
@@ -715,9 +725,11 @@ export const handleCampus = async (req, res, { db = getDb(), verify, roleOf, now
     res.setHeader('Cache-Control', 'private, no-store');
     try {
         const user = await (verify || (await import('./auth.js')).verifyToken)(req);
-        if (!user) throw new CampusError('SIGN_IN', 'Sign in first.', 401);
-        const ctx = { ...defaults, ...swap, query: req.query || {}, now, today: istDate(new Date(now)), staffEmail: user.email || user.uid };
+        const open = req.method === 'GET' && action === 'program';
+        if (!user && !open) throw new CampusError('SIGN_IN', 'Sign in first.', 401);
+        const ctx = { ...defaults, ...swap, query: req.query || {}, now, today: istDate(new Date(now)), staffEmail: user?.email || user?.uid || '' };
         const done = (body) => res.status(200).json({ success: true, ...body });
+        if (open) return done(await publicPage(db, user?.uid || '', ctx));
         if (req.method === 'GET' && Object.hasOwn(GETS, action)) return done(await GETS[action](db, user.uid, ctx));
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
         const body = req.body && typeof req.body === 'object' ? req.body : {};

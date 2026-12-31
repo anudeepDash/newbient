@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Plus from '../../../icons/plus';
+import Copy from '../../../icons/copy';
 import Download from '../../../icons/download';
 import Pencil from '../../../icons/pencil';
 import Sheet from '../Sheet';
@@ -15,7 +16,9 @@ import { FOLLOWERS, NEEDS, PROFILE_FIELDS, enoughFollowers, followersFrom, follo
 import { PROGRAM_KINDS, WORK_PLACES, kindOf, programWords } from '../../../lib/campusRoles';
 import { campusApi } from '../../../lib/showsApi';
 import { useStore } from '../../../lib/store';
+import { copyToClipboard } from '../../../lib/clipboard';
 import { cn } from '../../../lib/utils';
+import { APP_ORIGIN } from '../../../app/seo';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
 
 /*
@@ -108,6 +111,8 @@ export const ProgramEditor = ({ open, program, today, onClose, onDone }) => {
     );
 };
 
+const publicLink = (p) => `${APP_ORIGIN}/campus/apply/${p.id}`;
+
 /* One programme: who's in, who's waiting, and what to do next. */
 export const ProgramSheet = ({ program, people, today, onClose, onDone, onEdit, onPerson, onTask }) => {
     const [busy, setBusy] = useState(false);
@@ -162,6 +167,17 @@ export const ProgramSheet = ({ program, people, today, onClose, onDone, onEdit, 
             {program && (
                 <div className="space-y-6">
                     {program.starts && <p className="text-[14px] text-gray-600 dark:text-zinc-400">{[`${niceDate(program.starts)} to ${niceDate(program.ends)}`, program.city || 'Every city', running && `apply by ${niceDate(program.closes)}`].filter(Boolean).join(' · ')}</p>}
+                    {running && (
+                        <div className="rounded-xl bg-black/[0.04] p-3.5 dark:bg-white/[0.04]">
+                            <p className="text-[13px] font-bold">Its public page</p>
+                            <p className="mt-0.5 text-[13px] text-gray-500">Anyone can open this and apply. They verify their college on the way.</p>
+                            <p className="mt-2 break-all text-[13px] font-semibold">{publicLink(program).replace('https://', '')}</p>
+                            <div className="mt-2.5 flex gap-2">
+                                <Button className="h-10" onClick={async () => (await copyToClipboard(publicLink(program)) ? toast('Link copied.') : toast('Copy it by hand: your browser blocked it.', 'error'))}><Copy size={14} /> Copy link</Button>
+                                <a className="inline-flex h-10 items-center px-2 text-[13px] font-semibold underline underline-offset-4" href={publicLink(program)} target="_blank" rel="noopener noreferrer">Open it</a>
+                            </div>
+                        </div>
+                    )}
                     {['sent', 'picked', 'no'].map(k => {
                         const list = mine.filter(a => a.status === k);
                         if (!list.length) return null;

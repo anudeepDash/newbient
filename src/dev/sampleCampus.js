@@ -53,6 +53,7 @@ export const answer = async (action, body = {}, opts = {}) => {
     await new Promise(r => setTimeout(r, 250));
     const s = read();
     if (action === 'me') { save(s); return ok({ student: pub(s), brands: s.brands, colleges: ['North City College', 'Riverside Institute'] }); }
+    if (action === 'program') { const p = s.programs.find(x => x.id === opts?.query?.id); return p ? ok({ program: p }) : no('This one isn’t here any more.', 'NOT_FOUND'); }
     if (action === 'home') return s.status === 'verified' ? ok({ student: pub(s), tasks: s.tasks, prices: s.prices, programs: s.programs, brands: s.brands, stats: s.stats || { done: s.tasks.filter(t => t.mine?.status === 'done').length, prices: 0, applied: s.brands.length, since: new Date().toISOString() } }) : no('Verify your college first.', 'NOT_VERIFIED');
     if (action === 'email-send') {
         if (!collegeEmail(body.email).ok) return no('We can’t tell that address is from a college. Use your student ID instead.', 'NOT_COLLEGE');

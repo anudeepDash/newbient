@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ClipboardCheck from '../../icons/clipboard-check';
 import BadgePercent from '../../icons/badge-percent';
@@ -8,6 +8,7 @@ import Hourglass from '../../icons/hourglass';
 import IdCardIcon from '../../icons/id-card';
 import Megaphone from '../../icons/megaphone';
 import Award from '../../icons/award';
+import Send from '../../icons/send';
 import BriefcaseBusiness from '../../icons/briefcase-business';
 import HeartHandshake from '../../icons/heart-handshake';
 import { Button, MetaPill } from '../../components/app';
@@ -40,6 +41,7 @@ import { DetailsRow, DetailsSheet } from './DetailsForm';
 import CampusMoves from './CampusMoves';
 import { campusLead, campusMoves, studentShows, todayIST } from './campusRows';
 import NewbiId from './NewbiId';
+import { clearNext, readNext } from './nextProgram';
 import { useCampusOn } from './launch';
 import { BrandLogo, BrandChip, CampusPanel, niceDay } from './parts';
 import { PriceCard } from './PriceCard';
@@ -238,6 +240,10 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     };
     // If Campus itself couldn't load, the shows still do.
     const mine = home || { tasks: [], programs: [], prices: [] };
+    // What they came for before they had to verify, until they've applied.
+    const [wanted] = useState(() => readNext(todayIST()));
+    const applied = Boolean(wanted && home?.programs.some(p => p.id === wanted.id && p.mine));
+    useEffect(() => { if (applied) clearNext(); }, [applied]);
     const shows = studentShows({ items, city, priced: mine.prices.map(p => p.id) });
     const lead = campusLead({ ...mine, brands, shows, today: todayIST() });
     // A show leads only once we know nothing of theirs should, so it doesn't change under them.
@@ -250,6 +256,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     return (
         <>
             {error && !home && <Failed error={error} onRetry={reload} />}
+            {wanted && !applied && <Row to={appPath(`/campus/apply/${wanted.id}?apply=1`)} icon={Send} title={t('Finish applying')} body={wanted.title} />}
             {!settled ? <SpotlightSkeleton /> : <CampusLead lead={lead} />}
             {settled && <CampusMoves moves={moves} />}
             {settled && <BadgesStrip badges={badges} />}

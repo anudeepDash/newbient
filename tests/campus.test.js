@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
+import { routeFromPath } from '../api/og.js';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
 import { EVENTS } from '../api/_lib/notify.js';
@@ -290,6 +292,35 @@ describe('Campus', () => {
         expect((await call('me', 'riya')).data.student.profile.linkedin).toBe('https://linkedin.com/in/riya');
         await call('leave', 'riya', {});
         expect(JSON.stringify([...db.store.entries()])).not.toContain('9876543210');
+    });
+
+    it('shows a live programme to anyone with its link, never a draft, and nothing about who applied', async () => {
+        await byEmail();
+        const { id } = await newProgram({ city: 'Chennai' });
+        const page = (who, pid = id) => call('program', who, null, 'GET', { id: pid });
+        const seen = await page(null);
+        expect(seen.data.program).toMatchObject({ id, brand: 'Fizz Co.', open: true, mine: null });
+        expect(Object.keys(seen.data.program)).not.toContain('createdBy');
+        const draft = (await call('admin-program-save', 'boss', { program })).data.program;
+        expect((await page(null, draft.id)).code).toBe(404);
+        expect((await page(null, '../x')).code).toBe(404);
+        // From another city: the link works, and once applied it's in their Campus.
+        expect((await call('home', 'riya')).data.programs).toEqual([]);
+        expect((await call('ambassador-apply', 'riya', { id, why })).code).toBe(200);
+        expect((await page('riya')).data.program.mine).toEqual({ status: 'sent' });
+        expect((await page(null)).data.program.mine).toBe(null);
+        expect((await call('home', 'riya')).data.programs).toMatchObject([{ id, mine: { status: 'sent' } }]);
+        await call('admin-program-end', 'boss', { id });
+        expect((await page(null)).data.program.open).toBe(false);
+        expect((await call('program', null, {}, 'POST')).code).toBe(401);
+    });
+
+    it('sends the link’s preview to its own card', () => {
+        expect(routeFromPath('app.newbi.live', '/campus/apply/abc')).toEqual({ route: 'campus-program', id: 'abc' });
+        expect(routeFromPath('app.newbi.live', '/campus/badges').route).toBe('campus');
+        const to = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites.map(r => r.source);
+        expect(to.indexOf('/campus/apply/:id')).toBeGreaterThan(-1);
+        expect(to.indexOf('/campus/apply/:id')).toBeLessThan(to.indexOf('/campus/:path*'));
     });
 
     it('runs an internship the same way, with its role on everything', async () => {

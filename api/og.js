@@ -25,6 +25,7 @@ import {
     toDescription,
     toOgImage,
 } from '../src/app/seo.js';
+import { programWords } from '../src/lib/campusRoles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -158,6 +159,7 @@ const APP_PATHS = [
     [/^\/p\/([^/]+)$/, 'pass'],
     [/^\/creator$/, 'app-creator'],
     [/^\/creator\/apply$/, 'creator-apply'],
+    [/^\/campus\/apply\/([^/]+)$/, 'campus-program'],
     [/^\/campus(\/.*)?$/, 'campus'],
     [/^\/notifications$/, 'notifications'],
     [/^\/profile$/, 'profile'],
@@ -330,6 +332,20 @@ const loaders = {
             description: [where, data.date, data.free ? 'Free entry' : data.priceFrom ? `From ₹${data.priceFrom}` : ''].filter(Boolean).join(' · ') || PAGES.show.description,
             image: firstImage(data.image),
             alt: stripHtml(data.title),
+        };
+    },
+
+    // An ambassador programme, internship or crew call (/campus/apply/:id). A draft shows nothing.
+    async 'campus-program'(db, { id }) {
+        const snap = await db.collection('campus_programs').doc(id).get();
+        if (!snap.exists || snap.data().status === 'draft') return null;
+        const data = snap.data();
+        const day = data.closes ? new Date(`${data.closes}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+        const title = stripHtml(programWords(data).title);
+        return {
+            title,
+            description: [stripHtml(data.gets), stripHtml(data.city), data.status === 'live' && day && `Apply by ${day}`].filter(Boolean).join(' · ') || PAGES['campus-program'].description,
+            alt: title,
         };
     },
 
