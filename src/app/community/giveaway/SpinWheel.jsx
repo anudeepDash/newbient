@@ -133,13 +133,13 @@ const SpinWheel = ({ wheel = [], spinsLeft = 0, history = [], onSpin, disabled }
                 <div aria-live="polite">
                     {result ? (
                         <>
-                            <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('You won')}</p>
+                            <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('You won')}</p>
                             <p className="font-heading text-[34px] font-black leading-none text-emerald-600 dark:text-neon-green">{result.label}</p>
                         </>
                     ) : (
                         <>
                             <p className="font-heading text-[20px] font-extrabold leading-tight">{spinsLeft > 0 ? (spinsLeft === 1 ? t('1 spin ready') : t('{count} spins ready', { count: spinsLeft })) : t('No spins left')}</p>
-                            <p className="mt-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Every spin wins: {options}', { options: wheel.map(w => w.label).join(' · ') })}</p>
+                            <p className="mt-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Every spin wins: {options}', { options: wheel.map(w => w.label).join(' · ') })}</p>
                         </>
                     )}
                 </div>

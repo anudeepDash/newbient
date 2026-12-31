@@ -12,9 +12,9 @@ import { sizedImage } from '../../../lib/image';
 
 /* Small pieces shared by the campaign screens. */
 
-export const CampaignStatusPill = ({ campaign }) => {
+export const CampaignStatusPill = ({ campaign, onImage }) => {
     const cfg = CAMPAIGN_STATUS[campaignStatus(campaign)];
-    return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
+    return <Badge tone={cfg.tone} onImage={onImage}>{cfg.label}</Badge>;
 };
 
 export const StageBadge = ({ stage, className }) => {
@@ -42,7 +42,7 @@ export const CampaignThumb = ({ campaign, className, iconSize = 22 }) => {
             {src ? (
                 <img src={sizedImage(src, 320)} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
             ) : (
-                <Target size={iconSize} className="absolute inset-0 m-auto text-pink-500 dark:text-neon-pink" />
+                <Target size={iconSize} className="absolute inset-0 m-auto text-pink-700 dark:text-neon-pink" />
             )}
         </div>
     );

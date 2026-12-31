@@ -29,6 +29,18 @@ export const passWhen = (event = {}) => {
     return [days, time].filter(Boolean).join(' · ');
 };
 
+/*
+ * The same line for a narrow ticket: when it has to wrap, it breaks between the
+ * day and the time, never inside "8:00 PM". A long, free-text time still wraps.
+ */
+export const whenUnbroken = (when) => {
+    if (!isPresent(when)) return when;
+    const [days, ...rest] = String(when).split(' · ');
+    if (!rest.length) return days;
+    const time = rest.join(' · ');
+    return `${days}\u00a0· ${time.length <= 16 ? time.replace(/ /g, '\u00a0') : time}`;
+};
+
 /* "Hard Rock Cafe, Mumbai" from a pass's event (or a guestlist), or null. */
 export const venueLine = (event = {}) => (event.trip && event.venue && event.city
     // A trip: where it goes, and the city it leaves from.
@@ -46,7 +58,7 @@ export const VenueField = ({ event = {} }) => {
             {venue && <span className="block">{venue}</span>}
             {map && (
                 <a href={map} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-emerald-700 dark:text-neon-green">
-                    <Navigation size={14} /> {event.trip ? tr('Directions to the pickup point') : tr('Get directions')}
+                    <span className="flex gap-1.5"><Navigation size={14} className="icon-first-line" /> <span>{event.trip ? tr('Directions to the pickup point') : tr('Get directions')}</span></span>
                 </a>
             )}
         </Field>
@@ -132,10 +144,11 @@ export const ExternalTicketButton = ({ pass, token, className }) => {
     const isPdf = ext.kind === 'pdf';
     return (
         <div className={cn('space-y-2', className)}>
-            <Button className="w-full" size="lg" icon={isPdf ? FileText : ExternalLink} loading={busy} onClick={() => open(isPdf ? null : ext.url)}>
+            {/* Inside a padded card on a 320px phone this label is the widest there is, so it steps down a size to stay on one line. */}
+            <Button className="w-full max-[359px]:px-3 max-[359px]:text-[14px]" size="lg" icon={isPdf ? FileText : ExternalLink} loading={busy} onClick={() => open(isPdf ? null : ext.url)}>
                 {isPdf ? tr('View / Download PDF') : tr('Open ticket')}
             </Button>
-            {isPresent(ext.provider) && <p className="text-center text-[13px] text-gray-500 dark:text-zinc-400">{tr('Issued by {provider}', { provider: ext.provider })}</p>}
+            {isPresent(ext.provider) && <p className="text-center text-[13px] text-gray-600 dark:text-zinc-400">{tr('Issued by {provider}', { provider: ext.provider })}</p>}
             {error && <p role="alert" className="text-center text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
         </div>
     );

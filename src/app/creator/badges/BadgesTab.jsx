@@ -75,11 +75,11 @@ const TrophyCase = ({ badges, onOpen, actionFor }) => {
                             <span className="h-1.5 w-1.5 rounded-full bg-neon-green shadow-[0_0_8px_rgba(57,255,20,0.9)]" aria-hidden="true" />{t('Trophy case')}
                         </p>
                         <h2 className="mt-2 font-heading text-[26px] font-extrabold leading-none tracking-[-0.035em] sm:text-[32px]">
-                            {earned.length} <span className="text-zinc-500">/ {total}</span>
+                            {earned.length} <span className="text-zinc-400">/ {total}</span>
                         </h2>
                         <p className="mt-1 text-[13px] font-semibold text-zinc-400">{t('badges collected')}</p>
                     </div>
-                    <p className="max-w-[11rem] text-right text-[12px] leading-snug text-zinc-500">{t('Earn them by creating, delivering and growing on Newbi.')}</p>
+                    <p className="max-w-[11rem] text-right text-[12px] leading-snug text-zinc-400">{t('Earn them by creating, delivering and growing on Newbi.')}</p>
                 </div>
 
                 <div className="flex items-end justify-center gap-1 sm:gap-4">
@@ -115,7 +115,7 @@ const TrophyCase = ({ badges, onOpen, actionFor }) => {
                         >
                             <BadgeMedal badge={next} size={46} compact />
                             <span className="min-w-0 flex-1 space-y-1.5">
-                                <span className="block text-[11px] font-black uppercase tracking-wider text-zinc-500">{t('Next up')}</span>
+                                <span className="block text-[11px] font-black uppercase tracking-wider text-zinc-400">{t('Next up')}</span>
                                 <span className="block text-[15px] font-extrabold leading-snug">{t(next.name)} <span className="font-semibold text-zinc-400">· {t(next.how)}</span></span>
                                 {next.target > 1 && (
                                     <span className="flex items-center gap-2">
@@ -164,7 +164,7 @@ const BadgesTab = ({ badges, creator }) => {
                         <div className="flex items-end justify-between gap-3">
                             <div>
                                 <h3 className="font-heading text-[20px] font-extrabold tracking-[-0.03em]">{t(f.label)}</h3>
-                                <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t(f.blurb)}</p>
+                                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t(f.blurb)}</p>
                             </div>
                             <span className="shrink-0 rounded-full bg-black/[0.04] px-2.5 py-1 text-[12px] font-black tabular-nums text-gray-600 dark:bg-white/[0.06] dark:text-zinc-300">{got}/{list.length}</span>
                         </div>

@@ -263,7 +263,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
                                 {data.dates.length > 0 && (
                                     <div className="mb-2 flex flex-wrap gap-2">
                                         {data.dates.map(d => (
-                                            <span key={d} className={cn('inline-flex h-10 items-center gap-1 rounded-xl pl-3 pr-1 text-[13px] font-semibold', d < todayKey() ? 'bg-black/5 text-gray-500 dark:bg-white/5' : 'bg-orange-500/10 text-orange-700 dark:text-orange-300')}>
+                                            <span key={d} className={cn('inline-flex h-10 items-center gap-1 rounded-xl pl-3 pr-1 text-[13px] font-semibold', d < todayKey() ? 'bg-black/5 text-gray-600 dark:text-zinc-400 dark:bg-white/5' : 'bg-orange-500/10 text-orange-700 dark:text-orange-300')}>
                                                 {formatDay(d)}
                                                 <button type="button" onClick={() => set({ dates: data.dates.filter(x => x !== d) })} aria-label={`Remove ${formatDay(d)}`} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
                                             </span>
@@ -310,7 +310,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
                                     : 'Name, WhatsApp number, email, city and college, Instagram, which days they can do, past experience and a note. Made for this gig when you save.'}
                             </p>
                             {data.formId && (
-                                <a href={`/admin/forms/edit/${data.formId}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 text-[13px] font-semibold text-orange-600 dark:text-orange-300">
+                                <a href={`/admin/forms/edit/${data.formId}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 text-[13px] font-semibold text-orange-700 dark:text-orange-300">
                                     Edit the questions in a new tab <ExternalLink size={13} />
                                 </a>
                             )}
@@ -322,7 +322,7 @@ const GigEditor = ({ gig, forms, onDone }) => {
                                     <input className={cn(fieldCls, err('crew') && 'border-red-500/60')} inputMode="url" autoCapitalize="off" value={data.whatsappLink || ''} onChange={(e) => set({ whatsappLink: e.target.value })} placeholder="https://chat.whatsapp.com/…" />
                                 </Field>
                             </div>
-                            {err('crew') && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{err('crew')}</p>}
+                            {err('crew') && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{err('crew')}</p>}
                         </div>
                     </BuilderCard>
 

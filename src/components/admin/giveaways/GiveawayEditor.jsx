@@ -242,7 +242,7 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
 
     const err = (key) => (tried ? problems[key] : null);
     const bad = (key) => err(key) && 'border-red-500/60';
-    const Hint = ({ k }) => (err(k) ? <p role="alert" className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">{err(k)}</p> : null);
+    const Hint = ({ k }) => (err(k) ? <p role="alert" className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">{err(k)}</p> : null);
     const saveLabel = saving ? 'Saving…' : editing ? 'Save changes' : 'Publish giveaway';
 
     return (
@@ -340,7 +340,7 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
                                                         <input className={cn(fieldCls, 'h-11 text-[14px]')} value={t.config?.question || ''} onChange={(e) => setConfig(i, { question: e.target.value })} placeholder="Question, e.g. Which film is “Teri Ore” from?" aria-label="Quiz question" />
                                                         {(t.config?.options || []).map((o, k) => (
                                                             <div key={k} className="flex items-center gap-2">
-                                                                <button type="button" onClick={() => setConfig(i, { answer: k })} aria-label={`Mark answer ${k + 1} as right`} className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-black', Number(t.config.answer) === k ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-black/15 text-gray-400 dark:border-white/20')}>{String.fromCharCode(65 + k)}</button>
+                                                                <button type="button" onClick={() => setConfig(i, { answer: k })} aria-label={`Mark answer ${k + 1} as right`} className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-black', Number(t.config.answer) === k ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-black/15 text-gray-500 dark:border-white/20')}>{String.fromCharCode(65 + k)}</button>
                                                                 <input className={cn(fieldCls, 'h-10 text-[14px]')} value={o} onChange={(e) => setConfig(i, { options: t.config.options.map((x, z) => (z === k ? e.target.value : x)) })} placeholder={`Answer ${k + 1}`} aria-label={`Answer ${k + 1}`} />
                                                                 {t.config.options.length > 2 && <button type="button" onClick={() => setConfig(i, { options: t.config.options.filter((_, z) => z !== k), answer: Number(t.config.answer) === k ? 0 : Number(t.config.answer) > k ? Number(t.config.answer) - 1 : Number(t.config.answer) })} aria-label="Remove answer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-black/5 dark:hover:bg-white/5"><X size={14} /></button>}
                                                             </div>

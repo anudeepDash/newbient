@@ -87,7 +87,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
                             <span>{result.added.length} added to “To check”. {matched === result.added.length ? 'All match their ticket pages.' : `${matched} ${matched === 1 ? 'matches its' : 'match their'} ticket page. Look at the other ${result.added.length - matched} yourself.`}</span>
                         </p>
                     )}
-                    {result.error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-300">It stopped early: {result.error} Paste the same list again to add the rest.</p>}
+                    {result.error && <p role="alert" className="text-[14px] font-semibold text-red-700 dark:text-red-300">It stopped early: {result.error} Paste the same list again to add the rest.</p>}
                     {result.updated.length > 0 && (
                         <p role="status" className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-[14px] font-bold text-emerald-800 dark:text-emerald-300">
                             <Check size={17} className="mt-0.5 shrink-0" />
@@ -141,7 +141,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
                             <LeftOut list={read.skipped} />
                         </section>
                     ) : (
-                        <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-[13px] font-semibold text-red-600 dark:text-red-300">
+                        <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-[13px] font-semibold text-red-700 dark:text-red-300">
                             {read.skipped.length ? `Nothing here can be added. ${read.skipped[0].title}: ${read.skipped[0].why}.` : 'There’s no list in that. Copy Claude’s whole reply, including the code block. If Claude said it can’t browse, turn on web search and ask again.'}
                         </p>
                     ))}

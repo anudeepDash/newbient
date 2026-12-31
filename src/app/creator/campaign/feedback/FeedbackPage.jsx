@@ -37,7 +37,7 @@ const Card = ({ children, className }) => (
 const Question = ({ children, hint }) => (
     <div className="space-y-0.5">
         <p className="text-[16px] font-bold">{children}</p>
-        {hint && <p className="text-[13px] text-gray-500 dark:text-zinc-400">{hint}</p>}
+        {hint && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{hint}</p>}
     </div>
 );
 
@@ -54,7 +54,7 @@ const TextArea = ({ label, value, onChange, max, rows = 3, error, placeholder })
         />
         <span className="flex justify-between gap-3 px-1 text-[12px]">
             <span className="font-medium text-red-600 dark:text-red-400">{error || ''}</span>
-            {max && value.length > max * 0.7 && <span className="text-gray-500 dark:text-zinc-500">{value.length}/{max}</span>}
+            {max && value.length > max * 0.7 && <span className="text-gray-600 dark:text-zinc-400">{value.length}/{max}</span>}
         </span>
     </label>
 );
@@ -179,7 +179,7 @@ const FeedbackPage = () => {
                         <div className="space-y-2 rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                             <Quote size={18} className="text-gray-400" />
                             <p className="text-[15px] leading-relaxed">{d.response.testimonial}</p>
-                            {consent && <p className="text-[13px] text-gray-500 dark:text-zinc-400">{consent.value === 'no' ? t('Private: only the Newbi team sees it.') : d.published ? t('On newbi.live, as you allowed.') : t('You said we can share it on newbi.live: {how}.', { how: t(consent.label).replace(/^Yes, /, '') })}</p>}
+                            {consent && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{consent.value === 'no' ? t('Private: only the Newbi team sees it.') : d.published ? t('On newbi.live, as you allowed.') : t('You said we can share it on newbi.live: {how}.', { how: t(consent.label).replace(/^Yes, /, '') })}</p>}
                         </div>
                     )}
                 </Card>
@@ -258,7 +258,7 @@ const FeedbackPage = () => {
                                 ))}
                             </div>
                             {errors.consent && <p className="px-1 text-[13px] font-medium text-red-600 dark:text-red-400">{errors.consent}</p>}
-                            <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">{t('We only publish it if you say yes, and you can change your mind from this link any time.')}</p>
+                            <p className="px-1 text-[12px] text-gray-600 dark:text-zinc-400">{t('We only publish it if you say yes, and you can change your mind from this link any time.')}</p>
                         </div>
                     )}
                 </Card>

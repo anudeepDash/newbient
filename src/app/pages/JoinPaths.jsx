@@ -25,15 +25,19 @@ import { useT } from '../../i18n';
 const Row = ({ icon: Icon, accent, title, text, action }) => {
     const t = useT();
     return (
-    <div className="flex items-center gap-4 py-4 first:pt-0 last:pb-0 lg:py-0">
-        <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', accent ? 'bg-neon-green text-black shadow-[0_8px_24px_-10px_rgba(57,255,20,0.8)]' : 'bg-emerald-500/10 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green')}>
-            <Icon size={20} strokeWidth={2.2} />
+    // The button sits beside the text while there's room for both; on a narrow phone it drops under it
+    // (squeezed between icon and button, the text had about ten letters a line).
+    <div className="flex items-start gap-4 py-4 first:pt-0 last:pb-0 lg:py-0">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+            <Icon size={36} variant="sticker" accent={accent ? '#39FF14' : '#FF4F8B'} className="-rotate-6" />
         </span>
-        <div className="min-w-0 flex-1">
-            <p className="font-heading text-[16px] font-extrabold tracking-[-0.02em]">{t(title)}</p>
-            <p className="text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t(text)}</p>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2.5 self-center">
+            <div className="min-w-[9.5rem] flex-1">
+                <p className="font-heading text-[16px] font-extrabold leading-tight tracking-[-0.02em]">{t(title)}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t(text)}</p>
+            </div>
+            <div className="shrink-0">{action}</div>
         </div>
-        <div className="shrink-0">{action}</div>
     </div>
     );
 };

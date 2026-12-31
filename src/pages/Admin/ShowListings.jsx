@@ -126,7 +126,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
             subtitle={form ? undefined : 'For shows sold on District, BookMyShow and other apps'}
             footer={form && (
                 <div className="w-full space-y-2.5">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                     {!error && missing.length > 0 && <p className="text-[12px] text-gray-500">To publish, add {missing.join(', ')}.</p>}
                     <div className="flex gap-2">
                         {!live && <Button variant="secondary" className="h-11 flex-1" onClick={() => save(false)} disabled={Boolean(busy) || !form.title}>{busy === 'save' ? 'Saving…' : 'Save draft'}</Button>}
@@ -140,7 +140,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
                     <Field label="Ticket page link">
                         <input type="url" inputMode="url" autoFocus value={link} onChange={e => setLink(e.target.value)} placeholder="https://www.district.in/events/…" className={fieldCls} />
                     </Field>
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                     <Button type="submit" variant="accent" className="h-11 w-full" disabled={!link.trim() || busy === 'read'}>{busy === 'read' ? 'Reading the page…' : 'Read the page'}</Button>
                     <button type="button" onClick={() => setForm(toForm({ ticketUrl: link.trim() }))} className="h-10 w-full text-[13px] font-bold text-gray-500">Fill it in by hand</button>
                 </form>
@@ -229,7 +229,7 @@ const TapsSheet = ({ show, onClose }) => {
     const total = Object.values(data?.by || {}).reduce((a, b) => a + b, 0);
     return (
         <Sheet open={Boolean(show)} onClose={onClose} title="Ticket taps" subtitle={show?.title}>
-            {!data ? <p className="text-[14px] text-gray-500">Loading…</p> : data.error ? <p className="text-[14px] font-semibold text-red-600">{data.error}</p> : !total ? <p className="text-[14px] text-gray-500">No taps yet.</p> : (
+            {!data ? <p className="text-[14px] text-gray-500">Loading…</p> : data.error ? <p className="text-[14px] font-semibold text-red-700 dark:text-red-400">{data.error}</p> : !total ? <p className="text-[14px] text-gray-500">No taps yet.</p> : (
                 <div className="space-y-6 text-[14px]">
                     <ul className="space-y-3">
                         {Object.entries(data.by).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
@@ -504,7 +504,7 @@ const ShowListings = () => {
                     </Panel>
                 )}
                 {loadError ? (
-                    <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-600 dark:text-red-300"><span>{loadError}</span><Button variant="secondary" className="h-10" onClick={load}>Try again</Button></Panel>
+                    <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-700 dark:text-red-300"><span>{loadError}</span><Button variant="secondary" className="h-10" onClick={load}>Try again</Button></Panel>
                 ) : rows === null ? (
                     <Panel className="p-8 text-center text-[13px] text-gray-500">Loading shows…</Panel>
                 ) : !shown.length ? (

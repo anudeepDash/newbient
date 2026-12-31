@@ -135,7 +135,7 @@ const ContractDetailPanel = ({ contractId, onClose, canManage, onEdit, onEmail, 
                         <Button variant="secondary" onClick={() => onShare(contract)}><Share2 size={14} /> Share</Button>
                         {canManage && <Button variant="secondary" onClick={() => onDuplicate(contract)}><CopyPlus size={14} /> Duplicate</Button>}
                         <ConnectedMenu kind="contract" item={contract} canEdit={canManage} className="w-full" buttonClassName="w-full" />
-                        {canManage && <Button variant="ghost" onClick={() => onDelete(contract)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
+                        {canManage && <Button variant="ghost" onClick={() => onDelete(contract)} className="text-red-600 dark:text-red-400 hover:text-red-600"><Trash2 size={14} /> Delete</Button>}
                     </div>
 
                     <div>

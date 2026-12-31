@@ -285,23 +285,24 @@ details[open] > summary .nb-plus { transform: rotate(45deg); }
 }
 
 /* ── Home hero: the stickers that pick what the card shows (Hero.jsx) ───── */
-.nb-mark { rotate: -4deg; }
+.nb-mark { rotate: -8deg; }
 .nb-torch { background: radial-gradient(circle 130px at var(--x) var(--y), transparent 55%, rgba(0, 0, 0, 0.97)); }
 @media (prefers-reduced-motion: no-preference) {
   /* The N. leans towards the sticker you picked. */
   .nb-mark { transition: rotate 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
-  .nb-mark-go { rotate: -4deg; }
-  .nb-mark-create { rotate: 3deg; }
-  .nb-mark-campus { rotate: -5deg; }
-  .nb-mark-brand { rotate: 4deg; }
-  .nb-path { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+  .nb-mark-go { rotate: -8deg; }
+  .nb-mark-create { rotate: -5deg; }
+  .nb-mark-campus { rotate: -10deg; }
+  .nb-mark-brand { rotate: -6deg; }
+  @keyframes nb-card-art { from { transform: translateY(40px) rotate(14deg) scale(0.6); opacity: 0; } }
+  .nb-card-art { animation: nb-card-art 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .nb-path { transition: transform 0.12s ease, background-color 0.2s ease; }
   /* A wiggle, one sticker after another, until someone picks: three rounds, then still. */
   @keyframes nb-nudge { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(-5deg) scale(1.05); } 7% { transform: rotate(4deg) scale(1.05); } 11% { transform: rotate(-2deg); } }
   .nb-nudge { animation: nb-nudge 4s ease-in-out calc(1s + var(--n) * 0.28s) 3; }
 }
-.nb-path-on { transform: translate(3px, 3px); }
-.nb-path:not(.nb-path-on):hover { transform: translate(-1px, -1px); }
-.nb-path:not(.nb-path-on):active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+.nb-path:hover { transform: scale(1.05); }
+.nb-path:active { transform: scale(0.95); }
 
 /* Nights we built: posters lean while they come in from the side. */
 .nb-posters { scrollbar-width: none; scroll-padding-inline: 1rem; }
@@ -313,5 +314,20 @@ details[open] > summary .nb-plus { transform: rotate(45deg); }
     /* Coming up: the date tile turns over once it is on screen. */
     @keyframes nb-flip { from { transform: perspective(300px) rotateX(-92deg); } 70% { transform: perspective(300px) rotateX(16deg); } to { transform: perspective(300px) rotateX(0); } }
     .nb-flip { transform-origin: 50% 0; animation: nb-flip linear both; animation-timeline: view(); animation-range: entry 90% cover 38%; }
+  }
+}
+
+/* ── Work (/work): the lead case is one scene on wide screens ─────────────────
+ * The LED film fades out at its foot, its purple light falls on the panel below,
+ * and the photo fades in from the left and the top. No straight seams. */
+@media (min-width: 640px) {
+  .nb-lead-film { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+  .nb-lead-glow { background: linear-gradient(#994cea 13%, #7a37c4 21%, #532192 32%, #2f1158 46%, #14072a 64%, #000 88%); }
+  .nb-lead-photo {
+    -webkit-mask-image: linear-gradient(90deg, transparent 6%, rgba(0, 0, 0, 0.35) 26%, #000 52%), linear-gradient(transparent 12%, rgba(0, 0, 0, 0.5) 24%, #000 40%);
+    mask-image: linear-gradient(90deg, transparent 6%, rgba(0, 0, 0, 0.35) 26%, #000 52%), linear-gradient(transparent 12%, rgba(0, 0, 0, 0.5) 24%, #000 40%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    clip-path: inset(0 0 0 3%);
   }
 }

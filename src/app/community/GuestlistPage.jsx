@@ -103,15 +103,17 @@ const GuestlistPage = ({ overlay = false }) => {
 
     const submit = async () => {
         setError('');
+        const asGuest = step === 'guest';
+        // In the order the form asks, so the first thing missing is the first thing said.
+        if (asGuest) {
+            const wrong = (field, message) => { setError(message); document.getElementById(field)?.focus(); };
+            if (contact.name.trim().length < 2) return wrong('guest-name', t('Add your name.'));
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email.trim())) return wrong('guest-email', t('Add a valid email address.'));
+            if (contact.phone.replace(/\D/g, '').length < 10) return wrong('guest-phone', t('Add your phone number.'));
+        }
         if (gl?.task) {
             const problem = validateTask(gl.task, task);
             if (problem) { setError(problem); return; }
-        }
-        const asGuest = step === 'guest';
-        if (asGuest) {
-            if (contact.name.trim().length < 2) { setError(t('Add your name.')); return; }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email.trim())) { setError(t('Add a valid email address.')); return; }
-            if (contact.phone.replace(/\D/g, '').length < 10) { setError(t('Add your phone number.')); return; }
         }
         const names = guestNames.slice(0, guests - 1).map(n => String(n || '').trim());
         // Your own name is already on the list; these slots are for the people with you.
@@ -263,10 +265,7 @@ const GuestlistPage = ({ overlay = false }) => {
             image={gl.image}
             ambientColor={gl.ambientColor}
             icon={KindIcon}
-            chips={[
-                { icon: MapPin, label: gl.city },
-                { label: statusChip, tone: gl.open ? 'warn' : 'default' },
-            ]}
+            chips={[{ label: statusChip, tone: gl.open ? 'warn' : 'default' }]}
         />
     );
     const lineUp = (gl.artists || []).join(', ');
@@ -274,7 +273,7 @@ const GuestlistPage = ({ overlay = false }) => {
     return (
         <>
             <ExpandedPage overlay={overlay} onClose={close} back={back} label={gl.title} hero={hero} bar={bar}>
-                <ExpandedTitle meta={[{ icon: CalendarDays, label: when }]} title={gl.title}>
+                <ExpandedTitle place={{ icon: MapPin, label: gl.city }} meta={[{ icon: CalendarDays, label: when }]} title={gl.title}>
                     <StatRow>
                         <Stat label={t('Entry')} value={gl.mode === 'rsvp' ? t('Name on list') : t('QR pass')} icon={KindIcon} tone="accent" />
                         <Stat label={t('Spots left')} value={gl.open && gl.spotsLeft !== null ? gl.spotsLeft : null} icon={Users} allowZero />
@@ -324,7 +323,11 @@ const GuestlistPage = ({ overlay = false }) => {
                 onClose={() => !submitting && setStep(null)}
                 title={step === 'guest' ? t('Reserve your spot') : fixing ? t('Send the task again') : gl.task ? t('One more step') : (gl.perUserLimit || 1) > 1 ? t('How many of you?') : t('Almost there')}
                 subtitle={gl.title}
-                footer={<Button className="w-full" size="lg" onClick={submit} loading={submitting} disabled={uploading}>{fixing ? t('Send it') : waitlistRef.current ? t('Join the waitlist') : gl.mode === 'rsvp' ? t('Reserve my spot') : t('Get my pass')}</Button>}
+                // The problem shows with the button: at the end of a long form it was off screen, and the button looked dead.
+                footer={<div className="space-y-3">
+                    {error && <p role="alert" className="text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
+                    <Button className="w-full" size="lg" onClick={submit} loading={submitting} disabled={uploading}>{fixing ? t('Send it') : waitlistRef.current ? t('Join the waitlist') : gl.mode === 'rsvp' ? t('Reserve my spot') : t('Get my pass')}</Button>
+                </div>}
             >
                 <div className="space-y-6">
                     {step === 'details' && needsEmail && (
@@ -347,8 +350,8 @@ const GuestlistPage = ({ overlay = false }) => {
                             <TextInput id="guest-name" label={t('Your name')} autoComplete="name" autoCapitalize="words" placeholder={t('Full name')} value={contact.name} onChange={(e) => setContact(c => ({ ...c, name: e.target.value }))} />
                             <TextInput id="guest-email" label={t('Email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" value={contact.email} onChange={(e) => setContact(c => ({ ...c, email: e.target.value }))} />
                             <TextInput id="guest-phone" label={t('Phone number')} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" hint={t('Your pass comes here on WhatsApp and to your email.')} value={contact.phone} onChange={(e) => setContact(c => ({ ...c, phone: e.target.value }))} />
-                            <button type="button" onClick={() => { setStep(null); register(waitlistRef.current); }} className="text-[13px] font-bold text-gray-700 underline decoration-neon-green decoration-2 underline-offset-4 dark:text-zinc-300">
-                                {t('Sign in instead, to keep your passes in the app')}
+                            <button type="button" onClick={() => { setStep(null); register(waitlistRef.current); }} className="min-h-10 text-left text-[13px] font-bold text-gray-700 underline decoration-neon-green decoration-2 underline-offset-4 dark:text-zinc-300">
+                                {t('Sign in to keep your passes in the app')}
                             </button>
                         </div>
                     )}
@@ -357,7 +360,7 @@ const GuestlistPage = ({ overlay = false }) => {
                         <div className="flex items-center justify-between gap-4">
                             <div>
                                 <p className="text-[16px] font-bold">{t('Guests')}</p>
-                                <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Including you, up to {max}', { max: gl.perUserLimit })}</p>
+                                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Including you, up to {max}', { max: gl.perUserLimit })}</p>
                             </div>
                             <div className="flex items-center gap-3">
                                 <button type="button" aria-label={t('Fewer guests')} disabled={guests <= 1} onClick={() => setGuests(g => Math.max(1, g - 1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.1] disabled:opacity-40 dark:border-white/[0.12]"><Minus size={16} /></button>
@@ -370,7 +373,7 @@ const GuestlistPage = ({ overlay = false }) => {
                         <div className="space-y-3">
                             <div>
                                 <p className="text-[16px] font-bold">{t('Who’s coming with you?')}</p>
-                                <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Your name is already on the list, so don’t add it here. Only add the friends coming with you; their names go on the door list. You can leave these blank.')}</p>
+                                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Your name is already on the list, so don’t add it here. Only add the friends coming with you; their names go on the door list. You can leave these blank.')}</p>
                             </div>
                             {Array.from({ length: guests - 1 }, (_, i) => (
                                 <TextInput
@@ -388,7 +391,6 @@ const GuestlistPage = ({ overlay = false }) => {
                         </div>
                     )}
                     {gl.task && <GuestlistTaskFields task={gl.task} value={task} onChange={setTask} onUploading={setUploading} />}
-                    {error && <p role="alert" className="text-[14px] font-medium text-red-600 dark:text-red-400">{error}</p>}
                 </div>
             </Sheet>
         </>

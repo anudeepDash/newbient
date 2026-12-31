@@ -53,8 +53,8 @@ const PayOnline = ({ event, co, onPay }) => {
                     {image && <img src={sizedImage(image, 320)} alt="" className="aspect-video w-24 shrink-0 self-start rounded-xl object-cover" />}
                     <div className="min-w-0 space-y-1">
                         <p className="line-clamp-2 text-[16px] font-extrabold leading-tight">{event?.title}</p>
-                        {when && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><CalendarDays size={13} className="shrink-0" /> {when}</p>}
-                        {where && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><MapPin size={13} className="shrink-0" /> <span className="truncate">{where}</span></p>}
+                        {when && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><CalendarDays size={13} className="icon-first-line" /> {when}</p>}
+                        {where && <p className="flex gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><MapPin size={13} className="icon-first-line" /> <span className="line-clamp-2 min-w-0">{where}</span></p>}
                     </div>
                 </div>
                 <div className="space-y-2 border-t border-black/[0.06] bg-black/[0.02] px-4 py-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
@@ -69,7 +69,7 @@ const PayOnline = ({ event, co, onPay }) => {
                         <span className="text-[14px] font-extrabold">{co.part ? t('To pay now') : t('Amount to pay')}</span>
                         <span className="font-heading text-[28px] font-black leading-none tracking-tight tabular-nums">{rupees(amount)}</span>
                     </div>
-                    <p className="text-[12px] text-gray-500 dark:text-zinc-500">
+                    <p className="text-[12px] text-gray-600 dark:text-zinc-400">
                         {co.platformFee > 0
                             ? (co.part && co.payPlan === 'part' ? (platformFeeWhen(event) === 'balance' ? t('The platform fee is in the balance, not in this payment.') : t('Includes the platform fee. The balance has no extra fee.')) : t('Platform fee included. Nothing else is added.'))
                             : t('No booking fee. This is all you pay.')}{co.bookingRef && <> · {t('Booking')} <span className="font-mono font-bold text-gray-700 dark:text-zinc-300">{co.bookingRef}</span></>}
@@ -110,7 +110,7 @@ const PayOnline = ({ event, co, onPay }) => {
 
             <Box>
                 <h3 className="text-[14px] font-extrabold">{t('Choose how to pay')}</h3>
-                <p className="mt-0.5 text-[12.5px] text-gray-500 dark:text-zinc-500">{t('Tap one to pay. Razorpay opens right on it.')}</p>
+                <p className="mt-0.5 text-[12.5px] text-gray-600 dark:text-zinc-400">{t('Tap one to pay. Razorpay opens right on it.')}</p>
                 <PayMethodButtons className="mt-3" onPick={onPay} disabled={co.busy || !co.payments.gateway} label={t} />
             </Box>
 
@@ -120,14 +120,14 @@ const PayOnline = ({ event, co, onPay }) => {
                     {NEXT.map(([text, Icon], i) => (
                         <li key={text} className="flex items-center gap-3 text-[13.5px] text-gray-700 dark:text-zinc-300">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:bg-neon-green/15 dark:text-neon-green"><Icon size={14} /></span>
-                            <span><span className="font-black text-gray-400 dark:text-zinc-600">{i + 1}.</span> {t(text)}</span>
+                            <span><span className="font-black text-gray-600 dark:text-zinc-400">{i + 1}.</span> {t(text)}</span>
                         </li>
                     ))}
                 </ol>
             </Box>
 
-            <p className="flex items-center justify-center gap-1.5 pb-1 text-[12px] text-gray-500 dark:text-zinc-500">
-                <ShieldCheck size={14} /> {t('Secured by Razorpay. Your payment details never reach Newbi.')}
+            <p className="flex justify-center gap-1.5 pb-1 text-[12px] text-gray-600 dark:text-zinc-400">
+                <ShieldCheck size={14} className="icon-first-line" /> <span>{t('Secured by Razorpay. Your payment details never reach Newbi.')}</span>
             </p>
         </div>
     );

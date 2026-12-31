@@ -156,7 +156,7 @@ const ApplicantSheet = ({
                                                 <span className="font-semibold">{pick.title || `Script ${pick.no}`}</span>
                                                 {pick.at && <span className="text-[12px] text-gray-500">· picked {formatDay(pick.at)}</span>}
                                             </>
-                                        ) : <span className="text-[13px] text-amber-600 dark:text-amber-300">Hasn’t picked a script yet.</span>}
+                                        ) : <span className="text-[13px] text-amber-700 dark:text-amber-300">Hasn’t picked a script yet.</span>}
                                     </li>
                                 );
                             })}
@@ -190,10 +190,10 @@ const ApplicantSheet = ({
                                                         {!isRequiredTask(task) && <span>Optional</span>}
                                                     </p>
                                                     {status === 'rejected' && sub?.rejectionReason && (
-                                                        <p className="mt-1.5 text-[12px] text-rose-600 dark:text-rose-300">You asked: {sub.rejectionReason}</p>
+                                                        <p className="mt-1.5 text-[12px] text-rose-700 dark:text-rose-300">You asked: {sub.rejectionReason}</p>
                                                     )}
                                                     {sub?.via === 'google_form' && (
-                                                        <p className="mt-1.5 text-[12px] font-semibold text-violet-600 dark:text-violet-300">Marked as submitted via the Google Form{task.googleFormLink ? <> · <a href={task.googleFormLink} target="_blank" rel="noopener noreferrer" className="underline">open the form</a></> : null}</p>
+                                                        <p className="mt-1.5 text-[12px] font-semibold text-violet-700 dark:text-violet-300">Marked as submitted via the Google Form{task.googleFormLink ? <> · <a href={task.googleFormLink} target="_blank" rel="noopener noreferrer" className="underline">open the form</a></> : null}</p>
                                                     )}
                                                     {sub?.note && (
                                                         <p className="mt-1.5 break-words text-[12px] text-gray-600 dark:text-zinc-300">Note: {sub.note}</p>
@@ -271,7 +271,7 @@ const ApplicantSheet = ({
                                     <p className="truncate text-[12px] text-gray-500">Paid {formatDay(payout.paidAt, true)}{payout.note ? ` · ${payout.note}` : ''}</p>
                                 </div>
                                 <Button size="sm" variant="ghost" onClick={() => onPay(entry)} className="h-10">Edit</Button>
-                                <Button size="sm" variant="ghost" onClick={() => onUnpay(entry)} disabled={busy} className="h-10 text-rose-600 dark:text-rose-300">Undo</Button>
+                                <Button size="sm" variant="ghost" onClick={() => onUnpay(entry)} disabled={busy} className="h-10 text-rose-700 dark:text-rose-300">Undo</Button>
                             </div>
                         ) : (
                             <p className="text-[13px] text-gray-500">

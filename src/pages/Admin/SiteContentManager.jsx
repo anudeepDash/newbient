@@ -191,7 +191,7 @@ const SiteContentManager = ({ view = 'site' }) => {
                             <BuilderCard title="Community" hint="The WhatsApp group button members see in the app's Community tab">
                                 <IconField icon={MessageCircle} label="WhatsApp community link">
                                     <input className={cn(fieldCls, 'pl-10', waBad && 'border-red-400')} value={form.whatsappCommunity} onChange={(e) => set('whatsappCommunity', e.target.value)} placeholder="https://chat.whatsapp.com/…" inputMode="url" autoCapitalize="off" autoCorrect="off" />
-                                    {waBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-600 dark:text-red-400">Paste the full link, starting with https://</span>}
+                                    {waBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">Paste the full link, starting with https://</span>}
                                 </IconField>
                             </BuilderCard>
                             <BuilderCard title="More app settings" hint="The rest lives with the part of the app it changes">
@@ -262,7 +262,7 @@ const SiteContentManager = ({ view = 'site' }) => {
                                     </IconField>
                                     <IconField icon={Mail} label="Email" hint={emailBad ? undefined : 'Where the contact page sends people'}>
                                         <input className={cn(fieldCls, 'pl-10', emailBad && 'border-red-400')} value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="hello@newbi.live" inputMode="email" autoCapitalize="off" autoComplete="off" />
-                                        {emailBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-600 dark:text-red-400">That doesn't look like an email address.</span>}
+                                        {emailBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">That doesn't look like an email address.</span>}
                                     </IconField>
                                     <IconField icon={Instagram} label="Instagram">
                                         <input className={cn(fieldCls, 'pl-10')} value={form.instagram} onChange={(e) => set('instagram', e.target.value)} placeholder="@newbi.live or a link" autoCapitalize="off" autoCorrect="off" />
@@ -344,7 +344,7 @@ const ContactPreview = ({ form }) => {
                     <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent(r.tone).chip)}><r.icon size={16} /></span>
                     <span className="min-w-0">
                         <span className="block text-[11px] font-semibold text-gray-500">{r.label}</span>
-                        <span className={cn('block break-words text-[13px] font-semibold', !r.value && 'text-gray-400')}>{r.value || 'Not set'}</span>
+                        <span className={cn('block break-words text-[13px] font-semibold', !r.value && 'text-gray-500')}>{r.value || 'Not set'}</span>
                     </span>
                 </div>
             ))}

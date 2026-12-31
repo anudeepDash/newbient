@@ -126,7 +126,7 @@ const PayoutFormPage = () => {
                 </Card>
                 <PayoutMethodFields form={form} set={set} errors={errors} setErrors={setErrors} />
                 {error && <Notice tone="error" title={error} />}
-                <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('By sending this, you agree that Newbi can message you on WhatsApp about this payment.')}</p>
+                <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('By sending this, you agree that Newbi can message you on WhatsApp about this payment.')}</p>
                 <PayoutTrust />
             </form>
         </ExpandedPage>

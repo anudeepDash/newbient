@@ -508,7 +508,7 @@ const ContractGenerator = () => {
 
     // ── Pieces ──
     const aiButton = (path, label, value) => (
-        <button type="button" onClick={() => openRefine(path, label, value)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-600 hover:bg-violet-500/10 dark:text-violet-300">
+        <button type="button" onClick={() => openRefine(path, label, value)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-300">
             <Sparkles size={13} /> Improve with AI
         </button>
     );
@@ -522,7 +522,7 @@ const ContractGenerator = () => {
         return (
             <ul className="space-y-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-3">
                 {issuesByStep[sid].map((i, n) => (
-                    <li key={n} className={cn('flex items-start gap-2 text-[13px] font-semibold', i.blocking ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-300')}>
+                    <li key={n} className={cn('flex items-start gap-2 text-[13px] font-semibold', i.blocking ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-300')}>
                         <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {i.message}
                     </li>
                 ))}
@@ -718,7 +718,7 @@ const ContractGenerator = () => {
                                                 <div className="space-y-2">
                                                     {deliverables.map((d, i) => (
                                                         <div key={i} className="flex items-center gap-2">
-                                                            <span className="w-6 shrink-0 text-center text-[12px] font-bold text-gray-400">{String.fromCharCode(97 + i)}</span>
+                                                            <span className="w-6 shrink-0 text-center text-[12px] font-bold text-gray-500">{String.fromCharCode(97 + i)}</span>
                                                             <input className={fieldCls} value={d} onChange={e => setDeliverables(deliverables.map((x, j) => (j === i ? e.target.value : x)))} placeholder="e.g. 4 Instagram reels" />
                                                             <button type="button" onClick={() => setDeliverables(deliverables.filter((_, j) => j !== i))} aria-label={`Remove deliverable ${i + 1}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 hover:bg-red-500/10 hover:text-red-500"><Trash2 size={15} /></button>
                                                         </div>
@@ -807,7 +807,7 @@ const ContractGenerator = () => {
                                                     })}
                                                     <Button variant="secondary" onClick={() => setMilestones([...milestones, { id: `ms-${Date.now()}`, label: '', percent: '', amount: '', due: '' }])}><Plus size={14} /> Add payment</Button>
                                                     {milestones.length > 0 && (
-                                                        <div className={cn('flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold', mCheck.ok ? 'bg-emerald-500/[0.08] text-emerald-700 dark:text-neon-green' : 'bg-red-500/[0.08] text-red-600 dark:text-red-400')}>
+                                                        <div className={cn('flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold', mCheck.ok ? 'bg-emerald-500/[0.08] text-emerald-700 dark:text-neon-green' : 'bg-red-500/[0.08] text-red-700 dark:text-red-400')}>
                                                             <span className="flex items-center gap-1.5">{mCheck.ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {mCheck.ok ? 'Adds up to the contract value' : mCheck.diff > 0 ? `${formatMoney(mCheck.diff, currency)} still to schedule` : `${formatMoney(-mCheck.diff, currency)} more than the contract value`}</span>
                                                             <span className="tabular-nums">{formatMoney(mCheck.sum, currency)} / {formatMoney(total, currency)}</span>
                                                         </div>
@@ -858,7 +858,7 @@ const ContractGenerator = () => {
 
                                             <BuilderCard title={`Signing for ${sp.name || 'the other party'}`} action={<Button size="sm" variant="ghost" onClick={() => goStep('parties')}>Edit</Button>}>
                                                 <dl className="grid grid-cols-2 gap-3 text-[13px]">
-                                                    <div><dt className="text-gray-500">Name</dt><dd className="font-semibold">{sp.signatoryName || <span className="text-amber-600">Not set</span>}</dd></div>
+                                                    <div><dt className="text-gray-500">Name</dt><dd className="font-semibold">{sp.signatoryName || <span className="text-amber-700 dark:text-amber-400">Not set</span>}</dd></div>
                                                     <div><dt className="text-gray-500">Designation</dt><dd className="font-semibold">{sp.signatoryDesignation || 'Authorised signatory'}</dd></div>
                                                 </dl>
                                                 <p className="mt-3 rounded-xl bg-black/[0.03] p-3 text-[12px] text-gray-500 dark:bg-white/[0.04]">

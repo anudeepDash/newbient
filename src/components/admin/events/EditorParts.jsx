@@ -58,7 +58,7 @@ export const ImageSlot = ({
         <div className="space-y-2" onPaste={onPaste}>
             <div className="flex items-center justify-between">
                 <span className="text-[12px] font-bold text-gray-500">{label}</span>
-                {previewUrl && <button type="button" onClick={onClear} className="-my-2 py-2 pl-3 text-[12px] font-semibold text-red-500">Remove</button>}
+                {previewUrl && <button type="button" onClick={onClear} className="-my-2 py-2 pl-3 text-[12px] font-semibold text-red-600 dark:text-red-400">Remove</button>}
             </div>
             <label className={cn('relative block cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-gray-50 dark:border-white/10 dark:bg-white/[0.04]', aspect)}>
                 {previewUrl ? (

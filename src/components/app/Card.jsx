@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ArrowRight from '../../icons/arrow-right';
 import Instagram from '../../icons/instagram';
 import Ticket from '../../icons/ticket';
-import CalendarDays from '../../icons/calendar-days';
+import ListChecks from '../../icons/list-checks';
 import Briefcase from '../../icons/briefcase';
 import Gift from '../../icons/gift';
 import ClipboardList from '../../icons/clipboard-list';
@@ -39,8 +39,9 @@ import { brandThumb } from '../../lib/brandThumbs';
 
 export const CARD_TYPES = {
     campaign: { icon: Instagram, label: 'Campaign', cta: 'View opportunity' },
-    event: { icon: CalendarDays, label: 'Event', cta: 'View event' },
-    guestlist: { icon: Ticket, label: 'Guestlist', cta: 'Get on the list' },
+    // A show is a ticket (its date pill already carries the calendar); a guestlist is a list, as on Explore's tiles.
+    event: { icon: Ticket, label: 'Event', cta: 'View event' },
+    guestlist: { icon: ListChecks, label: 'Guestlist', cta: 'Get on the list' },
     gig: { icon: Briefcase, label: 'Gig', cta: 'View gig' },
     giveaway: { icon: Gift, label: 'Giveaway', cta: 'Enter giveaway' },
     form: { icon: ClipboardList, label: 'Form', cta: 'Open form' },
@@ -67,11 +68,12 @@ const TONES = {
     danger: 'bg-red-500/10 text-red-600 border-red-500/20 dark:text-red-400',
 };
 
+/* Chips over a picture: solid enough to read on any poster, bright or dark (a see-through chip turns muddy on a light one). */
 const GLASS_TONES = {
-    default: 'bg-black/60 text-white border-white/15',
-    accent: 'bg-neon-green/20 text-neon-green border-neon-green/30',
-    warn: 'bg-amber-500/25 text-amber-200 border-amber-500/30',
-    danger: 'bg-red-500/25 text-red-200 border-red-500/30',
+    default: 'bg-[#0b0d12]/90 text-white border-white/15',
+    accent: 'bg-neon-green text-black border-black/20',
+    warn: 'bg-amber-400 text-black border-black/20',
+    danger: 'bg-red-500 text-white border-black/20',
 };
 
 const stripHtml = (html) => String(html || '')
@@ -91,12 +93,13 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
     if (inBody) return <MetaPill icon={Icon} label={label} tone={tone} iconOnly={iconOnly} className={className} />;
     return (
         <span className={cn(
-            'flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border font-mono text-[9px] font-black uppercase tracking-widest shadow-lg transform-gpu sm:backdrop-blur-sm',
-            iconOnly ? 'p-1.5' : 'px-2.5 py-1',
+            // One height for every chip, with or without a label, so a row of them lines up.
+            'flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-xl border font-mono text-[10px] font-black uppercase leading-none tracking-widest shadow-lg transform-gpu',
+            iconOnly ? 'w-7 justify-center' : 'px-2.5',
             GLASS_TONES[tone] || GLASS_TONES.default,
             className
         )}>
-            {Icon && <Icon size={iconOnly ? 13 : 9} className={cn('shrink-0', (iconOnly || tone === 'default') && 'text-neon-green')} />}
+            {Icon && <Icon size={iconOnly ? 14 : 12} className={cn('shrink-0', tone === 'default' && 'text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );
@@ -107,7 +110,7 @@ export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false
     if (!isPresent(label) && !(iconOnly && Icon)) return null;
     return (
         <span className={cn('flex h-6 shrink-0 items-center gap-1.5 rounded-lg border font-mono text-[9px] font-black uppercase leading-none tracking-widest', iconOnly ? 'w-6 justify-center' : 'px-2.5', TONES[tone] || TONES.default, className)}>
-            {Icon && <Icon size={iconOnly ? 12 : 10} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
+            {Icon && <Icon size={iconOnly ? 13 : 11} className={cn('shrink-0', tone === 'default' && 'text-emerald-600 dark:text-neon-green')} />}
             {!iconOnly && <span className="truncate">{label}</span>}
         </span>
     );
@@ -248,7 +251,7 @@ const Card = ({
                         <div className={cn('mb-1.5 flex min-w-0 items-center', brand ? 'gap-2' : 'gap-1.5')}>
                             {brand}
                             {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
-                            {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-neon-green">{eyebrow}</span>}
+                            {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-neon-green">{eyebrow}</span>}
                         </div>
                     )}
                     {isPresent(title) && (
@@ -288,7 +291,7 @@ const Card = ({
                         {shownStats.slice(0, 3).map((st, i) => (
                             // Content centred, so a short value next to a two-line one never leaves a gap.
                             <div key={st.label || i} className="flex min-w-[3.75rem] flex-col justify-center rounded-xl bg-white/60 px-2.5 py-2 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]">
-                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-500 dark:text-zinc-500">
+                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-600 dark:text-zinc-400">
                                     {/* Only the highlighted tile keeps its icon, so labels fit on narrow cards. */}
                                     {st.icon && st.tone === 'accent' && <st.icon size={10} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
                                     <span className="truncate">{st.label}</span>

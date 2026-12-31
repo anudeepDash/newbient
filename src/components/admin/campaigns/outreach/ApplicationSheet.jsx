@@ -63,7 +63,7 @@ const ApplicationSheet = ({ app, campaign, campaignId, onClose, onStatus, onMess
                     <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={app.status} />
                         {next.map(s => (
-                            <Button key={s} size="sm" variant={s === 'removed' ? 'ghost' : 'secondary'} className={s === 'removed' ? 'text-rose-600' : undefined} onClick={() => onStatus([app.id], s)}>
+                            <Button key={s} size="sm" variant={s === 'removed' ? 'ghost' : 'secondary'} className={s === 'removed' ? 'text-rose-700 dark:text-rose-400' : undefined} onClick={() => onStatus([app.id], s)}>
                                 {STATUS_ACTIONS[s]}
                             </Button>
                         ))}

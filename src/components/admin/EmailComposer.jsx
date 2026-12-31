@@ -74,10 +74,10 @@ const RecipientInput = ({ value, onChange, placeholder, autoFocus }) => {
                     onBlur={() => commit()}
                     onPaste={(e) => { const t = e.clipboardData.getData('text'); if (/[,;\s]/.test(t)) { e.preventDefault(); commit(`${draft} ${t}`); } }}
                     placeholder={value.length ? '' : placeholder}
-                    className="h-8 min-w-[10rem] flex-1 bg-transparent px-1 text-[15px] font-semibold outline-none placeholder:font-medium placeholder:text-gray-400"
+                    className="h-8 min-w-[10rem] flex-1 bg-transparent px-1 text-[15px] font-semibold outline-none placeholder:font-medium placeholder:text-gray-500"
                 />
             </div>
-            {bad && <p className="mt-1 text-[12px] font-semibold text-red-600 dark:text-red-400">{bad}</p>}
+            {bad && <p className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">{bad}</p>}
         </div>
     );
 };
@@ -192,7 +192,7 @@ const EmailComposer = ({
                 <div className="space-y-3">
                     {status && (
                         <p role={status.type === 'error' ? 'alert' : 'status'} className={cn('flex items-start gap-2 text-[13px] font-semibold',
-                            status.type === 'error' ? 'text-red-600 dark:text-red-400' : status.type === 'success' ? 'text-emerald-600 dark:text-neon-green' : 'text-gray-500')}>
+                            status.type === 'error' ? 'text-red-700 dark:text-red-400' : status.type === 'success' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-500')}>
                             {done && <CheckCircle2 size={15} className="mt-0.5 shrink-0" />}{status.text}
                         </p>
                     )}

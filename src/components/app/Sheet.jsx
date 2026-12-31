@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import X from '../../icons/x';
 import { cn } from '../../lib/utils';
@@ -44,9 +44,11 @@ const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const CLOSE_S = 0.3;
 const SNAP_BACK_S = 0.35;
 /* When an open sheet is swapped for another (a loading sheet for the loaded
-   one), the new one appears in place instead of sliding up a second time. */
+   one), the new one carries on the first one's slide from where it had got to,
+   instead of sliding up a second time. handoff: when the last open sheet was
+   taken out, and when its own slide had begun. */
 const HANDOFF_MS = 120;
-let lastOpenUnmount = 0;
+let handoff = { at: 0, startedAt: 0 };
 
 const viewportHeight = () => (typeof window !== 'undefined' ? window.innerHeight || 800 : 800);
 const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -106,12 +108,31 @@ const Sheet = ({
     const phoneRef = useRef(phone);
     phoneRef.current = phone;
 
-    // Appear in place when this sheet replaces one that was open a moment ago.
-    const skipEnterRef = useRef(null);
-    if (skipEnterRef.current === null) skipEnterRef.current = Boolean(open && Date.now() - lastOpenUnmount < HANDOFF_MS);
     const presentRef = useRef(present);
     presentRef.current = present;
-    useEffect(() => () => { if (presentRef.current && !leavingRef.current) lastOpenUnmount = Date.now(); }, []);
+    /*
+     * Taking over from a sheet that was open a moment ago. The swap is usually one
+     * React commit (the loading sheet goes and the loaded one arrives together),
+     * so both halves run as layout effects: the old sheet's clean-up runs first,
+     * the new sheet's effect after it, and both before the browser paints. A
+     * negative delay starts the new sheet's slide where the old one had got to
+     * (already finished, if the old one had settled), so there is one slide.
+     */
+    const slideStartRef = useRef(0);
+    useLayoutEffect(() => {
+        const now = performance.now();
+        if (presentRef.current && now - handoff.at < HANDOFF_MS) {
+            slideStartRef.current = handoff.startedAt;
+            const delay = `-${Math.round(now - handoff.startedAt)}ms`;
+            if (panelRef.current) panelRef.current.style.animationDelay = delay;
+            if (shadeRef.current) shadeRef.current.style.animationDelay = delay;
+        } else {
+            slideStartRef.current = now;
+        }
+        return () => {
+            if (presentRef.current && !leavingRef.current) handoff = { at: performance.now(), startedAt: slideStartRef.current };
+        };
+    }, []);
 
     const openRef = useRef(open);
     openRef.current = open;
@@ -129,7 +150,6 @@ const Sheet = ({
             leavingRef.current = false;
             setLeaving(false);
             setPresent(false);
-            skipEnterRef.current = false; // opened again later: it slides up as usual
             after?.();
         };
         leavingRef.current = true;
@@ -180,6 +200,8 @@ const Sheet = ({
         if (open) {
             leavingRef.current = false;
             setLeaving(false);
+            // Opened again later (it was closed, not swapped): the slide starts now.
+            if (!presentRef.current) slideStartRef.current = performance.now();
             setPresent(true);
         } else if (presentRef.current) {
             leave(null);
@@ -284,7 +306,6 @@ const Sheet = ({
     const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', '2xl': 'max-w-5xl' };
 
     if (typeof document === 'undefined' || !present) return null;
-    const enter = !skipEnterRef.current;
 
     return createPortal(
         <div
@@ -294,7 +315,7 @@ const Sheet = ({
             <div
                 ref={shadeRef}
                 onClick={() => requestClose()}
-                className={cn('absolute inset-0 bg-black/45 will-change-[opacity] dark:bg-black/75', enter && 'motion-safe:animate-shade-in')}
+                className="absolute inset-0 bg-black/45 will-change-[opacity] motion-safe:animate-shade-in dark:bg-black/75"
             />
             <div
                 ref={panelRef}
@@ -305,7 +326,7 @@ const Sheet = ({
                     'relative isolate flex w-full flex-col overflow-hidden border-black/[0.08] bg-[#f7f7f3] text-gray-900 shadow-2xl dark:border-white/[0.1] dark:bg-[#0b0d12] dark:text-white',
                     // Its own GPU layer, so moving it never repaints what is inside.
                     'will-change-transform [backface-visibility:hidden]',
-                    enter && (phone ? 'motion-safe:animate-sheet-up' : 'motion-safe:animate-dialog-in'),
+                    phone ? 'motion-safe:animate-sheet-up' : 'motion-safe:animate-dialog-in',
                             phone
                                 ? cn('rounded-t-[1.75rem] border-t', size === 'full' ? 'h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]' : 'max-h-[92dvh]')
                                 : cn('max-h-[88dvh] rounded-[2rem] border shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6)]', widths[width] || widths.md),
@@ -337,7 +358,7 @@ const Sheet = ({
                                 {header ? <div className="min-w-0 flex-1">{header}</div> : (
                                     <div className="min-w-0">
                                         {title && <h2 className="font-heading text-[20px] font-extrabold tracking-[-0.02em]">{title}</h2>}
-                                        {subtitle && <p className="mt-0.5 text-[13px] text-gray-500 dark:text-zinc-400">{subtitle}</p>}
+                                        {subtitle && <p className="mt-0.5 text-[13px] text-gray-600 dark:text-zinc-400">{subtitle}</p>}
                                     </div>
                                 )}
                                 {dismissible && (
@@ -357,7 +378,7 @@ const Sheet = ({
                         </div>
                         {footer ? (
                             // A solid bar: a live blur on a moving sheet is re-drawn every frame and stutters.
-                            <div className={cn('relative shrink-0 border-t border-black/[0.06] bg-[#f7f7f3] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-white/[0.08] dark:bg-[#0b0d12]', !phone && 'px-7 pb-5')}>
+                            <div data-sheet-footer="" className={cn('relative shrink-0 border-t border-black/[0.06] bg-[#f7f7f3] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-white/[0.08] dark:bg-[#0b0d12]', !phone && 'px-7 pb-5')}>
                                 {footer}
                             </div>
                         ) : phone && <div className="h-[env(safe-area-inset-bottom)] shrink-0" />}

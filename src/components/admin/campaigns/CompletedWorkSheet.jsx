@@ -237,7 +237,7 @@ const CompletedWorkSheet = ({ open, onClose, campaign, creators, applicants, onS
                                 </>
                             )}
                         </div>
-                        {error && <p role="alert" className="text-[13px] font-semibold text-rose-600 dark:text-rose-300">{error}</p>}
+                        {error && <p role="alert" className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">{error}</p>}
 
                         {parsed?.header && (
                             <div className="grid grid-cols-2 gap-2">
@@ -273,7 +273,7 @@ const CompletedWorkSheet = ({ open, onClose, campaign, creators, applicants, onS
                                         const member = MEMBER_BADGE[r.member];
                                         return (
                                             <li key={r.row} className={cn('flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2', off ? 'border-black/[0.05] bg-black/[0.02] dark:border-white/[0.06] dark:bg-white/[0.02]' : 'border-black/[0.08] dark:border-white/[0.1]')}>
-                                                <span className="w-12 shrink-0 text-[11px] font-semibold text-gray-400">Row {r.row}</span>
+                                                <span className="w-12 shrink-0 text-[11px] font-semibold text-gray-500">Row {r.row}</span>
                                                 <Avatar src={r.entry ? creatorPhotoOf(r.entry.creator) : ''} name={String(r.label).replace(/^@/, '')} size={30} />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="flex min-w-0 items-center gap-1.5">
@@ -303,7 +303,7 @@ const CompletedWorkSheet = ({ open, onClose, campaign, creators, applicants, onS
                                     <p className="text-[12px] text-amber-700 dark:text-amber-300">“Not on Newbi” rows are added to the campaign by their Instagram handle, with the work marked done. Invite them from the Deliverables tab after; when they sign up, their work moves to their account.</p>
                                 )}
                                 {counts.unknown > 0 && (
-                                    <p className="text-[12px] text-rose-600 dark:text-rose-300">“Can’t add” rows have no Instagram handle or phone number we could read. Check the columns above point at the right ones, or fix those rows and upload again.</p>
+                                    <p className="text-[12px] text-rose-700 dark:text-rose-300">“Can’t add” rows have no Instagram handle or phone number we could read. Check the columns above point at the right ones, or fix those rows and upload again.</p>
                                 )}
                                 {ready.length > 0 && (
                                     <p className="text-[12px] text-gray-500">

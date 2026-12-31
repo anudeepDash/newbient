@@ -124,7 +124,7 @@ const PaySheet = ({ campaign, app, onClose, onDone }) => {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Amount (₹)" hint={defaultPayoutAmount(campaign, app) ? `${app.tier} tier: ₹${defaultPayoutAmount(campaign, app).toLocaleString('en-IN')}` : null}>
                             <input className={cn(fieldCls, errors.amount && 'border-rose-500/60')} inputMode="numeric" value={form.amount} onChange={(e) => set({ amount: e.target.value })} />
-                            {errors.amount && <p className="mt-1 text-[12px] font-semibold text-rose-600">{errors.amount}</p>}
+                            {errors.amount && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-400">{errors.amount}</p>}
                         </Field>
                         <Field label="Paid on">
                             <ThemedDate type="date" className={cn(fieldCls, errors.paidAt && 'border-rose-500/60')} value={form.paidAt} onChange={(e) => set({ paidAt: e.target.value })} />
@@ -137,7 +137,7 @@ const PaySheet = ({ campaign, app, onClose, onDone }) => {
                     <Field label="From"><Choice value={form.accountType} onChange={(v) => set({ accountType: v })} options={[{ value: 'newbi', label: 'Newbi account' }, { value: 'personal', label: 'Personal account', hint: 'To reimburse' }]} /></Field>
                     <Field label="UTR or reference" optional hint="From your bank app. Sent to the creator with the payout message.">
                         <input className={cn(fieldCls, errors.reference && 'border-rose-500/60')} value={form.reference} onChange={(e) => set({ reference: e.target.value })} autoCapitalize="characters" />
-                        {errors.reference && <p className="mt-1 text-[12px] font-semibold text-rose-600">{errors.reference}</p>}
+                        {errors.reference && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-400">{errors.reference}</p>}
                     </Field>
                     <Field label="Note" optional><input className={fieldCls} value={form.note} onChange={(e) => set({ note: e.target.value })} maxLength={300} /></Field>
                     {blocked && (
@@ -146,7 +146,7 @@ const PaySheet = ({ campaign, app, onClose, onDone }) => {
                             {form.override && (
                                 <input className={cn(fieldCls, errors.overrideReason && 'border-rose-500/60')} value={form.overrideReason} onChange={(e) => set({ overrideReason: e.target.value })} placeholder="Why, e.g. agreed advance for travel" aria-label="Why pay early" />
                             )}
-                            {(errors.override || errors.overrideReason) && <p className="text-[12px] font-semibold text-rose-600">{errors.override || errors.overrideReason}</p>}
+                            {(errors.override || errors.overrideReason) && <p className="text-[12px] font-semibold text-rose-700 dark:text-rose-400">{errors.override || errors.overrideReason}</p>}
                         </div>
                     )}
                 </div>

@@ -90,7 +90,7 @@ const Label = ({ children, optional }) => (
 );
 
 const Warning = ({ children }) => (
-    <p className="mt-1 flex items-start gap-1.5 text-[12px] font-semibold text-amber-600 dark:text-amber-400">
+    <p className="mt-1 flex items-start gap-1.5 text-[12px] font-semibold text-amber-700 dark:text-amber-400">
         <AlertCircle size={13} className="mt-px shrink-0" /> <span>{children}</span>
     </p>
 );
@@ -615,7 +615,7 @@ const AddCreatorModal = ({ onClose, onCreated }) => {
                                     <input type="file" accept="image/*" className="hidden" disabled={isUploadingPhoto} onChange={handleImageUpload} />
                                 </label>
                                 {form.profilePicture && !isUploadingPhoto && (
-                                    <button type="button" onClick={() => setForm(p => ({ ...p, profilePicture: '' }))} className="h-10 rounded-xl px-3 text-[13px] font-semibold text-red-500 hover:bg-red-500/10">
+                                    <button type="button" onClick={() => setForm(p => ({ ...p, profilePicture: '' }))} className="h-10 rounded-xl px-3 text-[13px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10">
                                         Remove
                                     </button>
                                 )}
@@ -857,7 +857,7 @@ const AddCreatorModal = ({ onClose, onCreated }) => {
 
                     {instagramVerificationError && !isInstagramVerifying && !isManualFollowerEntry && (
                         <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.05] p-3.5">
-                            <p className="flex items-start gap-2 text-[13px] font-semibold text-red-600 dark:text-red-400">
+                            <p className="flex items-start gap-2 text-[13px] font-semibold text-red-700 dark:text-red-400">
                                 <AlertCircle size={15} className="mt-px shrink-0" /> {instagramVerificationError}
                             </p>
                             <div className="mt-2 flex flex-wrap gap-2">

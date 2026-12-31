@@ -372,7 +372,7 @@ const GiveawayParticipants = () => {
                     <SegmentedTabs value={filter} onChange={(v) => { setParam('filter', v === 'all' ? null : v); setLimit(PAGE); }} items={FILTERS.filter(f => f === 'all' || f === filter || counts[f] > 0).map(f => ({ value: f, label: FILTER_LABEL[f], count: counts[f], highlight: f === 'duplicates' && counts.duplicates > 0 }))} />
                 </div>
 
-                {loadError && entries.length > 0 && <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-3 text-[13px] font-semibold text-red-600 dark:text-red-400">{loadError} The list below may be out of date.</p>}
+                {loadError && entries.length > 0 && <p role="alert" className="rounded-xl bg-red-500/10 px-3.5 py-3 text-[13px] font-semibold text-red-700 dark:text-red-400">{loadError} The list below may be out of date.</p>}
                 {loadError && !entries.length ? (
                     <EmptyState icon={AlertTriangle} tone="red" title={loadError} />
                 ) : !ready ? (
@@ -565,8 +565,8 @@ const GiveawayParticipants = () => {
                                                 <Icon size={15} className="shrink-0 text-gray-400" />
                                                 <span className={cn('min-w-0 flex-1 truncate text-[14px]', !done && 'text-gray-500')}>
                                                     {t.label}
-                                                    {t.type === 'quiz' && detail.quizAnswers?.[t.id] && !detail.quizAnswers[t.id].correct && <span className="ml-1.5 text-[12px] text-red-500">wrong answer</span>}
-                                                    {t.type === 'code' && !done && detail.codeTries?.[t.id] > 0 && <span className="ml-1.5 text-[12px] text-gray-400">{detail.codeTries[t.id]} wrong tr{detail.codeTries[t.id] === 1 ? 'y' : 'ies'}</span>}
+                                                    {t.type === 'quiz' && detail.quizAnswers?.[t.id] && !detail.quizAnswers[t.id].correct && <span className="ml-1.5 text-[12px] text-red-600 dark:text-red-400">wrong answer</span>}
+                                                    {t.type === 'code' && !done && detail.codeTries?.[t.id] > 0 && <span className="ml-1.5 text-[12px] text-gray-500">{detail.codeTries[t.id]} wrong tr{detail.codeTries[t.id] === 1 ? 'y' : 'ies'}</span>}
                                                 </span>
                                                 <span className="text-[12px] font-semibold text-gray-500">+{t.entryScore || 0}</span>
                                                 {done ? <CheckCircle2 size={17} className="shrink-0 text-emerald-500" /> : <Circle size={17} className="shrink-0 text-gray-300 dark:text-zinc-600" />}
@@ -585,7 +585,7 @@ const GiveawayParticipants = () => {
                                 <InfoRow label="Their code">{detail.referralCode && <span className="font-mono">{detail.referralCode}</span>}</InfoRow>
                                 <InfoRow label="Referred by">
                                     {detail.referredBy ? (byCode[detail.referredBy]
-                                        ? <button type="button" className="font-semibold text-sky-600 underline dark:text-neon-blue" onClick={() => setParam('entry', byCode[detail.referredBy].id)}>{byCode[detail.referredBy].name || detail.referredBy}</button>
+                                        ? <button type="button" className="font-semibold text-sky-700 underline dark:text-neon-blue" onClick={() => setParam('entry', byCode[detail.referredBy].id)}>{byCode[detail.referredBy].name || detail.referredBy}</button>
                                         : detail.referredBy) : null}
                                 </InfoRow>
                             </div>

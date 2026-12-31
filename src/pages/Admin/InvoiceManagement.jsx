@@ -324,7 +324,7 @@ const InvoiceManagement = () => {
                                     )}
                                     <div className="mt-2 space-y-0.5 text-[12px] text-gray-500">
                                         <p>Issued {formatDay(issued)}</p>
-                                        <p className={cn(overdueDays && 'font-semibold text-red-600 dark:text-red-400')}>{inv.dueDate ? `Due ${formatDay(new Date(`${inv.dueDate}T00:00:00`))}` : 'No due date'}</p>
+                                        <p className={cn(overdueDays && 'font-semibold text-red-700 dark:text-red-400')}>{inv.dueDate ? `Due ${formatDay(new Date(`${inv.dueDate}T00:00:00`))}` : 'No due date'}</p>
                                         <p>{inv.lastOpened ? `Opened by client ${formatDay(new Date(inv.lastOpened))}` : 'Not opened yet'}</p>
                                     </div>
                                     <div className="relative z-10 mt-4 flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
@@ -372,12 +372,12 @@ const InvoiceManagement = () => {
 
                                             <div className="hidden min-w-0 text-[13px] xl:block">
                                                 <p>{formatDay(issued)}</p>
-                                                <p className={cn('text-[12px]', overdueDays ? 'font-semibold text-red-600 dark:text-red-400' : 'text-gray-500')}>
+                                                <p className={cn('text-[12px]', overdueDays ? 'font-semibold text-red-700 dark:text-red-400' : 'text-gray-500')}>
                                                     {inv.dueDate ? `due ${formatDay(new Date(`${inv.dueDate}T00:00:00`))}` : 'No due date'}
                                                 </p>
                                             </div>
                                             <p className="hidden text-right text-[14px] font-semibold tabular-nums xl:block">{inr(total)}</p>
-                                            <p className={cn('hidden text-right text-[14px] font-extrabold tabular-nums xl:block', balance === 0 && 'text-gray-400')}>{balance > 0 ? inr(balance) : '—'}</p>
+                                            <p className={cn('hidden text-right text-[14px] font-extrabold tabular-nums xl:block', balance === 0 && 'text-gray-500')}>{balance > 0 ? inr(balance) : '—'}</p>
 
                                             <div className="relative z-10 col-span-2 flex items-center justify-end gap-2 pt-2 xl:col-span-1 xl:w-[248px] xl:pt-0">
                                                 {canManage && balance > 0 && (

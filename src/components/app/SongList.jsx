@@ -62,7 +62,7 @@ const SongList = ({ songs, action }) => {
                     const Icon = playing ? Pause : Play;
                     return (
                         <li key={s.preview} className="flex min-h-[48px] items-center gap-2.5">
-                            <span className="w-4 shrink-0 text-[13px] tabular-nums text-gray-500 dark:text-zinc-400">{i + 1}</span>
+                            <span className="w-4 shrink-0 text-[13px] tabular-nums text-gray-600 dark:text-zinc-400">{i + 1}</span>
                             <span className="min-w-0 flex-1">
                                 {s.link
                                     ? <a href={s.link} target="_blank" rel="noopener noreferrer" className={cn('block truncate text-[14.5px] hover:underline', current ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-zinc-300')}>{s.title}</a>
@@ -88,7 +88,7 @@ const SongList = ({ songs, action }) => {
             {/* Apple's terms for the previews: a link to the music there, and this credit, next to them. */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 pb-1">
                 {store && <a href={store} target="_blank" rel="noopener noreferrer" className="flex min-h-[40px] items-center text-[13px] font-bold text-gray-900 hover:underline dark:text-white">{t('Listen on Apple Music')}</a>}
-                <p className="text-[11.5px] text-gray-500 dark:text-zinc-400">{t('Previews provided courtesy of iTunes')}</p>
+                <p className="text-[11.5px] text-gray-600 dark:text-zinc-400">{t('Previews provided courtesy of iTunes')}</p>
             </div>
         </div>
     );

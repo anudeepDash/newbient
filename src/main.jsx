@@ -25,6 +25,9 @@ window.addEventListener('vite:preloadError', (event) => {
   if (reloadForNewChunks()) event.preventDefault();
 });
 
+// Dev server only: a stand-in account and sample ticket sales for looking at screens (src/dev/preview.js).
+if (import.meta.env.DEV) import('./dev/preview.js').then(m => m.startPreview()).catch(() => {});
+
 createRoot(document.getElementById('root')).render(
   <>
     <ErrorBoundary>

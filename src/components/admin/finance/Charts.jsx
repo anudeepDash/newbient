@@ -54,7 +54,7 @@ export const CashflowBars = ({ months, selected, onSelect }) => {
     return (
         <div className="flex gap-2">
             {/* Axis labels */}
-            <div className="flex h-48 shrink-0 flex-col justify-between pb-0 text-right text-[11px] font-semibold tabular-nums text-gray-400 sm:h-56">
+            <div className="flex h-48 shrink-0 flex-col justify-between pb-0 text-right text-[11px] font-semibold tabular-nums text-gray-500 sm:h-56">
                 {ticks.map(t => <span key={t} className="-translate-y-1/2 leading-none first:translate-y-0 last:translate-y-0">{shortInr(t)}</span>)}
             </div>
             <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export const CashflowBars = ({ months, selected, onSelect }) => {
                         <button key={m.key} type="button" onClick={() => onSelect?.(m.key)} className="min-w-0 flex-1 text-center">
                             <span className={cn('block truncate text-[12px] font-bold', selected === m.key ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-zinc-400')}>{m.short}</span>
                             <span className={cn('block truncate text-[11px] font-semibold tabular-nums',
-                                m.net > 0 ? accent('green').text : m.net < 0 ? accent('red').text : 'text-gray-400')}>
+                                m.net > 0 ? accent('green').text : m.net < 0 ? accent('red').text : 'text-gray-500')}>
                                 {m.net === 0 ? '—' : `${m.net > 0 ? '+' : ''}${shortInr(m.net)}`}
                             </span>
                         </button>
@@ -113,10 +113,10 @@ export const BreakdownBars = ({ items, total, empty = 'Nothing in this period.' 
                             <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-gray-800 dark:text-zinc-200">
                                 <span className={cn('h-2.5 w-2.5 shrink-0 rounded-[3px]', accent(it.tone).dot)} />
                                 <span className="truncate">{it.label}</span>
-                                {it.hint && <span className="hidden shrink-0 text-[12px] font-medium text-gray-400 sm:inline">{it.hint}</span>}
+                                {it.hint && <span className="hidden shrink-0 text-[12px] font-medium text-gray-500 sm:inline">{it.hint}</span>}
                             </span>
                             <span className="shrink-0 text-[13px] font-bold tabular-nums">
-                                {inr(it.amount)} <span className="ml-1 text-[12px] font-semibold text-gray-400">{Math.round(pct)}%</span>
+                                {inr(it.amount)} <span className="ml-1 text-[12px] font-semibold text-gray-500">{Math.round(pct)}%</span>
                             </span>
                         </div>
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.06]">

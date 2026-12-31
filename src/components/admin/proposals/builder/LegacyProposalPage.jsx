@@ -30,7 +30,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
             <div className="text-right space-y-3">
                 <div><h4 className={cn("text-[10px] font-black uppercase text-black tracking-[0.4em] mb-0", idx > 0 && "text-[7px]")}>Quotation</h4><p className={cn("text-lg font-black text-black tracking-widest font-mono", idx > 0 && "text-sm")}>{formData.proposalNumber}</p></div>
                 {idx === 0 && (
-                    <div className="space-y-0.5"><p className="text-[8px] font-black text-gray-600 dark:text-gray-400 uppercase">Issue Date</p><p className="text-[10px] font-black text-black">{issueDate(formData)}</p></div>
+                    <div className="space-y-0.5"><p className="text-[8px] font-black text-gray-600 dark:text-gray-500 uppercase">Issue Date</p><p className="text-[10px] font-black text-black">{issueDate(formData)}</p></div>
                 )}
             </div>
         </div>
@@ -40,8 +40,8 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
             {page.type === 'cover' && (
                 <div className="h-full flex flex-col justify-start space-y-20 py-8">
                     <div className="grid grid-cols-2 gap-10">
-                        <div className="space-y-6 min-w-0"><p className="text-[10px] font-black uppercase text-gray-600 dark:text-gray-400 tracking-widest border-b border-gray-100 pb-2">Client Entity</p><div className="space-y-2"><h2 className="text-lg font-black uppercase text-black leading-snug break-words">{formData.clientName || 'Valued Partner'}</h2>{!isHidden('clientAddress') && <p className="text-[12px] font-medium text-gray-500 whitespace-pre-line leading-relaxed">{formData.clientAddress || 'Client Address'}</p>}</div></div>
-                        <div className="space-y-6 text-right min-w-0"><p className="text-[10px] font-black uppercase text-gray-600 dark:text-gray-400 tracking-widest border-b border-gray-100 pb-2">Project Specification</p><div className="space-y-2"><h2 className="text-lg font-black uppercase text-black leading-snug italic break-words">{formData.campaignName || 'Project Title'}</h2><p className="text-[12px] font-black text-neon-green bg-white dark:bg-black px-3 py-1 inline-block uppercase tracking-widest">Duration: {formData.campaignDuration || 'TBD'}</p></div></div>
+                        <div className="space-y-6 min-w-0"><p className="text-[10px] font-black uppercase text-gray-600 dark:text-gray-500 tracking-widest border-b border-gray-100 pb-2">Client Entity</p><div className="space-y-2"><h2 className="text-lg font-black uppercase text-black leading-snug break-words">{formData.clientName || 'Valued Partner'}</h2>{!isHidden('clientAddress') && <p className="text-[12px] font-medium text-gray-500 whitespace-pre-line leading-relaxed">{formData.clientAddress || 'Client Address'}</p>}</div></div>
+                        <div className="space-y-6 text-right min-w-0"><p className="text-[10px] font-black uppercase text-gray-600 dark:text-gray-500 tracking-widest border-b border-gray-100 pb-2">Project Specification</p><div className="space-y-2"><h2 className="text-lg font-black uppercase text-black leading-snug italic break-words">{formData.campaignName || 'Project Title'}</h2><p className="text-[12px] font-black text-neon-green bg-white dark:bg-black px-3 py-1 inline-block uppercase tracking-widest">Duration: {formData.campaignDuration || 'TBD'}</p></div></div>
                     </div>
                     <div className="pt-16 space-y-10">
                         <div className="flex items-center gap-4">
@@ -54,7 +54,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             </div>
                         )}
                     </div>
-                    <div className="mt-auto grid grid-cols-2 gap-10 pt-10 border-t border-gray-100"><div><p className="text-[9px] font-black text-gray-600 dark:text-gray-400 uppercase mb-2">Quote Reference</p><p className="text-[11px] font-black text-black">{formData.proposalNumber}</p></div><div className="text-right"><p className="text-[9px] font-black text-gray-600 dark:text-gray-400 uppercase mb-2">Classification</p><p className="text-[11px] font-black text-black italic">Strategic Commercial</p></div></div>
+                    <div className="mt-auto grid grid-cols-2 gap-10 pt-10 border-t border-gray-100"><div><p className="text-[9px] font-black text-gray-600 dark:text-gray-500 uppercase mb-2">Quote Reference</p><p className="text-[11px] font-black text-black">{formData.proposalNumber}</p></div><div className="text-right"><p className="text-[9px] font-black text-gray-600 dark:text-gray-500 uppercase mb-2">Classification</p><p className="text-[11px] font-black text-black italic">Strategic Commercial</p></div></div>
                 </div>
             )}
             {page.type === 'strategy' && (
@@ -64,7 +64,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             {formData.strategyTitle ?? 'EXECUTIVE SUMMARY'}
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                             {formData.strategySub ?? 'STRATEGIC OUTLINE'}
                         </p>
                     </div>
@@ -76,7 +76,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                     {page.primaryGoalText && !isHtmlEmpty(page.primaryGoalText) && (
                         <div className="pt-12">
                             <div className="p-12 border-2 border-black rounded-[2.5rem] space-y-6">
-                                <p className="text-[11px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">Primary Objective</p>
+                                <p className="text-[11px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">Primary Objective</p>
                                 <div className="text-lg font-black text-black leading-relaxed">{renderContent(page.primaryGoalText)}</div>
                             </div>
                         </div>
@@ -90,7 +90,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             {formData.scopeTitle ?? 'SCOPE OF WORK'}
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                             {formData.scopeSub ?? 'RESOURCE DELIVERABLES'}
                         </p>
                     </div>
@@ -106,7 +106,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             {formData.proposalTitle ?? 'DELIVERABLES'}
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                             {formData.proposalSub ?? 'PROJECT INVENTORY'}
                         </p>
                     </div>
@@ -138,7 +138,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                     )}
                     {page.clientRequirements?.length > 0 && (
                         <div className="pt-8 border-t border-gray-100">
-                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mb-6">Requirements From Client</p>
+                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mb-6">Requirements From Client</p>
                             <div className="p-8 border-2 border-gray-200 space-y-0">
                                 {page.clientRequirements.map((r, i) => (
                                     <div key={r.id || i} className={cn("flex items-start gap-4 py-4", i > 0 && "border-t border-gray-100")}>
@@ -158,7 +158,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             {formData.inventoryTitle ?? 'RESOURCE INVENTORY'}
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                             {page.tablePageIdx > 1 
                                 ? `${formData.inventorySub ?? 'COMMERCIALS BREAKDOWN'} — Part ${page.tablePageIdx}` 
                                 : (formData.inventorySub ?? 'COMMERCIALS BREAKDOWN')}
@@ -224,7 +224,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             {page.title ? page.title.toUpperCase() : "CUSTOM PAGE"}
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                             {(formData.customPages?.[page.pageIndex]?.subtitle || "Additional Specifications").toUpperCase()}
                         </p>
                     </div>
@@ -240,7 +240,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                             GENERAL TERMS.
                         </h3>
                         <div className="w-20 h-1.5 bg-neon-green" />
-                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">Part {page.termsPageIdx}</p>
+                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">Part {page.termsPageIdx}</p>
                     </div>
                     <div className="text-[12px] font-semibold text-gray-600 leading-relaxed space-y-3">
                         {renderContent(page.termsText)}
@@ -255,7 +255,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                  {formData.commercialsTitle ?? 'COMMERCIAL TERMS'}
                              </h3>
                              <div className="w-20 h-1.5 bg-neon-green" />
-                             <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                             <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                                  {formData.commercialsSub ?? 'SETTLEMENT & SIGN-OFF'}
                              </p>
                          </div>
@@ -272,7 +272,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                  )}
                                  {page.paymentDetailsText && (
                                      <div className="p-6 bg-gray-50 border border-gray-150 rounded-2xl space-y-2">
-                                         <p className="text-[9px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">Settlement Details</p>
+                                         <p className="text-[9px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">Settlement Details</p>
                                          <div className="text-[11px] font-mono font-bold text-black whitespace-pre-line leading-relaxed">{page.paymentDetailsText}</div>
                                      </div>
                                  )}
@@ -281,17 +281,17 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                              <div className="space-y-4">
                                  <div className="bg-gray-50/50 border border-gray-250/60 rounded-[2rem] p-8 space-y-6">
                                      <div className="flex justify-between items-center pb-4 border-b border-gray-200/60">
-                                         <span className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">Subtotal</span>
+                                         <span className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">Subtotal</span>
                                          <span className="text-base font-bold text-black font-mono">₹{subtotal.toLocaleString()}</span>
                                      </div>
                                      {formData.showGst && (
                                          <div className="flex justify-between items-center pb-4 border-b border-gray-200/60">
-                                             <span className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">GST ({formData.gstRate}%)</span>
+                                             <span className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">GST ({formData.gstRate}%)</span>
                                              <span className="text-base font-bold text-black font-mono">₹{gstAmount.toLocaleString()}</span>
                                          </div>
                                      )}
                                      <div className="p-8 bg-white dark:bg-black text-right relative overflow-hidden rounded-[1.5rem] shadow-xl">
-                                         <p className="text-[9px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest mb-3">Total Estimated Cost</p>
+                                         <p className="text-[9px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest mb-3">Total Estimated Cost</p>
                                          <h2 className="text-3xl font-black tracking-widest text-gray-900 dark:text-white font-mono leading-none">₹{totalAmount.toLocaleString()}</h2>
                                          <div className="absolute top-0 right-0 w-1.5 h-full bg-neon-green" />
                                      </div>
@@ -299,7 +299,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                          <div className="p-6 bg-neon-green/5 border border-neon-green/20 rounded-[1.5rem] flex justify-between items-center">
                                              <div>
                                                  <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest block">Advance Fee ({formData.advanceRequested}%)</span>
-                                                 <span className="text-[7px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider block">Due upon signature</span>
+                                                 <span className="text-[7px] font-bold text-gray-600 dark:text-gray-500 uppercase tracking-wider block">Due upon signature</span>
                                              </div>
                                              <span className="text-xl font-black text-black font-mono">₹{(totalAmount * formData.advanceRequested / 100).toLocaleString()}</span>
                                          </div>
@@ -318,7 +318,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                     <div className="grid grid-cols-2 gap-20">
                                         {/* Provider Signature */}
                                         <div className="space-y-6">
-                                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">For {currentLogo.label}</p>
+                                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">For {currentLogo.label}</p>
                                             <div className="h-40 flex items-center justify-start relative">
                                                 {formData.providerSignature ? (
                                                     <img src={formData.providerSignature} alt="Provider Signature" className="h-full object-contain grayscale mix-blend-multiply" crossOrigin="anonymous" />
@@ -328,12 +328,12 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                                 <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white dark:bg-black" />
                                             </div>
                                             <p className="text-[11px] font-black text-black uppercase tracking-widest">{formData.senderName || 'Authorized Signatory'}</p>
-                                            <p className="text-[8px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{formData.senderDesignation || 'Director of Operations'}</p>
+                                            <p className="text-[8px] font-bold text-gray-600 dark:text-gray-500 uppercase tracking-widest">{formData.senderDesignation || 'Director of Operations'}</p>
                                         </div>
 
                                         {/* Client Signature */}
                                         <div className="space-y-6 text-right">
-                                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest">For {formData.clientName || 'Valued Partner'}</p>
+                                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest">For {formData.clientName || 'Valued Partner'}</p>
                                             <div className="h-40 flex items-center justify-end relative">
                                                 {formData.clientSignature ? (
                                                     <img src={formData.clientSignature} alt="Client Signature" className="h-full object-contain grayscale mix-blend-multiply" crossOrigin="anonymous" />
@@ -355,7 +355,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                 formData.showSeal && (
                                     <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-200 rounded-[20px]">
                                         <DocumentSeal className="w-56 h-56" />
-                                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-widest mt-4">Official Document Seal</p>
+                                        <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-widest mt-4">Official Document Seal</p>
                                     </div>
                                 )
                             )}
@@ -371,7 +371,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                 APPENDIX / ATTACHMENTS.
                             </h3>
                             <div className="w-20 h-1.5 bg-neon-green" />
-                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.35em] mt-3">
+                            <p className="text-[10px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.35em] mt-3">
                                 SUPPORTING INSTRUMENTS & DOCUMENTATION
                             </p>
                         </div>
@@ -412,7 +412,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
                                                 <h4 className="text-xs font-black text-black uppercase tracking-wider truncate" title={attachment.name}>
                                                     {attachment.name}
                                                 </h4>
-                                                <p className="text-[8px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest mt-1">
+                                                <p className="text-[8px] font-bold text-gray-600 dark:text-gray-500 uppercase tracking-widest mt-1">
                                                     {attachment.type === 'file' ? 'Uploaded Storage File' : 'Linked URL'}
                                                 </p>
                                             </div>
@@ -434,7 +434,7 @@ const LegacyProposalPage = ({ page, idx, totalPages, formData, currentLogo, tota
             )}
             </div>
         </div>
-        <div className="mt-auto pt-8 pb-10 border-t border-gray-100 flex justify-between items-center text-[9px] font-black text-gray-600 dark:text-gray-400 uppercase tracking-[0.4em]">
+        <div className="mt-auto pt-8 pb-10 border-t border-gray-100 flex justify-between items-center text-[9px] font-black text-gray-600 dark:text-gray-500 uppercase tracking-[0.4em]">
             <p>© NEWBI ENTERTAINMENT & MARKETING LLP</p>
             <p className="text-black">Page {idx + 1} of {totalPages}</p>
         </div>

@@ -174,7 +174,7 @@ const SignInSheet = () => {
 
     const titles = {
         start: [t('Sign in to Newbi'), t('One account for passes, giveaways and creator campaigns.')],
-        phone: [t('Sign in with phone'), WHATSAPP_CODES ? t('We’ll send you a 6-digit code by SMS or on WhatsApp.') : t('We’ll text you a 6-digit code.')],
+        phone: [t('Sign in with phone'), WHATSAPP_CODES ? t('We’ll send you a 6-digit code by SMS or on WhatsApp.') : t('We’ll send you a 6-digit code.')],
         email: emailMode === 'signUp' ? [t('Create your account'), t('Use your email and a password.')]
             : emailMode === 'forgot' ? [t('Reset your password'), t('We’ll email you a link.')]
                 : [t('Sign in with email'), t('Welcome back.')],
@@ -207,7 +207,7 @@ const SignInSheet = () => {
                     )}
                     <div className="min-w-0">
                         <h2 className="text-xl font-black tracking-tight">{title}</h2>
-                        <p className="mt-0.5 text-[14px] text-gray-500 dark:text-zinc-400">{subtitle}</p>
+                        <p className="mt-0.5 text-[14px] text-gray-600 dark:text-zinc-400">{subtitle}</p>
                     </div>
                 </div>
             )}
@@ -219,7 +219,7 @@ const SignInSheet = () => {
                         <OptionButton icon={<Phone size={19} />} onClick={() => { setStep('phone'); setError(''); }}>{t('Continue with phone')}</OptionButton>
                         <OptionButton icon={<Mail size={19} />} onClick={() => { setStep('email'); setError(''); }}>{t('Continue with email')}</OptionButton>
                         {isInAppBrowser() && (
-                            <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-500">{t('Google sign-in opens in this window and brings you back here.')}</p>
+                            <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Google sign-in opens in this window and brings you back here.')}</p>
                         )}
                         <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl bg-black/[0.04] p-4 dark:bg-white/[0.06]">
                             <input type="checkbox" checked={weekend} onChange={e => wantWeekend(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#39FF14]" />
@@ -228,7 +228,7 @@ const SignInSheet = () => {
                                 <span className="mt-0.5 block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{t('Up to three shows near you, every Thursday. Reply STOP any time.')}</span>
                             </span>
                         </label>
-                        <p className="px-1 pt-2 text-[12px] leading-relaxed text-gray-400 dark:text-zinc-500">
+                        <p className="px-1 pt-2 text-[12px] leading-relaxed text-gray-600 dark:text-zinc-400">
                             {t('By continuing you agree to Newbi’s')} <a href={landingUrl('/terms')} className="underline">{t('Terms')}</a> {t('and')} <a href={landingUrl('/privacy')} className="underline">{t('Privacy Policy')}</a>.
                         </p>
                     </>
@@ -261,7 +261,7 @@ const SignInSheet = () => {
                         <div className="flex items-center justify-between gap-3 px-1 pt-1 text-[14px] font-semibold">
                             {emailMode === 'signIn' ? (
                                 <>
-                                    <button type="button" className="h-10 text-gray-500 dark:text-zinc-400" onClick={() => { setEmailMode('forgot'); setError(''); }}>{t('Forgot password?')}</button>
+                                    <button type="button" className="h-10 text-gray-600 dark:text-zinc-400" onClick={() => { setEmailMode('forgot'); setError(''); }}>{t('Forgot password?')}</button>
                                     <button type="button" className="h-10 text-emerald-700 dark:text-neon-green" onClick={() => { setEmailMode('signUp'); setError(''); }}>{t('Create account')}</button>
                                 </>
                             ) : (

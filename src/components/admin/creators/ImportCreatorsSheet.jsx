@@ -193,7 +193,7 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
                     </div>
 
                     {analysis?.error && (
-                        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/[0.07] p-3 text-[13px] font-semibold text-red-600 dark:text-red-300">
+                        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/[0.07] p-3 text-[13px] font-semibold text-red-700 dark:text-red-300">
                             <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {analysis.error}
                         </p>
                     )}
@@ -235,7 +235,7 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
                                     <ul className="divide-y divide-black/[0.05] overflow-hidden rounded-2xl border border-black/[0.06] dark:divide-white/[0.05] dark:border-white/[0.08]">
                                         {shownRows.slice(0, 200).map(r => (
                                             <li key={r.line} className="flex items-start gap-3 px-3.5 py-2.5">
-                                                <span className="mt-0.5 w-12 shrink-0 text-[11px] font-semibold tabular-nums text-gray-400">Row {r.line}</span>
+                                                <span className="mt-0.5 w-12 shrink-0 text-[11px] font-semibold tabular-nums text-gray-500">Row {r.line}</span>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-[14px] font-bold">{r.preview.name || 'No name'}</p>
                                                     <p className="truncate text-[12px] text-gray-500">

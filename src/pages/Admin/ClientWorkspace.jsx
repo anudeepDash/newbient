@@ -47,7 +47,7 @@ const ClientWorkspace = () => {
         return (
             <AdminCommunityHubLayout hideTabs studioHeader={{ title: 'Client', icon: Handshake }}>
                 {back}
-                {state.id === id && state.error ? <Card><EmptyState icon={AlertCircle} tone="rose" title="Couldn’t open this client" description={state.error} action={<Button onClick={load}>Try again</Button>} /></Card> : <div className="flex justify-center py-20 text-gray-400"><Spinner className="h-6 w-6" /></div>}
+                {state.id === id && state.error ? <Card><EmptyState icon={AlertCircle} tone="rose" title="Couldn’t open this client" description={state.error} action={<Button onClick={load}>Try again</Button>} /></Card> : <div className="flex justify-center py-20 text-gray-500"><Spinner className="h-6 w-6" /></div>}
             </AdminCommunityHubLayout>
         );
     }

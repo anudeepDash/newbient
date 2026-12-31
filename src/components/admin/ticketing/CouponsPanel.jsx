@@ -86,7 +86,7 @@ const CouponSheet = ({ open, onClose, eventId, coupons }) => {
             subtitle="Works only for this event. Buyers type the code at checkout, or tap it there if you show it."
             footer={(
                 <div className="space-y-2">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <Button type="submit" form="coupon-form" variant="accent" disabled={saving || !form.code || !form.value} className="h-12 w-full">
                         <Plus size={15} /> {saving ? 'Creating…' : 'Create coupon'}
                     </Button>

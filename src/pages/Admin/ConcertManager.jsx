@@ -218,7 +218,7 @@ const ConcertManager = () => {
                                 const label = labelFor(p.category);
                                 return (
                                     <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-                                        {reordering && <span className="w-6 shrink-0 text-center text-[12px] font-bold tabular-nums text-gray-400">{index + 1}</span>}
+                                        {reordering && <span className="w-6 shrink-0 text-center text-[12px] font-bold tabular-nums text-gray-500">{index + 1}</span>}
                                         {thumb(p, 'h-14 w-11 shrink-0 rounded-lg')}
                                         <button type="button" onClick={() => setEditor({ item: p })} className="-my-2 min-w-0 flex-1 py-2 text-left">
                                             <span className="flex flex-wrap items-center gap-2">
@@ -249,8 +249,8 @@ const ConcertManager = () => {
                                         {thumb(p, 'aspect-[4/5]')}
                                     </button>
                                     <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1">
-                                        <Badge tone={label ? 'violet' : 'red'} className="bg-white/90 dark:bg-black/70">{label || 'Hidden'}</Badge>
-                                        {p.highlightUrl && <Badge tone="pink" className="bg-white/90 dark:bg-black/70"><PlayCircle size={10} /> Reel</Badge>}
+                                        <Badge tone={label ? 'violet' : 'red'} onImage>{label || 'Hidden'}</Badge>
+                                        {p.highlightUrl && <Badge tone="pink" onImage><PlayCircle size={10} /> Reel</Badge>}
                                     </div>
                                     <div className="flex items-start gap-1 p-3">
                                         <button type="button" onClick={() => setEditor({ item: p })} className="-my-2 min-w-0 flex-1 py-2 text-left">

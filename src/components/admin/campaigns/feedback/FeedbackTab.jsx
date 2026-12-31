@@ -44,7 +44,7 @@ const CONSENT_BADGE = { full: 'OK to publish: name and handle', first_name: 'OK 
 
 const Stars = ({ value, size = 14 }) => (
     <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5`}>
-        {[1, 2, 3, 4, 5].map(n => <Star key={n} size={size} className={n <= value ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-zinc-600'} />)}
+        {[1, 2, 3, 4, 5].map(n => <Star key={n} size={size} className={n <= value ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-zinc-400'} />)}
     </span>
 );
 

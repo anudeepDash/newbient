@@ -139,8 +139,8 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                         <Line label="Balance">{b.balance > 0 ? inr(b.balance) : 'Nothing left'}</Line>
                         <Line label="Due by">{b.dueDate ? day(b.dueDate, true) : ''}</Line>
                         <Line label="Booked on">{b.createdAt ? new Date(b.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</Line>
-                        <Line label="Phone">{b.phone && <a className="text-sky-600 dark:text-neon-blue" href={`tel:${b.phone}`}>{b.phone}</a>}</Line>
-                        <Line label="Email">{b.email && <a className="break-all text-sky-600 dark:text-neon-blue" href={`mailto:${b.email}`}>{b.email}</a>}</Line>
+                        <Line label="Phone">{b.phone && <a className="text-sky-700 dark:text-neon-blue" href={`tel:${b.phone}`}>{b.phone}</a>}</Line>
+                        <Line label="Email">{b.email && <a className="break-all text-sky-700 dark:text-neon-blue" href={`mailto:${b.email}`}>{b.email}</a>}</Line>
                         {b.state === 'cancelled' && <Line label="Cancelled">{b.cancelReason || 'By the team'}</Line>}
                         {b.lastReminderAt && <Line label="Last reminder">{new Date(b.lastReminderAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Line>}
                     </Panel>
@@ -193,7 +193,7 @@ const BookingSheet = ({ orderId, trip, onClose, onChanged }) => {
                             <div className="mt-3 rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
                                 <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">Emergency contact</p>
                                 <p className="mt-1 text-[14px] font-bold">{data.emergency.name} <span className="font-normal text-gray-500">· {data.emergency.relation}</span></p>
-                                <a className="inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-sky-600 dark:text-neon-blue" href={`tel:${data.emergency.phone}`}><Phone size={13} /> {data.emergency.phone}</a>
+                                <a className="inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-bold text-sky-700 dark:text-neon-blue" href={`tel:${data.emergency.phone}`}><Phone size={13} /> {data.emergency.phone}</a>
                             </div>
                         )}
                         {data.notes && <p className="mt-3 text-[13px] text-gray-700 dark:text-zinc-300"><span className="font-bold">Note from them:</span> {data.notes}</p>}
@@ -521,14 +521,14 @@ const GhumiAdmin = () => {
                                 <button type="button" onClick={() => openTrip(open.id)}
                                     className={cn('flex w-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-colors hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20', past && 'opacity-70')}>
                                     <div className="relative aspect-video w-full bg-black/5 dark:bg-white/5">
-                                        {lead.image ? <img src={sizedImage(lead.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-gray-400"><Plane size={24} /></span>}
+                                        {lead.image ? <img src={sizedImage(lead.image, 480)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-gray-500"><Plane size={24} /></span>}
                                         {list.length > 1 && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[12px] font-extrabold" style={{ background: GHUMI.lime, color: GHUMI.ink }}>{list.length} dates</span>}
                                     </div>
                                     <div className="flex flex-1 flex-col gap-2 p-4">
                                         <p className="line-clamp-2 text-[15px] font-bold leading-snug">{lead.title || 'Untitled trip'}</p>
                                         <p className="truncate text-[12px] text-gray-500 dark:text-zinc-400">{[lead.location, lead.city && `from ${lead.city}`].filter(Boolean).join(' · ')}</p>
                                         <div className="flex flex-wrap gap-1.5">
-                                            {list.map(d => <span key={d.id} className={cn('rounded-lg px-2 py-0.5 text-[12px] font-bold', (d.endDate || d.date) < today ? 'bg-black/[0.04] text-gray-400 line-through dark:bg-white/[0.05]' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}>{d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}</span>)}
+                                            {list.map(d => <span key={d.id} className={cn('rounded-lg px-2 py-0.5 text-[12px] font-bold', (d.endDate || d.date) < today ? 'bg-black/[0.04] text-gray-600 dark:text-zinc-400 line-through dark:bg-white/[0.05]' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300')}>{d.endDate > d.date ? `${day(d.date)} – ${day(d.endDate)}` : day(d.date)}</span>)}
                                         </div>
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <Badge tone="indigo">{n.travellers} booked</Badge>

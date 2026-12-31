@@ -552,7 +552,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                             >
                                 <span className="hidden sm:inline">Drop the CSV and the ticket PDFs here. </span>PDFs are matched to rows by <code className="font-mono">ticket_file</code> and must be under 3 MB. The template lists everyone in “Who gets them”.
                             </div>
-                            {csvError && <p role="alert" className="text-[13px] font-semibold text-rose-600 dark:text-rose-300">{csvError}</p>}
+                            {csvError && <p role="alert" className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">{csvError}</p>}
 
                             {evaluated.length > 0 && (
                                 <>
@@ -564,7 +564,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                         {evaluated.map(r => (
                                             <li key={r.row} className={cn('rounded-xl border px-3 py-2.5', r.status === 'ready' && !r.skip ? 'border-black/[0.08] dark:border-white/[0.1]' : 'border-black/[0.05] bg-black/[0.02] dark:border-white/[0.06] dark:bg-white/[0.02]')}>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="w-10 shrink-0 text-[11px] font-semibold text-gray-400">Row {r.row}</span>
+                                                    <span className="w-10 shrink-0 text-[11px] font-semibold text-gray-500">Row {r.row}</span>
                                                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{r.entry?.creator?.name || r.creator || 'Unknown creator'}</span>
                                                     <Badge tone={ROW_STATUS[r.status].tone}>{r.status === 'ready' && r.replaces ? 'Update' : ROW_STATUS[r.status].label}</Badge>
                                                     {r.status === 'ready' && (
@@ -579,7 +579,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                                     {r.qty > 1 && <span>· {r.qty} tickets</span>}
                                                     {r.tier && <span>· {r.tier}</span>}
                                                 </p>
-                                                {(r.reason || r.notSelected) && <p className={cn('mt-1 pl-12 text-[12px] font-medium', r.status === 'ready' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-600 dark:text-rose-300')}>{r.reason || 'Applied but not selected yet'}</p>}
+                                                {(r.reason || r.notSelected) && <p className={cn('mt-1 pl-12 text-[12px] font-medium', r.status === 'ready' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300')}>{r.reason || 'Applied but not selected yet'}</p>}
 
                                                 {r.status === 'unmatched' && (
                                                     <div className="mt-2 pl-12">

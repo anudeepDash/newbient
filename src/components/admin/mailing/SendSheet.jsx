@@ -236,7 +236,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
 
     const footer = phase === 'review' ? (
         <div className="space-y-2">
-            {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             <div className="flex gap-2">
                 <Button variant="ghost" className="h-12" onClick={onClose} disabled={working}>Cancel</Button>
                 <Button variant="primary" className="h-12 flex-1" disabled={!count || working || (preview && !preview.error && preview.willSend === 0)} onClick={submit}>
@@ -246,7 +246,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
         </div>
     ) : phase === 'watching' ? (
         <div className="space-y-2">
-            {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             <div className="flex gap-2">
                 <Button variant="secondary" className="h-12 flex-1" onClick={stop} disabled={working}><CircleStop size={15} /> {scheduled ? 'Cancel send' : 'Stop sending'}</Button>
                 <Button variant="primary" className="h-12 flex-1" onClick={onClose}>Close</Button>
@@ -254,7 +254,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
         </div>
     ) : (
         <div className="space-y-2">
-            {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+            {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             <div className="flex flex-wrap gap-2">
                 {pending > 0 && <Button variant="primary" className="h-12 flex-1" onClick={retryFailed} disabled={working}><RotateCcw size={15} /> Retry {fmt(pending)} {status === 'cancelled' && !failed ? 'unsent' : 'failed'}</Button>}
                 {campaignId && onViewReport && <Button variant="secondary" className="h-12 flex-1" onClick={() => onViewReport(campaignId)}><BarChart3 size={15} /> View report</Button>}
@@ -286,7 +286,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
                             <div className="flex items-start justify-between gap-4 px-4 py-3">
                                 <dt className="shrink-0 text-[12px] font-bold text-gray-500">Will get it</dt>
                                 <dd className="text-right text-[14px] font-semibold">
-                                    {!preview ? <span className="text-gray-400">Checking…</span>
+                                    {!preview ? <span className="text-gray-500">Checking…</span>
                                         : preview.error ? <span className="text-gray-500">{fmt(count)} (couldn't check the unsubscribe list here; the server still skips them)</span>
                                             : (
                                                 <>

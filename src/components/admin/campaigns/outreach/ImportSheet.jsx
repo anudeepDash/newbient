@@ -200,8 +200,8 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                     </div>
                                 ))}
                             </div>
-                            {!hasPhoneCol && <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-600 dark:text-amber-300"><TriangleAlert size={14} /> Pick which column has the phone numbers.</p>}
-                            {tooMany && <p className="flex items-center gap-2 text-[13px] font-semibold text-rose-600"><TriangleAlert size={14} /> Up to {MAX_IMPORT_ROWS.toLocaleString('en-IN')} rows at a time. Split the sheet and import it in parts.</p>}
+                            {!hasPhoneCol && <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-700 dark:text-amber-300"><TriangleAlert size={14} /> Pick which column has the phone numbers.</p>}
+                            {tooMany && <p className="flex items-center gap-2 text-[13px] font-semibold text-rose-700 dark:text-rose-400"><TriangleAlert size={14} /> Up to {MAX_IMPORT_ROWS.toLocaleString('en-IN')} rows at a time. Split the sheet and import it in parts.</p>}
                         </section>
 
                         <section className="space-y-2">
@@ -221,7 +221,7 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                             const here = !r.problem && existingPhones.has(r.value.phone);
                                             return (
                                                 <tr key={r.line} className={cn(r.problem && 'bg-rose-500/[0.04]', here && !forPayout && 'opacity-60')}>
-                                                    <td className="px-3 py-1.5 tabular-nums text-gray-400">{r.line}</td>
+                                                    <td className="px-3 py-1.5 tabular-nums text-gray-500">{r.line}</td>
                                                     <td className="max-w-[160px] truncate px-3 py-1.5 font-semibold">{r.value.fullName || '—'}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{r.value.phone || '—'}</td>
                                                     <td className="max-w-[140px] truncate px-3 py-1.5">{r.value.instagramHandle ? `@${r.value.instagramHandle}` : '—'}</td>

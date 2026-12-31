@@ -145,7 +145,7 @@ const GroupForm = ({ open, onClose, editing, initialCity }) => {
                     <input type="checkbox" checked={form.isActive} onChange={e => setForm({ ...form, isActive: e.target.checked })} className="h-5 w-5 accent-emerald-500" />
                     Show this group to creators
                 </label>
-                {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             </form>
         </Sheet>
     );

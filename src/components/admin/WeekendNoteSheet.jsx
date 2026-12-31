@@ -43,7 +43,7 @@ const WeekendNoteSheet = ({ open, onClose }) => {
             subtitle="WhatsApp, only to people who asked for it in the app"
             footer={data && (
                 <div className="w-full space-y-2">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-300">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{error}</p>}
                     <Button variant="accent" className="h-12 w-full" onClick={send} disabled={busy || !data.people || missing.length > 0}>{busy ? 'Sending…' : data.people ? `Send to ${data.people} ${data.people === 1 ? 'person' : 'people'}` : 'Nobody to send to'}</Button>
                 </div>
             )}

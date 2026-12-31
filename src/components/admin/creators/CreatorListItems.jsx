@@ -77,11 +77,11 @@ export const CreatorActionsMenu = ({ creator: c, onAction, size = 'sm' }) => {
 
 const Socials = ({ c }) => {
     const items = [
-        c.instagram && { href: buildSocialUrl(c.instagram, 'instagram'), label: 'Instagram', icon: Instagram, cls: 'text-pink-600 dark:text-pink-300' },
-        c.youtube && { href: buildSocialUrl(c.youtube, 'youtube'), label: 'YouTube', icon: Youtube, cls: 'text-red-600 dark:text-red-300' },
-        c.linkedin && { href: buildSocialUrl(c.linkedin, 'linkedin'), label: 'LinkedIn', icon: Linkedin, cls: 'text-sky-600 dark:text-sky-300' },
+        c.instagram && { href: buildSocialUrl(c.instagram, 'instagram'), label: 'Instagram', icon: Instagram, cls: 'text-pink-700 dark:text-pink-300' },
+        c.youtube && { href: buildSocialUrl(c.youtube, 'youtube'), label: 'YouTube', icon: Youtube, cls: 'text-red-700 dark:text-red-300' },
+        c.linkedin && { href: buildSocialUrl(c.linkedin, 'linkedin'), label: 'LinkedIn', icon: Linkedin, cls: 'text-sky-700 dark:text-sky-300' },
     ].filter(Boolean);
-    if (!items.length) return <span className="text-[12px] text-gray-400">No socials</span>;
+    if (!items.length) return <span className="text-[12px] text-gray-500">No socials</span>;
     return (
         <span className="relative z-10 flex items-center gap-1">
             {items.map(s => (
@@ -113,7 +113,7 @@ const CollegeLine = ({ c, className }) => {
     }
     if (creatorHasCollegeNiche(c)) {
         return (
-            <p className={cn('flex items-center gap-1 text-[12px] font-semibold text-orange-600 dark:text-orange-300', className)}>
+            <p className={cn('flex items-center gap-1 text-[12px] font-semibold text-orange-700 dark:text-orange-300', className)}>
                 <GraduationCap size={13} className="shrink-0" /> College missing
             </p>
         );
@@ -240,14 +240,14 @@ export const CreatorRow = ({ creator: c, selected, onToggle, onOpen, onAction })
                 </button>
                 <div className="hidden min-w-0 xl:block">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        {niche ? <Badge tone={nicheTone(niche)} className="max-w-full truncate">{niche}</Badge> : <span className="text-[13px] text-gray-400">No niche</span>}
+                        {niche ? <Badge tone={nicheTone(niche)} className="max-w-full truncate">{niche}</Badge> : <span className="text-[13px] text-gray-500">No niche</span>}
                     </div>
                     <p className="mt-1 flex items-center gap-1 truncate text-[12px] text-gray-500"><MapPin size={11} className="shrink-0" />{c.city || 'No city'}</p>
                     <CollegeLine c={c} className="mt-0.5" />
                 </div>
                 <div className="hidden text-right xl:block">
                     <p className="text-[15px] font-extrabold tabular-nums">{formatCount(reach)}</p>
-                    {manual && <p className="text-[11px] font-semibold text-orange-600 dark:text-orange-300">Manual</p>}
+                    {manual && <p className="text-[11px] font-semibold text-orange-700 dark:text-orange-300">Manual</p>}
                 </div>
                 <div className="hidden xl:block"><CreatorStatusBadge status={c.profileStatus} /></div>
                 <p className="hidden whitespace-nowrap text-[13px] text-gray-500 xl:block">{formatDate(c.createdAt) || '—'}</p>

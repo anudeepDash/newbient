@@ -33,7 +33,7 @@ const Timeline = ({ steps }) => (
                     {s.done ? <Check size={14} strokeWidth={3} /> : s.now ? <Hourglass size={12} /> : <Circle size={8} />}
                 </span>
                 <div className="min-w-0 pt-0.5">
-                    <p className={cn('text-[14px] font-bold', !s.done && !s.now && 'text-gray-500 dark:text-zinc-500')}>{s.label}</p>
+                    <p className={cn('text-[14px] font-bold', !s.done && !s.now && 'text-gray-600 dark:text-zinc-400')}>{s.label}</p>
                     {s.hint && <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{s.hint}</p>}
                 </div>
             </li>
@@ -69,10 +69,8 @@ const TicketDone = ({ result, event }) => {
     return (
         <div className="space-y-5 pt-2">
             <div className="flex flex-col items-center text-center">
-                <span className={confirmed
-                    ? 'flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:bg-neon-green/10 dark:text-neon-green'
-                    : 'flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400'}>
-                    <Icon size={30} />
+                <span className="flex h-16 w-16 items-center justify-center">
+                    <Icon size={52} variant="sticker" accent={confirmed ? '#39FF14' : '#FBBF24'} className="-rotate-6" />
                 </span>
                 <h3 className="mt-3 font-heading text-[26px] font-black tracking-tight">{confirmed ? (trip ? t('Your trip is booked!') : t('You’re in!')) : t('Confirming your payment')}</h3>
                 <p className="mt-1 max-w-sm text-[15px] text-gray-600 dark:text-zinc-400">
@@ -100,10 +98,10 @@ const TicketDone = ({ result, event }) => {
 
             <button type="button" onClick={copy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-black/[0.12] px-4 py-3 text-left dark:border-white/[0.14]">
                 <span className="min-w-0">
-                    <span className="block text-[12px] font-semibold text-gray-500 dark:text-zinc-500">{t('Booking reference')}</span>
+                    <span className="block text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('Booking reference')}</span>
                     <span className="block truncate font-mono text-[20px] font-black tracking-wider">{result.bookingRef}</span>
                 </span>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-gray-500 dark:bg-white/[0.06]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-gray-500 dark:text-zinc-400 dark:bg-white/[0.06]">
                     {copied ? <Check size={17} className="text-emerald-600 dark:text-neon-green" /> : <Copy size={17} />}
                 </span>
                 <span className="sr-only">{copied ? t('Copied') : t('Copy booking reference')}</span>
@@ -138,15 +136,16 @@ const TicketDone = ({ result, event }) => {
             )}
 
             {(gcal || directions) && (
-                <div className="grid grid-cols-2 gap-2">
+                // Each keeps its label on one line and they share the row; on the narrowest phones they stack.
+                <div className="flex flex-wrap gap-2">
                     {(apple ? ics : gcal) && (
                         <a href={apple ? ics : gcal} {...(apple ? { download: 'newbi-event.ics' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
+                            className="flex min-h-[48px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
                             <CalendarPlus size={16} /> {t('Add to calendar')}
                         </a>
                     )}
                     {directions && (
-                        <a href={directions} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
+                        <a href={directions} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
                             <Navigation size={16} /> {t('Directions')}
                         </a>
                     )}

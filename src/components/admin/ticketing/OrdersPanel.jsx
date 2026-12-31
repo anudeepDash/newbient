@@ -352,7 +352,7 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
                         <Button variant="success" onClick={(e) => { e.stopPropagation(); verifyAndSend(o); }} disabled={Boolean(working)} className={cn('h-11', inSheet ? 'flex-[2]' : 'flex-1 md:flex-none')}>
                             <Check size={15} /> {working === 'approve' ? 'Verifying…' : 'Verify & send'}
                         </Button>
-                        <Button variant="secondary" onClick={(e) => { e.stopPropagation(); reject(o); }} disabled={Boolean(working)} className={cn('h-11 text-red-600 dark:text-red-400', inSheet && 'flex-1')} aria-label="Reject order">
+                        <Button variant="secondary" onClick={(e) => { e.stopPropagation(); reject(o); }} disabled={Boolean(working)} className={cn('h-11 text-red-700 dark:text-red-400', inSheet && 'flex-1')} aria-label="Reject order">
                             <X size={15} /><span className={inSheet ? '' : 'md:hidden'}>Reject</span>
                         </Button>
                     </>
@@ -433,8 +433,8 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
                             <p className="px-2 text-[13px] font-bold">{selected.size} selected</p>
                             {selPending > 0 && <Button variant="success" size="sm" className="h-10" onClick={bulkVerify}><Check size={14} /> Verify & send {selPending}</Button>}
                             {selApproved.length > 0 && <Button variant="accent" size="sm" className="h-10" onClick={() => sendTo(selApproved)}><Send size={14} /> Send {selApproved.length}</Button>}
-                            {selRejectable > 0 && <Button variant="secondary" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={bulkReject}><X size={14} /> Reject {selRejectable}</Button>}
-                            <Button variant="secondary" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={bulkDelete}><Trash2 size={14} /> Delete {selected.size}</Button>
+                            {selRejectable > 0 && <Button variant="secondary" size="sm" className="h-10 text-red-700 dark:text-red-400" onClick={bulkReject}><X size={14} /> Reject {selRejectable}</Button>}
+                            <Button variant="secondary" size="sm" className="h-10 text-red-700 dark:text-red-400" onClick={bulkDelete}><Trash2 size={14} /> Delete {selected.size}</Button>
                             <Button variant="secondary" size="sm" className="h-10" onClick={() => setWaPeople(selectedOrders.map(o => ({ name: personName(o, ''), phone: o.customerPhone || o.phone })))}><MessageCircle size={14} /> WhatsApp</Button>
                             <Button variant="ghost" size="sm" className="ml-auto h-10" onClick={() => setSelected(new Set())}>Clear</Button>
                         </>
@@ -582,8 +582,8 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
                             {canReview && ['dispatched', 'confirmed'].includes(open.status) && <Button variant="secondary" className="h-11" onClick={() => send(open)} disabled={Boolean(busy[open.id])}><Send size={14} /> {busy[open.id] === 'send' ? 'Sending…' : 'Resend email'}</Button>}
                             {canReview && open.customerPhone && ['dispatched', 'confirmed'].includes(open.status) && <Button variant="secondary" className="h-11" onClick={() => sendWhatsApp(open)} disabled={Boolean(busy[open.id])}><MessageCircle size={14} /> {busy[open.id] === 'wa' ? 'Sending…' : 'Resend on WhatsApp'}</Button>}
                             {canReview && open.status === 'rejected' && <Button variant="secondary" className="h-11" onClick={() => verify(open)}><Undo2 size={14} /> Verify after all</Button>}
-                            {canReview && ['approved', 'dispatched', 'confirmed'].includes(open.status) && <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400" onClick={() => reject(open)}><X size={14} /> Cancel order</Button>}
-                            {canReview && <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400" onClick={() => remove(open)}><Trash2 size={14} /> Delete order</Button>}
+                            {canReview && ['approved', 'dispatched', 'confirmed'].includes(open.status) && <Button variant="ghost" className="h-11 text-red-700 dark:text-red-400" onClick={() => reject(open)}><X size={14} /> Cancel order</Button>}
+                            {canReview && <Button variant="ghost" className="h-11 text-red-700 dark:text-red-400" onClick={() => remove(open)}><Trash2 size={14} /> Delete order</Button>}
                         </div>
                     </>
                 )}

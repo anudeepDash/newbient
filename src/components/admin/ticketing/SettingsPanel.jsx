@@ -111,7 +111,7 @@ const StandaloneGuestlist = ({ gl, onEdit, onDeleted }) => {
             <div className="mt-3 divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                 {gl.guestlistEnabled === false ? (
                     <Row label="Sign-up link">
-                        <a href={gl.externalLink} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[16rem] items-center gap-1 truncate text-sky-600 dark:text-neon-blue">{gl.externalLink} <ExternalLink size={11} /></a>
+                        <a href={gl.externalLink} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[16rem] items-center gap-1 truncate text-sky-700 dark:text-neon-blue">{gl.externalLink} <ExternalLink size={11} /></a>
                     </Row>
                 ) : (
                     <>
@@ -129,7 +129,7 @@ const StandaloneGuestlist = ({ gl, onEdit, onDeleted }) => {
                 <Button variant="secondary" className="h-11" onClick={toggleHome} disabled={Boolean(busy.home)}>
                     <Home size={14} /> {busy.home ? 'Adding…' : home ? 'Remove from home' : 'Show on home page'}
                 </Button>
-                <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400" onClick={remove}><Trash2 size={14} /> Delete</Button>
+                <Button variant="ghost" className="h-11 text-red-700 dark:text-red-400" onClick={remove}><Trash2 size={14} /> Delete</Button>
             </div>
             {confirmSheet}
         </Panel>
@@ -222,7 +222,7 @@ const TellPassHolders = ({ event }) => {
                 hint={count === null ? 'Message everyone holding a pass for this event.' : `${count} ${count === 1 ? 'person holds' : 'people hold'} a pass for this event.`} />
             <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" className="h-11" onClick={() => { text.current = ''; tellChange(); }} disabled={count === 0}><Megaphone size={14} /> Tell them about a change</Button>
-                <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400" onClick={() => { text.current = ''; cancelEvent(); }}><Ban size={14} /> Cancel the event</Button>
+                <Button variant="ghost" className="h-11 text-red-700 dark:text-red-400" onClick={() => { text.current = ''; cancelEvent(); }}><Ban size={14} /> Cancel the event</Button>
             </div>
             {confirmSheet}
         </Panel>
@@ -295,8 +295,8 @@ const DeleteSale = ({ event, orders, onDeleted }) => {
             <PanelTitle icon={Trash2} tone="red" title="Delete"
                 hint={n ? `Deleting also removes its ${n} ${n === 1 ? 'order' : 'orders'}.` : 'No orders yet, so nothing else is removed.'} />
             <div className="flex flex-wrap gap-2">
-                {event.isTicketed && <Button variant="secondary" className="h-11 text-red-600 dark:text-red-400" onClick={takeDown}><TicketX size={14} /> Take down ticket sale</Button>}
-                <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400" onClick={removeEvent}><Trash2 size={14} /> Delete event</Button>
+                {event.isTicketed && <Button variant="secondary" className="h-11 text-red-700 dark:text-red-400" onClick={takeDown}><TicketX size={14} /> Take down ticket sale</Button>}
+                <Button variant="ghost" className="h-11 text-red-700 dark:text-red-400" onClick={removeEvent}><Trash2 size={14} /> Delete event</Button>
             </div>
             {confirmSheet}
         </Panel>

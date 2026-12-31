@@ -93,7 +93,7 @@ const SetupPanel = ({ campaign, settings, api, sampleApplication, onSaved }) => 
                         inputMode="url"
                         autoCapitalize="off"
                     />
-                    {(linkError || errors.whatsappGroupLink) && <p className="mt-1 text-[12px] font-semibold text-rose-600 dark:text-rose-300">{linkError || errors.whatsappGroupLink}</p>}
+                    {(linkError || errors.whatsappGroupLink) && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">{linkError || errors.whatsappGroupLink}</p>}
                 </Field>
                 {byHand && <Field label="Message for Open WhatsApp" hint="Used when sending by hand, until the WhatsApp API is set up.">
                     <div className="mb-2 flex flex-wrap gap-1.5">
@@ -109,11 +109,11 @@ const SetupPanel = ({ campaign, settings, api, sampleApplication, onSaved }) => 
                         onChange={(e) => setForm(f => ({ ...f, messageTemplate: e.target.value }))}
                         aria-label="Message template"
                     />
-                    {unknown.length > 0 && <p className="mt-1 text-[12px] font-semibold text-rose-600 dark:text-rose-300">Unknown placeholder{unknown.length > 1 ? 's' : ''}: {unknown.map(u => `{${u}}`).join(', ')}. Use the buttons above.</p>}
+                    {unknown.length > 0 && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">Unknown placeholder{unknown.length > 1 ? 's' : ''}: {unknown.map(u => `{${u}}`).join(', ')}. Use the buttons above.</p>}
                     <p className="mt-1 text-[12px] text-gray-500">When a first name isn’t clear (a handle, one letter, numbers), “Hey {'{first_name}'}!” becomes “Hey!”.</p>
                 </Field>}
                 <div className="space-y-3 rounded-2xl border border-black/[0.06] p-4 dark:border-white/[0.08]">
-                    <p className="text-[13px] font-bold">WhatsApp API {api?.configured ? <span className="font-semibold text-emerald-600">· set up</span> : <span className="font-semibold text-gray-500">· not set up (sending by hand)</span>}</p>
+                    <p className="text-[13px] font-bold">WhatsApp API {api?.configured ? <span className="font-semibold text-emerald-700 dark:text-emerald-400">· set up</span> : <span className="font-semibold text-gray-500">· not set up (sending by hand)</span>}</p>
                     {byHand && <p className="text-[13px] text-gray-500">Once it’s set up, messages use the templates approved by Meta (see WhatsApp → Templates).</p>}
                     <Toggle
                         label="Remind people who haven’t tapped Joined"
@@ -124,7 +124,7 @@ const SetupPanel = ({ campaign, settings, api, sampleApplication, onSaved }) => 
                     {form.remindersEnabled && (
                         <Field label="Remind after (hours)">
                             <input className={cn(fieldCls, 'w-32', (hoursError || errors.joinReminderHours) && 'border-rose-500/60')} inputMode="numeric" value={form.joinReminderHours} onChange={(e) => setForm(f => ({ ...f, joinReminderHours: e.target.value.replace(/\D/g, '') }))} />
-                            {(hoursError || errors.joinReminderHours) && <p className="mt-1 text-[12px] font-semibold text-rose-600 dark:text-rose-300">{hoursError || errors.joinReminderHours}</p>}
+                            {(hoursError || errors.joinReminderHours) && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">{hoursError || errors.joinReminderHours}</p>}
                         </Field>
                     )}
                 </div>

@@ -79,7 +79,7 @@ const BUTTON_VARIANTS = {
     secondary: 'border border-black/10 bg-white text-gray-800 hover:border-black/20 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:border-white/20',
     ghost: 'text-gray-600 hover:bg-black/5 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white',
     danger: 'bg-red-600 text-white hover:bg-red-700',
-    success: 'bg-emerald-600 text-white hover:bg-emerald-500',
+    success: 'bg-emerald-700 text-white hover:bg-emerald-600',
 };
 
 const BUTTON_SIZES = {
@@ -115,12 +115,16 @@ export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', cl
 });
 Button.displayName = 'Button';
 
-/** tone: any accent name (green, blue, violet, amber, pink, orange, cyan, rose, indigo, teal, fuchsia, red, gray). */
-export const Badge = ({ tone = 'gray', className, children, ...rest }) => (
+/**
+ * tone: any accent name (green, blue, violet, amber, pink, orange, cyan, rose, indigo, teal, fuchsia, red, gray).
+ * onImage: for a tag over a picture. It gets a solid backing, so the picture can't show through the words.
+ */
+export const Badge = ({ tone = 'gray', onImage, className, children, ...rest }) => (
     <span
         className={cn(
             'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4',
             accent(tone).chip,
+            onImage && 'bg-white dark:bg-[#0d0f15]',
             className
         )}
         {...rest}
@@ -163,9 +167,9 @@ export const StatTile = ({ label, value, hint, to, onClick, active, tone, icon: 
                 </div>
             )}
             <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-semibold text-gray-500 dark:text-zinc-400">{label}</p>
+                <p className={cn('truncate text-[12px] font-semibold dark:text-zinc-400', active ? 'text-gray-600' : 'text-gray-500')}>{label}</p>
                 <p className="mt-0.5 truncate font-heading text-[20px] font-extrabold leading-tight tabular-nums text-gray-900 dark:text-white sm:text-[22px]" title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}>{value}</p>
-                {hint && <p className="mt-0.5 line-clamp-2 text-[12px] text-gray-500 dark:text-zinc-400 xl:line-clamp-1">{hint}</p>}
+                {hint && <p className={cn('mt-0.5 line-clamp-2 text-[12px] dark:text-zinc-400 xl:line-clamp-1', active ? 'text-gray-600' : 'text-gray-500')}>{hint}</p>}
             </div>
         </div>
     );
@@ -189,7 +193,7 @@ export const SearchInput = ({ value, onChange, placeholder = 'Search', className
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="h-11 w-full rounded-xl border border-black/10 bg-white pl-10 pr-9 text-sm font-semibold text-gray-900 outline-none transition-all placeholder:font-medium placeholder:text-gray-400 hover:border-black/20 focus:!border-neon-green/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:placeholder:text-zinc-500 dark:hover:border-white/20 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-xl border border-black/10 bg-white pl-10 pr-9 text-sm font-semibold text-gray-900 outline-none transition-all placeholder:font-medium placeholder:text-gray-500 hover:border-black/20 focus:!border-neon-green/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:placeholder:text-zinc-400 dark:hover:border-white/20 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
             <button
@@ -240,7 +244,7 @@ export const SegmentedTabs = ({ value, onChange, items, className }) => {
                             'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-all',
                             active
                                 ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white'
-                                : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
+                                : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                         )}
                     >
                         {item.icon && <item.icon size={14} className={active ? a.text : undefined} />}
@@ -248,7 +252,7 @@ export const SegmentedTabs = ({ value, onChange, items, className }) => {
                         {item.count !== undefined && (
                             <span className={cn(
                                 'min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-bold tabular-nums',
-                                item.highlight ? accent('amber').chip : active ? a.chip : 'bg-black/[0.06] text-gray-500 dark:bg-white/10 dark:text-zinc-400'
+                                item.highlight ? accent('amber').chip : active ? cn(a.chip, 'dark:bg-black/40') : 'bg-black/[0.06] text-gray-600 dark:bg-white/10 dark:text-zinc-300'
                             )}>
                                 {item.count}
                             </span>
@@ -427,13 +431,13 @@ export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'butto
         type={Comp === 'button' ? 'button' : undefined}
         className={cn(
             'group/item flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl py-1.5 pl-1.5 pr-3 text-left text-[14px] font-semibold transition-colors disabled:opacity-50',
-            danger ? 'text-red-500 hover:bg-red-500/10' : 'nb-glass-option text-gray-900 dark:text-white',
+            danger ? 'text-red-600 dark:text-red-400 hover:bg-red-500/10' : 'nb-glass-option text-gray-900 dark:text-white',
             className
         )}
         {...rest}
     >
         {Icon && (
-            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', danger ? 'bg-red-500/10 text-red-500' : cn('nb-glass-well', a.text))}><Icon size={16} /></span>
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', danger ? 'bg-red-500/10 text-red-600 dark:text-red-400' : cn('nb-glass-well', a.text))}><Icon size={16} /></span>
         )}
         <span className="min-w-0 flex-1">
             <span className="block">{children}</span>

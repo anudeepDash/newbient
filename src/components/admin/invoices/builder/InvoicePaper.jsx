@@ -266,7 +266,7 @@ export const InvoicePage = ({ data, columns = [], pageItems, pageIndex, pageCoun
                         <tbody>
                             {pageItems.map((item, idx) => (
                                 <tr key={idx} className="border-b border-gray-200">
-                                    <td className="py-3 pr-3 align-top text-[10px] font-semibold tabular-nums text-gray-400">{String(firstRow + idx + 1).padStart(2, '0')}</td>
+                                    <td className="py-3 pr-3 align-top text-[10px] font-semibold tabular-nums text-gray-500">{String(firstRow + idx + 1).padStart(2, '0')}</td>
                                     <td className="py-3 px-3 align-top">
                                         <span className="block text-[11.5px] font-semibold leading-snug text-gray-950">{item.name || item.description || 'Service'}</span>
                                         {item.name && item.description && <span className="mt-0.5 block whitespace-pre-wrap text-[10px] leading-snug text-gray-500">{item.description}</span>}

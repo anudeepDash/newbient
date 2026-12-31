@@ -57,7 +57,7 @@ const ConfirmSheet = ({
             )}
             footer={(
                 <div className="space-y-3">
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose} disabled={busy} className="h-11 flex-1 sm:flex-none">Cancel</Button>
                         <Button

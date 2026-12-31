@@ -188,7 +188,7 @@ const OutreachTab = ({ campaign }) => {
         else addToast('Select the link and copy it yourself.', 'error', { title: 'Couldn’t copy the link' });
     };
 
-    if (data.loading) return <Card className="flex justify-center py-16 text-gray-400"><Spinner className="h-6 w-6" /></Card>;
+    if (data.loading) return <Card className="flex justify-center py-16 text-gray-500"><Spinner className="h-6 w-6" /></Card>;
     if (data.error) return <Card><EmptyState icon={TriangleAlert} tone="rose" title="Couldn’t load outreach" description={data.error} action={<Button onClick={load}>Try again</Button>} /></Card>;
 
     const formState = !campaign.publicApplyEnabled
@@ -264,7 +264,7 @@ const OutreachTab = ({ campaign }) => {
                                     <span className="flex flex-wrap gap-1">{tags(a)}</span>
                                 </td>
                                 <td className="px-3 py-2.5"><Handle handle={a.instagramHandle} /></td>
-                                <td className="px-3 py-2.5 tabular-nums">{a.followerCount !== null && a.followerCount !== undefined ? <>{followers(a.followerCount)} <span className="text-gray-400">{a.tier}</span></> : <span className="text-gray-400">—</span>}</td>
+                                <td className="px-3 py-2.5 tabular-nums">{a.followerCount !== null && a.followerCount !== undefined ? <>{followers(a.followerCount)} <span className="text-gray-500">{a.tier}</span></> : <span className="text-gray-500">—</span>}</td>
                                 <td className="px-3 py-2.5">{a.city}</td>
                                 <td className="max-w-[180px] truncate px-3 py-2.5">{a.collegeOrEmployer}</td>
                                 <td className="max-w-[150px] truncate px-3 py-2.5">{a.category}</td>
@@ -345,7 +345,7 @@ const OutreachTab = ({ campaign }) => {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/[0.06] px-4 py-2.5 text-[13px] dark:border-white/[0.08]">
                 <span className="flex items-center gap-1.5 font-semibold"><Link2 size={13} /> Open form</span>
                 {formUrl ? <span className="min-w-0 max-w-full truncate text-gray-500">{formUrl}</span> : <span className="text-gray-500">Set a link name in Edit → Open application form.</span>}
-                {formState && <span className="font-semibold text-amber-600 dark:text-amber-300">{formState}</span>}
+                {formState && <span className="font-semibold text-amber-700 dark:text-amber-300">{formState}</span>}
                 {formUrl && (
                     <span className="ml-auto flex gap-1.5">
                         <Button size="sm" variant="ghost" onClick={copyForm}><Copy size={13} /> Copy</Button>

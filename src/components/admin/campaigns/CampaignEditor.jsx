@@ -468,7 +468,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                 {loaded ? (
                     <EmptyState icon={AlertCircle} tone="rose" title="Campaign not found" description="It may have been deleted, or the link is wrong." action={<Button onClick={onCancel}>Back to campaigns</Button>} />
                 ) : (
-                    <div className="flex justify-center py-16 text-gray-400"><Spinner className="h-6 w-6" /></div>
+                    <div className="flex justify-center py-16 text-gray-500"><Spinner className="h-6 w-6" /></div>
                 )}
             </Card>
         );
@@ -476,7 +476,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
 
     const editReady = !isEdit || readyFor === campaign?.id;
     const primaryLabel = saving ? 'Saving…' : isEdit ? 'Save changes' : form.status === 'Open' ? 'Publish campaign' : form.status === 'Draft' ? 'Save draft' : 'Create campaign';
-    const err = (key) => errors[key] && <p className="mt-1 text-[12px] font-semibold text-rose-600 dark:text-rose-300">{errors[key]}</p>;
+    const err = (key) => errors[key] && <p className="mt-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">{errors[key]}</p>;
     // Cities: none = anywhere in India; pick one or more (a city outside the list can be typed in).
     const setCities = (list) => set({ targetCities: list, targetCity: list.join(', ') || 'Any' });
     const toggleCity = (city) => setCities(form.targetCities.includes(city) ? form.targetCities.filter(c => c !== city) : [...form.targetCities, city]);
@@ -506,7 +506,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
             <EditorFrame
                 overlay
                 title={isEdit ? (form.title || 'Edit campaign') : source ? 'Duplicate campaign' : 'New campaign'}
-                status={dirty ? <span className="text-amber-600 dark:text-amber-300">Unsaved changes</span> : isEdit ? 'All changes saved' : 'Nothing saved yet'}
+                status={dirty ? <span className="text-amber-700 dark:text-amber-300">Unsaved changes</span> : isEdit ? 'All changes saved' : 'Nothing saved yet'}
                 onBack={cancel}
                 backLabel="Back to campaigns"
                 primary={{ label: primaryLabel, shortLabel: saving ? 'Saving…' : isEdit ? 'Save' : form.status === 'Open' ? 'Publish' : 'Save', onClick: () => save(), disabled: saving || !editReady || busyUploading, busy: saving }}
@@ -531,7 +531,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                 ].map(([ok, label]) => (
                                     <li key={label} className="flex items-center gap-2">
                                         <span className={cn('h-2 w-2 rounded-full', ok ? accent('green').dot : 'bg-black/15 dark:bg-white/20')} />
-                                        <span className={ok ? '' : 'text-gray-400'}>{label}</span>
+                                        <span className={ok ? '' : 'text-gray-500'}>{label}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -677,7 +677,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                         <li key={t.id || i} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4">
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate text-[14px] font-semibold">{t.title || `Deliverable ${i + 1}`}</p>
-                                                <p className={cn('text-[12px]', d !== null && d < 0 ? 'font-semibold text-rose-600 dark:text-rose-300' : 'text-gray-500')}>
+                                                <p className={cn('text-[12px]', d !== null && d < 0 ? 'font-semibold text-rose-700 dark:text-rose-300' : 'text-gray-500')}>
                                                     {d === null ? 'No deadline' : d < 0 ? `Was due ${formatDay(t.deadline)}` : d === 0 ? 'Due today' : `Due ${formatDay(t.deadline)} · in ${d} day${d === 1 ? '' : 's'}`}
                                                 </p>
                                             </div>

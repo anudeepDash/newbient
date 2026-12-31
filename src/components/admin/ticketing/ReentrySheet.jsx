@@ -436,7 +436,7 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
                                             <span className="block truncate text-[12px] text-gray-500">
                                                 {[SOURCE[r.source], r.campaignTitle && !campaignId ? r.campaignTitle : null, r.tier, r.day, (Number(r.qty) || 1) > 1 ? `admits ${r.qty}` : null].filter(Boolean).join(' · ')}
                                             </span>
-                                            <span className="block font-mono text-[11px] text-gray-400">{r.code}</span>
+                                            <span className="block font-mono text-[11px] text-gray-500">{r.code}</span>
                                         </span>
                                         <span className="flex shrink-0 flex-wrap justify-end gap-1">
                                             {r.blocked ? <Badge tone="gray">{r.blocked}</Badge> : null}

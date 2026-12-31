@@ -131,7 +131,7 @@ const PayReceipt = ({ receipt }) => {
             <div className="flex w-full flex-col items-center">
                 {/* The slot it prints out of. */}
                 <div className="relative z-30 w-[304px] max-w-full select-none">
-                    <div className="flex items-center justify-between px-1 pb-2 text-[12px] font-semibold text-gray-500 dark:text-zinc-400">
+                    <div className="flex items-center justify-between px-1 pb-2 text-[12px] font-semibold text-gray-600 dark:text-zinc-400">
                         <span>{t('Newbi receipt')}</span>
                         <span className="inline-flex items-center gap-1.5">
                             <span className={cn('h-1.5 w-1.5 rounded-full', printing ? 'animate-pulse bg-amber-500' : 'bg-emerald-500')} />
@@ -158,7 +158,7 @@ const PayReceipt = ({ receipt }) => {
                     <Button variant="secondary" icon={Share2} loading={busy === 'share'} onClick={share}>{t('Share')}</Button>
                 </div>
             )}
-            {note && <p className="text-center text-[13px] text-gray-500 dark:text-zinc-400">{note}</p>}
+            {note && <p className="text-center text-[13px] text-gray-600 dark:text-zinc-400">{note}</p>}
         </div>
     );
 };

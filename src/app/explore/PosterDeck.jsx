@@ -313,7 +313,7 @@ const PosterDeck = ({ items, header, index = true }) => {
                                         aria-current={i === at ? 'true' : undefined}
                                         className={cn(
                                             'group flex w-full items-baseline gap-4 py-2 text-left transition-colors',
-                                            i === at ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                                            i === at ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                                         )}
                                     >
                                         <span className={cn('font-mono text-[11px] font-bold tracking-[0.12em]', i === at && 'text-emerald-700 dark:text-neon-green')}>{two(i + 1)}</span>

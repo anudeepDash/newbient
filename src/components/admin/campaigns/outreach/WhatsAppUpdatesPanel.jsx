@@ -167,7 +167,7 @@ export const AutomaticMessages = ({ api }) => {
                         <span className="min-w-0">
                             <span className="block text-[13px] font-semibold">{a.label}</span>
                             <span className="block text-[12px] leading-snug text-gray-500">{a.when}</span>
-                            {a.short && taskTemplateOf(on) === 'posts_open' && <span className="block text-[12px] leading-snug text-amber-600 dark:text-amber-300">{a.short}</span>}
+                            {a.short && taskTemplateOf(on) === 'posts_open' && <span className="block text-[12px] leading-snug text-amber-700 dark:text-amber-300">{a.short}</span>}
                         </span>
                     </li>
                 ))}
@@ -313,7 +313,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                                     on ? 'border-transparent bg-gray-900 text-white dark:bg-white dark:text-black' : 'border-black/[0.08] bg-white text-gray-700 hover:border-black/20 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-white/25',
                                 )}
                             >
-                                <m.icon size={14} className={on ? '' : 'text-gray-400'} />
+                                <m.icon size={14} className={on ? '' : 'text-gray-500'} />
                                 {m.label}
                                 {m.kind === 'invite' && invite?.toInvite > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', on ? 'bg-white/20 dark:bg-black/10' : 'bg-violet-500/15 text-violet-700 dark:text-violet-300')}>{invite.toInvite}</span>}
                             </button>
@@ -464,7 +464,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                     <Card className="space-y-3 p-4">
                         <p className="text-[12px] font-bold text-gray-500">What {sample ? (sample.fullName || '').split(' ')[0] || 'they' : 'they'} will get</p>
                         {preview ? <Bubble text={preview} image={campaign.image || campaign.coverImage || campaign.bannerImage || campaign.thumbnail} buttons={buttonsOf(shownKind)} /> : <p className="text-[13px] text-gray-500">Pick a task to see the message.</p>}
-                        {missing && <p className="text-[13px] font-semibold text-amber-600 dark:text-amber-300">{missing}</p>}
+                        {missing && <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-300">{missing}</p>}
                         <Button variant="success" className="h-11 w-full" disabled={!canSend} onClick={() => setConfirm(true)}>
                             {sending ? <Spinner /> : <Send size={14} />} {!isLive ? 'Waiting for Meta approval' : recipients.length ? `${kind === 'task_reminder' ? 'Remind' : 'Send to'} ${recipients.length}${kind === 'task_reminder' ? ' now' : ''}` : 'Nobody picked'}
                         </Button>

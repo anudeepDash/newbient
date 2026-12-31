@@ -172,7 +172,7 @@ const PromoteSheet = ({ open, onClose, event }) => {
                                 <span>Meta hasn’t approved <b>{data?.templates?.[kind] || (kind === 'offer' ? 'event_ticket_offer' : 'event_new_listing')}</b> yet. Submit it from WhatsApp → Templates; it switches on here by itself once Meta approves it (it can take up to 10 minutes to show).</span>
                             </p>
                         )}
-                        {data.event.sale === 'closed' && <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">Sales for this event have ended, so it can’t be promoted.</p>}
+                        {data.event.sale === 'closed' && <p className="text-[13px] font-semibold text-red-700 dark:text-red-400">Sales for this event have ended, so it can’t be promoted.</p>}
                     </div>
 
                     <div className="space-y-3">

@@ -85,7 +85,7 @@ const EventThumb = ({ event, className }) => {
     return (
         <div className={cn('relative shrink-0 overflow-hidden bg-black/5 dark:bg-white/5', className)}>
             {image ? <img src={sizedImage(image, 320)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                : <span className="absolute inset-0 flex items-center justify-center text-gray-400">{event.isTicketed ? <Ticket size={22} /> : <ListChecks size={22} />}</span>}
+                : <span className="absolute inset-0 flex items-center justify-center text-gray-500">{event.isTicketed ? <Ticket size={22} /> : <ListChecks size={22} />}</span>}
         </div>
     );
 };
@@ -325,7 +325,7 @@ const EventTabs = ({ tabs, active, onChange }) => {
                             aria-selected={on}
                             onClick={() => onChange(tab.value)}
                             className={cn('relative flex h-11 shrink-0 items-center gap-2 px-3 text-[13px] font-semibold transition-colors',
-                                on ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-500 dark:hover:text-white')}
+                                on ? 'text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white')}
                         >
                             <Icon size={15} className={on ? a.text : undefined} />
                             {tab.label}

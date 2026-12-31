@@ -251,7 +251,7 @@ const GuestlistPanel = ({ event, entries, loading, error, initialFilter }) => {
                     <div>
                         <p className="text-[12px] font-bold text-gray-500">People approved</p>
                         <p className="text-[28px] font-extrabold leading-tight tabular-nums">
-                            {people.approved}{maxSpots ? <span className="text-gray-400"> / {maxSpots}</span> : null}
+                            {people.approved}{maxSpots ? <span className="text-gray-500"> / {maxSpots}</span> : null}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -290,7 +290,7 @@ const GuestlistPanel = ({ event, entries, loading, error, initialFilter }) => {
                         <>
                             <p className="px-2 text-[13px] font-bold">{selected.size} selected</p>
                             {selApprovable > 0 && <Button variant="success" size="sm" className="h-10" onClick={bulkApprove}><Check size={14} /> Approve {selApprovable}</Button>}
-                            {selDeclinable > 0 && <Button variant="secondary" size="sm" className="h-10 text-red-600 dark:text-red-400" onClick={bulkDecline}><X size={14} /> Decline {selDeclinable}</Button>}
+                            {selDeclinable > 0 && <Button variant="secondary" size="sm" className="h-10 text-red-700 dark:text-red-400" onClick={bulkDecline}><X size={14} /> Decline {selDeclinable}</Button>}
                             <Button variant="ghost" size="sm" className="ml-auto h-10" onClick={() => setSelected(new Set())}>Clear</Button>
                         </>
                     )}

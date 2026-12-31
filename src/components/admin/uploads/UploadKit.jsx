@@ -15,8 +15,8 @@ import SignatureModal from '../../ui/SignatureModal';
  * fields that show what was read from the PDF, and the signature box.
  */
 
-export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-400 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
-export const areaCls = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-600';
+export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-500 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
+export const areaCls = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
 
 export const formatBytes = (bytes) => {
     if (!bytes) return '';
@@ -176,7 +176,7 @@ export const DocumentDrop = ({ intake, existing, accept = 'application/pdf,.pdf'
                         <span className="mt-0.5 block text-[12px] text-gray-500">{sub}</span>
                     </span>
                 </button>
-                {problem && <p role="alert" className="mt-2 text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+                {problem && <p role="alert" className="mt-2 text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
                 {input}
             </div>
         );
@@ -205,7 +205,7 @@ export const DocumentDrop = ({ intake, existing, accept = 'application/pdf,.pdf'
                 </p>
                 {reading && <p className="mt-2 text-[12px] font-semibold text-emerald-700 dark:text-neon-green">Reading the document…</p>}
                 {!file && existing?.url && (
-                    <a href={existing.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-sky-600 dark:text-neon-blue">
+                    <a href={existing.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-sky-700 dark:text-neon-blue">
                         Open current file <ExternalLink size={11} />
                     </a>
                 )}
@@ -219,7 +219,7 @@ export const DocumentDrop = ({ intake, existing, accept = 'application/pdf,.pdf'
                         <RefreshCw size={13} /> Replace
                     </button>
                 </div>
-                {problem && <p role="alert" className="mt-2 text-[12px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+                {problem && <p role="alert" className="mt-2 text-[12px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
             </div>
             {input}
         </div>
@@ -233,7 +233,7 @@ export const SignatureField = ({ value, onChange, label = 'Our signature', hint 
         <div>
             <div className="mb-1 flex items-center justify-between">
                 <span className="text-[12px] font-bold text-gray-500">{label} <span className="font-medium">(optional)</span></span>
-                {value && <button type="button" onClick={() => onChange(null)} className="-my-2 py-2 pl-3 text-[12px] font-semibold text-red-500">Remove</button>}
+                {value && <button type="button" onClick={() => onChange(null)} className="-my-2 py-2 pl-3 text-[12px] font-semibold text-red-600 dark:text-red-400">Remove</button>}
             </div>
             <button
                 type="button"

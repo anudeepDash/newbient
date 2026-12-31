@@ -42,6 +42,11 @@ export function useNbPoints() {
 
     useEffect(() => {
         if (!uid || !db) return undefined;
+        // Dev server only: the sample account's made-up balance (src/dev/previewData.js).
+        if (import.meta.env.DEV && window.__nbPreviewPoints) {
+            setState({ uid, data: window.__nbPreviewPoints, loaded: true });
+            return undefined;
+        }
         return onSnapshot(
             doc(db, 'nb_balances', uid),
             snap => setState({ uid, data: snap.exists() ? snap.data() : null, loaded: true }),

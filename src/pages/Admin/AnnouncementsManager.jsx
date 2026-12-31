@@ -319,7 +319,7 @@ const AnnouncementsManager = () => {
                                         <p className="mt-1 line-clamp-2 text-[13px] text-gray-500 dark:text-zinc-400">{stripHtml(a.content) || a.tagline || ' '}</p>
                                     </button>
                                     <div className="mt-3 space-y-0.5 text-[12px] text-gray-500">
-                                        <p className={cn(state === 'scheduled' && 'font-semibold text-sky-600 dark:text-neon-blue')}>{windowText(a)}</p>
+                                        <p className={cn(state === 'scheduled' && 'font-semibold text-sky-700 dark:text-neon-blue')}>{windowText(a)}</p>
                                         <p>{notifiedText(a)}</p>
                                     </div>
                                     <div className="flex-1" />
@@ -340,7 +340,7 @@ const AnnouncementsManager = () => {
                             {shown.map(({ a, state, inBanner }) => (
                                 <li key={a.id} className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', state === 'ended' && 'opacity-75')}>
                                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-amber-500/[0.08] dark:bg-amber-400/[0.08]">
-                                        {a.image ? <div className="absolute inset-0" style={framedBackground(a.image, a.imageTransform)} /> : <div className="flex h-full w-full items-center justify-center text-amber-600 dark:text-amber-300"><Megaphone size={18} /></div>}
+                                        {a.image ? <div className="absolute inset-0" style={framedBackground(a.image, a.imageTransform)} /> : <div className="flex h-full w-full items-center justify-center text-amber-700 dark:text-amber-300"><Megaphone size={18} /></div>}
                                     </div>
                                     <button type="button" onClick={() => setComposer({ record: a })} className="min-w-0 flex-1 text-left">
                                         <span className="flex flex-wrap items-center gap-2">
@@ -352,7 +352,7 @@ const AnnouncementsManager = () => {
                                         <span className="mt-0.5 block truncate text-[12px] text-gray-500">{[announcementCategory(a.category).label, windowText(a), notifiedText(a)].join(' · ')}</span>
                                     </button>
                                     <div className="flex shrink-0 items-center gap-1">
-                                        <Button size="sm" variant="ghost" onClick={() => togglePin(a)} disabled={busy} aria-label={a.isPinned ? 'Unpin from banner' : 'Pin to banner'} className={cn('hidden h-10 w-10 px-0 sm:inline-flex', a.isPinned && 'text-amber-600 dark:text-amber-300')}>
+                                        <Button size="sm" variant="ghost" onClick={() => togglePin(a)} disabled={busy} aria-label={a.isPinned ? 'Unpin from banner' : 'Pin to banner'} className={cn('hidden h-10 w-10 px-0 sm:inline-flex', a.isPinned && 'text-amber-700 dark:text-amber-300')}>
                                             {a.isPinned ? <Pin size={15} className="fill-current" /> : <Pin size={15} />}
                                         </Button>
                                         {actions(a, state)}
@@ -392,7 +392,7 @@ const AnnouncementsManager = () => {
                 onConfirm={runConfirm}
             >
                 <p>Everyone gets <span className="font-semibold text-gray-900 dark:text-white">{confirm?.item?.title}</span> as an in-app and phone notification.</p>
-                {confirm?.item?.notifiedAt && <p className="font-semibold text-amber-600 dark:text-amber-400">It was already sent {formatDayTime(confirm.item.notifiedAt)}. People will get it twice.</p>}
+                {confirm?.item?.notifiedAt && <p className="font-semibold text-amber-700 dark:text-amber-400">It was already sent {formatDayTime(confirm.item.notifiedAt)}. People will get it twice.</p>}
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-3 dark:border-white/10">
                     <input type="checkbox" className="h-5 w-5 accent-amber-500" checked={!!confirm?.email} onChange={(e) => setConfirm(c => ({ ...c, email: e.target.checked }))} />
                     <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-200">Also write an email (opens Mailing to pick who gets it)</span>

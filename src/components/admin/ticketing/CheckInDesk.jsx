@@ -136,7 +136,7 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                 <div className="flex items-center justify-between gap-4">
                     <div>
                         <p className="text-[12px] font-bold text-gray-500">{multi ? (day === 'all' ? 'People in, any day' : `People in on ${dayLabel(day)}`) : 'People in'}</p>
-                        <p className="text-[32px] font-extrabold leading-none tracking-tight tabular-nums">{arrived}<span className="text-gray-400"> / {expected}</span></p>
+                        <p className="text-[32px] font-extrabold leading-none tracking-tight tabular-nums">{arrived}<span className="text-gray-500"> / {expected}</span></p>
                         <p className="mt-1 text-[12px] text-gray-500">{pct}% arrived · {expected - arrived} {canAct ? 'still to come' : 'didn’t come'}</p>
                         {multi && day !== 'all' && (
                             <button type="button" onClick={() => setDay('all')} className="mt-1 text-left text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -155,7 +155,7 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                         <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(kind === k ? null : k); setLimit(PAGE); }}
                             className={cn('rounded-xl px-3 py-2 text-left transition-colors', kind === k ? cn(accent(SOURCE_TONES[k]).soft, 'ring-2 ring-current', accent(SOURCE_TONES[k]).text) : 'bg-black/[0.03] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]')}>
                             <p className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-500"><span className={cn('h-2 w-2 rounded-full', accent(SOURCE_TONES[k]).dot)} />{SOURCE_LABELS[k]}</p>
-                            <p className="text-[18px] font-extrabold tabular-nums text-gray-900 dark:text-white">{summary.bySource[k].in}<span className="text-[13px] text-gray-400"> / {summary.bySource[k].expected}</span></p>
+                            <p className="text-[18px] font-extrabold tabular-nums text-gray-900 dark:text-white">{summary.bySource[k].in}<span className="text-[13px] text-gray-500"> / {summary.bySource[k].expected}</span></p>
                         </button>
                     ))}
                 </div>

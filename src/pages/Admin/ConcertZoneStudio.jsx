@@ -293,7 +293,7 @@ const ConcertZoneStudio = () => {
                                         {p.coverImage
                                             ? <img src={sizedImage(p.coverImage, 720)} alt="" loading="lazy" className="h-full w-full object-cover" style={{ transform: `scale(${Math.max(0.5, Number(p.coverImageScale) || 1)})`, transformOrigin: `${p.coverImagePosX ?? 50}% ${p.coverImagePosY ?? 50}%` }} />
                                             : <span className="flex h-full w-full items-center justify-center text-indigo-500/50 dark:text-indigo-300/40"><Newspaper size={32} /></span>}
-                                        {p.featured && <span className="absolute left-3 top-3"><Badge tone="amber" className="bg-white/90 dark:bg-black/70"><Star size={10} className="fill-current" /> Featured</Badge></span>}
+                                        {p.featured && <span className="absolute left-3 top-3"><Badge tone="amber" onImage><Star size={10} className="fill-current" /> Featured</Badge></span>}
                                     </Link>
                                     <div className="flex flex-1 flex-col p-4">
                                         <div className="flex flex-wrap items-center gap-1.5">
@@ -306,7 +306,7 @@ const ConcertZoneStudio = () => {
                                             <p className="line-clamp-2 text-[16px] font-extrabold leading-snug">{p.title || 'Untitled'}</p>
                                             {p.shortDescription && <p className="mt-1 line-clamp-2 text-[13px] text-gray-500 dark:text-zinc-400">{p.shortDescription}</p>}
                                         </Link>
-                                        <p className={cn('mt-3 flex items-center gap-1.5 text-[12px] text-gray-500', state === 'scheduled' && 'font-semibold text-sky-600 dark:text-neon-blue')}>
+                                        <p className={cn('mt-3 flex items-center gap-1.5 text-[12px] text-gray-500', state === 'scheduled' && 'font-semibold text-sky-700 dark:text-neon-blue')}>
                                             <Clock size={12} /> {meta(r)}
                                         </p>
                                         <p className="mt-0.5 text-[12px] text-gray-500">{p.author ? `By ${p.author}` : ''}{p.author && p.readingTime ? ' · ' : ''}{p.readingTime ? `${p.readingTime} min read` : ''}</p>
@@ -343,7 +343,7 @@ const ConcertZoneStudio = () => {
                                             <span className="mt-0.5 block truncate text-[12px] text-gray-500">{[p.category, p.author, meta(r)].filter(Boolean).join(' · ')}</span>
                                         </Link>
                                         <div className="flex shrink-0 items-center gap-1">
-                                            <Button size="sm" variant="ghost" onClick={() => toggleFeatured(p)} disabled={busy} aria-label={p.featured ? 'Remove from featured' : 'Feature it'} className={cn('hidden h-10 w-10 px-0 sm:inline-flex', p.featured && 'text-amber-500')}>
+                                            <Button size="sm" variant="ghost" onClick={() => toggleFeatured(p)} disabled={busy} aria-label={p.featured ? 'Remove from featured' : 'Feature it'} className={cn('hidden h-10 w-10 px-0 sm:inline-flex', p.featured && 'text-amber-700 dark:text-amber-400')}>
                                                 <Star size={15} className={p.featured ? 'fill-current' : ''} />
                                             </Button>
                                             {actions(p, state)}
@@ -373,7 +373,7 @@ const ConcertZoneStudio = () => {
 
             <ConfirmSheet open={confirm?.kind === 'notify'} onClose={() => setConfirm(null)} title={confirm?.item?.notifiedAt ? 'Notify everyone again?' : 'Notify everyone?'} confirmLabel={confirm?.email ? 'Send and write email' : 'Send notification'} tone="accent" busy={busy} onConfirm={runConfirm}>
                 <p>Everyone gets "New article: {confirm?.item?.title}" as an in-app and phone notification.</p>
-                {confirm?.item?.notifiedAt && <p className="font-semibold text-amber-600 dark:text-amber-400">It was already sent {formatDayTime(confirm.item.notifiedAt)}. People will get it twice.</p>}
+                {confirm?.item?.notifiedAt && <p className="font-semibold text-amber-700 dark:text-amber-400">It was already sent {formatDayTime(confirm.item.notifiedAt)}. People will get it twice.</p>}
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-black/10 px-3 dark:border-white/10">
                     <input type="checkbox" className="h-5 w-5 accent-indigo-500" checked={!!confirm?.email} onChange={(e) => setConfirm(c => ({ ...c, email: e.target.checked }))} />
                     <span className="text-[13px] font-semibold text-gray-800 dark:text-zinc-200">Also write an email (opens Mailing to pick who gets it)</span>

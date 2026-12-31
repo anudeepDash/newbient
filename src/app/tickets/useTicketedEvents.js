@@ -41,6 +41,16 @@ export const fromPrice = (event) => {
     return prices.length ? Math.min(...prices) : null;
 };
 
+/*
+ * Dev server only (never in a production build): sample sales kept in this
+ * tab's sessionStorage under 'nb-sample-events', to look at the ticket screens
+ * without saving anything. Nothing reads this on the live site.
+ */
+const devSamples = () => {
+    if (!import.meta.env.DEV) return [];
+    try { return JSON.parse(sessionStorage.getItem('nb-sample-events') || '[]'); } catch { return []; }
+};
+
 /* live: from the database. Otherwise the server's cached feed (minutes old at most), which needs no database connection. */
 const load = async (live) => {
     const feed = live ? null : (await fetchAppFeed())?.sales;
@@ -48,7 +58,7 @@ const load = async (live) => {
     if (!cached && !db) return { events: [], live: true };
     const docs = cached ? feed : (await getDocs(query(collection(db, 'upcoming_events'), where('isTicketed', '==', true)))).docs.map(d => ({ ...d.data(), id: d.id }));
     const today = todayIST();
-    const events = docs
+    const events = [...devSamples(), ...docs]
         .filter(e => !isHidden(e) && e.title)
         .map(e => ({ ...e, day: eventDay(e.date) }))
         .filter(e => e.day && e.day >= today)

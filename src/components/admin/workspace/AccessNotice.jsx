@@ -16,7 +16,7 @@ const AccessNotice = ({ icon: Icon = Lock, tone = 'amber', title, children, acti
             <h1 className="mt-5 text-xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-2xl">{title}</h1>
             {children && <div className="mt-2 text-[14px] leading-relaxed text-gray-500 dark:text-zinc-400">{children}</div>}
             {actions && <div className="mt-6 flex flex-col gap-2">{actions}</div>}
-            {note && <p className="mt-4 text-[12px] text-gray-400 dark:text-zinc-500">{note}</p>}
+            {note && <p className="mt-4 text-[12px] text-gray-500 dark:text-zinc-400">{note}</p>}
         </div>
     </div>
 );

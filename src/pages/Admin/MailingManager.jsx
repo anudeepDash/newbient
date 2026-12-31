@@ -543,7 +543,7 @@ const MailingManager = () => {
                             )}
 
                             <label className="block">
-                                <FieldLabel right={<span className={cn('tabular-nums', mail.subject.length > 70 && 'text-amber-600 dark:text-amber-300')}>{mail.subject.length}/70</span>}>Subject</FieldLabel>
+                                <FieldLabel right={<span className={cn('tabular-nums', mail.subject.length > 70 && 'text-amber-700 dark:text-amber-300')}>{mail.subject.length}/70</span>}>Subject</FieldLabel>
                                 <input className={fieldCls} value={mail.subject} onChange={(e) => patch({ subject: e.target.value })} placeholder="What's this email about?" />
                             </label>
                             <div className="-mt-2 flex flex-wrap items-center gap-1.5">

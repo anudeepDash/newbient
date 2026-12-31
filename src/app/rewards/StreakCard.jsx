@@ -91,7 +91,7 @@ const StreakStrip = ({ className, compact = false }) => {
     return (
         <div className={cn('relative space-y-2.5', className)}>
             {!compact && (
-                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">
                     <Flame size={12} className="text-orange-500" /> {t('Your daily streak')}
                 </p>
             )}
@@ -104,7 +104,7 @@ const StreakStrip = ({ className, compact = false }) => {
                     aria-label={s.claimedToday ? t('{count}-day streak, claimed today', { count: s.current }) : t('Daily streak')}
                 >
                     <span
-                        className={cn('flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl leading-none', lit ? 'text-black' : 'bg-black/[0.06] text-gray-500 dark:bg-white/[0.08] dark:text-zinc-400')}
+                        className={cn('flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl leading-none', lit ? 'text-black' : 'bg-black/[0.06] text-gray-600 dark:bg-white/[0.08] dark:text-zinc-400')}
                         style={lit ? { background: 'linear-gradient(160deg, #fff36b 0%, #ff9d5c 45%, #ff4f8b 100%)', boxShadow: '0 0 12px rgba(255,157,92,0.45)' } : undefined}
                     >
                         <Flame size={14} strokeWidth={2.4} />
@@ -124,44 +124,47 @@ const StreakStrip = ({ className, compact = false }) => {
                     </span>
                     <span className="flex flex-col text-left">
                         <span className="font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{points.balance.toLocaleString('en-IN')}</span>
-                        <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-zinc-400">{t('NB points')}</span>
+                        <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{t('NB points')}</span>
                     </span>
                     <ChevronRight size={15} className="shrink-0 text-gray-400" />
                 </button>
 
-                {/* Today's claim. */}
-                {s.claimedToday ? (
-                    <span className={cn(PILL, 'gap-1.5 px-3.5 text-[13px] font-bold text-gray-600 dark:text-zinc-300')}>
-                        <Check size={15} strokeWidth={2.6} className="text-emerald-600 dark:text-neon-green" /> {t('Claimed')}
-                    </span>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={claim}
-                        disabled={points.claiming}
-                        className="flex h-12 items-center gap-1.5 rounded-2xl bg-neon-green px-4 font-heading text-[14px] font-bold text-black shadow-[0_8px_24px_-10px_rgba(57,255,20,0.8)] transition-transform active:scale-95 disabled:opacity-60"
-                    >
-                        {points.claiming ? <Loader2 size={15} className="animate-spin" /> : <Flame size={15} strokeWidth={2.4} />}
-                        {t('Claim +{points}', { points: todayPoints })}
-                    </button>
-                )}
-
-                <AnimatePresence>
-                    {burst && (
-                        <motion.span
-                            key={burst.key}
-                            initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                            animate={{ opacity: 1, y: -10, scale: 1 }}
-                            exit={{ opacity: 0, y: -22 }}
-                            transition={{ duration: 0.45, ease: 'easeOut' }}
-                            onAnimationComplete={() => setTimeout(() => setBurst(null), 1400)}
-                            className="pointer-events-none rounded-full bg-neon-green px-3 py-1 text-[13px] font-black text-black shadow-[0_0_16px_rgba(57,255,20,0.6)]"
-                            role="status"
+                {/* Today's claim. The "+60 points" pop floats over it, so the row never grows and shrinks. */}
+                <span className="relative flex">
+                    {s.claimedToday ? (
+                        <span className={cn(PILL, 'gap-1.5 px-3.5 text-[13px] font-bold text-gray-600 dark:text-zinc-300')}>
+                            <Check size={15} strokeWidth={2.6} className="text-emerald-600 dark:text-neon-green" /> {t('Claimed')}
+                        </span>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={claim}
+                            disabled={points.claiming}
+                            className="flex h-12 items-center gap-1.5 rounded-2xl bg-neon-green px-4 font-heading text-[14px] font-bold text-black shadow-[0_8px_24px_-10px_rgba(57,255,20,0.8)] transition-transform active:scale-95 disabled:opacity-60"
                         >
-                            {t('+{points} points', { points: burst.gained })}
-                        </motion.span>
+                            {points.claiming ? <Loader2 size={15} className="animate-spin" /> : <Flame size={15} strokeWidth={2.4} />}
+                            {t('Claim +{points}', { points: todayPoints })}
+                        </button>
                     )}
-                </AnimatePresence>
+                    <span className="pointer-events-none absolute inset-x-0 -top-5 z-10 flex justify-center">
+                        <AnimatePresence>
+                            {burst && (
+                                <motion.span
+                                    key={burst.key}
+                                    initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: -12 }}
+                                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                                    onAnimationComplete={() => setTimeout(() => setBurst(null), 1400)}
+                                    className="whitespace-nowrap rounded-full bg-neon-green px-3 py-1 text-[13px] font-black text-black shadow-[0_0_16px_rgba(57,255,20,0.6)]"
+                                    role="status"
+                                >
+                                    {t('+{points} points', { points: burst.gained })}
+                                </motion.span>
+                            )}
+                        </AnimatePresence>
+                    </span>
+                </span>
             </div>
 
             {error && <p role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400">{error}</p>}
@@ -188,10 +191,10 @@ export const PointsRow = () => {
                 onClick={() => setOpen(true)}
                 className="flex w-full items-center gap-3 rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-white/90 to-emerald-50/80 p-2 pr-4 text-left transition-transform active:scale-[0.99] dark:border-neon-green/15 dark:from-white/[0.06] dark:to-neon-green/[0.06]"
             >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neon-green text-black" aria-hidden="true"><Coins size={19} strokeWidth={2.2} /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden="true"><Coins size={36} variant="sticker" accent="#FACC15" /></span>
                 <span className="min-w-0 flex-1">
-                    <span className="block font-heading text-[18px] font-extrabold leading-none tabular-nums">{points.balance.toLocaleString('en-IN')} <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-zinc-400">{t('NB points')}</span></span>
-                    <span className="mt-1 flex items-center gap-1 text-[13px] text-gray-600 dark:text-zinc-400"><Flame size={13} /> {s.claimedToday ? t('{count}-day streak, claimed today', { count: s.current }) : s.alive ? t('{count}-day streak, claim today on Home', { count: s.current }) : t('Check in on Home to start a streak')}</span>
+                    <span className="block font-heading text-[18px] font-extrabold leading-none tabular-nums">{points.balance.toLocaleString('en-IN')} <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-gray-600 dark:text-zinc-400">{t('NB points')}</span></span>
+                    <span className="mt-1 flex items-center gap-1 text-[13px] text-gray-600 dark:text-zinc-400"><Flame size={13} className="icon-first-line" /> {s.claimedToday ? t('{count}-day streak, claimed today', { count: s.current }) : s.alive ? t('{count}-day streak, claim today on Home', { count: s.current }) : t('Check in on Home to start a streak')}</span>
                 </span>
                 <ChevronRight size={17} className="shrink-0 text-gray-400" />
             </button>

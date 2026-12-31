@@ -41,11 +41,11 @@ import { passCheckInDays, dayLabel } from '../ticketing/checkins';
  */
 
 const DOT = {
-    ok: 'bg-emerald-500 text-white',
-    failed: 'bg-rose-500 text-white',
+    ok: 'bg-emerald-700 text-white',
+    failed: 'bg-rose-600 text-white',
     pending: 'bg-amber-400 text-gray-950',
-    skipped: 'bg-black/[0.08] text-gray-500 dark:bg-white/[0.1] dark:text-zinc-400',
-    none: 'bg-black/[0.05] text-gray-400 dark:bg-white/[0.06] dark:text-zinc-500',
+    skipped: 'bg-black/[0.08] text-gray-600 dark:bg-white/[0.1] dark:text-zinc-400',
+    none: 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.06] dark:text-zinc-400',
 };
 const MARK = { ok: '✓', failed: '✗', pending: '…', skipped: '–', none: '–' };
 

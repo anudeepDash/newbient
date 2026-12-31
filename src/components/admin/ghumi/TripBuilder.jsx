@@ -692,7 +692,7 @@ const TripBuilder = ({ event, departures: otherDates = [], onSave, onDone, onCan
                                 <Button className="h-11" onClick={downloadFormat}><Download size={14} /> Download</Button>
                             </div>
                             <textarea className={cn(areaCls, 'min-h-[300px] font-mono text-[13px]')} value={formatText} onChange={(e) => { setFormatText(e.target.value); setFormatResult(null); }} placeholder={TRIP_FORMAT_EXAMPLE.split('\n').slice(0, 14).join('\n')} aria-label="Claude’s reply, or the filled-in trip format" />
-                            {formatResult?.nothing && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-600 dark:text-red-300">Nothing in that could be read. Keep the headings (TRIP, PLAN, PACKAGES…) and write each line as “Label: value”.</p>}
+                            {formatResult?.nothing && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-red-700 dark:text-red-300">Nothing in that could be read. Keep the headings (TRIP, PLAN, PACKAGES…) and write each line as “Label: value”.</p>}
                             <p className="text-[12.5px] text-gray-500">Filling replaces what the format gives (name, plan, packages…) and leaves everything else in the builder as it is.</p>
                             <Button variant="accent" className="h-12 w-full" onClick={fillFromFormat} disabled={!formatText.trim()}>Fill the trip</Button>
                         </div>

@@ -46,8 +46,8 @@ const GroupCard = ({ token, which, title, hint, group, onDone }) => {
         <section className="space-y-3 rounded-[1.5rem] bg-white p-4 ring-1 ring-inset ring-black/[0.06] dark:bg-[#0c0e14] dark:ring-white/[0.08]">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[16px] font-bold"><Users size={17} /> {title}</p>
-                    <p className="text-[13px] text-gray-500 dark:text-zinc-400">{hint}</p>
+                    <p className="flex items-center gap-2 text-[16px] font-bold"><Users size={17} className="icon-first-line" /> {title}</p>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{hint}</p>
                 </div>
                 {group.joined && <ToneChip tone="green" className="shrink-0 whitespace-nowrap">{t('Joined')}</ToneChip>}
             </div>
@@ -151,7 +151,7 @@ const TaskCard = ({ token, task, onDone }) => {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="text-[16px] font-bold">{task.title}</p>
-                    <p className="text-[13px] text-gray-500 dark:text-zinc-400">
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">
                         {[task.required ? t('Required') : t('Optional'), task.deadline && t('due {date}', { date: formatDeadline(String(task.deadline).slice(0, 10)) })].filter(Boolean).join(' · ')}
                     </p>
                 </div>
@@ -174,10 +174,10 @@ const TaskCard = ({ token, task, onDone }) => {
                     {t('Sent. We’ll check it soon.')} <button type="button" className="font-bold underline" onClick={() => setEditing(true)}>{t('Send a different one')}</button>
                 </p>
             )}
-            {task.status === 'approved' && <p className="flex items-center gap-1.5 text-[14px] font-semibold text-emerald-700 dark:text-neon-green"><CircleCheck size={16} /> {t('Approved. Thank you!')}</p>}
+            {task.status === 'approved' && <p className="flex items-center gap-1.5 text-[14px] font-semibold text-emerald-700 dark:text-neon-green"><CircleCheck size={16} className="icon-first-line" /> {t('Approved. Thank you!')}</p>}
             {/* The team opens posts one at a time: until then there's nothing to send. */}
             {task.open === false && task.status === 'not_started' && (
-                <p className="text-[14px] text-gray-500 dark:text-zinc-400">{t('Not open yet. We’ll tell you when to post this one.')}</p>
+                <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('Not open yet. We’ll tell you when to post this one.')}</p>
             )}
             {open && task.status !== 'approved' && task.open !== false && <TaskForm token={token} task={task} onDone={() => { setEditing(false); onDone(); }} />}
         </section>
@@ -190,7 +190,7 @@ const PayoutCard = ({ token, details, paid }) => {
     return (
         <section className="space-y-2 rounded-[1.5rem] bg-white p-4 ring-1 ring-inset ring-black/[0.06] dark:bg-[#0c0e14] dark:ring-white/[0.08]">
             <div className="flex items-start justify-between gap-3">
-                <p className="flex items-center gap-2 text-[16px] font-bold"><Wallet size={17} /> {t('Where to pay you')}</p>
+                <p className="flex items-center gap-2 text-[16px] font-bold"><Wallet size={17} className="icon-first-line" /> {t('Where to pay you')}</p>
                 {details && <ToneChip tone="green" className="shrink-0 whitespace-nowrap">{t('Details added')}</ToneChip>}
             </div>
             {details

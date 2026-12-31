@@ -71,7 +71,7 @@ export const ChoiceChip = ({ selected, onClick, children, hint, className }) => 
         )}
     >
         <span className="block">{children}</span>
-        {hint && <span className={cn('block text-[12px] font-medium', selected ? 'opacity-80' : 'text-gray-500 dark:text-zinc-500')}>{hint}</span>}
+        {hint && <span className={cn('block text-[12px] font-medium', selected ? 'opacity-80' : 'text-gray-600 dark:text-zinc-400')}>{hint}</span>}
     </button>
 );
 
@@ -85,7 +85,7 @@ export const StepBars = ({ step, total = 2, labels = [] }) => {
                 <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < step ? 'bg-gray-900 dark:bg-neon-green' : 'bg-black/[0.08] dark:bg-white/[0.1]')} />
             ))}
         </div>
-        <p className="text-[12px] font-bold uppercase tracking-widest text-gray-500 dark:text-zinc-500">
+        <p className="text-[12px] font-bold uppercase tracking-widest text-gray-600 dark:text-zinc-400">
             {t('Step {step} of {total}', { step, total })}{labels[step - 1] ? ` · ${t(labels[step - 1])}` : ''}
         </p>
     </div>
@@ -116,7 +116,7 @@ export const SubTabs = ({ tabs }) => {
                     replace
                     className={({ isActive }) => cn(
                         'flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[14px] font-bold transition-colors',
-                        isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
+                        isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                     )}
                 >
                     {t(tab.label)}
@@ -133,7 +133,7 @@ export const FormBlock = ({ label, hint, children, className }) => (
     <div className={cn('space-y-2', className)}>
         {label && <p className="px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{label}</p>}
         {children}
-        {hint && <p className="text-[12px] text-gray-500 dark:text-zinc-500">{hint}</p>}
+        {hint && <p className="text-[12px] text-gray-600 dark:text-zinc-400">{hint}</p>}
     </div>
 );
 
@@ -148,6 +148,6 @@ export const TextArea = ({ value, onChange, maxLength, placeholder, rows = 4, id
             placeholder={placeholder}
             className={cn(INPUT, 'resize-none px-4 py-3.5 leading-relaxed')}
         />
-        {maxLength && <p className="text-right text-[12px] text-gray-400 dark:text-zinc-600">{String(value || '').length}/{maxLength}</p>}
+        {maxLength && <p className="text-right text-[12px] text-gray-600 dark:text-zinc-400">{String(value || '').length}/{maxLength}</p>}
     </div>
 );

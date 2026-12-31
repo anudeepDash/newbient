@@ -679,7 +679,7 @@ const Dashboard = () => {
                                                 <Link to={`/admin/invoices?filter=unpaid&q=${encodeURIComponent(c.name)}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:px-5">
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block truncate text-[14px] font-bold">{c.name}</span>
-                                                        <span className={cn('block text-[11px]', c.overdue ? 'font-semibold text-red-600 dark:text-red-400' : 'text-gray-500')}>
+                                                        <span className={cn('block text-[11px]', c.overdue ? 'font-semibold text-red-700 dark:text-red-400' : 'text-gray-500')}>
                                                             {c.count} {c.count === 1 ? 'invoice' : 'invoices'}{c.overdue ? ' · overdue' : ''}
                                                         </span>
                                                     </span>

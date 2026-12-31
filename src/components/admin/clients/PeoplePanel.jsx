@@ -44,7 +44,7 @@ const PeoplePanel = ({ client, can, call }) => {
                                         <p className="truncate text-[13px] text-gray-500 dark:text-zinc-400">{[p.name ? p.email : '', p.lastSeen ? `opened ${dayTime(p.lastSeen)}` : 'hasn’t opened it yet'].filter(Boolean).join(' · ')}</p>
                                     </div>
                                     {can.manage
-                                        ? <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => ask({ title: `Remove ${p.name || p.email}?`, body: 'They lose access right away. You can add them again later.', confirmLabel: 'Remove', danger: true, action: async () => { await change(p.email, { op: 'remove', email: p.email }); } })} className="h-11 text-red-500">Remove</Button>
+                                        ? <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => ask({ title: `Remove ${p.name || p.email}?`, body: 'They lose access right away. You can add them again later.', confirmLabel: 'Remove', danger: true, action: async () => { await change(p.email, { op: 'remove', email: p.email }); } })} className="h-11 text-red-600 dark:text-red-400">Remove</Button>
                                         : <span className="flex gap-1.5">{p.approve !== false && <Badge tone="green">Approves</Badge>}{p.billing !== false && <Badge tone="blue">Billing</Badge>}</span>}
                                 </div>
                                 {can.manage && (

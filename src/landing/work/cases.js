@@ -1,0 +1,176 @@
+/*
+ * The case studies on newbi.live/work, each with its own page at /work/<slug>.
+ * Text only (routes.jsx reads it for titles and the prerender); pictures are in media.js.
+ *
+ * Every number here comes from Newbi's own client decks. Don't add a client's
+ * budget, ad costs or ticket revenue: those are confidential in the contracts.
+ *
+ * A new case also needs its slug in vercel.json (the /work/:slug rewrite) and
+ * public/sitemap.xml.
+ */
+export const CASES = [
+    {
+        slug: 'pinnaca-2026',
+        name: 'Pinnaca 2026',
+        kind: 'festival',
+        tag: 'Music festival, Lucknow',
+        line: 'Astrohm built a two-day festival. We got Lucknow talking about it.',
+        big: { value: '14', label: 'acts over two days' },
+        facts: [['2', 'days at Ekana Stadium'], ['2', 'main stages'], ['14', 'music and comedy acts'], ['Sold out', 'phase 1 tickets']],
+        problemTitle: 'A new festival, in a city that had never seen it',
+        problem: 'Pinnaca was in its first year. No past crowd, no old videos to show, and a stadium to fill in December. People in Lucknow had to hear the name, like it and tell their friends, all before the first act walked on.',
+        chapters: [
+            { id: 'street', title: 'We asked the city', text: 'Pinnaca Poochta Hai, a street series shot around Lucknow. We stopped people, asked whose artist wins, and let them argue. Then we took it to the mall and played the same jokes people were already making in their group chats.' },
+            { id: 'paper', title: 'We made the front page', text: 'The Lucknow Tunes is a newspaper that doesn’t exist. We printed one with Pinnaca on the cover, then photographed it where the city really reads: in autos, at the tonga stand and by the flower sellers.' },
+            { id: 'screens', title: 'We filled the screens', text: 'The festival artwork, reworked for hoardings and animated for nine LED screen sizes, up to 60 feet wide.' },
+            {
+                id: 'ads',
+                title: 'Every act got its own ad',
+                text: 'Someone who loves Prateek Kuhad and someone who loves Dhanda Nyoliwala don’t stop for the same thing. So we made an ad for each of the 14 acts, sized for the feed and for stories, and ran them on Instagram and Facebook.',
+                steps: [
+                    ['Get noticed', 'Artist videos came first, starting with Sunidhi Chauhan and Dhanda Nyoliwala.'],
+                    ['Get the click', 'Artist invitations opened the ticket page itself. Other ads let people message us with a question.'],
+                    ['Get the ticket', 'From 1 December, with tracking on the checkout, ads went to people likely to start buying.'],
+                    ['Bring them back', 'In the last week, reminders went to people who had looked but not booked.'],
+                ],
+            },
+            { id: 'night', title: 'Then the lights came on', text: 'Sunidhi Chauhan, Himesh Reshammiya, Prateek Kuhad and Dhanda Nyoliwala led the line-up on 19 and 20 December.' },
+        ],
+        did: [
+            ['Creators', 'Local creators made two reels and three stories each, and came to the festival.'],
+            ['Social', 'Daily posts, teasers and ticket drops on the festival’s own page.'],
+            ['Stall bookings', 'A separate set of ads found food and shopping stalls for the festival.'],
+            ['Partners', 'Decks for the food, fashion, hotel and drinks brands the festival wanted on board.'],
+        ],
+        credit: 'Organised by Astrohm. Tickets on District. Main festival artwork by the organiser’s creative agency.',
+        meta: { title: 'Pinnaca 2026 case study: marketing a new music festival | newbi.live', description: 'How Newbi promoted Pinnaca 2026, a two-day music and comedy festival at Ekana Stadium, Lucknow: street videos, creators, LED screens, social and ads.', image: '/og/work-pinnaca-v1.jpg', imageAlt: 'Dhanda Nyoliwala above the crowd at Pinnaca 2026' },
+    },
+    {
+        slug: 'jasmine-sandlas',
+        name: 'Jasmine Sandlas',
+        kind: 'creators',
+        tag: 'Creator campaign, The Dream Girl India Tour',
+        line: 'Five cities. In each one, local creators got the word out first.',
+        big: { value: '110', label: 'reels for one show in Chandigarh' },
+        factsTitle: 'Chandigarh',
+        facts: [['116', 'local creators'], ['110', 'reels posted'], ['51.8 lakh', 'followers between them']],
+        problemTitle: 'A new city every few weeks',
+        problem: 'A tour poster looks the same everywhere. What gets people talking is someone from their own city saying they’re going. So Chandigarh, Jaipur, Pune, Bengaluru and Kolkata each needed their own creators, briefed and posting before the show.',
+        did: [
+            ['Creators from that city', 'We opened applications city by city and checked each profile.'],
+            ['A brief they could use', 'Reel ideas, who to tag and the booking link, so nobody had to guess.'],
+            ['The best seats in return', 'Two fan pit passes each. In Chandigarh, the biggest creators got the lounge.'],
+            ['A reason to do it well', 'The best reels had a chance to be shared on Jasmine’s own story.'],
+            ['Every link in one sheet', 'The organisers got each creator’s reel and stories in a single list.'],
+        ],
+        credit: 'Tour artwork by the organisers.',
+        meta: { title: 'Jasmine Sandlas case study: a creator campaign in five cities | newbi.live', description: 'How Newbi ran local creator campaigns for Jasmine Sandlas’s Dream Girl India Tour, with 116 creators and 110 reels for the Chandigarh show.', image: '/og/work-jasmine-v1.jpg', imageAlt: 'Jasmine Sandlas, The Dream Girl India Tour, Chandigarh' },
+    },
+    {
+        slug: 'hp-omen',
+        name: 'HP OMEN',
+        kind: 'campus',
+        tag: 'Campus gaming tour',
+        line: 'A gaming setup that went to college 65 times.',
+        big: { value: '65', label: 'campuses' },
+        facts: [['65', 'campuses across India'], ['2 days', 'at each one'], ['50,000', 'students registered'], ['1.5 lakh+', 'people came by']],
+        problemTitle: 'No laptop, no event',
+        problem: 'Students had to play on a real OMEN machine. So a full gaming setup had to travel the country: packed, moved, set up, used by thousands of people for two days, then packed again. One broken or late machine and that campus had nothing to show.',
+        did: [
+            ['Planned around the machines', 'Every route was planned leg by leg, with spare stock sent ahead.'],
+            ['A tech lead on every campus', 'They set up, tested and reset each machine every day.'],
+            ['Checked before moving on', 'Nothing left a campus until its condition was checked. All 65 ran on schedule and the machines finished the tour intact.'],
+        ],
+        meta: { title: 'HP OMEN case study: a 65-campus gaming tour | newbi.live', description: 'How Newbi took live HP OMEN gaming machines to 65 campuses across India: 50,000 registrations and more than 1.5 lakh footfall.', image: '/og/work-omen-v1.jpg', imageAlt: 'The HP OMEN campus stage at NIT Delhi' },
+    },
+    {
+        slug: 'oneplus',
+        name: 'OnePlus',
+        kind: 'campus',
+        tag: 'College gaming championship',
+        line: 'Sixteen campus stalls became one national tournament.',
+        big: { value: '1 lakh', label: 'people came by' },
+        facts: [['16', 'campuses'], ['9', 'cities'], ['30,000', 'students registered'], ['1 lakh', 'people came by']],
+        problemTitle: 'Students walk past phone stalls',
+        problem: 'Every phone brand puts up a stall on campus. Sixteen colleges would have meant sixteen small events that nobody outside the room cared about.',
+        did: [
+            ['One season, not sixteen events', 'Every campus became a qualifying round for the same title.'],
+            ['Something to win', 'Students signed up to compete, not to look at a phone.'],
+            ['One big finish', 'The winners met at a grand finale at Bennett University.'],
+        ],
+        meta: { title: 'OnePlus case study: a 16-campus gaming tournament | newbi.live', description: 'How Newbi turned 16 campus stops for OnePlus into one national tournament: 30,000 registrations, 1 lakh footfall and a finale at Bennett University.', image: '/og/work-oneplus-v1.jpg', imageAlt: 'A host speaking to students at the OnePlus campus stage' },
+    },
+    {
+        slug: 'college-rivals',
+        name: 'College Rivals',
+        kind: 'campus',
+        tag: 'Inter-college competition, seasons 2 and 3',
+        line: 'One day per college, 55 colleges, two seasons in a row.',
+        big: { value: '55,000', label: 'students registered' },
+        facts: [['55', 'campuses across India'], ['1 day', 'at each one'], ['55,000', 'students registered'], ['2', 'seasons, back to back']],
+        problemTitle: 'No second day to fix it',
+        problem: 'A two-day event can recover from a slow morning. A one-day event can’t. Every college had its own timetable and its own crowd, and each had to reach its number before evening.',
+        did: [
+            ['Started before we arrived', 'Student networks opened sign-ups ahead of the day.'],
+            ['You had to join to play', 'Registering was part of the competition, not a desk next to it.'],
+            ['Worked to a number', 'Crews ran the day to a target. Season 3 used what season 2 taught us.'],
+        ],
+        meta: { title: 'College Rivals case study: 55 campuses, 55,000 sign-ups | newbi.live', description: 'How Newbi ran two seasons of College Rivals across 55 campuses in India, one day at each, with 55,000 student registrations.', image: '/og/work-rivals-v1.jpg', imageAlt: 'A student on a racing simulator with friends watching' },
+    },
+    {
+        slug: 'reliance-digital',
+        name: 'Reliance Digital',
+        kind: 'campus',
+        tag: 'Microsoft Copilot workshops',
+        line: 'Six cities, live at the same time, five days in a row.',
+        big: { value: '6', label: 'cities at once' },
+        facts: [['6', 'cities at once'], ['5', 'days in a row'], ['1', 'plan for every room']],
+        problemTitle: 'Six rooms, every single day',
+        problem: 'This wasn’t a tour. Microsoft Copilot workshops ran in Ahmedabad, Delhi, Bengaluru, Chennai, Hyderabad and Kolkata on the same days. One late trainer or one missing kit, anywhere, and the day breaks.',
+        did: [
+            ['A full team in each city', 'Every city had its own crew and stock, so problems were solved on the spot.'],
+            ['Same plan everywhere', 'One brief, one run sheet and one daily check-in for all six.'],
+            ['Ready the night before', 'Kits went out city by city and were confirmed before each morning began.'],
+        ],
+        meta: { title: 'Reliance Digital case study: workshops in six cities at once | newbi.live', description: 'How Newbi ran five days of Microsoft Copilot workshops for Reliance Digital in six Indian cities at the same time.', image: '/og/work-reliance-v1.jpg', imageAlt: 'The team at a Reliance Digital Copilot workshop' },
+    },
+    {
+        slug: 'eggholic',
+        name: 'Eggholic',
+        kind: 'growth',
+        tag: 'Restaurant chain, USA and Canada',
+        line: 'One menu, 30 outlets, and a different price at each.',
+        big: { value: '30+', label: 'outlets, each with its own ads' },
+        facts: [['30+', 'outlets'], ['2', 'countries'], ['1', 'ad setup for all of them']],
+        problemTitle: 'The wrong price in the right ad',
+        problem: 'Eggholic sells the same food everywhere, but each outlet has its own prices. One national ad would show most people the wrong number. And many customers simply walk in, which online reports miss.',
+        did: [
+            ['Prices by outlet', 'Each location got its own catalogue, so ads show what that outlet charges.'],
+            ['Ads near the door', 'Google ads for people already looking for food, and Instagram and Facebook offers for people close by.'],
+            ['Every order counted once', 'We fixed the tracking first, so the numbers could be trusted.'],
+            ['Found on the map', 'Local search work for all the outlets, by city and neighbourhood.'],
+        ],
+        meta: { title: 'Eggholic case study: local ads for 30+ outlets | newbi.live', description: 'How Newbi runs ads and local search for Eggholic, a restaurant chain with more than 30 outlets across the USA and Canada.' },
+    },
+    {
+        slug: 'the-face-company',
+        name: 'The Face Company',
+        kind: 'growth',
+        tag: 'Skin clinic, South Delhi',
+        line: 'The ads worked. Nobody was picking up the phone.',
+        big: { value: '60%', label: 'of appointments become patients' },
+        facts: [['60%', 'of appointments become patients'], ['1', 'place for every enquiry']],
+        problemTitle: 'Paid for, then lost',
+        problem: 'People saw the ads and asked for an appointment. Then they waited. Calls didn’t connect, callbacks didn’t happen, and some went to another clinic. Nobody could tell which enquiries mattered most.',
+        did: [
+            ['Every enquiry caught', 'Each one is saved and passed on the moment it arrives.'],
+            ['Ready people first', 'Enquiries are ranked, so the team calls the people ready to book.'],
+            ['WhatsApp for the rest', 'Everyone else hears from the clinic until they’re ready.'],
+            ['A clearer offer', 'The clinic now leads with full treatment plans, not single visits.'],
+        ],
+        meta: { title: 'The Face Company case study: more enquiries into patients | newbi.live', description: 'How Newbi rebuilt the path from enquiry to appointment for The Face Company, a South Delhi skin clinic. 60% of appointments now become patients.' },
+    },
+];
+
+export const casePath = (slug) => `/work/${slug}`;
+export const findCase = (slug) => CASES.find((c) => c.slug === slug) || null;

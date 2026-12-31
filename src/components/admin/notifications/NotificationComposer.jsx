@@ -132,7 +132,7 @@ const NotificationComposer = ({ open, onClose }) => {
             bodyClassName="space-y-7"
             footer={(
                 <div className="space-y-2">
-                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
                     <div className="flex gap-2">
                         <Button variant="secondary" className="h-12" onClick={onClose} disabled={sending}>Cancel</Button>
                         <Button variant="accent" className="h-12 flex-1" onClick={send} disabled={sending}>
@@ -203,7 +203,7 @@ const NotificationComposer = ({ open, onClose }) => {
                     <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-bold leading-snug">{form.title || 'Your title'}</span>
                         {form.content && <span className="mt-0.5 block text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{form.content}</span>}
-                        <span className="mt-1 block text-[12px] text-gray-400">just now</span>
+                        <span className="mt-1 block text-[12px] text-gray-500">just now</span>
                     </span>
                 </div>
             </Section>

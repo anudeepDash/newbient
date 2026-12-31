@@ -17,7 +17,8 @@ const METHODS = [
 ];
 
 const PayMethodButtons = ({ onPick, disabled, label = (s) => s, className }) => (
-    <div className={cn('grid grid-cols-2 gap-2', className)}>
+    // One column on phones: side by side, a tile had room for about six letters beside its icon ("Netbankin", "GPay, …").
+    <div className={cn('grid grid-cols-1 gap-2 min-[420px]:grid-cols-2', className)}>
         {METHODS.map(([key, Icon, name, hint]) => (
             <button
                 key={key}
@@ -29,7 +30,8 @@ const PayMethodButtons = ({ onPick, disabled, label = (s) => s, className }) => 
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-800 transition-colors group-hover:bg-gray-900 group-hover:text-white dark:bg-white/[0.08] dark:text-zinc-100 dark:group-hover:bg-white dark:group-hover:text-black"><Icon size={17} /></span>
                 <span className="min-w-0">
                     <span className="block text-[13.5px] font-bold leading-tight text-gray-900 dark:text-white">{label(name)}</span>
-                    <span className="block truncate text-[11.5px] text-gray-500 dark:text-zinc-400">{label(hint)}</span>
+                    {/* Two lines at most: cut to one, a narrow phone showed "GPay, …" and "Credit …". */}
+                    <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-tight text-gray-600 dark:text-zinc-400">{label(hint)}</span>
                 </span>
             </button>
         ))}

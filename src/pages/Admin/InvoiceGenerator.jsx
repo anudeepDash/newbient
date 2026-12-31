@@ -891,7 +891,7 @@ const InvoiceGenerator = () => {
         const problem = gstinProblem(value);
         const state = stateOfGstin(value);
         if (!cleanGstin(value)) return null;
-        if (problem === 'shape') return <span className="text-red-600 dark:text-red-400">15 characters, like 07AAACN1234F1Z5</span>;
+        if (problem === 'shape') return <span className="text-red-700 dark:text-red-400">15 characters, like 07AAACN1234F1Z5</span>;
         return (
             <span className={problem === 'checksum' ? accent('amber').text : accent('green').text}>
                 {state?.name}{problem === 'checksum' ? ' · check for a typo' : ' · looks right'}
@@ -1076,7 +1076,7 @@ const InvoiceGenerator = () => {
                                                 <div className="mb-3 flex items-center justify-between gap-2">
                                                     <span className="flex items-center gap-2 text-[13px] font-bold">
                                                         <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg text-[12px]', a.chip)}>{idx + 1}</span>
-                                                        {item.name || item.description ? <span className="line-clamp-1">{item.name || item.description}</span> : <span className="text-gray-400">New item</span>}
+                                                        {item.name || item.description ? <span className="line-clamp-1">{item.name || item.description}</span> : <span className="text-gray-500">New item</span>}
                                                     </span>
                                                     <Menu trigger={({ toggle }) => (
                                                         <Button size="sm" variant="ghost" onClick={toggle} aria-label={`Actions for item ${idx + 1}`} className="h-10 w-10 px-0"><MoreHorizontal size={16} /></Button>

@@ -40,14 +40,15 @@ export const BriefFiles = ({ campaign, task = null }) => {
                     <li key={`${f.url}-${i}`}>
                         <Link
                             to={appPath(briefViewPath(campaign.id, i, task?.id))}
-                            className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-white/70 px-3.5 py-2.5 ring-1 ring-inset ring-black/[0.07] transition-colors hover:bg-white dark:bg-white/[0.04] dark:ring-white/[0.08] dark:hover:bg-white/[0.07]"
+                            className="flex min-h-[60px] items-start gap-3 rounded-2xl bg-white/70 px-3.5 py-2.5 ring-1 ring-inset ring-black/[0.07] transition-colors hover:bg-white dark:bg-white/[0.04] dark:ring-white/[0.08] dark:hover:bg-white/[0.07]"
                         >
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neon-green/15 text-emerald-700 dark:text-neon-green"><Icon size={18} /></span>
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[15px] font-bold text-gray-900 dark:text-white">{f.name}</span>
-                                <span className="block text-[12.5px] text-gray-500 dark:text-zinc-400">{[t(KIND_LABEL[kind]), fileSizeLabel(f.size), t('Opens here')].filter(Boolean).join(' · ')}</span>
+                            {/* The icon stays with the name when a long one wraps; a short row is still centred on it. */}
+                            <span className="min-w-0 flex-1 self-center">
+                                <span className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-gray-900 dark:text-white">{f.name}</span>
+                                <span className="block text-[12.5px] text-gray-600 dark:text-zinc-400">{[t(KIND_LABEL[kind]), fileSizeLabel(f.size), t('Opens here')].filter(Boolean).join(' · ')}</span>
                             </span>
-                            <ChevronRight size={18} className="shrink-0 text-gray-400" />
+                            <ChevronRight size={18} className="shrink-0 self-center text-gray-400" />
                         </Link>
                     </li>
                 );
@@ -85,7 +86,7 @@ const ScriptCard = ({ script, picked, disabled, busy, onPick }) => {
                 </div>
             </div>
             {picked ? (
-                <p className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-emerald-700 dark:text-neon-green"><CircleCheck size={16} /> {t('Your script')}</p>
+                <p className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-emerald-700 dark:text-neon-green"><CircleCheck size={16} className="icon-first-line" /> {t('Your script')}</p>
             ) : !disabled && (
                 <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={busy} onClick={() => onPick(script.no)}>
                     {t('Pick script {no}', { no: script.no })}
@@ -130,8 +131,8 @@ export const ScriptPicker = ({ campaign, task = null, scripts, canPick, picked, 
         <section className="space-y-3">
             <div>
                 {task
-                    ? <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500 dark:text-zinc-400">{t('Scripts for this deliverable')}</h4>
-                    : <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-400">{t('Scripts')}</h2>}
+                    ? <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{t('Scripts for this deliverable')}</h4>
+                    : <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Scripts')}</h2>}
                 <p className="mt-1 text-[14px] text-gray-600 dark:text-zinc-400">
                     {!canPick
                         ? t('Shortlisted creators pick one of these {count} scripts.', { count: scripts.length })
@@ -167,7 +168,7 @@ export const ScriptPicker = ({ campaign, task = null, scripts, canPick, picked, 
             )}
             {error && <Notice tone="error">{error}</Notice>}
             {canPick && locked && pickedNo === null && (
-                <p className="flex items-center gap-2 text-[13.5px] text-gray-500 dark:text-zinc-400"><Lock size={15} /> {t('Message the team if you need to pick one now.')}</p>
+                <p className="flex items-center gap-2 text-[13.5px] text-gray-600 dark:text-zinc-400"><Lock size={15} className="icon-first-line" /> {t('Message the team if you need to pick one now.')}</p>
             )}
 
             <ol className="space-y-2.5">

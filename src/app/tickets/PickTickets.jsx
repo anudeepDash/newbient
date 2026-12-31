@@ -49,8 +49,8 @@ export const ZoomableMap = ({ children, label }) => {
 const StateLine = ({ state, left }) => {
     const t = useT();
     if (state.state === 'sold_out') return <span className="text-[12px] font-bold text-red-600 dark:text-red-400">{t('Sold out')}</span>;
-    if (state.state === 'upcoming') return <span className="inline-flex items-center gap-1 text-[12px] font-bold text-sky-700 dark:text-sky-300"><Clock size={12} /> {t('On sale {when}', { when: when(state.opensAt) })}</span>;
-    if (state.state === 'closed') return <span className="text-[12px] font-bold text-gray-500">{t('Sale ended')}</span>;
+    if (state.state === 'upcoming') return <span className="inline-flex items-center gap-1 text-[12px] font-bold text-sky-700 dark:text-sky-300"><Clock size={12} className="icon-first-line" /> {t('On sale {when}', { when: when(state.opensAt) })}</span>;
+    if (state.state === 'closed') return <span className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{t('Sale ended')}</span>;
     if (left !== null && left !== undefined && left <= 20) return <span className="text-[12px] font-bold text-amber-600 dark:text-amber-400">{t('Only {count} left', { count: left })}</span>;
     return null;
 };
@@ -78,20 +78,20 @@ export const TierCard = ({ tier, index, co, highlight, trip = false }) => {
                     <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-[16px] font-extrabold leading-tight">{tier.name}</p>
                         {isPresent(tier.badge) && onSale && (
-                            <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">{t(tier.badge)}</span>
+                            <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">{t(tier.badge)}</span>
                         )}
                     </div>
                     <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[17px] font-black tabular-nums text-gray-900 dark:text-white">
                         {tier.price > 0 ? rupees(tier.price) : t('Free')}
-                        {tier.originalPrice && <span className="text-[13px] font-bold text-gray-400 line-through">{rupees(tier.originalPrice)}</span>}
-                        {trip && tier.price > 0 && tier.admits <= 1 && <span className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">{t('per person')}</span>}
-                        {tier.admits > 1 && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400"><Users size={12} /> {trip ? t('For {n} people', { n: tier.admits }) : t('Admits {n}', { n: tier.admits })}</span>}
-                        {trip && isPresent(tier.duration) && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400"><Clock size={12} /> {tier.duration}</span>}
+                        {tier.originalPrice && <span className="text-[13px] font-bold text-gray-600 line-through dark:text-zinc-400">{rupees(tier.originalPrice)}</span>}
+                        {trip && tier.price > 0 && tier.admits <= 1 && <span className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{t('per person')}</span>}
+                        {tier.admits > 1 && <span className="inline-flex gap-1 text-[12px] font-bold text-gray-600 dark:text-zinc-400"><Users size={12} className="icon-first-line" /> {trip ? t('For {n} people', { n: tier.admits }) : t('Admits {n}', { n: tier.admits })}</span>}
+                        {trip && isPresent(tier.duration) && <span className="inline-flex gap-1 text-[12px] font-bold text-gray-600 dark:text-zinc-400"><Clock size={12} className="icon-first-line" /> {tier.duration}</span>}
                     </p>
                     {isPresent(tier.description) && <p className="mt-1.5 text-[13.5px] leading-snug text-gray-600 dark:text-zinc-400">{tier.description}</p>}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <StateLine state={state} left={left} />
-                        {min > 1 && onSale && <span className="text-[12px] font-semibold text-gray-500">{trip ? t('Book {n} or more together', { n: min }) : t('Sold in sets of {n}+', { n: min })}</span>}
+                        {min > 1 && onSale && <span className="text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{trip ? t('Book {n} or more together', { n: min }) : t('Sold in sets of {n}+', { n: min })}</span>}
                     </div>
                     {trip && ((tier.includes || []).length > 0 || (tier.excludes || []).length > 0) && (
                         <details className="group mt-2">
@@ -148,7 +148,7 @@ const PickTickets = ({ event, co }) => {
                     <ZoomableMap label={t('Venue map')}>
                         <VenueMapView map={map} tiers={co.tiers} picked={co.cart} tierLeft={co.tierLeft} onPick={pickable && co.sale.state === 'open' ? pickZone : undefined} dark={dark} />
                     </ZoomableMap>
-                    {pickable && co.sale.state === 'open' && <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Tap a zone to add it, then choose how many below.')}</p>}
+                    {pickable && co.sale.state === 'open' && <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Tap a zone to add it, then choose how many below.')}</p>}
                 </section>
             )}
 
@@ -159,7 +159,7 @@ const PickTickets = ({ event, co }) => {
             </section>
 
             {co.count > 0 && co.orderMax < 20 && (
-                <p className="px-1 text-[12px] text-gray-500 dark:text-zinc-500">{trip ? t('Up to {max} per booking.', { max: co.orderMax }) : t('Up to {max} tickets per booking.', { max: co.orderMax })}</p>
+                <p className="px-1 text-[12px] text-gray-600 dark:text-zinc-400">{trip ? t('Up to {max} per booking.', { max: co.orderMax }) : t('Up to {max} tickets per booking.', { max: co.orderMax })}</p>
             )}
         </div>
     );

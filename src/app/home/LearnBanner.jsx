@@ -33,7 +33,7 @@ const LearnBanner = () => {
     return createPortal(
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-5">
             <section aria-labelledby="nb-learn-title" className="pointer-events-auto relative isolate w-full max-w-[21rem] overflow-hidden rounded-[1.25rem] bg-[#f7f7f3] p-4 text-gray-900 shadow-[0_18px_50px_-14px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-black/[0.06] dark:bg-[#0b0d12] dark:text-white dark:ring-white/10">
-                <BrandLayers mark="small" soft />
+                <BrandLayers mark={false} soft />
                 <div className="relative">
                     <h2 id="nb-learn-title" className="font-heading text-[15px] font-extrabold tracking-[-0.01em]">
                         {t('Home learns what you like')}<span className="text-emerald-600 dark:text-neon-green">.</span>

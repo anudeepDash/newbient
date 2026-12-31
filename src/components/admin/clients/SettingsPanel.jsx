@@ -54,7 +54,7 @@ const SettingsPanel = ({ client, can, save, call }) => {
                 <Panel title="Close or delete">
                     <div className="flex flex-wrap gap-2">
                         <Button onClick={() => (paused ? save({ status: 'active' }) : ask({ title: 'Pause this dashboard?', body: 'The client can’t open it until you turn it on again. Nothing is deleted.', confirmLabel: 'Pause', action: async () => { await save({ status: 'paused' }); } }))}>{paused ? 'Turn on again' : 'Pause'}</Button>
-                        <Button variant="ghost" className="text-red-500" onClick={() => ask({ title: `Delete ${client.name}’s dashboard?`, body: 'Its creatives, ad reports and messages are deleted for good. Campaigns, events, invoices and contracts are not touched. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-delete', {})) navigate('/admin/clients', { replace: true }); } })}>Delete dashboard</Button>
+                        <Button variant="ghost" className="text-red-600 dark:text-red-400" onClick={() => ask({ title: `Delete ${client.name}’s dashboard?`, body: 'Its creatives, ad reports and messages are deleted for good. Campaigns, events, invoices and contracts are not touched. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-delete', {})) navigate('/admin/clients', { replace: true }); } })}>Delete dashboard</Button>
                     </div>
                 </Panel>
             )}

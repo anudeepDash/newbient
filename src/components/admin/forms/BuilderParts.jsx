@@ -143,13 +143,13 @@ export const QuestionCard = ({
                 <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left">
                     <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent(meta.tone).chip)}><Icon size={16} /></span>
                     <span className="min-w-0 flex-1">
-                        <span className={cn('block truncate text-[14px] font-bold', !field.label && 'text-gray-400')}>
+                        <span className={cn('block truncate text-[14px] font-bold', !field.label && 'text-gray-500')}>
                             {isHeading ? '' : `${index + 1}. `}{field.label || 'Untitled question'}
                         </span>
                         <span className="flex items-center gap-1.5 text-[12px] text-gray-500">
                             {meta.label}
                             {field.required && <Badge tone="rose">Required</Badge>}
-                            {problem && !expanded && <span className="flex items-center gap-1 font-semibold text-red-600 dark:text-red-400"><AlertCircle size={12} /> Needs a fix</span>}
+                            {problem && !expanded && <span className="flex items-center gap-1 font-semibold text-red-700 dark:text-red-400"><AlertCircle size={12} /> Needs a fix</span>}
                         </span>
                     </span>
                     <ChevronDown size={16} className={cn('shrink-0 text-gray-400 transition-transform', expanded && 'rotate-180')} />
@@ -210,11 +210,11 @@ export const QuestionCard = ({
 
                     {!isHeading && <Toggle label="Required" hint="People can't submit without answering" checked={Boolean(field.required)} onChange={(v) => onChange({ required: v })} />}
 
-                    {problem && <p role="alert" className="flex items-center gap-1.5 text-[13px] font-semibold text-red-600 dark:text-red-400"><AlertCircle size={14} /> {problem}</p>}
+                    {problem && <p role="alert" className="flex items-center gap-1.5 text-[13px] font-semibold text-red-700 dark:text-red-400"><AlertCircle size={14} /> {problem}</p>}
 
                     <div className="flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
                         <button type="button" onClick={onDuplicate} className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/5"><Copy size={14} /> Duplicate</button>
-                        <button type="button" onClick={onDelete} className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={14} /> Delete</button>
+                        <button type="button" onClick={onDelete} className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={14} /> Delete</button>
                         <button type="button" onClick={onToggle} className="ml-auto h-10 rounded-xl px-3 text-[13px] font-semibold text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/5">Done</button>
                     </div>
                 </div>

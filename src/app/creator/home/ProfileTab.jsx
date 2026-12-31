@@ -13,6 +13,10 @@ import BadgeCheck from '../../../icons/badge-check';
 import UserRound from '../../../icons/user-round';
 import Trash2 from '../../../icons/trash-2';
 import Smartphone from '../../../icons/smartphone';
+import Quote from '../../../icons/quote';
+import Youtube from '../../../icons/youtube';
+import Linkedin from '../../../icons/linkedin';
+import Twitter from '../../../icons/twitter';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
 import { Button, Field, Section, Sheet, TextInput, hasContent } from '../../../components/app';
 import { CREATOR_NICHE_OPTIONS, COLLAB_OPTIONS, GENDER_IDS } from '../../../lib/creator/options';
@@ -80,7 +84,7 @@ const InstagramSection = ({ creator }) => {
             {message && <Notice tone={message.tone}>{message.text}</Notice>}
             {available && (
                 <div className="space-y-2">
-                    <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
+                    <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
                     <Button variant="secondary" icon={Instagram} loading={busy} onClick={connect}>{t('Connect Instagram')}</Button>
                 </div>
             )}
@@ -112,7 +116,7 @@ const DeleteCreatorProfile = () => {
         <>
             <div className="space-y-2 border-t border-black/[0.06] pt-6 dark:border-white/[0.08]">
                 <Button variant="danger" icon={Trash2} onClick={() => { setError(null); setOpen(true); }}>{t('Delete creator profile')}</Button>
-                <p className="px-1 text-[13px] text-gray-500 dark:text-zinc-400">{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
+                <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
             </div>
             <Sheet
                 open={open}
@@ -223,16 +227,16 @@ const ProfileTab = ({ creator, profile }) => {
                 <Field label={t('Gender')} icon={UserRound} value={GENDER_IDS.has(creator.gender) ? t(creator.gender) : null} />
                 <Field label={t('Works on')} icon={Handshake} value={collab} />
                 <Field label={t('Rate')} icon={IndianRupee} value={creator.commercials} />
-                <Field label={t('About')} value={creator.bio} valueClassName="font-medium" />
-                <Field label="YouTube" value={creator.youtube ? `@${String(creator.youtube).replace(/^@/, '')}` : null} href={creator.youtube ? `https://youtube.com/@${String(creator.youtube).replace(/^@/, '')}` : undefined} />
-                <Field label="LinkedIn" value={creator.linkedin || null} href={creator.linkedin ? `https://www.linkedin.com/in/${creator.linkedin}` : undefined} />
-                <Field label="X" value={creator.twitter ? `@${String(creator.twitter).replace(/^@/, '')}` : null} href={creator.twitter ? `https://x.com/${String(creator.twitter).replace(/^@/, '')}` : undefined} />
+                <Field label={t('About')} icon={Quote} value={creator.bio} valueClassName="font-medium" />
+                <Field label="YouTube" icon={Youtube} value={creator.youtube ? `@${String(creator.youtube).replace(/^@/, '')}` : null} href={creator.youtube ? `https://youtube.com/@${String(creator.youtube).replace(/^@/, '')}` : undefined} />
+                <Field label="LinkedIn" icon={Linkedin} value={creator.linkedin || null} href={creator.linkedin ? `https://www.linkedin.com/in/${creator.linkedin}` : undefined} />
+                <Field label="X" icon={Twitter} value={creator.twitter ? `@${String(creator.twitter).replace(/^@/, '')}` : null} href={creator.twitter ? `https://x.com/${String(creator.twitter).replace(/^@/, '')}` : undefined} />
             </FieldCard>
             {(!creator.bio || !creator.commercials) && (
                 <button type="button" onClick={openEdit} className="flex w-full items-center justify-between gap-3 rounded-3xl border border-dashed border-black/[0.12] px-5 py-4 text-left dark:border-white/[0.12]">
                     <span>
                         <span className="block text-[15px] font-bold">{t('Add your rates and bio')}</span>
-                        <span className="block text-[13px] text-gray-500 dark:text-zinc-400">{t('Brands use them to pick creators. Takes a minute.')}</span>
+                        <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t('Brands use them to pick creators. Takes a minute.')}</span>
                     </span>
                     <span className="shrink-0 text-[14px] font-bold text-emerald-700 dark:text-neon-green">{t('Add')}</span>
                 </button>

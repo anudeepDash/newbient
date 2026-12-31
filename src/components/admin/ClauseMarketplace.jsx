@@ -97,7 +97,7 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
             </button>
           ) : (
             <span key={e.id} className={cn('inline-flex h-8 items-center gap-1 rounded-full px-3 text-[12px] font-semibold',
-              isMissing ? 'bg-black/[0.04] text-gray-400 dark:bg-white/[0.05]' : 'bg-emerald-500/10 text-emerald-700 dark:text-neon-green')}>
+              isMissing ? 'bg-black/[0.04] text-gray-600 dark:text-zinc-400 dark:bg-white/[0.05]' : 'bg-emerald-500/10 text-emerald-700 dark:text-neon-green')}>
               {!isMissing && <Check size={12} />} {e.label}
             </span>
           );
@@ -122,7 +122,7 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
                   !included && 'opacity-60')}>
                 <div className="flex items-center gap-2 p-2 pl-3">
                   {!disabled && onToggleClause && <GripVertical size={15} className="hidden shrink-0 cursor-grab text-gray-300 sm:block dark:text-zinc-600" aria-hidden="true" />}
-                  <span className="w-6 shrink-0 text-[12px] font-bold tabular-nums text-gray-400">{idx + 1}.</span>
+                  <span className="w-6 shrink-0 text-[12px] font-bold tabular-nums text-gray-500">{idx + 1}.</span>
                   <button type="button" onClick={() => setExpanded(open ? null : clause.id)} aria-expanded={open} className="min-w-0 flex-1 py-1.5 text-left">
                     <span className="block truncate text-[14px] font-bold">{clause.title || 'Untitled clause'}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -173,7 +173,7 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="text-[12px] font-bold text-gray-500">Wording</span>
                             {onRefineClick && (
-                              <button type="button" onClick={() => onRefineClick(`clauses[${clause.id}]`, clause.title, clause.content)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-600 hover:bg-violet-500/10 dark:text-violet-300">
+                              <button type="button" onClick={() => onRefineClick(`clauses[${clause.id}]`, clause.title, clause.content)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-300">
                                 <Sparkles size={13} /> Improve with AI
                               </button>
                             )}
@@ -189,7 +189,7 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
                             {included ? 'In the contract' : 'Left out of the contract'}
                           </button>
                           {onRemoveClause && (
-                            <Button variant="ghost" size="sm" onClick={() => remove(clause)} className="text-red-500 hover:text-red-600"><Trash2 size={14} /> Remove</Button>
+                            <Button variant="ghost" size="sm" onClick={() => remove(clause)} className="text-red-600 dark:text-red-400 hover:text-red-600"><Trash2 size={14} /> Remove</Button>
                           )}
                         </div>
                       </>

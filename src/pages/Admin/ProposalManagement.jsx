@@ -354,7 +354,7 @@ const ProposalManagement = () => {
                                     <div className="mt-1 space-y-0.5 text-[12px] text-gray-500">
                                         <p>Created {formatDay(created)}</p>
                                         <p className={cn(viewed && 'font-semibold text-purple-700 dark:text-purple-400')}>{viewed ? `Viewed ${relative(viewed)} · ${views} ${views === 1 ? 'view' : 'views'}` : 'Not opened yet'}</p>
-                                        {expiry && state !== 'accepted' && state !== 'declined' && <p className={cn(state === 'expired' && 'text-amber-600 dark:text-amber-400')}>{state === 'expired' ? 'Expired' : 'Valid until'} {formatDay(expiry)}</p>}
+                                        {expiry && state !== 'accepted' && state !== 'declined' && <p className={cn(state === 'expired' && 'text-amber-700 dark:text-amber-400')}>{state === 'expired' ? 'Expired' : 'Valid until'} {formatDay(expiry)}</p>}
                                         {state === 'accepted' && p.approvalMetadata?.signedBy && <p className="text-emerald-700 dark:text-neon-green">Signed by {p.approvalMetadata.signedBy}</p>}
                                     </div>
                                     <div className="relative z-10 mt-4 flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">

@@ -110,7 +110,7 @@ export default function PaymentClaimReview({ invoice, onApprove, onDecline }) {
                             : `Check your bank for ${inr(balance)} before confirming. Confirming records it as paid.`}
                     </p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Button variant="ghost" className="h-11 text-red-500 hover:text-red-600" onClick={() => setConfirm('decline')}><XCircle size={15} /> Decline</Button>
+                        <Button variant="ghost" className="h-11 text-red-600 dark:text-red-400 hover:text-red-600" onClick={() => setConfirm('decline')}><XCircle size={15} /> Decline</Button>
                         <Button variant="success" className="h-11" onClick={() => setConfirm('approve')}><CheckCircle size={15} /> Confirm payment</Button>
                     </div>
                 </>

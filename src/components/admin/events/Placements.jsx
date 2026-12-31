@@ -17,7 +17,7 @@ const Placements = ({ form, draft }) => {
             <p className="mb-2 text-[12px] font-bold text-gray-500">{draft ? 'After you publish, it shows in' : 'Shows in'}</p>
             <ul className="space-y-1.5">
                 {rows.map(r => (
-                    <li key={r.label} className={cn('flex items-center gap-2 text-[13px] font-semibold', !r.on && 'text-gray-400 dark:text-zinc-600')}>
+                    <li key={r.label} className={cn('flex items-center gap-2 text-[13px] font-semibold', !r.on && 'text-gray-500 dark:text-zinc-400')}>
                         {r.on ? <Check size={14} className="text-emerald-600 dark:text-neon-green" /> : <Minus size={14} />} {r.label}
                     </li>
                 ))}

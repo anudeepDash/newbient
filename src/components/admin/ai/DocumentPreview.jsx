@@ -93,7 +93,7 @@ const DocumentPreview = ({ module, doc, contractPages, className }) => {
                                     <PaperPage module={module} doc={data} pages={pages} idx={idx} />
                                 </div>
                             </div>
-                            <p className="mt-1.5 text-center text-[11px] font-semibold text-gray-400">Page {idx + 1}</p>
+                            <p className="mt-1.5 text-center text-[11px] font-semibold text-gray-500">Page {idx + 1}</p>
                         </div>
                     ))}
                 </div>

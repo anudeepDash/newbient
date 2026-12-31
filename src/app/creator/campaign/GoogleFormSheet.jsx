@@ -61,7 +61,7 @@ const GoogleFormSheet = ({ open, onClose, title, embedUrl, openUrl, external = f
         >
             <div className="flex h-full min-h-[60dvh] flex-col md:min-h-[62dvh]">
                 {openUrl && (
-                    <p className="shrink-0 border-b border-black/[0.06] px-5 py-2 text-[12px] text-gray-500 dark:border-white/[0.06] dark:text-zinc-400">
+                    <p className="shrink-0 border-b border-black/[0.06] px-5 py-2 text-[12px] text-gray-600 dark:border-white/[0.06] dark:text-zinc-400">
                         {t('Not loading?')} <a href={openUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-gray-900 underline decoration-neon-green decoration-2 underline-offset-2 dark:text-white">{t('Open it in Google Forms')}</a>
                     </p>
                 )}

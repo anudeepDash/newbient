@@ -46,7 +46,7 @@ const Badge = ({ count, compact }) => {
     return compact ? (
         <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-neon-pink ring-2 ring-white dark:ring-[#0b0c11]" />
     ) : (
-        <span className="ml-auto min-w-[20px] rounded-full bg-pink-500/15 px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-pink-600 dark:bg-neon-pink/15 dark:text-neon-pink">
+        <span className="ml-auto min-w-[20px] rounded-full bg-pink-500/15 px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-pink-700 dark:bg-neon-pink/15 dark:text-neon-pink">
             {count > 99 ? '99+' : count}
         </span>
     );
@@ -194,7 +194,7 @@ const AdminShell = () => {
                         onClick={openPalette}
                         title="Search (⌘K)"
                         className={cn(
-                            'flex h-10 w-full items-center gap-2.5 rounded-xl border border-black/[0.08] bg-black/[0.02] text-[13px] font-medium text-gray-500 transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-500 dark:hover:border-white/15',
+                            'flex h-10 w-full items-center gap-2.5 rounded-xl border border-black/[0.08] bg-black/[0.02] text-[13px] font-medium text-gray-500 transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/15',
                             collapsed ? 'justify-center' : 'px-3'
                         )}
                     >
@@ -212,7 +212,7 @@ const AdminShell = () => {
                     {nav.map(group => (
                         <div key={group.id} className="space-y-0.5">
                             {!collapsed ? (
-                                <p className="px-3 pb-1 text-[12px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
+                                <p className="px-3 pb-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400">{group.title}</p>
                             ) : (
                                 group.id !== 'overview' && <div className="mx-auto mb-2 h-px w-6 bg-black/[0.08] dark:bg-white/[0.08]" />
                             )}
@@ -323,7 +323,7 @@ const AdminShell = () => {
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
                                     'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors',
-                                    active ? accent(item.accent).text : 'text-gray-400 dark:text-zinc-500'
+                                    active ? accent(item.accent).text : 'text-gray-500 dark:text-zinc-400'
                                 )}
                             >
                                 {active && <span className={cn('absolute top-0 h-0.5 w-8 rounded-full', accent(item.accent).dot)} />}
@@ -340,7 +340,7 @@ const AdminShell = () => {
                         onClick={() => setSheetOpen(true)}
                         className={cn(
                             'relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold',
-                            !activeInTabs || sheetOpen ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-zinc-500'
+                            !activeInTabs || sheetOpen ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-zinc-400'
                         )}
                     >
                         {!activeInTabs && !sheetOpen && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-neon-green" />}
@@ -419,7 +419,7 @@ const AdminShell = () => {
 
                                 {nav.map(group => (
                                     <div key={group.id} className="space-y-2">
-                                        <p className="px-1 text-[12px] font-bold text-gray-400 dark:text-zinc-500">{group.title}</p>
+                                        <p className="px-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400">{group.title}</p>
                                         <div className="grid grid-cols-2 gap-2">
                                             {group.items.map(item => {
                                                 const Icon = item.icon;
@@ -440,7 +440,7 @@ const AdminShell = () => {
                                                         </span>
                                                         <span className="truncate">{item.name}</span>
                                                         {item.badgeKey && badges[item.badgeKey] > 0 && (
-                                                            <span className="ml-auto rounded-full bg-pink-500 px-1.5 text-[11px] font-bold text-white dark:bg-neon-pink dark:text-black">{badges[item.badgeKey]}</span>
+                                                            <span className="ml-auto rounded-full bg-pink-700 px-1.5 text-[11px] font-bold text-white dark:bg-neon-pink dark:text-black">{badges[item.badgeKey]}</span>
                                                         )}
                                                     </Link>
                                                 );

@@ -37,7 +37,7 @@ export default function HomePage() {
     return (
         <div>
             {/* The admin's Creators switch (home_creators) takes that sticker away. */}
-            <Hero onChooseAudience={setAudience} hide={off('home_creators') ? 'create' : ''} />
+            <Hero onChooseAudience={setAudience} hide={off('home_creators') ? 'create' : ''} events={off('home_upcoming') ? [] : feed?.events} />
             {!off('home_upcoming') && <Upcoming events={feed?.events || []} />}
             {!off('home_portfolio') && <CaseStudies items={feed?.caseStudies} />}
             {!off('home_clients') && <Proof clients={feed?.clients} stats={feed?.settings?.stats} />}

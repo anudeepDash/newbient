@@ -145,7 +145,7 @@ const NumberPane = ({ status, onClose }) => {
                             )}
                             {lastSend && (
                                 <p className={cn('text-[13px]', MUTED)}>
-                                    Last message {when(lastSend.at)}{lastSend.template ? ` (${lastSend.template})` : ''}: <span className={cn('font-semibold', lastSend.status === 'failed' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-neon-green')}>{lastSend.status}</span>
+                                    Last message {when(lastSend.at)}{lastSend.template ? ` (${lastSend.template})` : ''}: <span className={cn('font-semibold', lastSend.status === 'failed' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-neon-green')}>{lastSend.status}</span>
                                     {lastSend.status === 'failed' && lastSend.error ? ` · ${lastSend.error}` : ''}
                                 </p>
                             )}

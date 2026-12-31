@@ -452,7 +452,7 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
                             <p className="text-[11px] text-gray-500">Send the message in WhatsApp, then come back here: the next creator loads by itself. On a computer, Enter opens the chat and S skips.</p>
                         </div>
                     ) : (
-                        <div className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-emerald-600 dark:text-neon-green">
+                        <div className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-emerald-700 dark:text-neon-green">
                             <CheckCircle2 size={16} /> Queue finished.
                         </div>
                     )}
@@ -492,7 +492,7 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
                         <span className="inline-flex items-center gap-1.5"><Bell size={13} className="text-violet-500" /> {plan.app.length} in the app</span>
                         <span className="inline-flex items-center gap-1.5"><MessageCircle size={13} className="text-emerald-500" /> {plan.wa.length} on WhatsApp{wame ? ` (${wameLeft} left today)` : ''}</span>
                         <span className="inline-flex items-center gap-1.5"><Mail size={13} className="text-sky-500" /> {plan.mail.length} by email</span>
-                        {plan.skipped > 0 && <span className="text-amber-600">{plan.skipped} skipped (no {channel === 'email' ? 'email' : 'phone'})</span>}
+                        {plan.skipped > 0 && <span className="text-amber-700 dark:text-amber-400">{plan.skipped} skipped (no {channel === 'email' ? 'email' : 'phone'})</span>}
                     </div>
                     <div className="flex gap-2">
                         <Menu align="left" trigger={({ toggle: open }) => (
@@ -627,14 +627,14 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
                                                     {[p.cityName || 'No city', p.phone ? prettyPhone(p.phone) : p.email || 'No contact'].join(' · ')}
                                                 </p>
                                                 {(p.blockedWhy && p.stage === 'blocked') ? (
-                                                    <p className="truncate text-[11px] font-semibold text-amber-600">{p.blockedWhy}</p>
+                                                    <p className="truncate text-[11px] font-semibold text-amber-700 dark:text-amber-400">{p.blockedWhy}</p>
                                                 ) : p.sentDays !== null && p.stage !== 'joined' ? (
-                                                    <p className="truncate text-[11px] text-gray-400">Invited {ago(p.sentDays)}{p.c.inviteLinkChannel ? ` by ${p.c.inviteLinkChannel}` : ''}</p>
+                                                    <p className="truncate text-[11px] text-gray-500">Invited {ago(p.sentDays)}{p.c.inviteLinkChannel ? ` by ${p.c.inviteLinkChannel}` : ''}</p>
                                                 ) : null}
                                             </button>
                                             <Badge tone={cfg.tone} className="hidden sm:inline-flex">{cfg.label}</Badge>
                                             {canWhatsApp && (
-                                                <Button size="sm" variant="secondary" onClick={() => openWhatsApp(p)} aria-label="Send on WhatsApp" className="w-9 px-0 text-emerald-600">
+                                                <Button size="sm" variant="secondary" onClick={() => openWhatsApp(p)} aria-label="Send on WhatsApp" className="w-9 px-0 text-emerald-700 dark:text-emerald-400">
                                                     <MessageCircle size={15} />
                                                 </Button>
                                             )}

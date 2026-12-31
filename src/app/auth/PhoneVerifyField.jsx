@@ -81,7 +81,7 @@ const PhoneVerifyField = ({ initialPhone = '', onVerified, label = 'Mobile numbe
                     <Button className="w-full bg-[#25D366]" icon={WhatsAppLogo} onClick={() => sendBy('whatsapp')} loading={phone.isSending && via === 'whatsapp'} disabled={!number.trim() || via === 'sms'}>
                         {t('Get code on WhatsApp')}
                     </Button>
-                    <p className="text-[12px] text-gray-500 dark:text-zinc-400">
+                    <p className="text-[12px] text-gray-600 dark:text-zinc-400">
                         {phone.smsFailed
                             ? t('Texts aren’t getting through right now. Get the code on WhatsApp instead.')
                             : t('Same 6-digit code, sent to your WhatsApp instead of by SMS.')}
@@ -111,12 +111,14 @@ const PhoneVerifyField = ({ initialPhone = '', onVerified, label = 'Mobile numbe
                             if (next.length === 6) phone.verify(next);
                         }}
                         inputClassName="tracking-[0.4em] text-center font-mono"
+                        // Under the code itself, not below the resend links.
+                        error={phone.error || undefined}
                     />
                     <div className="flex items-center justify-between gap-3">
                         <button
                             type="button"
                             onClick={() => { setCode(''); phone.reset(); }}
-                            className="h-10 text-[13px] font-semibold text-gray-500 underline-offset-2 hover:underline dark:text-zinc-400"
+                            className="h-10 text-[13px] font-semibold text-gray-600 underline-offset-2 hover:underline dark:text-zinc-400"
                         >
                             {t('Change number')}
                         </button>
@@ -124,11 +126,12 @@ const PhoneVerifyField = ({ initialPhone = '', onVerified, label = 'Mobile numbe
                             {t('Verify')}
                         </Button>
                     </div>
+                    <div>
                     <button
                         type="button"
                         disabled={phone.cooldown > 0 || phone.isSending}
                         onClick={() => sendBy(phone.channel || 'sms', phone.phone)}
-                        className="text-[13px] font-semibold text-gray-500 disabled:opacity-60 dark:text-zinc-400"
+                        className="block h-10 text-[13px] font-semibold text-gray-600 disabled:opacity-60 dark:text-zinc-400"
                     >
                         {phone.cooldown > 0 ? t('Resend code in {seconds}s', { seconds: phone.cooldown }) : t('Resend code')}
                     </button>
@@ -137,7 +140,7 @@ const PhoneVerifyField = ({ initialPhone = '', onVerified, label = 'Mobile numbe
                             type="button"
                             disabled={phone.isSending}
                             onClick={() => { setCode(''); phone.sendViaSms(); }}
-                            className="block text-[13px] font-semibold text-gray-500 underline-offset-2 hover:underline disabled:opacity-60 dark:text-zinc-400"
+                            className="block h-10 text-left text-[13px] font-semibold text-gray-600 underline decoration-black/20 underline-offset-4 disabled:opacity-60 dark:text-zinc-400 dark:decoration-white/25"
                         >
                             {t('No WhatsApp? Get the code by SMS')}
                         </button>
@@ -147,15 +150,16 @@ const PhoneVerifyField = ({ initialPhone = '', onVerified, label = 'Mobile numbe
                             type="button"
                             disabled={phone.isSending}
                             onClick={() => sendBy('whatsapp', phone.phone)}
-                            className="block text-[13px] font-semibold text-gray-500 underline-offset-2 hover:underline disabled:opacity-60 dark:text-zinc-400"
+                            className="block h-10 text-left text-[13px] font-semibold text-gray-600 underline decoration-black/20 underline-offset-4 disabled:opacity-60 dark:text-zinc-400 dark:decoration-white/25"
                         >
                             {t('No SMS? Get the code on WhatsApp')}
                         </button>
                     )}
+                    </div>
                 </div>
             )}
 
-            {phone.error && <p role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400">{phone.error}</p>}
+            {phone.error && !phone.codeSent && <p role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400">{phone.error}</p>}
         </div>
     );
 };

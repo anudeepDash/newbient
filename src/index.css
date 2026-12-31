@@ -4,6 +4,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Admin: small grey words written as plain text-gray-500 are too dark on the dark admin
+   background, so there they take zinc-400, the grey the rest of dark mode uses. A dark:text-…
+   on the element still wins. Document pages (…-page-render) are always white paper: left alone. */
+:where(.dark.admin-route) .text-gray-500:not(:where([class*="-page-render"] *)) { color: #a1a1aa; }
+/* Admin: hint text in empty boxes. A placeholder:text-… on the box still wins. */
+:where(.admin-route) input::placeholder,
+:where(.admin-route) textarea::placeholder { color: #6b7280; }
+:where(.dark.admin-route) input::placeholder,
+:where(.dark.admin-route) textarea::placeholder { color: #a1a1aa; }
+
 @layer base {
   :root {
     --safe-area-inset-top: env(safe-area-inset-top, 0px);
@@ -1604,7 +1614,10 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 .theme-ghumi [class~="bg-emerald-500"], .theme-ghumi [class~="bg-emerald-600"] { background-color: var(--g-cobalt) !important; color: #fff !important; }
 .theme-ghumi [class*="bg-emerald-500/"], .theme-ghumi [class*="bg-neon-green/"] { background-color: var(--g-soft) !important; }
 .theme-ghumi [class*="border-emerald-"], .theme-ghumi [class*="border-neon-green"] { border-color: var(--g-accent) !important; }
-.theme-ghumi [class*="ring-emerald-"], .theme-ghumi [class*="ring-neon-green"] { --tw-ring-color: var(--g-accent) !important; }
+/* A text box carries focus:ring-emerald…: its ring turns cobalt only while it has the focus, not all the time. */
+.theme-ghumi [class*="ring-emerald-"]:not([class*="focus:ring-"]), .theme-ghumi [class*="ring-neon-green"]:not([class*="focus:ring-"]),
+.theme-ghumi [class*="focus:ring-emerald-"]:focus { --tw-ring-color: var(--g-accent) !important; }
+.theme-ghumi-panel [data-sheet-footer] { background: var(--g-bar) !important; border-color: var(--g-line) !important; }
 .theme-ghumi [class*="accent-emerald-"] { accent-color: var(--g-cobalt); }
 .theme-ghumi [class*="from-emerald-"] { --tw-gradient-from: var(--g-soft) !important; }
 
@@ -1634,6 +1647,13 @@ body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAA
 @media (prefers-reduced-motion: reduce) {
   .page-sheen { animation: none; opacity: 0; }
 }
+
+/* An icon beside text that can wrap sits on the first line, not the middle of
+   the block. Put this on the icon: its box becomes one text line tall, so a
+   one-line row looks the same as before. The row has to be as tall as its
+   content; where it has a fixed or minimum height, wrap icon and text in an
+   inner <span className="flex gap-2"> first (see BarStatus). */
+.icon-first-line { flex-shrink: 0; align-self: flex-start; height: 1.5em; height: 1lh; }
 
 /* Tick boxes in the site's look: a rounded box that fills with the accent and a drawn tick.
    Only the ones the design already coloured (accent-…); hidden and custom ones are left alone. */

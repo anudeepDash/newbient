@@ -238,7 +238,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
             overlay
             onClose={onClose}
             label={gig.title}
-            hero={<ExpandedHero image={isPresent(gig.image) ? gig.image : null} ambientColor={gig.ambientColor} icon={CARD_TYPES.gig.icon} chips={[{ icon: MapPin, label: gig.city }, { label: closed ? t('Closed') : /fill/i.test(gig.gigStatus || '') ? t('Filling fast') : null }]} />}
+            hero={<ExpandedHero image={isPresent(gig.image) ? gig.image : null} ambientColor={gig.ambientColor} icon={CARD_TYPES.gig.icon} chips={[{ label: closed ? t('Closed') : /fill/i.test(gig.gigStatus || '') ? t('Filling fast') : null }]} />}
             bar={<ActionBar onShare={share} shareLabel="Share gig">{action}</ActionBar>}
         >
             <div ref={topRef} hidden />
@@ -289,7 +289,7 @@ const GigSheet = ({ gigId, item, onClose }) => {
             </Section>
 
             {!uid && !closed && gig.formId && (
-                <p className="px-1 text-[14px] text-gray-500 dark:text-zinc-400">{t('Tap Apply to sign in. Your application is linked to your account, so you can check its status here.')}</p>
+                <p className="px-1 text-[14px] text-gray-600 dark:text-zinc-400">{t('Tap Apply to sign in. Your application is linked to your account, so you can check its status here.')}</p>
             )}
         </ExpandedCard>
     );

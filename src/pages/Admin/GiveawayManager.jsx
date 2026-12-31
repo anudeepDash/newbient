@@ -300,18 +300,18 @@ const GiveawayManager = () => {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {rows.map(e => (
                             <article key={e.g.id} className={cn('flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.g.id && 'opacity-60')}>
-                                <Link to={participantsPath(e.g)} className="relative flex h-40 items-center justify-center overflow-hidden bg-rose-500/10 text-rose-500">
+                                <Link to={participantsPath(e.g)} className="relative flex h-40 items-center justify-center overflow-hidden bg-rose-500/10 text-rose-600 dark:text-rose-400">
                                     {e.g.posterUrl ? <img src={e.g.posterUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Gift size={34} />}
-                                    <span className="absolute left-3 top-3"><Badge tone={GIVEAWAY_STATE[e.state].tone} className="bg-white/90 dark:bg-black/70">{GIVEAWAY_STATE[e.state].label}</Badge></span>
+                                    <span className="absolute left-3 top-3"><Badge tone={GIVEAWAY_STATE[e.state].tone} onImage>{GIVEAWAY_STATE[e.state].label}</Badge></span>
                                 </Link>
                                 <div className="flex flex-1 flex-col p-4">
                                     <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug">{e.g.name || 'Untitled giveaway'}</h3>
                                     <p className="mt-0.5 truncate font-mono text-[12px] text-gray-500">/giveaway/{e.g.slug}</p>
-                                    <p className={cn('mt-2 flex items-center gap-1.5 text-[13px] font-semibold', e.state === 'ended' ? 'text-amber-600 dark:text-amber-400' : 'text-gray-600 dark:text-zinc-300')}><Clock size={13} /> {endsText(e.g, e.state)}</p>
+                                    <p className={cn('mt-2 flex items-center gap-1.5 text-[13px] font-semibold', e.state === 'ended' ? 'text-amber-700 dark:text-amber-400' : 'text-gray-600 dark:text-zinc-300')}><Clock size={13} /> {endsText(e.g, e.state)}</p>
                                     <div className="mb-4 mt-3 grid grid-cols-3 gap-2 text-center">
-                                        <div className="rounded-xl bg-sky-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.count}</p><p className="text-[11px] font-semibold text-gray-500">entries</p></div>
-                                        <div className="rounded-xl bg-violet-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.points}</p><p className="text-[11px] font-semibold text-gray-500">points</p></div>
-                                        <div className="rounded-xl bg-amber-500/[0.1] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.winners.length}</p><p className="text-[11px] font-semibold text-gray-500">winners</p></div>
+                                        <div className="rounded-xl bg-sky-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.count}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">entries</p></div>
+                                        <div className="rounded-xl bg-violet-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.points}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">points</p></div>
+                                        <div className="rounded-xl bg-amber-500/[0.1] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.winners.length}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">winners</p></div>
                                     </div>
                                     {e.winners.length > 0 && <p className="-mt-2 mb-3 truncate text-[12px] text-gray-500"><Trophy size={12} className="mr-1 inline text-amber-500" />{e.winners.map(w => w.name).join(', ')}</p>}
                                     <div className="mt-auto flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">

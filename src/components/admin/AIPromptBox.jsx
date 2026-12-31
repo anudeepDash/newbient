@@ -217,7 +217,7 @@ const AIPromptBox = ({
                     disabled={isGenerating}
                     rows={4}
                     aria-label="Brief for the AI"
-                    className="block min-h-[120px] w-full resize-none rounded-t-2xl bg-transparent px-4 pb-2 pt-3.5 text-[15px] leading-relaxed text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white dark:placeholder:text-zinc-500"
+                    className="block min-h-[120px] w-full resize-none rounded-t-2xl bg-transparent px-4 pb-2 pt-3.5 text-[15px] leading-relaxed text-gray-900 outline-none placeholder:text-gray-500 disabled:opacity-60 dark:text-white dark:placeholder:text-zinc-400"
                 />
 
                 {files.length > 0 && (
@@ -278,9 +278,9 @@ const AIPromptBox = ({
                             </ThemedSelect>
                         </label>
                     )}
-                    <span className="ml-auto hidden text-[12px] text-gray-400 sm:inline">
+                    <span className="ml-auto hidden text-[12px] text-gray-500 sm:inline">
                         {maxChars && total > maxChars * 0.8
-                            ? <span className={tooLong ? 'font-semibold text-red-500' : ''}>{total.toLocaleString('en-IN')} / {maxChars.toLocaleString('en-IN')} characters</span>
+                            ? <span className={tooLong ? 'font-semibold text-red-600 dark:text-red-400' : ''}>{total.toLocaleString('en-IN')} / {maxChars.toLocaleString('en-IN')} characters</span>
                             : '⌘/Ctrl + Enter to generate'}
                     </span>
                     <Button
@@ -296,12 +296,12 @@ const AIPromptBox = ({
             </div>
 
             {tooLong && (
-                <p className="text-[13px] font-semibold text-red-500">
+                <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">
                     The brief is too long ({total.toLocaleString('en-IN')} characters). Trim the text or remove an attachment to stay under {maxChars.toLocaleString('en-IN')}.
                 </p>
             )}
             {error && (
-                <p className="flex items-center gap-2 text-[13px] font-semibold text-red-600 dark:text-red-400"><AlertTriangle size={14} /> {error}</p>
+                <p className="flex items-center gap-2 text-[13px] font-semibold text-red-700 dark:text-red-400"><AlertTriangle size={14} /> {error}</p>
             )}
 
             {isGenerating && (

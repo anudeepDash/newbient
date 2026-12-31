@@ -134,7 +134,7 @@ const PayoutDetailsPage = () => {
                     ? <Notice tone="success" title={t('We’ve paid ₹{amount}.', { amount: Number(d.payout.amount).toLocaleString('en-IN') })}>{t('Thanks for creating with Newbi!')}</Notice>
                     : <Notice tone="success" title={t('Details added. Thank you!')}>{t('We’ll use these for your payout for this campaign. You can change them here until you’re paid.')}</Notice>}
                 <Card>
-                    <p className="flex items-center gap-2 text-[16px] font-bold"><CircleCheck size={18} className="text-emerald-600 dark:text-neon-green" /> {t('We’ll pay you to')}</p>
+                    <p className="flex items-center gap-2 text-[16px] font-bold"><CircleCheck size={18} className="icon-first-line text-emerald-600 dark:text-neon-green" /> {t('We’ll pay you to')}</p>
                     <DetailsSummary details={d.payoutDetails} />
                 </Card>
                 {trust}
@@ -157,7 +157,7 @@ const PayoutDetailsPage = () => {
                     <p className="text-[16px] font-bold">{t('Use the details you gave us before?')}</p>
                     <DetailsSummary details={d.savedPayout} />
                     <Button variant="secondary" loading={saving} onClick={() => save({ useSaved: true })} className="w-full">{t('Yes, pay me here')}</Button>
-                    <p className="text-[13px] text-gray-500 dark:text-zinc-400">{t('Or add different ones below.')}</p>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Or add different ones below.')}</p>
                 </Card>
             )}
             <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-4">

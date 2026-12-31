@@ -188,7 +188,7 @@ const GuestlistEditor = ({ open, onClose, guestlist, onSaved }) => {
             bodyClassName="space-y-7"
             footer={(
                 <div className="space-y-2">
-                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{problem}</p>}
+                    {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
                     <div className="flex gap-2">
                         <Button variant="secondary" className="h-12" onClick={onClose} disabled={saving}>Cancel</Button>
                         <Button variant="accent" type="submit" form="guestlist-editor" className="h-12 flex-1" disabled={saving || uploading}>

@@ -323,7 +323,7 @@ export const PayeeDetailSheet = ({ payee, open, onClose, payees, spends, canDele
                 )}
                 footer={(
                     <div className="flex gap-2">
-                        {canDelete && <Button variant="ghost" className="h-12 text-red-500 hover:text-red-600" onClick={() => onDelete(payee)}><Trash2 size={15} /> Delete</Button>}
+                        {canDelete && <Button variant="ghost" className="h-12 text-red-600 dark:text-red-400 hover:text-red-600" onClick={() => onDelete(payee)}><Trash2 size={15} /> Delete</Button>}
                         <Button variant="secondary" className="h-12 flex-1" onClick={() => copyText(payee.destinationDetails, 'Payment details')} disabled={!payee.destinationDetails}><Copy size={15} /> Copy details</Button>
                         <Button variant="accent" className="h-12 flex-1" onClick={() => onEdit(payee)}><Edit size={15} /> Edit</Button>
                     </div>
@@ -337,7 +337,7 @@ export const PayeeDetailSheet = ({ payee, open, onClose, payees, spends, canDele
                         </div>
                         <div className={cn('rounded-xl p-3', pending ? accent('orange').soft : 'bg-black/[0.03] dark:bg-white/[0.03]')}>
                             <p className="text-[12px] font-bold text-gray-500">To pay</p>
-                            <p className={cn('text-[17px] font-extrabold tabular-nums', pending ? accent('orange').text : 'text-gray-400')}>{inr(pending)}</p>
+                            <p className={cn('text-[17px] font-extrabold tabular-nums', pending ? accent('orange').text : 'text-gray-500')}>{inr(pending)}</p>
                         </div>
                         <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.03]">
                             <p className="text-[12px] font-bold text-gray-500">Payouts</p>

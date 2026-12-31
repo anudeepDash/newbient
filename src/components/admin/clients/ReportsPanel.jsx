@@ -78,7 +78,7 @@ const ReportSheet = ({ report, call, onClose, onDone, ask }) => {
                             <span className="text-[13px] text-gray-500">CSV or Excel. Break it down by day to get the daily chart.</span>
                             <input type="file" accept=".csv,.tsv,.txt,.xlsx" className="sr-only" onChange={(e) => { read(e.target.files?.[0]); e.target.value = ''; }} />
                         </label>
-                        {problem && <p role="alert" className="mt-2 text-[13px] font-semibold text-red-600 dark:text-red-300">{problem}</p>}
+                        {problem && <p role="alert" className="mt-2 text-[13px] font-semibold text-red-700 dark:text-red-300">{problem}</p>}
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 gap-3">{NUMBERS.map(([k, label]) => <Field key={k} label={label} optional={k !== 'spend'}><input inputMode="decimal" className={fieldCls} value={typed[k]} onChange={(e) => setTyped(t => ({ ...t, [k]: e.target.value }))} /></Field>)}</div>
@@ -94,7 +94,7 @@ const ReportSheet = ({ report, call, onClose, onDone, ask }) => {
                 <Field label="Your note" optional hint="What worked, and what you’ll do next"><textarea rows={4} {...field('note', areaCls)} /></Field>
                 <Field label="Link to the full report" optional><input placeholder="https://" inputMode="url" {...field('link')} /></Field>
                 {lines.length > 0 && <div className="rounded-xl bg-black/[0.03] p-4 dark:bg-white/[0.04]"><p className="text-[13px] font-bold">What the client reads</p><ul className="mt-1.5 space-y-1 text-[14px]">{lines.map(l => <li key={l}>{l}</li>)}</ul></div>}
-                {report && <Button variant="ghost" className="text-red-500" onClick={() => ask({ title: 'Delete this report?', body: 'The client won’t see it any more. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-report', { op: 'delete', report: { id: report.id } })) { onClose(); onDone(); } } })}>Delete report</Button>}
+                {report && <Button variant="ghost" className="text-red-600 dark:text-red-400" onClick={() => ask({ title: 'Delete this report?', body: 'The client won’t see it any more. This can’t be undone.', confirmLabel: 'Delete', danger: true, action: async () => { if (await call('client-admin-report', { op: 'delete', report: { id: report.id } })) { onClose(); onDone(); } } })}>Delete report</Button>}
             </div>
         </Sheet>
     );

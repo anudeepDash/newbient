@@ -123,8 +123,8 @@ export const PrizeVault = ({ g, board, now }) => {
             <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl" style={{ background: glow }} aria-hidden="true" />
             <div className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-neon-pink/25 blur-3xl" aria-hidden="true" />
             <div className="relative">
-                <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.22em] text-white/60"><Trophy size={13} className="text-neon-green" /> {t('Up for grabs')}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase tracking-[0.12em] text-white/60 sm:tracking-[0.22em]"><Trophy size={13} className="shrink-0 text-neon-green" /> {t('Up for grabs')}</span>
                     {live ? (
                         <span className="flex items-center gap-1.5 rounded-full bg-neon-green/15 px-2.5 py-1 text-[11px] font-black uppercase tracking-widest text-neon-green">
                             <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-neon-green opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-neon-green" /></span>
@@ -151,7 +151,7 @@ export const PrizeVault = ({ g, board, now }) => {
 
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold text-white/70">
                     {board?.totalEntries > 0 && <span className="flex items-center gap-1.5"><Users size={14} className="text-neon-blue" /> <CountUp value={board.totalEntries} className="font-black text-white" /> {board.totalEntries === 1 ? t('entry') : t('entries')}</span>}
-                    {live && board?.joinedLastHour > 0 && <span className="flex items-center gap-1.5"><Zap size={14} className="text-yellow-300" /> {t('{count} joined in the last hour', { count: board.joinedLastHour })}</span>}
+                    {live && board?.joinedLastHour > 0 && <span className="flex items-center gap-1.5"><Zap size={14} className="icon-first-line text-yellow-300" /> {t('{count} joined in the last hour', { count: board.joinedLastHour })}</span>}
                     {!live && g.winnersOn && <span>{t('Winners announced {date}', { date: new Date(`${g.winnersOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })}</span>}
                 </div>
             </div>
@@ -175,7 +175,7 @@ export const HowItWorks = ({ maxPoints }) => {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black font-heading text-[14px] font-black text-neon-green dark:bg-neon-green dark:text-black">{s.n}</span>
                     <div className="min-w-0">
                         <p className="font-heading text-[15px] font-extrabold leading-tight">{s.title}</p>
-                        <p className="mt-0.5 text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{s.body}</p>
+                        <p className="mt-0.5 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{s.body}</p>
                     </div>
                 </li>
             ))}
@@ -263,24 +263,28 @@ export const QuestRow = ({ task, done, failed, triesLeft, busy, locked, onGo }) 
     const Icon = look.icon;
     const verb = task.type === 'quiz' ? t('Answer') : task.type === 'code' ? t('Unlock') : task.url ? t('Go') : t('Mark done');
     return (
-        <li className={cn('flex items-center gap-3 px-3.5 py-3 transition-colors', ROW, done && 'bg-emerald-500/[0.06] ring-emerald-500/25 dark:bg-neon-green/[0.05] dark:ring-neon-green/20')}>
+        // The label gets the row's full width, and the button shares the points line under it: beside the
+        // label, a button left a phone about ten characters a line ("Watch the / aftermovie / and / subscribe…").
+        <li className={cn('flex items-start gap-3 px-3.5 py-3 transition-colors', ROW, done && 'bg-emerald-500/[0.06] ring-emerald-500/25 dark:bg-neon-green/[0.05] dark:ring-neon-green/20')}>
             <span className={cn('relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', look.bg, look.fg, (locked || failed) && 'opacity-50 grayscale')}>
                 <Icon size={19} />
                 {done && <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white dark:border-[#0b0d12]"><Check size={11} strokeWidth={4} /></span>}
             </span>
-            <div className="min-w-0 flex-1">
-                <p className={cn('text-[15px] font-semibold leading-snug', done && 'text-gray-500 dark:text-zinc-400')}>{task.label}</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-gray-500 dark:text-zinc-500">
-                    <PointsPill points={task.points} done={done} />
-                    {task.type === 'quiz' && !done && !failed && <span>{t('One try')}</span>}
-                    {task.type === 'code' && !done && triesLeft < 5 && <span>{t('{count} tries left', { count: triesLeft })}</span>}
-                    {failed && <span>{t('Missed this one')}</span>}
-                </p>
+            <div className="min-w-0 flex-1 self-center">
+                <p className={cn('break-words text-[15px] font-semibold leading-snug', done && 'text-gray-600 dark:text-zinc-400')}>{task.label}</p>
+                <div className="mt-1.5 flex min-h-[1.5rem] flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <p className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-gray-600 dark:text-zinc-400">
+                        <PointsPill points={task.points} done={done} />
+                        {task.type === 'quiz' && !done && !failed && <span>{t('One try')}</span>}
+                        {task.type === 'code' && !done && triesLeft < 5 && <span>{t('{count} tries left', { count: triesLeft })}</span>}
+                        {failed && <span>{t('Missed this one')}</span>}
+                    </p>
+                    {locked ? <Lock size={16} className="shrink-0 text-gray-400" />
+                        : done ? <span className="shrink-0 text-[13px] font-bold text-emerald-700 dark:text-neon-green">{t('Done')}</span>
+                            : failed ? null
+                                : <Button size="sm" variant={task.type === 'quiz' || task.type === 'code' ? 'primary' : 'secondary'} icon={task.url && !['quiz', 'code'].includes(task.type) ? ExternalLink : undefined} loading={busy} onClick={() => onGo(task)} className="ml-auto shrink-0 whitespace-nowrap">{verb}</Button>}
+                </div>
             </div>
-            {locked ? <Lock size={16} className="shrink-0 text-gray-400" />
-                : done ? <span className="shrink-0 text-[13px] font-bold text-emerald-700 dark:text-neon-green">{t('Done')}</span>
-                    : failed ? null
-                        : <Button size="sm" variant={task.type === 'quiz' || task.type === 'code' ? 'primary' : 'secondary'} icon={task.url && !['quiz', 'code'].includes(task.type) ? ExternalLink : undefined} loading={busy} onClick={() => onGo(task)} className="shrink-0">{verb}</Button>}
         </li>
     );
 };
@@ -290,7 +294,7 @@ export const QuestProgress = ({ done, total, earned, possible }) => {
     const pct = total ? Math.round((done / total) * 100) : 0;
     return (
         <div className="space-y-1.5 px-1">
-            <div className="flex items-center justify-between text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+            <div className="flex items-center justify-between text-[12px] font-bold text-gray-600 dark:text-zinc-400">
                 <span>{t('{done} of {total} done', { done, total })}</span>
                 <span className="tabular-nums">{t('{earned}/{possible} pts', { earned, possible })}</span>
             </div>
@@ -327,15 +331,16 @@ export const DailyBonus = ({ g, me, busy, onClaim }) => {
     const moreDays = lastDay ? lastDay >= tomorrow : true;
     return (
         <div className={cn('space-y-3 p-4', ROW)}>
-            <div className="flex items-center gap-3">
+            {/* On a narrow phone the Claim button drops under the text instead of squeezing it. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-red-500 text-white"><Flame size={20} /></span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[6rem] flex-1">
                     <p className="text-[15px] font-semibold">{t('Daily bonus')}</p>
-                    <p className="text-[12px] text-gray-500 dark:text-zinc-400">{claimed ? (moreDays ? t('Claimed. Come back tomorrow for {points} more.', { points: g.dailyBonus.points }) : t('Claimed. That was the last day.')) : t('{points} points every day you show up', { points: g.dailyBonus.points })}</p>
+                    <p className="text-[12px] text-gray-600 dark:text-zinc-400">{claimed ? (moreDays ? t('Claimed. Come back tomorrow for {points} more.', { points: g.dailyBonus.points }) : t('Claimed. That was the last day.')) : t('{points} points every day you show up', { points: g.dailyBonus.points })}</p>
                 </div>
                 {claimed
-                    ? <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Check size={15} /> {t('Today')}</span>
-                    : <Button size="sm" icon={Gift} loading={busy} onClick={onClaim} className="shrink-0">{t('Claim')}</Button>}
+                    ? <span className="ml-auto flex shrink-0 items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><Check size={15} /> {t('Today')}</span>
+                    : <Button size="sm" icon={Gift} loading={busy} onClick={onClaim} className="ml-auto shrink-0 whitespace-nowrap">{t('Claim')}</Button>}
             </div>
             <div className="flex gap-1.5">
                 {days.map(d => {
@@ -345,7 +350,7 @@ export const DailyBonus = ({ g, me, busy, onClaim }) => {
                     return (
                         <div key={d} className={cn(
                             'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-bold uppercase tracking-wider',
-                            got ? 'bg-gradient-to-b from-orange-400 to-red-500 text-white' : isToday ? 'bg-black/[0.04] ring-2 ring-inset ring-orange-400 dark:bg-white/[0.06]' : 'bg-black/[0.03] text-gray-400 dark:bg-white/[0.04] dark:text-zinc-500',
+                            got ? 'bg-gradient-to-b from-orange-400 to-red-500 text-white' : isToday ? 'bg-black/[0.04] ring-2 ring-inset ring-orange-400 dark:bg-white/[0.06]' : 'bg-black/[0.03] text-gray-600 dark:bg-white/[0.04] dark:text-zinc-400',
                             past && !got && 'opacity-60'
                         )}>
                             <span>{new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
@@ -372,14 +377,14 @@ export const InviteCard = ({ g, me, onShare, onWhatsApp, onStory, onCopy, storyB
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-neon-blue to-neon-purple text-black"><Users size={20} /></span>
                 <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-semibold">{t('Bring your squad')}</p>
-                    <p className="text-[12px] leading-snug text-gray-500 dark:text-zinc-400">
+                    <p className="text-[12px] leading-snug text-gray-600 dark:text-zinc-400">
                         {t('+{points} for every friend who enters with your link', { points: g.referralPoints })}
                         {g.bonusSpinEvery > 0 && <> · {g.bonusSpinEvery === 1 ? t('each one also earns you a spin') : t('every {n} earn you a spin', { n: g.bonusSpinEvery })}</>}
                     </p>
                 </div>
                 <div className="shrink-0 text-right">
                     <p className="font-heading text-[26px] font-black leading-none"><CountUp value={count} /></p>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">{count === 1 ? t('friend') : t('friends')}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-600 dark:text-zinc-400">{count === 1 ? t('friend') : t('friends')}</p>
                 </div>
             </div>
 
@@ -393,7 +398,7 @@ export const InviteCard = ({ g, me, onShare, onWhatsApp, onStory, onCopy, storyB
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                         {milestones.map(m => (
-                            <span key={m.at} className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', count >= m.at ? 'bg-neon-purple/15 text-neon-purple' : 'bg-black/[0.04] text-gray-500 dark:bg-white/[0.06] dark:text-zinc-400')}>
+                            <span key={m.at} className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', count >= m.at ? 'bg-neon-purple/15 text-neon-purple' : 'bg-black/[0.04] text-gray-600 dark:bg-white/[0.06] dark:text-zinc-400')}>
                                 {count >= m.at ? '✓ ' : ''}{t('{n} friends: +{bonus} bonus', { n: m.at, bonus: m.bonus })}
                             </span>
                         ))}
@@ -442,7 +447,7 @@ export const Leaderboard = ({ board, me, myId }) => {
                             {i === 0 && <Crown size={20} className="mb-1 text-yellow-400" />}
                             <span className={cn('flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br font-heading text-[15px] font-black text-black ring-4', s.bg, s.ring, mine && 'outline outline-2 outline-offset-2 outline-neon-green')}>{initials(p.name)}</span>
                             <span className="mt-1.5 max-w-full truncate text-[13px] font-bold">{mine ? t('You') : p.name}</span>
-                            <span className="text-[12px] font-black tabular-nums text-gray-500 dark:text-zinc-400">{p.entryScore} {t('pts')}</span>
+                            <span className="text-[12px] font-black tabular-nums text-gray-600 dark:text-zinc-400">{p.entryScore} {t('pts')}</span>
                             <div className={cn('mt-2 flex w-full items-start justify-center rounded-t-xl bg-gradient-to-b pt-1.5 font-heading text-[20px] font-black text-black/70', s.bg, s.h)}>{s.label}</div>
                         </div>
                     );
@@ -452,7 +457,7 @@ export const Leaderboard = ({ board, me, myId }) => {
                 <ol className={cn('divide-y divide-black/[0.05] px-4 dark:divide-white/[0.06]', ROW)}>
                     {rest.map((p, i) => (
                         <li key={p.id} className={cn('flex items-center gap-3 py-3', p.id === myId && 'font-bold text-emerald-700 dark:text-neon-green')}>
-                            <span className="w-7 text-center text-[13px] font-black text-gray-400">{i + 4}</span>
+                            <span className="w-7 text-center text-[13px] font-black text-gray-600 dark:text-zinc-400">{i + 4}</span>
                             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{p.id === myId ? t('You') : p.name}</span>
                             <span className="text-[14px] font-black tabular-nums">{p.entryScore}</span>
                         </li>

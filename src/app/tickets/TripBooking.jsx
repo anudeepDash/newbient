@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import GlassSelect from '../../components/ui/GlassSelect';
 import { format } from 'date-fns';
 import Check from '../../icons/check';
@@ -29,6 +29,9 @@ import { rupees, ErrorText } from './ticketParts';
  * back here: only "added". Rules and wording live in src/lib/trips.js.
  */
 
+// INPUT is only the look; a dropdown needs the text boxes' height and padding too.
+const SELECT = cn(INPUT, 'h-[52px] px-4');
+
 const day = (d) => (d ? format(new Date(`${String(d).slice(0, 10)}T12:00:00`), 'EEE, d MMM') : '');
 
 /* A photo from the camera or gallery → a JPEG data URL at most 1600px on its long side. */
@@ -55,7 +58,7 @@ const Step = ({ done, n, title, children }) => (
             {done ? <Check size={14} /> : n}
         </span>
         <div className="min-w-0 flex-1">
-            <p className={cn('text-[14.5px] font-bold', done && 'text-gray-500 dark:text-zinc-400')}>{title}</p>
+            <p className={cn('text-[14.5px] font-bold', done && 'text-gray-600 dark:text-zinc-400')}>{title}</p>
             {children}
         </div>
     </li>
@@ -71,6 +74,9 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [problems, setProblems] = useState([]);
+    const formRef = useRef(null);
+    // The first thing to fix, brought into view (a booking of four is a long form).
+    const showProblem = (selector = '[role="alert"]') => setTimeout(() => formRef.current?.querySelector(selector)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
 
     useEffect(() => {
         if (!open) return;
@@ -104,8 +110,8 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
         const details = cleanTripDetails(form, people);
         const found = tripDetailsProblems(details, hasPhoto, data.customer?.phone);
         setProblems(found);
-        if (found.length) { setError(found[0].message); return; }
-        if (!consent) { setError(t('Tick the box to share these details for the trip.')); return; }
+        if (found.length) { setError(found[0].message); showProblem(found.every(p => p.field.endsWith('.photo')) ? '[data-photo-missing]' : undefined); return; }
+        if (!consent) { setError(t('Tick the box to share these details for the trip.')); showProblem('[data-consent]'); return; }
         setBusy(true); setError('');
         const res = await callTicketApi('trip-details-save', { ref: bookingRef, details, consent: true }, { timeoutMs: 25000 });
         setBusy(false);
@@ -120,28 +126,22 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
             footer={(
                 <div className="space-y-3">
                     <ErrorText>{error}</ErrorText>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
-                        <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setError(''); }} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-600" />
-                        <span className="text-[13px] leading-snug text-gray-700 dark:text-zinc-300">
-                            {t('I’m sharing these details, with each traveller’s OK, so Ghumi Ghumi India can run this trip (stays, permits and emergencies). Only the trip team sees them, and they’re deleted {days} days after the trip ends.', { days: ID_RETENTION_DAYS })}
-                        </span>
-                    </label>
                     <Button size="lg" className="w-full" onClick={save} loading={busy} disabled={uploading >= 0}>{t('Save details')}</Button>
                 </div>
             )}>
-            <div className="space-y-5">
+            <div ref={formRef} className="space-y-5">
                 {form.travellers.map((tr, i) => (
                     <section key={i} className="space-y-3 rounded-3xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
                         <h3 className="text-[15px] font-extrabold">
                             {people > 1 ? t('Traveller {n}', { n: i + 1 }) : t('Traveller')}
-                            {(data.booking.names?.[i] || tr.name) && <span className="font-semibold text-gray-500 dark:text-zinc-400"> · {data.booking.names?.[i] || tr.name}</span>}
+                            {(data.booking.names?.[i] || tr.name) && <span className="font-semibold text-gray-600 dark:text-zinc-400"> · {data.booking.names?.[i] || tr.name}</span>}
                         </h3>
                         <TextInput label={t('Full name, as on the ID')} value={tr.name} onChange={(e) => setTraveller(i, { name: e.target.value })} error={bad(`t${i}.name`)} autoComplete="off" />
                         <div className="grid grid-cols-2 gap-3">
                             <TextInput label={t('Age')} type="number" inputMode="numeric" min="1" max="110" value={tr.age} onChange={(e) => setTraveller(i, { age: e.target.value })} error={bad(`t${i}.age`)} />
                             <label className="block">
-                                <span className="mb-1.5 block text-[13px] font-bold">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-500">({t('optional')})</span>}</span>
-                                <GlassSelect className={INPUT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
+                                <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Gender')} {!data.booking.onlyGender && <span className="font-normal text-gray-600 dark:text-zinc-400">({t('optional')})</span>}</span>
+                                <GlassSelect className={SELECT} value={data.booking.onlyGender || tr.gender} disabled={Boolean(data.booking.onlyGender)} onChange={(e) => setTraveller(i, { gender: e.target.value })}>
                                     <option value="">{t('Prefer not to say')}</option>
                                     <option value="female">{t('Female')}</option>
                                     <option value="male">{t('Male')}</option>
@@ -151,8 +151,8 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <label className="block">
-                                <span className="mb-1.5 block text-[13px] font-bold">{t('Government ID')}</span>
-                                <GlassSelect className={cn(INPUT, bad(`t${i}.idType`) && 'ring-2 ring-red-500/60')} value={tr.idType} onChange={(e) => setTraveller(i, { idType: e.target.value })}>
+                                <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Government ID')}</span>
+                                <GlassSelect className={cn(SELECT, bad(`t${i}.idType`) && 'ring-2 ring-red-500/60')} value={tr.idType} onChange={(e) => setTraveller(i, { idType: e.target.value })}>
                                     <option value="">{t('Choose one')}</option>
                                     {ID_TYPES.map(o => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
                                 </GlassSelect>
@@ -161,12 +161,14 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                             <TextInput label={t('ID number')} value={tr.idNumber} onChange={(e) => setTraveller(i, { idNumber: e.target.value })} error={bad(`t${i}.idNumber`)} autoCapitalize="characters" autoComplete="off" />
                         </div>
                         <div>
-                            <label className={cn('relative flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-[14px] font-bold',
+                            <label data-photo-missing={bad(`t${i}.photo`) ? '' : undefined} className={cn('relative flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-[14px] font-bold',
                                 hasPhoto[i] ? 'border-emerald-500/50 text-emerald-700 dark:border-neon-green/40 dark:text-neon-green' : bad(`t${i}.photo`) ? 'border-red-500/60 text-red-600 dark:text-red-400' : 'border-black/20 dark:border-white/20')}>
-                                {hasPhoto[i] ? <Check size={18} className="shrink-0" /> : <Camera size={18} className="shrink-0" />}
-                                <span className="min-w-0 flex-1">
-                                    {uploading === i ? t('Uploading…') : hasPhoto[i] ? t('ID photo added. Tap to replace it') : t('Add a photo of the ID')}
-                                    {!hasPhoto[i] && uploading !== i && <span className="block text-[12px] font-medium text-gray-500 dark:text-zinc-400">{t('The side with the name and number, all four corners in view')}</span>}
+                                <span className="flex min-w-0 flex-1 gap-3">
+                                    {hasPhoto[i] ? <Check size={18} className="icon-first-line" /> : <Camera size={18} className="icon-first-line" />}
+                                    <span className="min-w-0 flex-1">
+                                        {uploading === i ? t('Uploading…') : hasPhoto[i] ? t('ID photo added. Tap to replace it') : t('Add a photo of the ID')}
+                                        {!hasPhoto[i] && uploading !== i && <span className="block text-[12px] font-medium text-gray-600 dark:text-zinc-400">{t('The side with the name and number, all four corners in view')}</span>}
+                                    </span>
                                 </span>
                                 <input type="file" accept="image/*" disabled={uploading >= 0} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t('Photo of the ID for traveller {n}', { n: i + 1 })}
                                     onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) addPhoto(i, f); }} />
@@ -186,11 +188,18 @@ const DetailsSheet = ({ open, onClose, bookingRef, data, onSaved }) => {
                         <TextInput label={t('How they’re related')} value={form.emergency.relation} onChange={(e) => setEmergency({ relation: e.target.value })} error={bad('emergency.relation')} placeholder={t('Mother · Brother · Friend')} autoComplete="off" />
                     </div>
                     <label className="block">
-                        <span className="mb-1.5 block text-[13px] font-bold">{t('Anything the trip team should know')} <span className="font-normal text-gray-500">({t('optional')})</span></span>
-                        <textarea className={cn(INPUT, 'min-h-[84px] py-3')} maxLength={300} value={form.notes} onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))} placeholder={t('Allergies, medicines, food you don’t eat')} />
+                        <span className="mb-1.5 block px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{t('Anything the trip team should know')} <span className="font-normal text-gray-600 dark:text-zinc-400">({t('optional')})</span></span>
+                        <textarea className={cn(INPUT, 'min-h-[84px] px-4 py-3')} maxLength={300} value={form.notes} onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))} placeholder={t('Allergies, medicines, food you don’t eat')} />
                     </label>
                 </section>
 
+                {/* At the end of the form, not in the pinned footer: seven lines there took half a small phone's screen. */}
+                <label data-consent="" className="flex cursor-pointer items-start gap-3 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
+                    <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setError(''); }} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-600" />
+                    <span className="text-[13px] leading-snug text-gray-700 dark:text-zinc-300">
+                        {t('I’m sharing these details, with each traveller’s OK, so Ghumi Ghumi India can run this trip (stays, permits and emergencies). Only the trip team sees them, and they’re deleted {days} days after the trip ends.', { days: ID_RETENTION_DAYS })}
+                    </span>
+                </label>
                 <p className="flex items-start gap-2 px-1 text-[12.5px] leading-snug text-gray-600 dark:text-zinc-400">
                     <ShieldCheck size={15} className="mt-0.5 shrink-0" />
                     {t('ID photos are stored privately, opened only by the Ghumi Ghumi trip team, and deleted {days} days after the trip ends.', { days: ID_RETENTION_DAYS })}
@@ -269,7 +278,7 @@ const TripBooking = ({ bookingRef }) => {
     if (b.state === 'cancelled') {
         return (
             <section className="rounded-3xl border border-red-500/30 bg-red-500/[0.06] p-4" aria-label={t('Trip booking')}>
-                <p className="flex items-center gap-2 text-[15px] font-extrabold text-red-700 dark:text-red-300"><TriangleAlert size={17} /> {t('This booking was cancelled')}</p>
+                <p className="flex items-center gap-2 text-[15px] font-extrabold text-red-700 dark:text-red-300"><TriangleAlert size={17} className="icon-first-line" /> {t('This booking was cancelled')}</p>
                 {b.cancelReason && <p className="mt-1 text-[13.5px] text-gray-700 dark:text-zinc-300">{b.cancelReason}</p>}
             </section>
         );
@@ -291,9 +300,9 @@ const TripBooking = ({ bookingRef }) => {
             </div>
 
             <dl className="grid grid-cols-3 gap-2 text-center">
-                {[[t('Trip total'), rupees(b.total)], [t('Paid'), rupees(b.paid)], [t('Balance'), b.balance > 0 ? rupees(b.balance) : t('None')]].map(([k, v]) => (
-                    <div key={k} className="rounded-2xl bg-white/60 px-2 py-2.5 dark:bg-white/[0.05]">
-                        <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400">{k}</dt>
+                {[[t('Total'), rupees(b.total)], [t('Paid'), rupees(b.paid)], [t('Balance'), b.balance > 0 ? rupees(b.balance) : t('None')]].map(([k, v]) => (
+                    <div key={k} className="rounded-2xl bg-white/60 px-1 py-2.5 dark:bg-white/[0.05]">
+                        <dt className="text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-zinc-400">{k}</dt>
                         <dd className="mt-0.5 text-[16px] font-black tabular-nums">{v}</dd>
                     </div>
                 ))}

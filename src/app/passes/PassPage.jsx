@@ -76,7 +76,7 @@ export const PassMissing = ({ message }) => {
     const t = useT();
     return (
     <div className="mx-auto max-w-md space-y-4 rounded-3xl border border-dashed border-black/[0.1] px-6 py-10 text-center dark:border-white/[0.1]">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-gray-500 dark:bg-white/[0.05] dark:text-zinc-400"><TicketX size={22} /></span>
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-gray-600 dark:bg-white/[0.05] dark:text-zinc-400"><TicketX size={22} /></span>
         <p className="text-[17px] font-bold">{t('Pass not found')}</p>
         <p className="text-[15px] text-gray-600 dark:text-zinc-400">{message}</p>
         <Button variant="secondary" to={appPath('/profile')}>{t('See your passes')}</Button>

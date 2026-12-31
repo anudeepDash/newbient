@@ -73,7 +73,7 @@ const WritePanel = ({ tone, onApply, hasContent }) => {
                 ))}
             </div>
             {busy && <p className="flex items-center gap-2 text-[13px] font-semibold text-gray-500"><RefreshCw size={14} className="animate-spin" /> Writing your proposal. This can take up to 30 seconds.</p>}
-            {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             {done && <p className="flex items-start gap-2 text-[13px] font-semibold text-emerald-700 dark:text-neon-green"><CheckCircle2 size={16} className="mt-0.5 shrink-0" /> {done}</p>}
             <Button variant="accent" className="h-12 w-full" onClick={run} disabled={busy || brief.trim().length < 5}>
                 {busy ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />} {busy ? 'Writing…' : 'Write the proposal'}
@@ -220,7 +220,7 @@ const SeveralPanel = ({ tone, onDone }) => {
                             {!d.savedId && <button type="button" onClick={() => setDrafts(l => l.filter(x => x.key !== d.key))} aria-label="Remove" className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 hover:bg-red-500/10 hover:text-red-500"><Trash2 size={15} /></button>}
                         </div>
                     ))}
-                    {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <Button variant="primary" className="h-12 w-full" onClick={saveAll} disabled={saving || !drafts.some(d => d.data && !d.savedId)}>
                         {saving ? <RefreshCw size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} Save {drafts.filter(d => d.data && !d.savedId).length} as drafts
                     </Button>
@@ -294,7 +294,7 @@ export const RefineSheet = ({ target, onClose }) => {
                     ))}
                 </div>
                 <textarea aria-label="How should it change" rows={3} className={areaCls} value={instruction} onChange={e => setInstruction(e.target.value)} placeholder="Or say how to change it" />
-                {error && <p role="alert" className="text-[13px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
             </div>
         </Sheet>
     );

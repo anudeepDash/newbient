@@ -42,7 +42,7 @@ export const ConfirmSheet = ({ open, onClose, title, children, confirmLabel = 'C
 /** Text count against a soft limit: grey, amber near it, red over. */
 export const CharCount = ({ value, ideal, max }) => {
     const n = String(value || '').length;
-    const tone = n > max ? 'text-red-600 dark:text-red-400' : n >= ideal ? 'text-emerald-600 dark:text-neon-green' : 'text-gray-400';
+    const tone = n > max ? 'text-red-700 dark:text-red-400' : n >= ideal ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-500';
     return <span className={cn('text-[11px] font-semibold tabular-nums', tone)}>{n}/{max}</span>;
 };
 
@@ -115,7 +115,7 @@ export const ImagePicker = ({ label, hint, value, onChange, aspect = 'aspect-vid
             {(label || value) && (
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-bold text-gray-500">{label}{optional && <span className="font-medium"> (optional)</span>}</span>
-                    {value && !uploader.busy && <button type="button" onClick={() => { uploader.reset(); onChange(''); }} className="h-8 text-[12px] font-semibold text-red-500">Remove</button>}
+                    {value && !uploader.busy && <button type="button" onClick={() => { uploader.reset(); onChange(''); }} className="h-8 text-[12px] font-semibold text-red-600 dark:text-red-400">Remove</button>}
                 </div>
             )}
             <label
@@ -145,7 +145,7 @@ export const ImagePicker = ({ label, hint, value, onChange, aspect = 'aspect-vid
                 )}
                 <input type="file" accept="image/*" disabled={uploader.busy} className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploader.upload(f); }} />
             </label>
-            {uploader.error && <p role="alert" className="text-[12px] font-semibold text-red-600 dark:text-red-400">{uploader.error}</p>}
+            {uploader.error && <p role="alert" className="text-[12px] font-semibold text-red-700 dark:text-red-400">{uploader.error}</p>}
             <input
                 className={cn(fieldCls, 'h-11 text-[13px] font-medium')}
                 placeholder="…or paste an image link"

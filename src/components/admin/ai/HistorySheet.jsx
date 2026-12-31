@@ -68,7 +68,7 @@ const HistorySheet = ({ open, onClose, entries, activeId, onOpen, onRemove, onCl
             subtitle="Your recent generations, kept on this device only."
             size="md"
             footer={entries.length > 0 ? (
-                <Button variant="ghost" className="h-11 w-full text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400" onClick={onClear}>
+                <Button variant="ghost" className="h-11 w-full text-red-700 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400" onClick={onClear}>
                     <Trash2 size={15} /> Clear history
                 </Button>
             ) : null}
