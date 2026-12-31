@@ -3,7 +3,7 @@ import BellRing from '../../icons/bell-ring';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
-import { PushOffer } from '../NotificationsSheet';
+import PushOffer from '../PushOffer';
 import { GLASS } from '../pages/parts';
 import { setStudent } from './useCampus';
 

@@ -68,46 +68,35 @@ export const BrandPatch = ({ src, label, className }) => (
 );
 
 /*
- * The small version, for beside a name: the logo itself as a sticker, as wide as the logo
- * is, so a wordmark stays readable at the size of a line of text.
+ * The brand someone is an ambassador for, as a chip: the logo big enough to read, and the
+ * brand's name beside it. With more than one the logos sit in a pile, the front one named;
+ * a tap brings the next to the front.
  */
-/* tucked: behind another in a pile, so it takes that one's size and only its edge shows. */
-const BrandSticker = ({ src, label, className, tucked }) => {
-    const [wide, setWide] = useState(false);
-    return (
-        <span title={label} className={cn('inline-flex h-[1.02em] items-center overflow-hidden rounded-[0.26em] border-[2.5px] border-black bg-white align-[-0.16em] shadow-[2px_2px_0_#000,0_0_0_1.5px_#fff] dark:shadow-[0_0_0_2px_#fff,3px_3px_0_1px_#39FF14]', tucked && 'h-full w-full', className)}>
-            <img src={sizedImage(src, 320)} alt={label} onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setWide(Boolean(h) && w / h >= 1.14); }} className={tucked ? 'h-full w-full object-cover' : cn('h-full w-auto max-w-[3em] object-contain', wide ? 'px-[0.2em] py-[0.1em]' : 'min-w-[0.85em]')} />
-        </span>
-    );
-};
-
-/*
- * One brand: its sticker. More than one: a single pile on the same line, the others peeking
- * out from behind; a tap brings the next one to the front.
- */
-export const BrandStickers = ({ brands, label }) => {
+export const BrandChip = ({ brands }) => {
     const t = useT();
     const on = brands.filter(b => !b.over).slice(0, 4);
     const [first, setFirst] = useState(0);
     if (!on.length) return null;
-    if (on.length === 1) return <BrandSticker src={on[0].logo} label={label(on[0])} className="ml-2 rotate-3" />;
+    const now = on[first % on.length];
+    const many = on.length > 1;
+    const Root = many ? 'button' : 'div';
     return (
-        <button
-            type="button"
-            onClick={() => setFirst(n => (n + 1) % on.length)}
-            aria-label={t('{brands}. Show the next one', { brands: on.map(label).join(', ') })}
-            style={{ marginRight: `${0.34 * (on.length - 1)}em`, WebkitTapHighlightColor: 'transparent' }}
-            className="relative ml-2 inline-flex align-[-0.16em] tracking-[inherit]"
+        <Root
+            {...(many ? { type: 'button', onClick: () => setFirst(n => (n + 1) % on.length), 'aria-label': t('Ambassador for {brands}. Show the next one', { brands: on.map(b => b.brand).join(', ') }) } : {})}
+            style={{ WebkitTapHighlightColor: 'transparent' }}
+            className="flex h-14 min-w-0 max-w-full items-center gap-3 rounded-full bg-white pl-2 pr-5 text-left text-gray-950 ring-2 ring-inset ring-black dark:bg-white/[0.08] dark:text-white dark:ring-white/25"
         >
-            {on.map((b, i) => {
-                const depth = (i - first + on.length) % on.length;
-                return (
-                    <span key={b.id} className={cn('flex transition-transform duration-300 ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none', depth ? 'absolute inset-0' : 'relative')} style={{ zIndex: on.length - depth, transform: `translate(${depth * 0.34}em, ${depth * -0.1}em) rotate(${depth ? 4 + depth * 6 : -3}deg)` }}>
-                        <BrandSticker src={b.logo} label={label(b)} tucked={depth > 0} />
-                    </span>
-                );
-            })}
-        </button>
+            <span className="relative flex h-10 shrink-0" style={{ width: `${2.5 + (on.length - 1) * 0.7}rem` }}>
+                {on.map((b, i) => {
+                    const depth = (i - first + on.length) % on.length;
+                    return <span key={b.id} className="absolute left-0 top-0 transition-transform duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] motion-reduce:transition-none" style={{ zIndex: on.length - depth, transform: `translateX(${depth * 0.7}rem) scale(${1 - depth * 0.1})` }}><BrandLogo src={b.logo} className="h-10 w-10 rounded-full ring-2 ring-white dark:ring-[#1b1e26]" /></span>;
+                })}
+            </span>
+            <span className="min-w-0">
+                <span className="block truncate font-heading text-[16px] font-extrabold leading-tight tracking-[-0.02em]">{now.brand}</span>
+                <span className="block truncate text-[12px] font-semibold leading-tight text-gray-600 dark:text-zinc-400">{many ? t('{n} of {total} brands', { n: (first % on.length) + 1, total: on.length }) : t('Ambassador')}</span>
+            </span>
+        </Root>
     );
 };
 

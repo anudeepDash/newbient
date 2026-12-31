@@ -1,14 +1,11 @@
-# Wakes the mail worker every 15 minutes, so WhatsApp task reminders go out near the time the team set
-# (Vercel's own cron runs it once a day). Each tick drains the mail and WhatsApp queues and picks up due
+# Wakes the mail worker by hand (Actions → Mail tick → Run workflow). Vercel does it every 15 minutes
+# (vercel.json, crons): GitHub's own schedule really ran every 5 to 8 hours, so it was taken off. Each tick drains the mail and WhatsApp queues and picks up due
 # reminders; the heavier campaign sweeps still run at most once an hour.
 #
 # Needs one repository secret: CRON_SECRET, the same value as CRON_SECRET in Vercel.
-# GitHub may start a scheduled run a few minutes late; that's fine here.
 name: Mail tick
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions: {}

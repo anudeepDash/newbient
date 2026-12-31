@@ -589,6 +589,14 @@ export default defineConfig(({ mode }) => {
       // Read by scripts/prerender.mjs (to preload each landing page's chunk), then deleted.
       manifest: true,
       rollupOptions: {
+        // Two of our files that need each other can't start: the app opens to "Something went wrong"
+        // while the tests and the dev server are fine (it happened on 31 Dec 2026). So this warning
+        // stops the build. Usually a page took something out of the shell's own file: give that thing
+        // a file of its own.
+        onwarn(warning, warn) {
+          if (/^Circular chunk/.test(warning.message || '')) throw new Error(`${warning.message} The app would not open. See onwarn in vite.config.js.`);
+          warn(warning);
+        },
         input: {
           main: 'index.html',
           landing: 'landing.html',
