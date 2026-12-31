@@ -5,6 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { sendTransactional } from './_lib/mail/send.js';
 import { isTicketAction, handleTicketAction } from './_lib/tickets.js';
 import { safeSiteOrigin } from './_lib/linkSign.js';
+import { handleGhumiFeed } from './_lib/ghumiFeed.js';
 import { cleanHandle as cleanInstagramHandle, lookupInstagram, readCreatorSettings } from './_lib/instagram.js';
 import { CREATOR_APP_ACTIONS, handleCreatorAppAction } from './_lib/creatorApp.js';
 import { verifyIdTokenSafe } from './_lib/auth.js';
@@ -442,6 +443,9 @@ export default async function handler(req, res) {
     if (!adminDb) {
         return res.status(500).json({ success: false, error: 'Database service unavailable' });
     }
+
+    // Ghumi Ghumi's own website copying its trips' bookings: another server, with its own proof of who it is (api/_lib/ghumiFeed.js).
+    if ((req.query?.action || req.body?.action) === 'ghumi-feed') return handleGhumiFeed(req, res, adminDb);
 
     // Auth token resolution. Optional only for the public actions below.
     let decodedToken = null;
