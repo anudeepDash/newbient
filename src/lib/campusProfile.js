@@ -28,12 +28,15 @@ export const PROFILE_FIELDS = [
     { id: 'linkedin', label: 'LinkedIn', group: 'pages', need: true },
     { id: 'youtube', label: 'YouTube', group: 'pages' },
     { id: 'collegeAddress', label: 'College address', group: 'college', need: true },
-    { id: 'collegeMap', label: 'College on Google Maps', group: 'college', need: true },
+    // Not asked any more: the address finds it on the map (mapOf). Kept for those who gave one.
+    { id: 'collegeMap', label: 'College on Google Maps', group: 'college', past: true },
     { id: 'collegeInstagram', label: 'College’s Instagram', group: 'college', need: true },
     { id: 'clubs', label: 'Clubs, societies or fest teams', group: 'done' },
     { id: 'experience', label: 'What you’ve done before', group: 'done' },
 ];
 export const NEEDS = PROFILE_FIELDS.filter(f => f.need).map(f => f.id);
+/* What students see, in order. */
+export const ASKED = PROFILE_FIELDS.filter(f => !f.past);
 export const labelOf = (id) => PROFILE_FIELDS.find(f => f.id === id)?.label || id;
 
 const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -91,8 +94,11 @@ export const readProfile = (b = {}, needs = []) => {
         const value = typed ? read(b[id]) : '';
         if (typed && !value) errors[id] = wrong || `Check ${label}.`;
         else if (value) profile[id] = value;
-        else if (needs.includes(id)) errors[id] = { year: 'Pick your year.', followers: 'Pick the closest one.' }[id] || 'Add this one.';
+        else if (needs.includes(id) && NEEDS.includes(id)) errors[id] = { year: 'Pick your year.', followers: 'Pick the closest one.' }[id] || 'Add this one.';
     }
     return { profile, errors, ok: !Object.keys(errors).length };
 };
-export const missingFrom = (profile, needs = []) => needs.filter(id => !profile?.[id]);
+/* Only what can still be required: an old programme may list something no longer asked. */
+export const missingFrom = (profile, needs = []) => needs.filter(id => NEEDS.includes(id) && !profile?.[id]);
+/* Where a college is: the link they gave, or a search for it. */
+export const mapOf = (profile, college = '') => profile?.collegeMap || (profile?.collegeAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([college, profile.collegeAddress].filter(Boolean).join(', '))}` : '');

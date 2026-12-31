@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { routeFromPath } from '../api/og.js';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
+import { mapOf } from '../src/lib/campusProfile.js';
 import { EVENTS } from '../api/_lib/notify.js';
 import { handleNbAction } from '../api/_lib/nbPoints.js';
 import { liveListings, fullListing, readListing } from '../api/_lib/showListings.js';
@@ -292,6 +293,17 @@ describe('Campus', () => {
         expect((await call('me', 'riya')).data.student.profile.linkedin).toBe('https://linkedin.com/in/riya');
         await call('leave', 'riya', {});
         expect(JSON.stringify([...db.store.entries()])).not.toContain('9876543210');
+    });
+
+    it('never holds someone up for a detail the form no longer asks for', async () => {
+        await byEmail();
+        const { id } = await newProgram({ needs: ['year'] });
+        db.store.set(`campus_programs/${id}`, { ...db.store.get(`campus_programs/${id}`), needs: ['year', 'collegeMap'] });
+        expect((await call('home', 'riya')).data.programs[0].needs).toEqual(['year']);
+        expect((await call('profile', 'riya', { profile: { year: '2nd year' }, needs: ['year', 'collegeMap'] })).code).toBe(200);
+        expect((await call('ambassador-apply', 'riya', { id, why })).code).toBe(200);
+        expect(mapOf({ collegeAddress: '1 North Road, Delhi' }, 'North City College')).toBe('https://www.google.com/maps/search/?api=1&query=North%20City%20College%2C%201%20North%20Road%2C%20Delhi');
+        expect(mapOf({ collegeMap: 'https://maps.app.goo.gl/abc', collegeAddress: 'x' })).toBe('https://maps.app.goo.gl/abc');
     });
 
     it('shows a live programme to anyone with its link, never a draft, and nothing about who applied', async () => {

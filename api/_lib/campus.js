@@ -40,7 +40,7 @@ import { deletePrivate, readPrivate, savePrivate } from './media.js';
 import { addPoints, readPoints } from './nbPoints.js';
 import { isNear } from '../../src/lib/cityGeo.js';
 import { CAMPUS_BADGES } from '../../src/lib/campusBadges.js';
-import { instagramName, labelOf, missingFrom, readProfile } from '../../src/lib/campusProfile.js';
+import { NEEDS, instagramName, labelOf, missingFrom, readProfile } from '../../src/lib/campusProfile.js';
 import { kindOf } from '../../src/lib/campusRoles.js';
 import { ID_KEEP_DAYS, PROOFS, collegeEmail, collegeKey, emailDomain, missingFromProgram, missingFromTask, programOpen, programOver, readProgram, readStudent, readTask, studentPriceOn, verifiedUntil } from '../../src/lib/campus.js';
 
@@ -285,7 +285,7 @@ const brandsOf = async (db, uid, today, rows = null) => {
 
 const publicProgram = (id, p, a, today) => ({
     id, ...Object.fromEntries(['brand', 'logo', 'about', 'work', 'gets', 'ask', 'city', 'closes', 'starts', 'ends'].map(k => [k, p[k]])),
-    kind: kindOf(p), role: p.role || '', place: p.place || '', hours: p.hours || '', needs: p.needs || [], followers: p.followers || '',
+    kind: kindOf(p), role: p.role || '', place: p.place || '', hours: p.hours || '', needs: (p.needs || []).filter(id => NEEDS.includes(id)), followers: p.followers || '',
     left: Math.max(0, p.places - (p.picked || 0)), open: programOpen(p, today), mine: a ? { status: a.status } : null,
 });
 

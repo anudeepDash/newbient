@@ -8,7 +8,7 @@ import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { sizedImage } from '../../../lib/image';
 import { programOver } from '../../../lib/campus';
-import { PROFILE_FIELDS, enoughFollowers, followersFrom, followersLabel } from '../../../lib/campusProfile';
+import { PROFILE_FIELDS, enoughFollowers, followersFrom, followersLabel, mapOf } from '../../../lib/campusProfile';
 import { kindOf, programWords } from '../../../lib/campusRoles';
 
 /* Shared pieces of Admin → Campus. */
@@ -67,12 +67,12 @@ const Out = ({ href, children }) => <a href={href} target="_blank" rel="noopener
 const insta = (name) => name && <Out href={`https://www.instagram.com/${encodeURIComponent(name)}/`}>@{name}</Out>;
 
 /* What a student keeps on their own profile, as it is now. */
-export const ProfileFacts = ({ profile = {}, course = '', wants = '' }) => {
+export const ProfileFacts = ({ profile = {}, course = '', college = '', wants = '' }) => {
     const show = {
         course, year: profile.year, instagram: insta(profile.instagram),
         followers: profile.followers && <>{followersLabel(profile.followers)}{!enoughFollowers(profile.followers, wants) && <span className="block text-[12px] text-amber-800 dark:text-amber-300">You asked for {followersFrom(wants)}</span>}</>,
         linkedin: profile.linkedin && <Out href={profile.linkedin}>Open profile</Out>, youtube: profile.youtube && <Out href={profile.youtube}>Open channel</Out>,
-        collegeAddress: profile.collegeAddress, collegeMap: profile.collegeMap && <Out href={profile.collegeMap}>Open the map</Out>, collegeInstagram: insta(profile.collegeInstagram),
+        collegeAddress: profile.collegeAddress, collegeMap: mapOf(profile, college) && <Out href={mapOf(profile, college)}>Open the map</Out>, collegeInstagram: insta(profile.collegeInstagram),
     };
     return (
         <>
