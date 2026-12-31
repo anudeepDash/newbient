@@ -494,8 +494,9 @@ const sampleServer = (name, { signedOut = false } = {}) => {
                 return json({
                     success: true,
                     items: [
-                        { campaignId: 'sample-campaign-active', appId: 'app1', title: 'Rooftop Sessions: creator crew (sample)', status: 'message_sent', hubUrl: 'https://app.newbi.live/c/sample-campaign-active' },
-                        { campaignId: 'sample-campaign-applied', appId: 'app2', title: 'Arena weekend: campus ambassadors needed across Hyderabad colleges (sample)', status: 'applied', hubUrl: null },
+                        { campaignId: 'sample-campaign-active', appId: 'app1', title: 'Rooftop Sessions: creator crew (sample)', image: POSTERS.rooftop, status: 'message_sent', hubUrl: 'https://app.newbi.live/c/sample-campaign-active' },
+                        { campaignId: 'sample-campaign-applied', appId: 'app2', title: 'Arena weekend: campus ambassadors needed across Hyderabad colleges (sample)', image: POSTERS.arena, status: 'applied', hubUrl: null },
+                        { campaignId: 'sample-campaign-done', appId: 'app3', title: 'Newbi Live: creators night (sample)', image: POSTERS.live, status: 'paid', hubUrl: 'https://app.newbi.live/c/sample-campaign-done' },
                     ],
                 });
             }
