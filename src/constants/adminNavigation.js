@@ -41,14 +41,17 @@ import Coins from '../icons/coins';
 import Handshake from '../icons/handshake';
 import Plane from '../icons/plane';
 import GraduationCap from '../icons/graduation-cap';
+import ClipboardCheck from '../icons/clipboard-check';
+import HeartHandshake from '../icons/heart-handshake';
 import { CLIENT_WORK_ROLES, FINANCE_ROLES, FULL_ACCESS_ROLES, SCANNER_ROLES, CONTENT_ROLES } from './roles';
 import { GHUMI_ROLES, GHUMI_ONLY_ROLE } from '../lib/trips';
 
 const NOT_SCANNER = { deny: [...SCANNER_ROLES] };
+const CAMPUS_ROLES = ['founder', 'super_admin', 'developer', 'admin'];
 const OPERATIONS = { deny: [...SCANNER_ROLES, 'blog_writer'] };
 
 /*
- * Seven sections, one colour each. A sidebar entry with `tabs` is a small group
+ * One colour for each section. A sidebar entry with `tabs` is a small group
  * of related pages: the sidebar shows one entry, and AdminCommunityHubLayout shows
  * the tabs at the top of each of those pages. Roles and maintenance cards sit on
  * the tabs, so an entry shows when at least one of its tabs does.
@@ -108,6 +111,17 @@ export const ADMIN_NAV_GROUPS = [
         ],
     },
     {
+        // Students at colleges. Their IDs are opened here, so: the same roles the server allows (api/_lib/campus.js CAMPUS_ROLES).
+        id: 'campus',
+        title: 'Campus',
+        items: [
+            { id: 'campus', accent: 'teal', name: 'To check', path: '/admin/campus', icon: ClipboardCheck, exact: true, roles: CAMPUS_ROLES },
+            { id: 'campus-programmes', accent: 'teal', name: 'Programmes', path: '/admin/campus/programmes', icon: HeartHandshake, roles: CAMPUS_ROLES },
+            { id: 'campus-tasks', accent: 'teal', name: 'Tasks', path: '/admin/campus/tasks', icon: ListChecks, roles: CAMPUS_ROLES },
+            { id: 'campus-students', accent: 'teal', name: 'Students', path: '/admin/campus/students', icon: GraduationCap, roles: CAMPUS_ROLES },
+        ],
+    },
+    {
         id: 'community',
         title: 'Community',
         items: [
@@ -119,8 +133,6 @@ export const ADMIN_NAV_GROUPS = [
                     { id: 'forms', name: 'Forms', path: '/admin/forms', icon: ClipboardList, card: 'forms_public', ...OPERATIONS },
                 ],
             },
-            // Student IDs are opened here. Same roles the server allows (api/_lib/campus.js CAMPUS_ROLES).
-            { id: 'campus', accent: 'violet', name: 'Campus', path: '/admin/campus', icon: GraduationCap, roles: ['founder', 'super_admin', 'developer', 'admin'] },
             {
                 id: 'broadcasts-hub', accent: 'violet', name: 'Announcements & mail', icon: Megaphone,
                 tabs: [

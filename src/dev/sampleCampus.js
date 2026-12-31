@@ -51,6 +51,7 @@ const no = (error, code = 'ERROR') => ({ ok: false, code, error });
 
 export const answer = async (action, body = {}, opts = {}) => {
     await new Promise(r => setTimeout(r, 250));
+    if (action.startsWith('admin-')) return (await import('./sampleCampusAdmin.js')).adminAnswer(action, body, { programs: PROGRAMS, tasks: TASKS });
     const s = read();
     if (action === 'me') { save(s); return ok({ student: pub(s), brands: s.brands, colleges: ['North City College', 'Riverside Institute'] }); }
     if (action === 'program') { const p = s.programs.find(x => x.id === opts?.query?.id); return p ? ok({ program: p }) : no('This one isn’t here any more.', 'NOT_FOUND'); }
@@ -94,23 +95,6 @@ export const answer = async (action, body = {}, opts = {}) => {
         const b = s.brands.find(x => x.id === opts?.query?.id && x.over);
         return b ? ok({ certificate: { ...b, ...(opts?.query?.kind || {}), name: s.student.name, college: s.student.college, done: 6 } }) : no('There’s no certificate here.', 'NOT_FOUND');
     }
-    if (action === 'admin-contact') return ok({ email: 'kabir@example.com', phone: '+919000000000', course: 'B.Tech', profile: { year: '3rd year', instagram: 'kabir.sample', followers: '0', linkedin: 'https://www.linkedin.com/in/sample', collegeAddress: '12 Sample Road, Delhi', clubs: 'Music society, photography club' } });
     if (action === 'price') return ok({ code: 'SAMPLE499', price: 499, note: '', platform: 'District' });
-    if (action === 'admin-list') return ok(s.admin || ADMIN);
-    if (action === 'admin-id') return no('Sample students have no photo.');
     return no('This is a sample, so nothing is saved.', 'SAMPLE');
-};
-
-const ADMIN = {
-    today: inDays(0),
-    pending: [{ uid: 's1', status: 'pending', ...RIYA, method: 'id', askedAt: new Date().toISOString(), hasId: true }],
-    students: [{ uid: 's2', status: 'verified', ...RIYA, name: 'Kabir Rao', college: 'Riverside Institute', until: inDays(300), method: 'email', verifiedAt: new Date().toISOString() }],
-    tasks: TASKS.map((t, i) => ({ ...t, status: ['live', 'live', 'live', 'closed', 'draft'][i], taken: 4, done: 2, places: 16, ...(t.ambassadors ? { program: 'p2' } : {}), city: i ? '' : 'Delhi' })),
-    programs: [...PROGRAMS.map((p, i) => ({ ...p, status: 'live', places: 10, picked: i, createdAt: '' })), { ...PROGRAMS[0], id: 'p3', brand: 'Paperplane Notebooks (sample)', logo: BRANDS[1].logo, status: 'ended', places: 5, picked: 1, starts: BRANDS[1].starts, ends: BRANDS[1].ends }, { ...PROGRAMS[0], id: 'p4', brand: 'Draft brand (sample)', logo: '', status: 'draft', places: 0, picked: 0, closes: '', starts: '', ends: '' }],
-    ambassadors: [
-        { id: 'p1_s2', program: 'p1', uid: 's2', brand: PROGRAMS[0].brand, name: 'Kabir Rao', college: 'Riverside Institute', course: 'B.Tech', city: 'Delhi', gradYear: RIYA.gradYear, why: 'I run the music society and know every batch on campus.', answer: 'Music society, debating, the photography club.', instagram: 'kabir.sample', status: 'sent', done: 0, at: new Date().toISOString() },
-        { id: 'p2_s2', program: 'p2', uid: 's2', brand: PROGRAMS[1].brand, name: 'Kabir Rao', college: 'Riverside Institute', course: 'B.Tech', city: 'Delhi', gradYear: RIYA.gradYear, why: 'I already review headphones for friends.', answer: '', instagram: '', status: 'picked', done: 3, at: new Date().toISOString() },
-    ],
-    entries: [{ id: 'e1', task: 't2', uid: 's2', title: TASKS[2].title, name: 'Kabir Rao', college: 'Riverside Institute', points: 30, proof: { text: 'Shared it in the CSE batch group, nine people asked for the link.' }, at: new Date().toISOString() }],
-    domains: { 'northcity.in': 'North City College' },
 };
