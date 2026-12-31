@@ -220,7 +220,7 @@ const ImportSheet = ({ open, onClose, campaign, applications, onImported, onShor
                                         {rows.slice(0, 200).map(r => {
                                             const here = !r.problem && existingPhones.has(r.value.phone);
                                             return (
-                                                <tr key={r.line} className={cn(r.problem && 'bg-rose-500/[0.04]', here && !forPayout && 'opacity-60')}>
+                                                <tr key={r.line} className={cn(r.problem && 'bg-rose-500/[0.04]', here && !forPayout && 'text-gray-500')}>
                                                     <td className="px-3 py-1.5 tabular-nums text-gray-500">{r.line}</td>
                                                     <td className="max-w-[160px] truncate px-3 py-1.5 font-semibold">{r.value.fullName || '—'}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{r.value.phone || '—'}</td>

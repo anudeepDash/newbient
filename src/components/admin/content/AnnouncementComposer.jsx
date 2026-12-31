@@ -296,7 +296,7 @@ export const AnnouncementPreview = ({ data }) => (
     <div className="space-y-4">
         <div>
             <p className="mb-1.5 text-[12px] font-bold text-gray-500">Website banner {!data.isPinned && <Badge tone="gray" className="ml-1">Not pinned</Badge>}</p>
-            <div className={cn('flex h-11 items-center gap-2 overflow-hidden rounded-xl border border-black/[0.06] bg-white px-3 dark:border-white/[0.08] dark:bg-[#0b0d12]', !data.isPinned && 'opacity-50')}>
+            <div className={cn('flex h-11 items-center gap-2 overflow-hidden rounded-xl border border-black/[0.06] bg-white px-3 dark:border-white/[0.08] dark:bg-[#0b0d12]', !data.isPinned && 'border-dashed')}>
                 <p className="flex min-w-0 flex-1 items-center justify-center gap-2 text-[13px]">
                     <Megaphone size={14} className="shrink-0 text-emerald-600 dark:text-neon-green" />
                     <span className="min-w-0 truncate">

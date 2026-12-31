@@ -790,7 +790,7 @@ const AddCreatorModal = ({ onClose, onCreated }) => {
                         <Label optional>Instagram handle</Label>
                         <div className="flex gap-2">
                             <div className="relative min-w-0 flex-1">
-                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-gray-400">@</span>
+                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-gray-500">@</span>
                                 <input
                                     type="text"
                                     name="instagram"

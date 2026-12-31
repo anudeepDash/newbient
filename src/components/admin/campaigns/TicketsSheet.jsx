@@ -466,7 +466,7 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                         const checked = qrPicked.has(e.key);
                                         return (
                                             <li key={e.key}>
-                                                <label className={cn('flex min-h-[52px] cursor-pointer items-center gap-3 px-3 py-2', blocked && 'opacity-60')}>
+                                                <label className={cn('flex min-h-[52px] cursor-pointer items-center gap-3 px-3 py-2', blocked && 'text-gray-500')}>
                                                     <input type="checkbox" className="h-5 w-5 accent-emerald-600" disabled={blocked || sending} checked={checked && !blocked} onChange={() => setQrPicked(s => { const n = new Set(s); if (n.has(e.key)) n.delete(e.key); else n.add(e.key); return n; })} />
                                                     <Avatar src={creatorPhotoOf(e.creator)} name={e.creator.name} size={30} />
                                                     <span className="min-w-0 flex-1">

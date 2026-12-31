@@ -133,7 +133,7 @@ const WinnerDrawSheet = ({ open, onClose, giveaway, entries }) => {
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300"><Users size={20} /></span>
                         <div className="min-w-0">
                             <p className="text-[15px] font-bold">{pool.length} eligible {pool.length === 1 ? 'entry' : 'entries'}</p>
-                            <p className="text-[12px] text-gray-500">
+                            <p className="text-[12px] text-gray-600 dark:text-zinc-400">
                                 {[
                                     left.winners && `${left.winners} already won`,
                                     left.disqualified && `${left.disqualified} disqualified`,

@@ -74,7 +74,7 @@ const RecipientInput = ({ value, onChange, placeholder, autoFocus }) => {
                     onBlur={() => commit()}
                     onPaste={(e) => { const t = e.clipboardData.getData('text'); if (/[,;\s]/.test(t)) { e.preventDefault(); commit(`${draft} ${t}`); } }}
                     placeholder={value.length ? '' : placeholder}
-                    className="h-8 min-w-[10rem] flex-1 bg-transparent px-1 text-[15px] font-semibold outline-none placeholder:font-medium placeholder:text-gray-500"
+                    className="h-8 min-w-[10rem] flex-1 bg-transparent px-1 text-[15px] font-semibold outline-none placeholder:font-medium placeholder:text-gray-500 dark:placeholder:text-zinc-400"
                 />
             </div>
             {bad && <p className="mt-1 text-[12px] font-semibold text-red-700 dark:text-red-400">{bad}</p>}
