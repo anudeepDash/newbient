@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
 import Megaphone from '../../icons/megaphone';
-import ChevronRight from '../../icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
-import { usePublicFeed } from '../usePublicFeed';
 import { greetingFor } from './greeting';
 import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
-import { Card, Button, WhatsAppBadge } from '../../components/app';
+import { Card, Button } from '../../components/app';
 import { appPath } from '../host';
 import { useAuthGate } from '../auth/AuthGate';
 import { missingFields } from '../profile/requirements';
@@ -44,9 +42,8 @@ import WeekendCard from '../picks/WeekendCard';
 import { hasTaste, rankCampaigns, rankOursFirst, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
 import { PageBody } from './PageHeader';
-import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel, GLASS } from './parts';
+import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel } from './parts';
 import { cn, getCampaignSpotsInfo } from '../../lib/utils';
-import { isPresent } from '../../lib/present';
 import { useT } from '../../i18n';
 import { creatorCity, matchesCollege, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
 import { useOutreachMine } from '../creator/home/useOutreachMine';
@@ -62,12 +59,13 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   waiting on us (home/Yours)
  *   creators: open campaigns, best fit first (niche, city, new)
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
- *   the weekend note on WhatsApp in one tap, until it's on
+ *   the weekend note on WhatsApp, one line of text, until it's on
  *   Featured: shows sold elsewhere that the team pinned, and paid placements, which say so
  *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
  * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
  *   three cards in Your move, and a row of student prices and shows (campus/HomeCampus).
- *   everyone else: creator campaigns · the ways in · kinds of show to browse · WhatsApp.
+ *   everyone else: creator campaigns · the ways in · kinds of show to browse.
+ * The WhatsApp community link lives in You, under Shortcuts, not here.
  * Our own (ticket sales, Ghumi Ghumi trips, guestlists) come first in every list and say
  * Featured; shows sold on other apps follow (owner, 2026-12-31).
  * A thing shows once: what's in one section is left out of the ones below it.
@@ -149,7 +147,6 @@ const HomePage = () => {
             { creator, city, isNew: isNewCampaign, isFull: c => getCampaignSpotsInfo(c, []).isFull },
         ).slice(0, RAIL_MAX);
     }, [allCampaigns, mineAll, outreach, creator, profile, city]);
-    const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
 
     // ── What leads ──
     const isStudent = useCapability('campus');
@@ -256,8 +253,10 @@ const HomePage = () => {
 
             {isCreator && campaignsSection}
 
-            <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
-            {authUser && <WeekendCard city={near.city} />}
+            <div className="space-y-2 empty:hidden">
+                <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
+                {authUser && <WeekendCard city={near.city} />}
+            </div>
             {settled && cards(t('Featured'), featured, appPath('/explore'))}
             {settled && comingUp.length > 0 && (
                 <section className="space-y-3">
@@ -290,18 +289,6 @@ const HomePage = () => {
                         ))}
                     </div>
                 </section>
-            )}
-
-            {/* Not beside the weekend note's card: one WhatsApp thing at a time. */}
-            {isPresent(whatsapp) && (!authUser || picks?.note) && (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-4 rounded-[1.75rem] p-4', GLASS)}>
-                    <WhatsAppBadge size={44} />
-                    <span className="min-w-0 flex-1">
-                        <span className="block font-heading text-[16px] font-extrabold tracking-[-0.02em]">{t('The Newbi WhatsApp community')}</span>
-                        <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t('First word on drops, guestlists and giveaways.')}</span>
-                    </span>
-                    <ChevronRight size={18} className="shrink-0 text-gray-400" />
-                </a>
             )}
 
             <LearnBanner />
