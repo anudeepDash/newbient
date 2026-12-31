@@ -197,7 +197,7 @@ const Open = ({ student, brands }) => {
     const [leaving, setLeaving] = useState(false);
     const task = home?.tasks.find(x => x.id === openId) || null;
     const leave = async () => {
-        const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and the Campus tab closes. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
+        const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and you’d have to verify again to come back. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
         if (!yes) return;
         setLeaving(true);
         const r = await campusApi('leave');

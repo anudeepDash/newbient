@@ -25,6 +25,6 @@ describe('old links after the 4-tab change', () => {
     });
 
     it('shows Home, Explore, Creator and You', () => {
-        expect(visibleTabs(() => false).map(t => t.label)).toEqual(['Home', 'Explore', 'Creator', 'You']);
+        expect(visibleTabs(() => false).map(t => t.label)).toEqual(['Home', 'Explore', 'Creator', 'Campus', 'You']);
     });
 });

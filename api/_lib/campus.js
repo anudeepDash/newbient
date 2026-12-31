@@ -126,7 +126,7 @@ const emailSend = async (db, body, uid, { today, now, mail }) => {
         tx.set(codeRef, { hash: codeHash(uid, code), mail: hash, details: { ...details, college }, tries: 0, sends: [...mine, now], ends: now + CODE_MS });
         tx.set(mailRef, { ...(used || {}), sends: [...theirs, now] });
     });
-    const sent = await mail('campus-code', email, { code, college }, { uid, idempotencyKey: `campus_${uid}_${now}` });
+    const sent = await mail('campus-code', email, { code, college }, { uid, idempotencyKey: `campus_${uid}_${now}`, private: true });
     if (sent?.ok === false) {
         console.error('[campus] code not sent:', sent.error);
         throw new CampusError('NOT_SENT', 'We couldn’t send the code just now. Try again, or use your student ID.', 502);

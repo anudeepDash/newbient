@@ -37,7 +37,7 @@ describe('Campus', () => {
         const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
         await handleCampus({ method, query: { action, ...query }, body, headers: {} }, res, {
             db, now, verify: async () => people[who] || null, roleOf: async (u) => roles[u.uid] || '',
-            mail: async (_, to, data) => { mails.push({ to, ...data }); return { ok: true }; },
+            mail: async (_, to, data, opts) => { mails.push({ to, private: opts.private, ...data }); return { ok: true }; },
             tell: async (event, uid, data) => { told.push({ event, uid, ...data }); }, tellTeam: async () => {}, tellWaiting: async () => {},
             saveFile: async (p, b) => { files.set(p, b); }, readFile: async (p) => files.get(p), removeFile: async (p) => { files.delete(p); },
         });
@@ -64,6 +64,8 @@ describe('Campus', () => {
         expect(r.data.student).toMatchObject({ status: 'verified', college: 'North City College', until: '2027-12-31' });
         expect(db.store.get('users/riya')).toMatchObject({ capabilities: { member: true, campus: true }, college: 'North City College' });
         const kept = JSON.stringify([...db.store.entries()]);
+        // The mail log has to be told not to keep it either (tests/mailPrivate.test.js).
+        expect(mails[0].private).toBe(true);
         expect(kept).not.toContain('north.edu.in');
         expect(kept).not.toContain(mails[0].code);
     });

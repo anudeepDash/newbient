@@ -1,3 +1,4 @@
+import { CAMPUS_LIVE } from '../lib/campus';
 import { lazy } from 'react';
 import House from '../icons/house';
 import Compass from '../icons/compass';
@@ -125,9 +126,8 @@ export const APP_MODULES = [
         path: '/campus',
         tab: { label: 'Campus', icon: GraduationCap },
         capability: 'campus',
-        showLocked: false,
-        // The tab is for verified students. The pages open for everyone once it launches,
-        // and for the team before that (campus/launch.js).
+        // Everyone sees the tab; until they verify, it opens on what Campus is and how to join.
+        showLocked: CAMPUS_LIVE,
         launched: true,
         routes: [
             { path: '', Component: CampusPage },

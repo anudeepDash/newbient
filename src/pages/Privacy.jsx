@@ -55,7 +55,7 @@ const sections = [
                 <H3>Students (Newbi Campus)</H3>
                 <UL items={[
                     'When you verify as a student: your name, college, course if you give it, city and the year you finish.',
-                    'If you verify by college email, we use the address to send one code. We don’t keep the address, only a scrambled version of it, so one address can’t verify two people.',
+                    'If you verify by college email, we use the address to send one code. We don’t save the address with your account, only a scrambled version of it, so one address can’t verify two people. The code email itself stays in our mail account’s sent folder, like any email we send.',
                     'If you verify with your student ID, a photo of it. It’s private: only our team can open it, and it’s deleted as soon as they’ve checked it.',
                     'What you send for a student task (a photo, a link or a few words), and which student prices you took.',
                     'If you apply to be a brand’s ambassador: what you write, your Instagram name if you give it, and whether you were picked. Our team reads it with your name, college and contact details to choose. Your certificate shows your name, your college, the brand and the dates.',
