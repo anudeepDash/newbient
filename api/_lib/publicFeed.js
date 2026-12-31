@@ -379,6 +379,17 @@ export function communityCollections({ events = [], gigs = [], giveaways = [], f
 // Campaigns taking applications, whole (the campaign pages read most fields; all are public).
 export const appCampaigns = (list = []) => list.filter(isCampaignOpen).map(plain);
 
+/*
+ * Ticket sales still to come, whole (the same public documents the app would read from
+ * Firestore), so lists don't wait for a database connection. A day's margin covers every
+ * time zone; the app hides what's switched off and rereads a sale live before selling.
+ */
+export const appSales = (events = [], now = Date.now()) => {
+    const from = new Date(now - DAY_MS).toISOString().slice(0, 10);
+    const off = e => e.isHidden === true || e.hidden === true || e.isActive === false || ['draft', 'archived'].includes(e.status) || e.visibility === 'hidden';
+    return events.filter(e => e.isTicketed === true && !off(e)).map(plain).filter(e => String(e.date || '').slice(0, 10) >= from || !/^\d{4}-\d{2}-\d{2}/.test(String(e.date || '')));
+};
+
 // Unlike readCollection, a failed read fails the feed, so the app falls back to Firestore.
 async function readAll(db, name) {
     const snap = await db.collection(name).limit(APP_READ_LIMIT).get();
@@ -393,6 +404,7 @@ export async function getAppFeed(db) {
         generatedAt: new Date().toISOString(),
         community: communityCollections({ events, gigs, giveaways, forms }),
         campaigns: appCampaigns(campaigns),
+        sales: appSales(events),
     };
 }
 

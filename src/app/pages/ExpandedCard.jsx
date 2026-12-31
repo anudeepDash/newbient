@@ -4,6 +4,7 @@ import SearchX from '../../icons/search-x';
 import ArrowLeft from '../../icons/arrow-left';
 import Share2 from '../../icons/share-2';
 import { BrandLayers, BRAND_GLASS, Button, GlassChip, MetaPill, PosterGlow, Sheet, SmoothImage } from '../../components/app';
+import { UNFADE_FRAMED } from '../../components/app/SmoothImage';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { PageBody } from './PageHeader';
@@ -42,11 +43,11 @@ export const ExpandedHero = ({ image, ambientColor, icon: Icon, chips = [], whol
     return (
         <div className="relative aspect-video w-full shrink-0">
             <PosterGlow image={image} color={ambientColor} height="200%" />
-            <div className="absolute inset-0" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)' }}>
+            <div className={cn('absolute inset-0', UNFADE_FRAMED)} style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)' }}>
                 {image ? (
                     <>
-                        <SmoothImage src={sizedImage(image, heroWidth())} placeholder={sizedImage(image, heroWidth() > 960 ? 960 : 160)} fetchPriority="high" whole={whole} className="relative h-full w-full object-cover" />
-                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.35)_100%)]" />
+                        <SmoothImage src={sizedImage(image, heroWidth())} placeholder={sizedImage(image, heroWidth() > 960 ? 960 : 160)} fetchPriority="high" whole={whole} fade className="relative h-full w-full object-cover" />
+                        <div className="[img[data-framed]~&]:hidden absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.35)_100%)]" />
                     </>
                 ) : Icon ? (
                     <div className="flex h-full w-full items-center justify-center"><Icon size={64} strokeWidth={1.25} className="text-emerald-600/25 dark:text-neon-green/20" /></div>

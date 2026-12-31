@@ -10,7 +10,7 @@ import { cn } from '../lib/utils';
 import { useTheme } from '../hooks/useTheme';
 import { useSafariChrome } from '../hooks/useSafariChrome';
 import { useAppStore, useAppSession, hasCapability } from '../lib/store/appStore';
-import { visibleTabs, moduleForPath } from './modules';
+import { visibleTabs, moduleForPath, warmPages } from './modules';
 import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
@@ -98,6 +98,8 @@ const AppLayout = () => {
     }, []);
 
     useEffect(() => { setBellOpen(false); }, [location.pathname]);
+    // The other tabs, downloaded once this page has had time to load its pictures.
+    useEffect(() => { const timer = setTimeout(warmPages, 3500); return () => clearTimeout(timer); }, []);
 
     /* A tab's page fades in once it's on screen. Not by re-mounting the page (a
        key): that gave every tab switch a new Suspense boundary, so a tab whose
@@ -187,7 +189,7 @@ const AppLayout = () => {
             {/* ── Page ── */}
             <main className="min-w-0 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pb-16 lg:pt-[4.5rem]">
                 {/* Each tab's page fades in when you switch to it (pageFadeRef, below). */}
-                <div ref={pageFadeRef}>
+                <div ref={pageFadeRef} className="min-h-[90dvh]">
                     {/* A page that crashes shows its error here, inside the shell; another tab clears it. */}
                     <ErrorBoundary inline resetKey={location.pathname}>
                         {/* The same boundary for every tab: a tab switch is a transition, so the

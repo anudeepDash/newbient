@@ -4,17 +4,19 @@
  *
  * It's on screen from the first paint, before any script runs. Anything that is
  * loading holds it (holdSplash, or <SplashHold /> while mounted: page chunks,
- * sign-in checks, redirects). When the last hold is released, the animation
- * finishes the cycle it's in (and always plays at least one full cycle), ends
- * on its empty frame, then the splash fades out. It never cuts off mid-animation.
+ * sign-in checks, redirects). When the last hold is released, the animation still
+ * finishes the cycle it's in, but sped up to be done in END_MS, then the splash fades
+ * out. So it never cuts off mid-animation, and never keeps a ready page waiting: at
+ * normal speed the end of the cycle alone hid finished pages for up to 2.6 seconds.
  *
  * Holds that come and go within SHOW_DELAY_MS (a page that was already
  * downloaded) never bring it back, so quick navigations don't flash.
  */
 
 const LOOP_MS = 2600;       // one cycle of the CSS animation (nb-sp-* keyframes)
-const FADE_MS = 400;        // the opacity transition on #nb-splash
-const SHOW_DELAY_MS = 120;  // after start-up, how long a load must take before the splash shows
+const END_MS = 320;         // the longest the rest of a cycle takes once the page is ready
+const FADE_MS = 220;        // the opacity transition on #nb-splash
+const SHOW_DELAY_MS = 500;  // after start-up, how long a load must take before the splash shows
 const BOOT_SAFETY_MS = 15000;
 
 let holds = 0;
@@ -26,14 +28,19 @@ let hideTimer = null;
 const el = () => (typeof document !== 'undefined' ? document.getElementById('nb-splash') : null);
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/* How long until the running animation reaches the end of a cycle (at least one full cycle). */
+/* Every animation of the splash at this speed (1 is normal). */
+const setSpeed = (node, rate) => { try { node.getAnimations?.({ subtree: true }).forEach((a) => { a.playbackRate = rate; }); } catch { /* old browser: normal speed */ } };
+
+/* How long until the running animation reaches the end of its cycle, hurrying it along if that's far off. */
 const untilCycleEnd = (node) => {
     if (reducedMotion()) return 300;
     const anim = node.querySelector('.nb-splash-n')?.getAnimations?.()[0];
     const elapsed = typeof anim?.currentTime === 'number' ? anim.currentTime : performance.now() - startedAt;
-    if (elapsed < LOOP_MS) return LOOP_MS - elapsed;
     const rest = LOOP_MS - (elapsed % LOOP_MS);
-    return rest < 40 ? 0 : rest;
+    if (rest < 40) return 0;
+    if (!anim || rest <= END_MS) return Math.min(rest, END_MS);
+    setSpeed(node, rest / END_MS);
+    return END_MS;
 };
 
 const show = () => {
@@ -49,6 +56,7 @@ const show = () => {
         startedAt = performance.now();
     } else {
         // Was fading out: come back, the animation carries on where it is.
+        setSpeed(node, 1);
         node.classList.remove('nb-splash-out');
     }
     state = 'shown';
@@ -79,7 +87,8 @@ export const holdSplash = (color) => {
     holds += 1;
     clearTimeout(hideTimer);
     if (state === 'shown') {
-        // Already on screen (start-up, or another load): just stay.
+        // Already on screen (start-up, or another load): just stay, at normal speed.
+        setSpeed(node, 1);
     } else if (state === 'hiding') {
         show();
     } else if (!showTimer) {

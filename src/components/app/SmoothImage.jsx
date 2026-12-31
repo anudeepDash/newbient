@@ -1,5 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/utils';
+import { storageCopy } from '../../lib/image';
+import { brandThumb } from '../../lib/brandThumbs';
 
 /*
  * A picture that never pops in. `placeholder` (a small copy that is already
@@ -10,29 +12,54 @@ import { cn } from '../../lib/utils';
  *
  *   <SmoothImage src={sizedImage(poster, 960)} placeholder={sizedImage(poster, 160)} className="h-full w-full object-cover" />
  *
- * whole: for a wide box that may get a tall or square poster. Such a picture shows whole, over a soft blur of itself,
- * rather than losing its top and bottom; a wide one fills the box as usual.
+ * whole: for a wide box that may get a poster of another shape. A tall, square or very
+ * wide one is hung whole, like a framed print with rounded corners and a shadow, on a
+ * soft wash of its own colours, instead of losing its edges or its headline. One close
+ * to the box's shape fills it as usual. A box that fades its bottom edge should stop
+ * doing so for a framed one (UNFADE_FRAMED on the box) and pass `fade`, so only the wash fades.
+ *
+ * If a picture fails, it's asked for again straight from storage, and after that the
+ * Newbi artwork stands in, so there's never a broken-image mark.
  *
  * className styles both layers (a transition class in it replaces the fade's own); put it in a `relative` box (the placeholder
  * is absolutely positioned behind the picture).
  */
-const isTall = (img) => img.naturalWidth > 0 && img.naturalWidth / img.naturalHeight < 1.4;
+export const UNFADE_FRAMED = '[&:has(img[data-framed])]:![-webkit-mask-image:none] [&:has(img[data-framed])]:![mask-image:none]';
 
-const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = false, ...rest }) => {
+const shapeOf = (img) => {
+    const ratio = img.naturalWidth > 0 ? img.naturalWidth / img.naturalHeight : 0;
+    return !ratio ? null : ratio < 1.4 ? 'tall' : ratio > 2.4 ? 'wide' : null;
+};
+
+const FRAME = '!absolute left-1/2 top-1/2 !-translate-x-1/2 !-translate-y-1/2 rounded-[0.7rem] !object-contain shadow-[0_14px_34px_-8px_rgba(0,0,0,0.65)] ring-1 ring-white/20';
+const FRAMED = { tall: `${FRAME} !h-[88%] !w-auto max-w-[92%]`, wide: `${FRAME} !h-auto !w-[92%] max-h-[88%]` };
+
+const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = false, fade = false, ...rest }) => {
     const ref = useRef(null);
     const [loaded, setLoaded] = useState(false);
-    const [tall, setTall] = useState(false);
+    const [shape, setShape] = useState(null);
+    // What to show instead, once `src` itself has failed: { of: src, url }.
+    const [instead, setInstead] = useState(null);
+    const shown = instead?.of === src ? instead.url : src;
 
     // Already in the cache: show it straight away, with no fade.
     useLayoutEffect(() => {
         const img = ref.current;
         const ready = Boolean(img?.complete && img.naturalWidth);
         setLoaded(ready);
-        setTall(ready && isTall(img));
+        setShape(ready ? shapeOf(img) : null);
     }, [src]);
 
-    const fit = whole && tall;
-    const showPlaceholder = fit || (placeholder && placeholder !== src);
+    const failed = () => {
+        const direct = storageCopy(shown);
+        const art = brandThumb(alt || src);
+        if (direct) setInstead({ of: src, url: direct });
+        else if (shown !== art) setInstead({ of: src, url: art });
+        else setLoaded(true);
+    };
+
+    const framed = whole ? FRAMED[shape] : null;
+    const showPlaceholder = framed || (placeholder && placeholder !== src);
 
     return (
         <>
@@ -42,20 +69,23 @@ const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = fa
                     alt=""
                     aria-hidden="true"
                     decoding="async"
+                    loading={rest.loading}
                     draggable={false}
-                    onLoad={(e) => { if (whole) setTall(isTall(e.currentTarget)); }}
-                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', fit ? '!scale-125 object-cover blur-lg brightness-[0.6]' : loaded && 'opacity-0 delay-300')}
+                    onLoad={(e) => { if (whole) setShape(shapeOf(e.currentTarget)); }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', framed ? '!h-full !w-full !scale-[1.35] !object-cover blur-xl brightness-[0.8] saturate-[1.35]' + (fade ? ' [mask-image:linear-gradient(to_bottom,#000_62%,transparent_90%)]' : '') : loaded && 'opacity-0 delay-300')}
                 />
             )}
             <img
                 ref={ref}
-                src={src}
+                src={shown}
                 alt={alt}
                 decoding="async"
                 draggable={false}
-                onLoad={(e) => { setLoaded(true); if (whole) setTall(isTall(e.currentTarget)); onLoad?.(e); }}
-                onError={() => setLoaded(true)}
-                className={cn('transition-opacity duration-300 ease-out', whole && 'relative', className, fit && 'object-contain', loaded ? 'opacity-100' : 'opacity-0')}
+                data-framed={framed ? '' : undefined}
+                onLoad={(e) => { setLoaded(true); if (whole) setShape(shapeOf(e.currentTarget)); onLoad?.(e); }}
+                onError={failed}
+                className={cn('transition-opacity duration-300 ease-out', whole && 'relative', className, framed, loaded ? 'opacity-100' : 'opacity-0')}
                 {...rest}
             />
         </>

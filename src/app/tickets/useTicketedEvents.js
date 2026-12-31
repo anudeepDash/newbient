@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { eventTiers } from '../../lib/ticketing';
+import { fetchAppFeed } from '../../lib/appFeed';
 
 /*
  * Upcoming events that sell tickets (upcoming_events with isTicketed), for
- * the app's Tickets page and the Home card. One public read, cached for the
- * session (5 minutes), shared by every caller. Unlisted sales (listed: false)
+ * the app's Tickets page and the Home card. The lists come from the server's cached
+ * feed (lib/appFeed), kept for 5 minutes and shared by every caller; a sale's own page
+ * and checkout read it live from the database. Unlisted sales (listed: false)
  * are left out of the list but still open from their own link
  * (useTicketEvent).
  */
 
 const TTL_MS = 5 * 60 * 1000;
-let cache = { at: 0, events: null, promise: null };
+let cache = { at: 0, events: null, live: false, promise: null };
 const listeners = new Set();
 
 const isHidden = (e) => e.isHidden === true || e.hidden === true || e.isActive === false
@@ -49,30 +51,38 @@ const devSamples = () => {
     try { return JSON.parse(sessionStorage.getItem('nb-sample-events') || '[]'); } catch { return []; }
 };
 
-const load = async () => {
-    if (!db) return [];
-    const snap = await getDocs(query(collection(db, 'upcoming_events'), where('isTicketed', '==', true)));
+/* live: from the database. Otherwise the server's cached feed (minutes old at most), which needs no database connection. */
+const load = async (live) => {
+    const feed = live ? null : (await fetchAppFeed())?.sales;
+    const cached = Array.isArray(feed);
+    if (!cached && !db) return { events: [], live: true };
+    const docs = cached ? feed : (await getDocs(query(collection(db, 'upcoming_events'), where('isTicketed', '==', true)))).docs.map(d => ({ ...d.data(), id: d.id }));
     const today = todayIST();
-    return [...devSamples(), ...snap.docs.map(d => ({ ...d.data(), id: d.id }))]
+    const events = [...devSamples(), ...docs]
         .filter(e => !isHidden(e) && e.title)
         .map(e => ({ ...e, day: eventDay(e.date) }))
         .filter(e => e.day && e.day >= today)
         .sort((a, b) => a.day.localeCompare(b.day));
+    return { events, live: !cached };
 };
 
 /** Listed in the Tickets tab (unlisted sales are link-only). */
 export const isListed = (e) => e?.listed !== false;
 
-const refresh = () => {
-    if (cache.promise) return cache.promise;
-    cache.promise = load()
-        .catch((err) => { console.warn('[app/tickets] events:', err?.code || err); return cache.events || []; })
-        .then((events) => {
-            cache = { at: Date.now(), events, promise: null };
-            listeners.forEach(fn => fn(events));
-            return events;
+const refresh = (live = false) => {
+    if (cache.promise && (cache.wantsLive || !live)) return cache.promise;
+    const promise = load(live)
+        .catch((err) => { console.warn('[app/tickets] events:', err?.code || err); return { events: cache.events || [], live: cache.live }; })
+        .then((got) => {
+            // A live read started meanwhile: its answer is the one to keep.
+            if (cache.promise !== promise) return cache.promise || cache.events;
+            cache = { at: Date.now(), events: got.events, live: got.live, promise: null };
+            listeners.forEach(fn => fn(got.events));
+            return got.events;
         });
-    return cache.promise;
+    cache.promise = promise;
+    cache.wantsLive = live;
+    return promise;
 };
 
 /*
@@ -81,8 +91,8 @@ const refresh = () => {
  * admin is what the buyer sees, not what the page loaded with.
  */
 export const freshenTicketedEvents = (maxAgeMs = 10000) => {
-    if (cache.events && Date.now() - cache.at < maxAgeMs) return Promise.resolve(cache.events);
-    return refresh();
+    if (cache.events && cache.live && Date.now() - cache.at < maxAgeMs) return Promise.resolve(cache.events);
+    return refresh(true);
 };
 
 /* { events, loaded }: events is [] until loaded. */
@@ -107,6 +117,8 @@ const single = new Map();
 export function useTicketEvent(id) {
     const { events, loaded } = useTicketedEvents();
     const fromList = id ? events.find(e => e.id === id) : null;
+    // A sale's own page shows what the list has at once, then the live version of it.
+    useEffect(() => { if (id) freshenTicketedEvents(60000); }, [id]);
     const [own, setOwn] = useState(() => (id ? single.get(id) : undefined));
     useEffect(() => {
         if (!id || fromList || !loaded) return undefined;

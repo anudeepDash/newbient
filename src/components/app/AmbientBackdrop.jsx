@@ -122,7 +122,9 @@ const toHsl = (r, g, b) => {
  */
 const readPoster = (url) => new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    // Our own CDN's pictures need no CORS; asking for it would download the small copy a second time.
+    const from = sampleUrl(url);
+    if (!/^\/(?!\/)/.test(from)) img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => {
         try {
@@ -161,7 +163,7 @@ const readPoster = (url) => new Promise((resolve) => {
         }
     };
     img.onerror = () => resolve(null);
-    img.src = sampleUrl(url);
+    img.src = from;
 });
 
 const usePoster = (url) => {

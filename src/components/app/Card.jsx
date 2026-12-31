@@ -12,7 +12,7 @@ import { isPresent } from '../../lib/present';
 import BrandLayers, { BRAND_GLASS } from './BrandLayers';
 import { PosterGlow } from './AmbientBackdrop';
 import { sizedImage } from '../../lib/image';
-import SmoothImage from './SmoothImage';
+import SmoothImage, { UNFADE_FRAMED } from './SmoothImage';
 import { brandThumb } from '../../lib/brandThumbs';
 
 /*
@@ -120,8 +120,8 @@ const Card = ({
     type = 'event',
     image: imageProp,
     imageAlt,
-    /* Show a tall poster whole instead of cropping it to the hero (SmoothImage). */
-    wholeImage = false,
+    /* A square or tall poster is hung whole in the hero rather than cropped to it (SmoothImage). */
+    wholeImage = true,
     /* Shorter, for Explore's deck: no stat tiles or eyebrow; the main number (the price) sits beside the place. */
     compact = false,
     /* The glow colour behind the poster (lib/ambientColor.js); blank samples the poster. */
@@ -198,7 +198,7 @@ const Card = ({
             {/* Hero with the mask fade */}
             <div className="relative aspect-video w-full shrink-0 overflow-hidden transform-gpu">
                 <div
-                    className="pointer-events-none absolute inset-0 transform-gpu"
+                    className={cn('pointer-events-none absolute inset-0 transform-gpu', UNFADE_FRAMED)}
                     style={{
                         WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 62%, transparent 100%)',
                         maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 62%, transparent 100%)',
@@ -212,9 +212,10 @@ const Card = ({
                                 alt={imageAlt || title || ''}
                                 loading="lazy"
                                 whole={wholeImage}
+                                fade
                                 className={cn('relative z-10 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out', interactive && 'sm:group-hover:scale-105')}
                             />
-                            <div className="absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.4)_100%)]" />
+                            <div className="[img[data-framed]~&]:hidden absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.4)_100%)]" />
                         </>
                     ) : (
                         <div className="flex h-full w-full items-center justify-center">
