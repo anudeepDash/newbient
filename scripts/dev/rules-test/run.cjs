@@ -81,6 +81,9 @@ for (const id of ['general', 'contact_info', 'payment_info', 'creator_groups']) 
 t('visitor reads the AI keys', 'DENY', { method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
 t('random user reads the AI keys', 'DENY', { who: 'rando', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
 t('unverified admin email reads the AI keys', 'DENY', { who: 'unverifiedSA', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
+t('visitor reads the invoice details', 'DENY', { method: 'get', path: 'site_settings/invoice_defaults', existing: { a: 1 } });
+t('founder reads the invoice details', 'ALLOW', { who: 'founder', method: 'get', path: 'site_settings/invoice_defaults', existing: { a: 1 } });
+t('founder saves the invoice details', 'ALLOW', { who: 'founder', method: 'create', path: 'site_settings/invoice_defaults', data: { a: 1 } });
 t('founder reads the AI keys', 'ALLOW', { who: 'founder', method: 'get', path: 'site_settings/ai_config', existing: { a: 1 } });
 t('editor saves site settings', 'ALLOW', { who: 'editor', method: 'update', path: 'site_settings/general', existing: { a: 1 }, data: { a: 2 } });
 t('visitor lists site settings', 'DENY', { method: 'list', path: 'site_settings/general' });

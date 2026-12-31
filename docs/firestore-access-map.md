@@ -64,8 +64,8 @@ Mapped on 2026-10-19 from `src/` only. `api/` uses firebase-admin, which bypasse
 | Path | Reads | Browser writes |
 |---|---|---|
 | announcements | everyone (full listener) | staff |
-| site_settings/{general, contact_info, payment_info} | everyone | staff |
-| site_settings/ai_config, app_state/dashboard_config | staff | staff |
+| site_settings/{general, contact_info, payment_info, creator_groups} | everyone | staff |
+| site_settings/{ai_config, invoice_defaults}, app_state/dashboard_config | staff | staff |
 | app_state/{maintenance, maintenance_local} | everyone | staff |
 | upcoming_events, volunteer_gigs, giveaways, forms | anonymous | staff; visitors `forms.responseCount` increment |
 | guestlists/{id} | signed-in list; get by id | **any visitor**: `setDoc` of the parent doc and `currentSpots` increment (addGuestlistEntry) |

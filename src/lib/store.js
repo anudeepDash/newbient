@@ -706,6 +706,7 @@ export const useStore = create((set, get) => ({
     otherIncomes: [],
     financePayees: [], // Registered Payees
     bankAccounts: [], // Saved bank accounts for invoices (finance only)
+    invoiceDefaults: null, // Our own details for new invoices (staff only, site_settings/invoice_defaults)
     forms: [], // Forms config
     upcomingEvents: [],
     ticketOrders: [], // Ticket Purchases and Offline Reconciliations
@@ -984,6 +985,19 @@ export const useStore = create((set, get) => ({
     subscribeToOtherIncomes: () => get().subscribeToKey('otherIncomes', 'other_incomes', (data) => data.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))),
     subscribeToFinancePayees: () => get().subscribeToKey('financePayees', 'finance_payees', (data) => data.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))),
     subscribeToBankAccounts: () => get().subscribeToKey('bankAccounts', 'finance_bank_accounts', (data) => data.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))),
+    // Kept out of site_settings/general, which every visitor can read (it holds our PAN).
+    subscribeToInvoiceDefaults: () => {
+        const loaded = (state) => ({ ...(state.subscriptionsLoaded || {}), invoiceDefaults: true });
+        return onSnapshot(doc(db, 'site_settings', 'invoice_defaults'), (snap) => {
+            set(state => ({ invoiceDefaults: snap.exists() ? snap.data() : null, subscriptionsLoaded: loaded(state) }));
+        }, (error) => {
+            console.error('Error fetching invoice defaults:', error);
+            set(state => ({ subscriptionsLoaded: loaded(state) }));
+        });
+    },
+    updateInvoiceDefaults: async (details) => {
+        await setDoc(doc(db, 'site_settings', 'invoice_defaults'), details, { merge: true });
+    },
     subscribeToMessages: () => get().subscribeToKey('messages', 'messages', (data) => data.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))),
     subscribeToCreators: () => get().subscribeToKey('creators', 'creators', (data) => {
         (data || []).forEach(creator => {
