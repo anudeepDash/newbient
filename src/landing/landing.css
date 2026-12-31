@@ -294,12 +294,7 @@ details[open] > summary .nb-plus { transform: rotate(45deg); }
   .nb-mark-create { rotate: -5deg; }
   .nb-mark-campus { rotate: -10deg; }
   .nb-mark-brand { rotate: -6deg; }
-  @keyframes nb-card-art { from { transform: translateY(40px) rotate(14deg) scale(0.6); opacity: 0; } }
-  .nb-card-art { animation: nb-card-art 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
   .nb-path { transition: transform 0.12s ease, background-color 0.2s ease; }
-  /* A wiggle, one sticker after another, until someone picks: three rounds, then still. */
-  @keyframes nb-nudge { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(-5deg) scale(1.05); } 7% { transform: rotate(4deg) scale(1.05); } 11% { transform: rotate(-2deg); } }
-  .nb-nudge { animation: nb-nudge 4s ease-in-out calc(1s + var(--n) * 0.28s) 3; }
 }
 .nb-path:hover { transform: scale(1.05); }
 .nb-path:active { transform: scale(0.95); }

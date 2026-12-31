@@ -6,7 +6,7 @@ import { APP_LINKS } from '../links';
 
 /*
  * What people come to newbi.live for. Each one is a sticker around the N. in the
- * hero; picking it fills the card beside it. A link can open with one already
+ * hero; picking it changes the line and button under the headline. A link can open with one already
  * picked: newbi.live/?for=brand (also go, create, campus).
  *
  * `cta.to` stays on the site, `cta.href` goes to the app. `audience` is chosen in
@@ -17,7 +17,6 @@ export const PATHS = [
         id: 'go',
         label: 'Go out',
         icon: Ticket,
-        title: 'Find something to do.',
         text: 'Shows, guestlists and group trips. Book it, and your QR pass gets you in.',
         cta: { label: "See what's on", href: APP_LINKS.explore },
         more: { label: 'Join free', href: APP_LINKS.join },
@@ -27,7 +26,6 @@ export const PATHS = [
         id: 'create',
         label: 'Make content',
         icon: Clapperboard,
-        title: 'Get rewarded for posting.',
         text: 'Make reels for shows and brands. Earn passes, products and paid work.',
         cta: { label: 'Become a creator', href: APP_LINKS.creatorApply },
         more: { label: 'How it works', to: '/creator' },
@@ -37,8 +35,7 @@ export const PATHS = [
         id: 'campus',
         label: 'On campus',
         icon: Building2,
-        title: 'Bring it to your college.',
-        text: 'Fests, artists, sponsors and brand days, run with students at your college.',
+        text: 'Fests, artists and brand days at your college, run with your students.',
         cta: { label: 'Talk about my college', to: '/#enquire', audience: 'college' },
         more: { label: 'What we do', to: '/what-we-do' },
         pos: '-left-1 top-[6%] lg:left-0 lg:top-[4%]', tilt: -6,
@@ -47,8 +44,7 @@ export const PATHS = [
         id: 'brand',
         label: 'Grow my brand',
         icon: Megaphone,
-        title: 'Get young India talking.',
-        text: 'Creators, events, campus and PR, planned and run by one team.',
+        text: 'Creators, events, campus and PR, all planned and run by one team.',
         cta: { label: 'Plan a campaign', to: '/#enquire', audience: 'brand' },
         more: { label: 'What we do', to: '/what-we-do' },
         pos: '-right-1 bottom-[4%] lg:right-0 lg:bottom-[2%]', tilt: -4,
