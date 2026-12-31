@@ -5,6 +5,7 @@ import Hero from '../home/Hero';
 import Proof from '../home/Proof';
 import CaseStudies from '../home/CaseStudies';
 import Upcoming from '../home/Upcoming';
+import ForCreators from '../home/ForCreators';
 import ForBrands from '../home/ForBrands';
 import Wordmark from '../home/Wordmark';
 import EnquiryForm from '../components/EnquiryForm';
@@ -37,20 +38,21 @@ export default function HomePage() {
     return (
         <div>
             {/* The admin's Creators switch (home_creators) takes that sticker away. */}
-            <Hero onChooseAudience={setAudience} hide={off('home_creators') ? 'create' : ''} events={off('home_upcoming') ? [] : feed?.events} />
+            <Hero onChooseAudience={setAudience} hide={off('home_creators') ? 'create' : ''} />
             {!off('home_upcoming') && <Upcoming events={feed?.events || []} />}
+            {!off('home_creators') && <ForCreators campaigns={feed?.campaigns} groups={feed?.creatorGroups} />}
             {!off('home_portfolio') && <CaseStudies items={feed?.caseStudies} />}
             {!off('home_clients') && <Proof clients={feed?.clients} stats={feed?.settings?.stats} />}
-            <ForBrands />
+            <ForBrands onChooseAudience={setAudience} />
 
-            <section id="enquire" aria-labelledby="enquire-title" className="scroll-mt-20 py-16 md:py-28 border-t border-gray-950/10 dark:border-white/10">
+            <section id="enquire" aria-labelledby="enquire-title" className="scroll-mt-20 py-14 md:py-20 border-t border-gray-950/10 dark:border-white/10">
                 <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
                     <div className="lg:sticky lg:top-28 self-start">
                         <SectionHeading
                             id="enquire-title"
                             title="What are you"
                             highlight="planning?"
-                            text="Planning a fest, a show or a campaign? Tell us what you have in mind and the team replies by email."
+                            text="A fest, a show or a campaign. Tell us the idea and the team replies by email."
                         />
                         {(contact.email || contact.phone) && (
                             <div className="nb-reveal mt-10 space-y-1">

@@ -14,7 +14,7 @@ export default function CaseStudies({ items = [] }) {
     if (!items.length) return null;
     const size = 'w-[62vw] shrink-0 snap-center sm:w-[38vw] lg:w-[min(23vw,340px)]';
     return (
-        <section id="work" aria-labelledby="work-title" className="relative scroll-mt-16 overflow-hidden bg-black py-16 text-white [--nb-ghost:rgba(255,255,255,0.4)] md:py-24">
+        <section id="work" aria-labelledby="work-title" className="relative scroll-mt-16 overflow-hidden bg-black py-14 text-white [--nb-ghost:rgba(255,255,255,0.4)] md:py-20">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 50% at 50% 110%, rgba(57,255,20,0.14), transparent 70%)' }} />
             <div className="relative mx-auto flex max-w-[1600px] flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 sm:px-6 lg:px-10">
                 <h2 id="work-title" className="font-heading text-[2.6rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
