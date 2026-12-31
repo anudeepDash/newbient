@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useAppStore } from '../../lib/store/appStore';
 import { showsApi } from '../../lib/showsApi';
+import { getJson } from '../../lib/earlyFetch';
 
 /*
  * Shows sold on other apps, read once per page load from the edge-cached list,
@@ -24,14 +25,34 @@ const devSamples = () => {
     try { return JSON.parse(sessionStorage.getItem('nb-sample-listings') || '[]'); } catch { return []; }
 };
 
+/* The list as it was last time (public, a day at most), so coming back shows it at once while the new one arrives. */
+const LAST = 'nb-shows';
+const readLast = () => {
+    try {
+        const { at, shows } = JSON.parse(localStorage.getItem(LAST) || '{}');
+        if (!Array.isArray(shows) || Date.now() - at > 86400000) return null;
+        const d = new Date();
+        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return shows.filter(s => (s.endDate || s.date) >= today);
+    } catch { return null; }
+};
+const keepLast = (shows) => { try { localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), shows })); } catch { /* blocked or full */ } };
+
 let asked = false;
 const load = () => {
     if (asked) return;
     asked = true;
-    fetch('/api/forms?type=shows')
-        .then(r => (r.ok ? r.json() : null))
-        .then(d => set({ shows: [...devSamples(), ...(d?.shows || [])], loaded: true }))
-        .catch(() => { asked = false; set({ shows: devSamples(), loaded: true }); });
+    const last = readLast();
+    if (last?.length) set({ shows: [...devSamples(), ...last], loaded: true });
+    getJson('/api/forms?type=shows').then((d) => {
+        if (!d?.shows) {
+            asked = false;
+            if (!last?.length) set({ shows: devSamples(), loaded: true });
+            return;
+        }
+        keepLast(d.shows);
+        set({ shows: [...devSamples(), ...d.shows], loaded: true });
+    });
 };
 
 export const useShowListings = () => {

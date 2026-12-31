@@ -286,6 +286,7 @@ const sections = [
                     'The city you picked on Explore, and when you said “not now” to the weekend note.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
+                    'A copy of the public list of shows, for a day, so the app opens faster.',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',
                 ]} />
                 <H3>Optional (only with your OK)</H3>

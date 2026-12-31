@@ -27,10 +27,22 @@
   <!-- Browser chrome colour: one tag, set from the page's own top colour (src/hooks/useSafariChrome.js) -->
   <meta name="theme-color" content="#F8F9FA" />
   <script>try { document.querySelector('meta[name="theme-color"]').setAttribute('content', window.__nbFirstChrome || '#F8F9FA'); } catch (e) {}</script>
+  <!-- What the app's first screens list, asked for before its code has downloaded (src/lib/earlyFetch.js picks it up). -->
+  <script>
+    (function() {
+      try {
+        var p = location.pathname, app = /^app\./.test(location.hostname);
+        if (!(app && p.indexOf('/admin') !== 0) && !/^\/app(\/|$)/.test(p)) return;
+        var get = function(u) { return fetch(u).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }); };
+        window.__nbEarly = {};
+        ['/api/forms?type=app-feed', '/api/forms?type=shows'].forEach(function(u) { window.__nbEarly[u] = get(u); });
+      } catch (e) {}
+    })();
+  </script>
   <!-- The N. splash: shown from the first paint, before any script loads. src/lib/splash.js
        hides it once the app is ready, after finishing the animation cycle it is in. -->
   <style>
-    #nb-splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#F8F9FA;transition:opacity .4s ease;-webkit-tap-highlight-color:transparent}
+    #nb-splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#F8F9FA;transition:opacity .22s ease;-webkit-tap-highlight-color:transparent}
     html.dark #nb-splash{background:#000}
     html.admin-route #nb-splash{background:#f6f7f9}
     html.dark.admin-route #nb-splash{background:#07080b}

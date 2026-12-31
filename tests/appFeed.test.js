@@ -162,6 +162,7 @@ describe('handleAppFeed', () => {
         expect(res.body.community.forms.map(f => f.id)).toEqual(['f1']);
         expect(res.body.community.events.map(e => e.id)).toEqual(['e1']);
         expect(res.body.campaigns.map(c => c.id)).toEqual(['c1']);
+        expect(Array.isArray(res.body.sales)).toBe(true);
     });
 
     it('fails (uncached) when a read fails, so the app falls back to Firestore', async () => {
@@ -196,5 +197,16 @@ describe('app feed: an event card made from a guestlist', () => {
         const items = buildFeed(seance, (p) => p).filter(i => i.type === 'guestlist');
         expect(items).toHaveLength(1);
         expect(items[0]).toMatchObject({ id: 'gl1', to: '/community/g/gl1', time: '9PM' });
+    });
+});
+
+describe('ticket sales in the app feed', () => {
+    it('sends the ones still to come, and none that are drafts or switched off', async () => {
+        const { appSales } = await import('../api/_lib/publicFeed.js');
+        const now = new Date('2027-01-05T10:00:00Z').getTime();
+        const sale = (id, extra) => ({ id, isTicketed: true, title: id, date: '2027-01-10', ...extra });
+        const out = appSales([sale('on'), sale('ts', { date: { toDate: () => new Date('2027-01-09T10:00:00Z') } }), sale('past', { date: '2026-12-01' }), sale('draft', { status: 'draft' }), sale('hidden', { isHidden: true }), sale('off', { isActive: false }), sale('plain', { isTicketed: false })], now);
+        expect(out.map(e => e.id)).toEqual(['on', 'ts']);
+        expect(out[1].date).toBe('2027-01-09T10:00:00.000Z');
     });
 });

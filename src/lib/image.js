@@ -44,6 +44,12 @@ const viaCdn = (firebaseUrl) => {
     return m ? `${MEDIA_CDN_PREFIX}${m[1]}/${m[2]}` : firebaseUrl;
 };
 
+/* The same picture straight from storage, for when our CDN's copy fails to load; null for any other link. */
+export const storageCopy = (src) => {
+    const m = String(src || '').match(/^\/m\/([A-Za-z0-9_-]+)\/(w\d+\.(?:webp|jpg))$/);
+    return m ? `https://firebasestorage.googleapis.com/v0/b/newbi-ent-v2.firebasestorage.app/o/media%2F${m[1]}%2F${m[2]}?alt=media` : null;
+};
+
 const CLOUDINARY_IMAGE = /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//;
 const ALREADY_TRANSFORMED = /\/upload\/[^/]*(w_|h_|f_auto|q_auto)/;
 const KEEP_AS_IS = /\.(svg|gif|pdf)(\?|#|$)/i;

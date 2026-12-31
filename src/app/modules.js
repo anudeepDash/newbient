@@ -53,6 +53,20 @@ const PayoutFormPage = lazy(() => import('./creator/campaign/payout/PayoutFormPa
 const PayPage = lazy(() => import('./tickets/PayPage'));
 const GigLinkPage = lazy(() => import('./community/GigLinkPage'));
 
+/*
+ * Downloads the pages people go to next, once this one has settled, so a tap opens them
+ * straight away. Not on a slow connection or with data saving on.
+ */
+let warmed = false;
+export const warmPages = () => {
+    const net = typeof navigator !== 'undefined' ? navigator.connection : null;
+    if (warmed || net?.saveData || /2g/.test(net?.effectiveType || '')) return;
+    warmed = true;
+    const pages = [() => import('./pages/ExplorePage'), () => import('./pages/HomePage'), () => import('./shows/ShowPage'), () => import('./tickets/EventPage'), () => import('./pages/ProfilePage'), () => import('./creator/home/CreatorHome'), () => import('./passes/PassPage')];
+    // One after another, so they never crowd out pictures.
+    pages.reduce((p, load) => p.then(() => load().catch(() => {})), Promise.resolve());
+};
+
 export const APP_MODULES = [
     {
         id: 'home',
