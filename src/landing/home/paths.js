@@ -21,7 +21,7 @@ export const PATHS = [
         text: 'Shows, guestlists and group trips. Book it, and your QR pass gets you in.',
         cta: { label: "See what's on", href: APP_LINKS.explore },
         more: { label: 'Join free', href: APP_LINKS.join },
-        pos: 'left-1 top-2 lg:-left-7 lg:top-2', tilt: -5,
+        pos: '-left-1 bottom-[17%] lg:left-0 lg:bottom-[24%]', tilt: 4,
     },
     {
         id: 'create',
@@ -31,7 +31,7 @@ export const PATHS = [
         text: 'Make reels for shows and brands. Earn passes, products and paid work.',
         cta: { label: 'Become a creator', href: APP_LINKS.creatorApply },
         more: { label: 'How it works', to: '/creator' },
-        pos: 'right-0 top-0 lg:-right-5 xl:-right-10 lg:top-[20%]', tilt: 4,
+        pos: '-right-1 top-[15%] lg:right-0 lg:top-[22%]', tilt: 5,
     },
     {
         id: 'campus',
@@ -41,7 +41,7 @@ export const PATHS = [
         text: 'Fests, artists, sponsors and brand days, run with students at your college.',
         cta: { label: 'Talk about my college', to: '/#enquire', audience: 'college' },
         more: { label: 'What we do', to: '/what-we-do' },
-        pos: 'left-0 bottom-0', tilt: 4,
+        pos: 'left-1 top-0 lg:left-[4%] lg:top-[7%]', tilt: -6,
     },
     {
         id: 'brand',
@@ -51,6 +51,6 @@ export const PATHS = [
         text: 'Creators, events, campus and PR, planned and run by one team.',
         cta: { label: 'Plan a campaign', to: '/#enquire', audience: 'brand' },
         more: { label: 'What we do', to: '/what-we-do' },
-        pos: 'right-0 bottom-1.5 lg:-right-3 lg:bottom-3', tilt: -4,
+        pos: 'right-1 bottom-0 lg:right-[4%] lg:bottom-[7%]', tilt: -4,
     },
 ];

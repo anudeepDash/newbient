@@ -39,28 +39,29 @@ export function BrandArt({ tags }) {
 
 /*
  * One of the hero's stickers: a button that picks a path, and can be thrown
- * about. It stands off the page like the main button; the picked one stays
- * pressed in and green.
+ * about. The picked one is green.
  */
 function PathSticker({ path, order, active, nudge, onPick }) {
     const t = useT();
     const { ref, ...drag } = useThrow();
     const Icon = path.icon;
     return (
-        <span className={`absolute z-10 ${path.pos} ${nudge && !active ? 'nb-nudge' : ''}`} style={{ '--n': order }}>
-            <button
-                ref={ref}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onPick(path.id)}
-                {...drag}
-                className={`nb-path inline-flex select-none items-center gap-1.5 whitespace-nowrap rounded-full border-[2.5px] border-black font-heading font-extrabold text-black min-h-[44px] cursor-pointer touch-pan-y px-3.5 text-[13px] sm:text-[14px] lg:px-4 lg:text-[15px] ${active
-                    ? 'nb-path-on bg-neon-green'
-                    : 'bg-white shadow-[3px_3px_0_#000] dark:shadow-[3px_3px_0_#39FF14]'}`}
-                style={{ rotate: `${path.tilt}deg` }}
-            >
-                <Icon className="h-4 w-4" aria-hidden="true" /> {t(path.label)}
-            </button>
+        <span className={`nb-float absolute z-10 ${path.pos}`} style={{ animationDelay: `${order * -1.6}s` }}>
+            <span className={`block ${nudge && !active ? 'nb-nudge' : ''}`} style={{ '--n': order }}>
+                <button
+                    ref={ref}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onPick(path.id)}
+                    {...drag}
+                    className={`nb-path inline-flex min-h-[44px] cursor-pointer touch-pan-y select-none items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3.5 font-heading text-[13px] font-extrabold shadow-[0_12px_30px_-12px_rgba(0,0,0,0.45)] sm:gap-2 sm:border-[3px] sm:px-4 sm:text-[15px] lg:min-h-[50px] lg:px-5 lg:text-[17px] xl:min-h-[56px] xl:px-6 xl:text-[19px] ${active
+                        ? 'border-black bg-neon-green text-black'
+                        : 'border-black bg-white text-gray-950 hover:bg-neon-green/25 dark:border-white/80 dark:bg-[#111] dark:text-white dark:hover:bg-[#1f2a1c]'}`}
+                    style={{ rotate: `${path.tilt}deg` }}
+                >
+                    <Icon className="h-4 w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" /> {t(path.label)}
+                </button>
+            </span>
         </span>
     );
 }
@@ -176,9 +177,10 @@ export default function Hero({ onChooseAudience, hide = '' }) {
                     </p>
                 </div>
 
-                <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-4 h-[212px] w-full max-w-[290px] sm:h-[270px] sm:max-w-[340px] lg:row-span-2 lg:mt-0 lg:h-[calc(min(36svh,300px)+136px)] lg:max-w-[430px]">
+                <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-4 h-[228px] w-full max-w-[310px] sm:h-[300px] sm:max-w-[380px] lg:row-span-2 lg:mt-0 lg:aspect-square lg:h-auto lg:max-w-[min(68svh,580px)]">
                     <div aria-hidden="true" className="absolute inset-[12%] rounded-full bg-neon-green/25 blur-3xl dark:bg-neon-green/15" />
-                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-1/2 lg:top-[46%] aspect-[579/476] h-[96px] -translate-x-1/2 -translate-y-1/2 sm:h-[146px] lg:h-[min(36svh,300px)] nb-mark-${path.id}`}>
+                    <div aria-hidden="true" className="absolute inset-x-[16%] inset-y-[8%] rounded-[2rem] border border-gray-950/10 dark:border-white/10 lg:inset-[14%] lg:rounded-[3rem]" style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '18px 18px', color: 'rgba(0,0,0,0.12)' }} />
+                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-1/2 aspect-[579/476] w-[46%] -translate-x-1/2 -translate-y-1/2 lg:w-[62%] nb-mark-${path.id}`}>
                         <img src={newbiIcon} alt="" width="579" height="476" draggable="false" className="h-full w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.25)]" />
                         <span onClick={tapDot} className="absolute bottom-0 right-0 h-[46%] w-[38%] rounded-full" />
                     </div>
