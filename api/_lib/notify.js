@@ -360,12 +360,17 @@ export const EVENTS = {
         inApp: (d) => ({ title: 'About your student ID', message: d.reason, type: 'info', link: '/campus' }),
     },
     'campus-task-done': {
-        push: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', body: short(d.title, 90), link: '/campus', tag: 'campus-task' }),
-        inApp: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', message: d.title, type: 'info', link: '/campus' }),
+        push: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', body: join(short(d.title, 90), d.badge ? `New badge: ${d.badge}` : ''), link: d.badge ? '/campus/badges' : '/campus', tag: 'campus-task' }),
+        inApp: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', message: join(d.title, d.badge ? `New badge: ${d.badge}` : ''), type: 'info', link: d.badge ? '/campus/badges' : '/campus' }),
     },
     'campus-task-again': {
         push: (d) => ({ title: `Send it again: ${short(d.title, 30)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: `Send it again: ${d.title}`, message: d.note, type: 'info', link: '/campus' }),
+    },
+    // The one a day about what's new or closing (api/_lib/campusNews.js, words in src/lib/campusNews.js).
+    'campus-news': {
+        push: (d) => ({ title: short(d.title, 60), body: join(short(d.body, 110), d.more), link: d.link, tag: 'campus-news' }),
+        inApp: (d) => ({ title: d.title, message: [d.body, d.more].filter(Boolean).join(/[.!?]$/.test(d.body || '') ? ' ' : '. '), type: 'info', link: d.link }),
     },
     // Brand ambassadors.
     'campus-ambassador-yes': {

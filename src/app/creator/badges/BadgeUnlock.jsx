@@ -13,7 +13,7 @@ import { readSeen, writeSeen } from './useBadges';
  * celebrated yet, one sheet shows them all with confetti. It waits for the
  * badge list to settle (campaigns and referrals load one after another), so a
  * creator with several new badges gets one sheet, not a string of them.
- * `uid` keys what's been celebrated; `to` is where "See your badges" goes.
+ * `uid` keys what's been celebrated.
  */
 
 const SETTLE_MS = 1600;
@@ -27,9 +27,8 @@ const confetti = () => {
     }).catch(() => {});
 };
 
-const BadgeUnlock = ({ uid, badges, ready, to = '/creator/badges' }) => {
-    const t = useT();
-    const reduced = useReducedMotion();
+/* What to celebrate: { open, close, lead, rest, total }. The student's look is campus/BadgeSheets. */
+export const useFreshBadges = ({ uid, badges, ready }) => {
     const [fresh, setFresh] = useState([]);
     const earnedKey = badges.filter(b => b.earned).map(b => b.id).join(',');
     const latest = useRef(badges);
@@ -50,14 +49,16 @@ const BadgeUnlock = ({ uid, badges, ready, to = '/creator/badges' }) => {
 
     const open = fresh.length > 0;
     useEffect(() => { if (open) confetti(); }, [open]);
-
-    const close = () => setFresh([]);
     // Keep showing the last batch while the sheet animates closed.
     const shown = useRef(fresh);
     if (fresh.length) shown.current = fresh;
-    const lead = shown.current[0];
-    const rest = shown.current.slice(1, 7);
-    const total = shown.current.length;
+    return { open, close: () => setFresh([]), lead: shown.current[0], rest: shown.current.slice(1, 7), total: shown.current.length };
+};
+
+const BadgeUnlock = ({ uid, badges, ready }) => {
+    const t = useT();
+    const reduced = useReducedMotion();
+    const { open, close, lead, rest, total } = useFreshBadges({ uid, badges, ready });
 
     return (
         <Sheet open={open} onClose={close} bleed width="sm" bodyClassName="p-0" backdrop={<div className="h-full bg-[#f7f7f3] dark:bg-[#0b0d12]" />}>
@@ -101,7 +102,7 @@ const BadgeUnlock = ({ uid, badges, ready, to = '/creator/badges' }) => {
                             <p className="mx-auto max-w-xs text-[15px] text-gray-600 dark:text-zinc-300">{t(lead.flavor)}</p>
                         </div>
                         <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-center">
-                            <Button to={appPath(to)} onClick={close}>{t('See your badges')}</Button>
+                            <Button to={appPath('/creator/badges')} onClick={close}>{t('See your badges')}</Button>
                             <Button variant="secondary" onClick={close}>{t('Nice')}</Button>
                         </div>
                     </div>

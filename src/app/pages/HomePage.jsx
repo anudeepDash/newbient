@@ -6,7 +6,7 @@ import ChevronRight from '../../icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
 import { usePublicFeed } from '../usePublicFeed';
 import { greetingFor } from './greeting';
-import { useAppStore } from '../../lib/store/appStore';
+import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { Card, Button, WhatsAppBadge } from '../../components/app';
 import { appPath } from '../host';
@@ -35,6 +35,10 @@ import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnBanner from '../home/LearnBanner';
 import CampusBanner from '../campus/CampusBanner';
+import CampusLead from '../campus/CampusLead';
+import HomeCampus from '../campus/HomeCampus';
+import { campusOnHome, todayIST } from '../campus/campusRows';
+import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
 import { hasTaste, rankCampaigns, rankForYou, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
@@ -60,6 +64,8 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   the weekend note on WhatsApp in one tap, until it's on
  *   Featured: what the team pinned, and paid placements, which say so
  *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
+ * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
+ *   three cards in Your move, and a row of student prices and shows (campus/HomeCampus).
  *   everyone else: creator campaigns · the ways in · kinds of show to browse · WhatsApp.
  * A thing shows once: what's in one section is left out of the ones below it.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
@@ -142,15 +148,20 @@ const HomePage = () => {
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
 
     // ── What leads ──
-    const settled = itemsLoaded && (picksReady || !authUser);
-    const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, ranked }), [tickets, myCampaigns, ranked]);
+    const isStudent = useCapability('campus');
+    const { home: campusHome, error: campusError } = useCampusHome();
+    const campusBrands = useCampusBrands();
+    const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);
+    // A student's own things can lead, so a show waits until Campus has answered.
+    const settled = itemsLoaded && (picksReady || !authUser) && (!isStudent || Boolean(campusHome || campusError));
+    const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, campus: campus?.lead, ranked }), [tickets, myCampaigns, campus, ranked]);
     const forYou = (lead?.kind === 'show' ? ranked.slice(lead.pool.length) : ranked).slice(0, RAIL_MAX);
     const otherTickets = lead?.kind === 'ticket' ? tickets.filter(r => r.key !== lead.row.key) : tickets;
     // What's waiting on you is in Your move; the campaigns list keeps the ones waiting on us.
     const otherCampaigns = myCampaigns.filter(r => r.turn === 'wait' || r.turn === 'applied');
     const trips = useTripBookings(passes);
     const askGender = Boolean(creator) && !hasCreatorGender(creator) && !['rejected', 'suspended'].includes(creator.profileStatus);
-    const moves = useMemo(() => movesFor({ trips, campaigns: myCampaigns, lead, needsCity: missing.length > 0, needsGender: askGender }), [trips, myCampaigns, lead, missing.length, askGender]);
+    const moves = useMemo(() => movesFor({ trips, campaigns: myCampaigns, campus: campus?.moves, lead, needsCity: missing.length > 0, needsGender: askGender }), [trips, myCampaigns, campus, lead, missing.length, askGender]);
     const days = useMemo(() => weekDays({ tickets, campaigns: myCampaigns, items: week }), [tickets, myCampaigns, week]);
     // Kinds of show to browse: theirs first, then the busiest.
     const genres = useMemo(() => genresOf(items).filter(g => g !== 'Other').sort((a, b) => (taste[`type:${b}`]?.weight || 0) - (taste[`type:${a}`]?.weight || 0)).slice(0, 8), [items, taste]);
@@ -223,7 +234,7 @@ const HomePage = () => {
             )}
 
             {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
-            {lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
+            {lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
             <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
             <WeekStrip days={days} city={near.city} loading={!settled} />
 
@@ -237,6 +248,7 @@ const HomePage = () => {
             )}
 
             <CampusBanner />
+            {campusHome && <HomeCampus home={campusHome} items={items} city={near.city} />}
 
             {isCreator && campaignsSection}
 

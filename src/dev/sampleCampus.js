@@ -64,6 +64,7 @@ export const answer = async (action, body = {}, opts = {}) => {
         return ok({ student: pub(next) });
     }
     if (action === 'id-send') { const next = { ...s, status: 'pending', student: student(body) }; save(next); return ok({ student: pub(next) }); }
+    if (action === 'alerts') { const next = { ...s, student: { ...s.student, alerts: body.on } }; save(next); return ok({ student: pub(next) }); }
     if (action === 'leave') { save({ status: 'none' }); return ok({ student: { status: 'none' } }); }
     if (action === 'task-send') {
         const task = { ...s.tasks.find(t => t.id === body.id), mine: { status: 'sent', note: '' } };
