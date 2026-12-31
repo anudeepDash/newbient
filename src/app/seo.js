@@ -326,8 +326,8 @@ export const PAGES = {
     },
     campus: {
         site: 'app', path: '/campus', image: 'campus',
-        title: 'Campus — Fests, creators & college crews',
-        description: 'Newbi on campus: college fests, campus creators and student communities.',
+        title: 'Campus: student prices and tasks',
+        description: 'Verify your college once for student prices on shows and tasks that earn NB points. For brands, organisers and fests too.',
     },
     notifications: {
         site: 'app', path: '/notifications', noindex: true, image: 'app',

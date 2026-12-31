@@ -33,6 +33,14 @@ export const saveMedia = async (buffer, { name, contentType, id = randomUUID().r
     return mediaUrl(path);
 };
 
+/*
+ * Files only the server can open (storage.rules allows nothing outside media/):
+ * no link is ever made for them. Used for student ID photos (campus.js).
+ */
+export const savePrivate = (path, buffer, contentType) => bucket().file(path).save(buffer, { resumable: false, contentType, metadata: { cacheControl: 'private, no-store' } });
+export const readPrivate = async (path) => (await bucket().file(path).download())[0];
+export const deletePrivate = (path) => bucket().file(path).delete({ ignoreNotFound: true });
+
 /* Saves a picture as media/<id>/w160.webp … w<largest>.webp and email.jpg, and resolves to the largest one's link. Throws if it isn't a picture. */
 export const savePicture = async (buffer) => {
     const { default: sharp } = await import('sharp');

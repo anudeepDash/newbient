@@ -32,6 +32,7 @@ import { ROW } from '../pages/DetailLayout';
 import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, ExpandedPage, ExpandedSkeleton, ExpandedTitle, useCloseExpanded } from '../pages/ExpandedCard';
 import { useT } from '../../i18n';
 import SquadRow from '../squads/SquadRow';
+import StudentPrice from '../campus/StudentPrice';
 import { useLearnFrom } from '../home/useLearnFrom';
 import CreatorLink, { useCameBy } from './CreatorLink';
 import { useGoing, useShowDetails, useShowListings } from './useShowListings';
@@ -198,6 +199,7 @@ const ShowPage = ({ overlay = false }) => {
             <SquadRow kind="show" id={show.id} />
             <CreatorLink key={show.id} show={show} />
 
+            <StudentPrice key={`student-${show.id}`} show={show} />
             {show.code && !show.soldOut && <Code show={show} />}
 
             <Section title={t('Details')}>

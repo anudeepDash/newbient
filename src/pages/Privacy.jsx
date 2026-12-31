@@ -52,6 +52,13 @@ const sections = [
                     'When you book a trip: the same booking details as a ticket, how much you’ve paid and what is still due.',
                     'Before the trip, for each traveller on your booking: their full name, age, gender if you give it, the kind of government ID, its number and a photo of it; one emergency contact (name, phone number and how they’re related); and anything you tell the trip team, such as allergies. We ask for these only for trips, only with your OK on the form, and please get each traveller’s OK before you add theirs.',
                 ]} />
+                <H3>Students (Newbi Campus)</H3>
+                <UL items={[
+                    'When you verify as a student: your name, college, course if you give it, city and the year you finish.',
+                    'If you verify by college email, we use the address to send one code. We don’t keep the address, only a scrambled version of it, so one address can’t verify two people.',
+                    'If you verify with your student ID, a photo of it. It’s private: only our team can open it, and it’s deleted as soon as they’ve checked it.',
+                    'What you send for a student task (a photo, a link or a few words), and which student prices you took.',
+                ]} />
                 <H3>Creators</H3>
                 <UL items={[
                     'Your creator profile: name, contact details, city, niches, gender (you can choose “Prefer not to say”; only the Newbi team sees it, to match you to campaigns), rates, whether you do barter, bio, college, and your Instagram, YouTube, LinkedIn or X handles.',
@@ -217,6 +224,7 @@ const sections = [
                     'Instagram access tokens: until you delete your creator profile or disconnect; Instagram tokens also expire after 60 days unless refreshed.',
                     'Payment, ticket and payout records: as long as Indian tax and accounting law requires, even after your account is deleted.',
                     'Trip traveller details (IDs, ID photos, emergency contact and notes): deleted automatically 30 days after the trip ends. The booking and payment record stays, as above.',
+                    'Student ID photos: deleted when our team has checked them, and after 14 days at most. Your other student details stay until you remove them on the Campus page or delete your account; a note of which tasks you got points for and which student prices you took is kept, so they can’t be had twice.',
                     'Email open and click records: for as long as we need them to measure our campaigns, and no longer than 24 months.',
                 ]} />
                 <P>When we no longer need data, we delete it or remove what links it to you.</P>

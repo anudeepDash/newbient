@@ -34,6 +34,7 @@ import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnBanner from '../home/LearnBanner';
+import CampusBanner from '../campus/CampusBanner';
 import WeekendCard from '../picks/WeekendCard';
 import { hasTaste, rankCampaigns, rankForYou, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
@@ -234,6 +235,8 @@ const HomePage = () => {
                     <YourCampaigns rows={otherCampaigns} more={myCampaigns.length > otherCampaigns.length} />
                 </div>
             )}
+
+            <CampusBanner />
 
             {isCreator && campaignsSection}
 

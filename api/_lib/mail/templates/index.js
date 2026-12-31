@@ -37,6 +37,7 @@ import messageReply from './message-reply.js';
 import officialMessage from './official-message.js';
 import weeklyNewsletter from './weekly-newsletter.js';
 import subscribeConfirm from './subscribe-confirm.js';
+import campusCode from './campus-code.js';
 import invoice from './invoice.js';
 import proposal from './proposal.js';
 import agreement from './agreement.js';
@@ -79,6 +80,7 @@ export const TEMPLATES = {
     'official-message': officialMessage,
     'weekly-newsletter': weeklyNewsletter,
     'subscribe-confirm': subscribeConfirm,
+    'campus-code': campusCode,
     invoice,
     proposal,
     agreement,
