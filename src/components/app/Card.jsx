@@ -119,6 +119,8 @@ const Card = ({
     imageAlt,
     /* Show a tall poster whole instead of cropping it to the hero (SmoothImage). */
     wholeImage = false,
+    /* Shorter, for Explore's deck: no stat tiles or eyebrow; the main number (the price) sits beside the place. */
+    compact = false,
     /* The glow colour behind the poster (lib/ambientColor.js); blank samples the poster. */
     ambientColor,
     title,
@@ -148,7 +150,9 @@ const Card = ({
     // chips are where it is (a city, a venue): one line under the title, not a pill beside the type mark.
     const places = (chips || []).filter(c => c && isPresent(c.label));
     const shownMeta = (meta || []).filter(m => m && isPresent(m.label));
-    const shownStats = (stats || []).filter(s => s && isPresent(s.value, { allowZero: s.allowZero }));
+    const allStats = (stats || []).filter(s => s && isPresent(s.value, { allowZero: s.allowZero }));
+    const shownStats = compact ? [] : allStats;
+    const mainStat = compact ? allStats.find(s => s.tone === 'accent') || allStats[0] : null;
     const hasProgress = typeof progress === 'number' && Number.isFinite(progress);
     const ctaConfig = cta === false ? null : { label: kind.cta, icon: ArrowRight, ...(cta && typeof cta === 'object' && !React.isValidElement(cta) ? cta : {}) };
     const ctaNode = React.isValidElement(cta) ? cta : null;
@@ -220,14 +224,14 @@ const Card = ({
             </div>
 
             {/* Body */}
-            <div className="relative z-10 flex flex-1 flex-col px-4 pb-4 pt-3 sm:px-5">
+            <div className={cn('relative z-10 flex flex-1 flex-col px-4 sm:px-5', compact ? 'pb-3.5 pt-1' : 'pb-4 pt-3')}>
 
                 {/*
                   * The type mark, status and meta as pills, under the picture rather than
                   * over it, on one line: the status always shows, and a meta pill that doesn't
                   * fit wraps out of the one-line box and is hidden.
                   */}
-                <div className="relative z-10 mb-2.5 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider">
+                <div className={cn('relative z-10 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider', compact ? 'mb-2' : 'mb-2.5')}>
                     <MetaPill icon={kind.icon} iconOnly />
                     {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
                     {shownMeta.length > 0 && (
@@ -238,8 +242,8 @@ const Card = ({
                     )}
                 </div>
 
-                <div className="relative z-10 mb-3.5">
-                    {(isPresent(eyebrow) || eyebrowLogo || brand) && (
+                <div className={cn('relative z-10', !compact && 'mb-3.5')}>
+                    {!compact && (isPresent(eyebrow) || eyebrowLogo || brand) && (
                         <div className={cn('mb-1.5 flex min-w-0 items-center', brand ? 'gap-2' : 'gap-1.5')}>
                             {brand}
                             {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
@@ -248,23 +252,32 @@ const Card = ({
                     )}
                     {isPresent(title) && (
                         <div className="flex items-start justify-between gap-3">
-                        <h3 className="mb-1 min-w-0 font-heading text-[18px] font-extrabold leading-snug tracking-[-0.025em] text-gray-900 transition-colors duration-300 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-neon-green">
+                        <h3 className={cn('mb-1 min-w-0 font-heading text-[18px] font-extrabold leading-snug tracking-[-0.025em] text-gray-900 transition-colors duration-300 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-neon-green', compact && 'line-clamp-1')}>
                             {title}
                         </h3>
-                            {ctaConfig && !ctaNode && (
+                            {ctaConfig && !ctaNode && !compact && (
                                 <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-gray-700 transition-colors duration-300 group-hover:bg-neon-green group-hover:text-black dark:bg-white/[0.08] dark:text-zinc-200">
                                     <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                                 </span>
                             )}
                         </div>
                     )}
-                    {places.map((place, i) => (
+                    {compact && (places.length > 0 || mainStat) && (
+                        <div className="flex min-w-0 items-center justify-between gap-3 text-[13px] font-semibold">
+                            <p className="flex min-w-0 items-center gap-1.5 text-gray-700 dark:text-zinc-300">
+                                {places[0]?.icon && React.createElement(places[0].icon, { size: 13, className: 'shrink-0 text-emerald-600 dark:text-neon-green' })}
+                                <span className="min-w-0 truncate">{places.map(p => p.label).join(', ')}</span>
+                            </p>
+                            {mainStat && <span className="shrink-0 font-bold text-emerald-700 dark:text-neon-green">{mainStat.format ? mainStat.format(mainStat.value) : mainStat.value}</span>}
+                        </div>
+                    )}
+                    {!compact && places.map((place, i) => (
                         <p key={`p${i}`} className="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300">
                             {place.icon && <place.icon size={13} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
                             <span className="min-w-0 truncate">{place.label}</span>
                         </p>
                     ))}
-                    {isPresent(text) && <p className="line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-zinc-400">{text}</p>}
+                    {!compact && isPresent(text) && <p className="line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-zinc-400">{text}</p>}
                     {children}
                 </div>
 
