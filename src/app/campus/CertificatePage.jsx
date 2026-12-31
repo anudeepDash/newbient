@@ -5,6 +5,7 @@ import Download from '../../icons/download';
 import ImageIcon from '../../icons/image';
 import { Button } from '../../components/app';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
+import { programWords } from '../../lib/campusRoles';
 import { campusApi } from '../../lib/showsApi';
 import { useAppStore } from '../../lib/store/appStore';
 import { useT } from '../../i18n';
@@ -58,13 +59,13 @@ const CertificatePage = () => {
         <PageBody>
             <div>
                 <BackButton to={appPath('/campus')}>{t('Campus')}</BackButton>
-                <PageHeader title={t('Your')} highlight={t('certificate.')} subtitle={cert ? t('For being {brand}’s ambassador.', { brand: cert.brand }) : ''} />
+                <PageHeader title={t('Your')} highlight={t('certificate.')} subtitle={cert ? `${programWords(cert).is}.` : ''} />
             </div>
-            {authReady && !uid ? <EmptyState icon={Award} title={t('Sign in to see it')} message={t('Use the account you were an ambassador with.')} />
+            {authReady && !uid ? <EmptyState icon={Award} title={t('Sign in to see it')} message={t('Use the account you applied with.')} />
                 : error && !cert ? <EmptyState icon={Award} title={t('Nothing to show yet')} message={error} action={<Button variant="secondary" to={appPath('/campus')}>{t('Back to Campus')}</Button>} />
                     : !cert ? <div className="aspect-[2000/1414] w-full max-w-3xl animate-pulse rounded-2xl bg-black/[0.05] dark:bg-white/[0.05]" /> : (
                         <div className="max-w-3xl space-y-5">
-                            <img src={picture} width={2000} height={1414} alt={t('Certificate: {name}, campus ambassador for {brand}', { name: cert.name, brand: cert.brand })} className="h-auto w-full rounded-2xl shadow-[0_18px_44px_-20px_rgba(0,0,0,0.45)]" />
+                            <img src={picture} width={2000} height={1414} alt={t('Certificate: {name}, {role}', { name: cert.name, role: programWords(cert).is })} className="h-auto w-full rounded-2xl shadow-[0_18px_44px_-20px_rgba(0,0,0,0.45)]" />
                             <div className="flex flex-col gap-3 sm:flex-row">
                                 <Button size="lg" icon={Download} loading={busy === 'pdf'} onClick={savePdf}>{t('Save as PDF')}</Button>
                                 <Button size="lg" variant="secondary" icon={ImageIcon} href={picture} download={certificateFile(cert, 'png')}>{t('Save the picture')}</Button>

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import sharp from 'sharp';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
+import { EVENTS } from '../api/_lib/notify.js';
 import { handleNbAction } from '../api/_lib/nbPoints.js';
 import { liveListings, fullListing, readListing } from '../api/_lib/showListings.js';
 import { collegeEmail, collegeKey, gradYears, readStudentPrice, verifiedUntil } from '../src/lib/campus.js';
@@ -263,6 +264,45 @@ describe('Campus', () => {
         expect((await call('ambassador-apply', 'riya', { id, why, answer: 'Music' })).code).toBe(409);
         expect((await call('admin-ambassador', 'boss', { id: `${id}_aman`, ok: true })).code).toBe(200);
         expect(told.map(t => t.event)).toEqual(['campus-ambassador-yes', 'campus-ambassador-off', 'campus-ambassador-yes']);
+    });
+
+    const mine = { whatsapp: '098765 43210', course: 'BBA', year: '2nd year', instagram: 'https://instagram.com/riya.sings', followers: '5', linkedin: 'linkedin.com/in/riya', collegeMap: 'https://maps.app.goo.gl/abc' };
+    it('asks for a programme’s details once, keeps them, and never lists how to reach someone', async () => {
+        expect((await call('profile', 'riya', { profile: mine })).code).toBe(403);
+        await byEmail();
+        const { id } = await newProgram({ needs: ['whatsapp', 'instagram', 'linkedin', 'youtube', 'nope'] });
+        expect(db.store.get(`campus_programs/${id}`).needs).toEqual(['whatsapp', 'instagram', 'linkedin']);
+        expect((await call('ambassador-apply', 'riya', { id, why })).data).toMatchObject({ code: 'DETAILS', missing: ['whatsapp', 'instagram', 'linkedin'] });
+        const bad = await call('profile', 'riya', { profile: { ...mine, linkedin: 'https://evil.com/linkedin.com/in/x', whatsapp: '12' }, needs: ['collegeAddress'] });
+        expect(Object.keys(bad.data.errors).sort()).toEqual(['collegeAddress', 'linkedin', 'whatsapp']);
+        const { student } = (await call('profile', 'riya', { profile: mine })).data;
+        expect(student).toMatchObject({ course: 'BBA', profile: { whatsapp: '+919876543210', instagram: 'riya.sings', linkedin: 'https://linkedin.com/in/riya' } });
+        expect((await call('ambassador-apply', 'riya', { id, why })).code).toBe(200);
+        expect(db.store.get(`campus_ambassadors/${id}_riya`)).toMatchObject({ instagram: 'riya.sings', course: 'BBA' });
+        // The team's list has no number in it; one person's sheet and the download do.
+        expect(JSON.stringify((await call('admin-list', 'boss', {})).data)).not.toContain('9876543210');
+        expect((await call('admin-contact', 'boss', { uid: 'riya' })).data).toMatchObject({ phone: '+919876543210', profile: { followers: '5' } });
+        expect((await call('admin-program-people', 'riya', { id })).code).toBe(403);
+        expect((await call('admin-program-people', 'boss', { id })).data.people).toMatchObject([{ name: 'Riya Sharma', phone: '+919876543210', why }]);
+        // Kept through verifying again, gone when they leave.
+        now = Date.parse('2028-01-02T06:00:00Z');
+        await byEmail();
+        expect((await call('me', 'riya')).data.student.profile.linkedin).toBe('https://linkedin.com/in/riya');
+        await call('leave', 'riya', {});
+        expect(JSON.stringify([...db.store.entries()])).not.toContain('9876543210');
+    });
+
+    it('runs an internship the same way, with its role on everything', async () => {
+        await byEmail();
+        expect((await call('admin-program-save', 'boss', { program: { ...program, kind: 'internship' }, live: true })).data.error).toMatch(/the role, where/);
+        const { id } = await newProgram({ kind: 'internship', role: 'Design intern', place: 'remote' });
+        expect((await call('home', 'riya')).data.programs).toMatchObject([{ id, kind: 'internship', role: 'Design intern', place: 'remote' }]);
+        await pick(id);
+        expect(told.at(-1)).toMatchObject({ event: 'campus-ambassador-yes', kind: 'internship', role: 'Design intern' });
+        expect(EVENTS['campus-ambassador-yes'].inApp(told.at(-1)).title).toBe('You’re in: Design intern at Fizz Co.');
+        expect(EVENTS['campus-ambassador-yes'].inApp({ brand: 'Fizz' }).title).toBe('You’re Fizz’s ambassador');
+        await call('admin-program-end', 'boss', { id });
+        expect((await call('certificate', 'riya', null, 'GET', { id })).data.certificate).toMatchObject({ kind: 'internship', role: 'Design intern' });
     });
 
     it('keeps a brand’s tasks to its ambassadors, and counts what they finish', async () => {

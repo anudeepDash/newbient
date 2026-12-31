@@ -47,7 +47,7 @@ const wordsFor = (t, m) => {
         case 'payout': return { big: t('Get paid'), small: t('Tell us where to send your money for {title}', { title: m.title }), cta: t('Add details') };
         case 'travellers': return { big: t('Who’s coming?'), small: line(m.title, by), cta: t('Add travellers') };
         case 'campusTask': return { big: m.title, small: line(m.points > 0 ? t('+{n} NB points', { n: m.points }) : m.extra, t('ends {date}', { date: niceDay(m.day) })), cta: t('Do it') };
-        case 'campusBrand': return { big: t('Be {brand}’s ambassador', { brand: m.title }), small: line(m.gets, t('apply by {date}', { date: niceDay(m.day) })), cta: t('See it') };
+        case 'campusBrand': return { big: m.title, small: line(m.gets, t('apply by {date}', { date: niceDay(m.day) })), cta: t('See it') };
         case 'about': return { big: t('One quick tap'), small: t('Your gender helps us match campaigns. You can choose not to say.'), cta: t('Answer') };
         default: return { big: t('Where are you based?'), small: t('So the shows here are near you.'), cta: t('Add city') };
     }

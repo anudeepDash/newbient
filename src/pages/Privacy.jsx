@@ -59,7 +59,8 @@ const sections = [
                     'If you verify with your student ID, a photo of it. It’s private: only our team can open it, and it’s deleted as soon as they’ve checked it.',
                     'What you send for a student task (a photo, a link or a few words), and which student prices you took.',
                     'Which Campus news we’ve already told you about, so we don’t repeat it, and whether you’ve switched it off on the Campus page.',
-                    'If you apply to be a brand’s ambassador: what you write, your Instagram name if you give it, and whether you were picked. Our team reads it with your name, college and contact details to choose. Your certificate shows your name, your college, the brand and the dates.',
+                    'Details you add for applications, if you choose to: your WhatsApp number, year of study, Instagram name and roughly how many followers you have, LinkedIn and YouTube links, your college’s address, map link and Instagram, the clubs you’re in and what you’ve done before. They’re saved with your student details so you don’t type them again. You can change or remove them on the Campus page.',
+                    'If you apply to be a brand’s ambassador, an intern or event crew: what you write and whether you were picked. Our team reads it with your student details and contact details to choose, and may keep them in a private list while choosing. Your certificate shows your name, your college, the brand, your role and the dates.',
                 ]} />
                 <H3>Creators</H3>
                 <UL items={[

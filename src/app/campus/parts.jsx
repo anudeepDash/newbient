@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
 import { INPUT, ERROR_RING } from '../../components/app/controls';
 import SuggestInput from '../../components/ui/SuggestInput';
+import { programWords, rolesLine } from '../../lib/campusRoles';
 import { sizedImage } from '../../lib/image';
 
 /*
@@ -82,7 +83,7 @@ export const BrandChip = ({ brands }) => {
     const Root = many ? 'button' : 'div';
     return (
         <Root
-            {...(many ? { type: 'button', onClick: () => setFirst(n => (n + 1) % on.length), 'aria-label': t('Ambassador for {brands}. Show the next one', { brands: on.map(b => b.brand).join(', ') }) } : {})}
+            {...(many ? { type: 'button', onClick: () => setFirst(n => (n + 1) % on.length), 'aria-label': t('{roles}. Show the next one', { roles: rolesLine(on) }) } : {})}
             style={{ WebkitTapHighlightColor: 'transparent' }}
             className="flex h-14 min-w-0 max-w-full items-center gap-3 rounded-full bg-white pl-2 pr-5 text-left text-gray-950 ring-2 ring-inset ring-black dark:bg-white/[0.08] dark:text-white dark:ring-white/25"
         >
@@ -94,7 +95,7 @@ export const BrandChip = ({ brands }) => {
             </span>
             <span className="min-w-0">
                 <span className="block truncate font-heading text-[16px] font-extrabold leading-tight tracking-[-0.02em]">{now.brand}</span>
-                <span className="block truncate text-[12px] font-semibold leading-tight text-gray-600 dark:text-zinc-400">{many ? t('{n} of {total} brands', { n: (first % on.length) + 1, total: on.length }) : t('Ambassador')}</span>
+                <span className="block truncate text-[12px] font-semibold leading-tight text-gray-600 dark:text-zinc-400">{many ? t('{n} of {total} brands', { n: (first % on.length) + 1, total: on.length }) : t(programWords(now).tag)}</span>
             </span>
         </Root>
     );

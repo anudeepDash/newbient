@@ -3,6 +3,8 @@
  * Pure, shared by the sender (api/_lib/campusNews.js) and its tests.
  * The copy follows the rules at the top of api/_lib/notify.js: say what it is, name it, no hype.
  */
+import { programWords } from './campusRoles.js';
+
 const ORDER = ['closing', 'ending', 'brand', 'price', 'task', 'show', 'again'];
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const niceDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -20,10 +22,11 @@ export const newsFor = (items = []) => {
 
 export const newsMessage = ({ top, same, rest }, { today }) => {
     const points = top.points > 0 ? `${top.points} NB points` : '';
+    const words = programWords({ kind: top.pkind, role: top.role, brand: top.title });
     const says = {
-        closing: () => ({ title: `${top.closes <= today ? 'Last day' : 'Closes tomorrow'}: ${top.title} ambassadors`, body: top.gets || 'Apply in Campus.', link: `/campus?brand=${top.id}` }),
+        closing: () => ({ title: `${top.closes <= today ? 'Last day' : 'Closes tomorrow'}: ${words.last}`, body: top.gets || 'Apply in Campus.', link: `/campus?brand=${top.id}` }),
         ending: () => ({ title: top.ends <= today ? 'This task ends today' : 'This task ends tomorrow', body: [top.title, points].filter(Boolean).join(' · '), link: `/campus?task=${top.id}` }),
-        brand: () => ({ title: `${top.title} wants student ambassadors`, body: [top.gets, `apply by ${niceDay(top.closes)}`].filter(Boolean).join(' · '), link: `/campus?brand=${top.id}` }),
+        brand: () => ({ title: words.wants, body: [top.gets, `apply by ${niceDay(top.closes)}`].filter(Boolean).join(' · '), link: `/campus?brand=${top.id}` }),
         price: () => ({ title: `Student price: ${top.title}`, body: [rupees(top.price), top.was > top.price ? `usually ${rupees(top.was)}` : '', top.city].filter(Boolean).join(' · '), link: `/shows/${top.id}` }),
         task: () => (same > 1
             ? { title: `${same} new tasks in Campus`, body: [top.title, points].filter(Boolean).join(' · '), link: '/campus' }

@@ -4,6 +4,7 @@
  * sessionStorage 'nb-sample-campus' = {"status":"verified"} (or pending, again, ended).
  */
 import { collegeEmail, verifiedUntil } from '../lib/campus';
+import { readProfile } from '../lib/campusProfile';
 import { useAppStore } from '../lib/store/appStore';
 
 const KEY = 'nb-sample-campus';
@@ -23,8 +24,10 @@ const PRICES = [
 
 const logo = (word, bg, ink) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" rx="40" fill="${bg}"/><text x="100" y="122" font-family="Arial" font-weight="900" font-size="64" text-anchor="middle" fill="${ink}">${word}</text></svg>`)}`;
 const PROGRAMS = [
-    { id: 'p1', brand: 'Fizz Co. (sample)', logo: logo('FIZZ', '#e11d48', '#fff'), about: 'A new lime drink, launching at colleges in Delhi first.', work: ['Run one tasting a month on your campus.', 'Post once a week about it.', 'Tell us what students say.'], gets: '₹2,000 a month and free cans', ask: 'Which clubs or groups are you part of?', city: 'Delhi', closes: inDays(8), starts: inDays(14), ends: inDays(104), left: 4, open: true, mine: null },
+    { id: 'p1', brand: 'Fizz Co. (sample)', logo: logo('FIZZ', '#e11d48', '#fff'), about: 'A new lime drink, launching at colleges in Delhi first.', work: ['Run one tasting a month on your campus.', 'Post once a week about it.', 'Tell us what students say.'], gets: '₹2,000 a month and free cans', needs: ['whatsapp', 'course', 'year', 'instagram', 'followers', 'linkedin', 'collegeAddress', 'collegeMap', 'collegeInstagram'], followers: '5', ask: 'What would you do first?', city: 'Delhi', closes: inDays(8), starts: inDays(14), ends: inDays(104), left: 4, open: true, mine: null },
     { id: 'p2', brand: 'Loop Audio (sample)', logo: logo('loop', '#111827', '#a3e635'), about: '', work: ['Let people try the headphones.', 'Bring ten friends to the demo day.'], gets: 'A pair of headphones, yours to keep', ask: '', city: '', closes: inDays(2), starts: inDays(-10), ends: inDays(60), left: 9, open: true, mine: { status: 'picked' } },
+    { id: 'p5', kind: 'internship', role: 'Social media intern', place: 'hybrid', hours: '15 hours a week', brand: 'Newbi (sample)', logo: logo('N.', '#39FF14', '#000'), about: '', work: ['Plan and post for two shows a month.', 'Reply to comments.'], gets: '₹8,000 a month', ask: '', city: 'Delhi', closes: inDays(12), starts: inDays(20), ends: inDays(110), left: 2, open: true, mine: null, followers: '', needs: ['whatsapp', 'course', 'year', 'linkedin'] },
+    { id: 'p6', kind: 'crew', role: 'Gate crew', place: 'venue', hours: '', brand: 'Aurora fest (sample)', logo: logo('A', '#7c3aed', '#fff'), about: '', work: ['Scan passes at the gate.'], gets: '₹1,200 a day and entry on your day off', ask: '', city: '', closes: inDays(15), starts: inDays(30), ends: inDays(32), left: 20, open: true, mine: null, followers: '', needs: [] },
 ];
 const BRANDS = [
     { id: 'p2', brand: PROGRAMS[1].brand, logo: PROGRAMS[1].logo, starts: PROGRAMS[1].starts, ends: PROGRAMS[1].ends, over: false },
@@ -65,6 +68,14 @@ export const answer = async (action, body = {}, opts = {}) => {
     }
     if (action === 'id-send') { const next = { ...s, status: 'pending', student: student(body) }; save(next); return ok({ student: pub(next) }); }
     if (action === 'alerts') { const next = { ...s, student: { ...s.student, alerts: body.on } }; save(next); return ok({ student: pub(next) }); }
+    if (action === 'profile') {
+        const r = readProfile(body.profile, body.needs);
+        if (!r.ok) return { ...no('Check the ones marked in red.', 'VALIDATION'), errors: r.errors };
+        const { course = '', ...profile } = r.profile;
+        const next = { ...s, student: { ...s.student, course, profile } };
+        save(next);
+        return ok({ student: pub(next) });
+    }
     if (action === 'leave') { save({ status: 'none' }); return ok({ student: { status: 'none' } }); }
     if (action === 'task-send') {
         const task = { ...s.tasks.find(t => t.id === body.id), mine: { status: 'sent', note: '' } };
@@ -80,9 +91,9 @@ export const answer = async (action, body = {}, opts = {}) => {
     }
     if (action === 'certificate') {
         const b = s.brands.find(x => x.id === opts?.query?.id && x.over);
-        return b ? ok({ certificate: { ...b, name: s.student.name, college: s.student.college, done: 6 } }) : no('There’s no certificate here.', 'NOT_FOUND');
+        return b ? ok({ certificate: { ...b, ...(opts?.query?.kind || {}), name: s.student.name, college: s.student.college, done: 6 } }) : no('There’s no certificate here.', 'NOT_FOUND');
     }
-    if (action === 'admin-contact') return ok({ email: 'kabir@example.com', phone: '+91 90000 00000' });
+    if (action === 'admin-contact') return ok({ email: 'kabir@example.com', phone: '+919000000000', course: 'B.Tech', profile: { year: '3rd year', instagram: 'kabir.sample', followers: '0', linkedin: 'https://www.linkedin.com/in/sample', collegeAddress: '12 Sample Road, Delhi', clubs: 'Music society, photography club' } });
     if (action === 'price') return ok({ code: 'SAMPLE499', price: 499, note: '', platform: 'District' });
     if (action === 'admin-list') return ok(s.admin || ADMIN);
     if (action === 'admin-id') return no('Sample students have no photo.');
