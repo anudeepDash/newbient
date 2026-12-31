@@ -74,7 +74,7 @@ export async function prerender({ root = process.cwd(), log = console.log } = {}
         '/privacy': ['src/pages/Privacy.jsx'],
     };
     const preloadsFor = (route) => {
-        const modules = pageModule[route] || [];
+        const modules = pageModule[route] || (route.startsWith('/work/') ? ['src/landing/pages/CaseStudyPage.jsx'] : []);
         const names = modules.map((m) => path.basename(m, path.extname(m)));
         const key = modules.find((k) => manifest[k])
             || Object.keys(manifest).find((k) => names.includes(manifest[k].name));

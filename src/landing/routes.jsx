@@ -5,6 +5,7 @@
  */
 
 import { LANDING_ORIGIN as SITE, OG_IMAGES } from '../app/seo.js';
+import { CASES, casePath } from './work/cases.js';
 
 function lazyPage(loader) {
     let Component = null;
@@ -21,6 +22,8 @@ function lazyPage(loader) {
     return Page;
 }
 
+const CasePage = lazyPage(() => import('./pages/CaseStudyPage.jsx'));
+
 export const LANDING_ROUTES = [
     {
         path: '/',
@@ -36,10 +39,12 @@ export const LANDING_ROUTES = [
         featureId: 'home',
         Page: lazyPage(() => import('./pages/WorkPage.jsx')),
         meta: {
-            title: 'Nights we built | newbi.live',
-            description: 'Concerts, launches, fests and campaigns the Newbi crew has produced and run across India. Tap a poster to watch the reel.',
+            title: 'Our work: festivals, campus tours and brand growth | newbi.live',
+            description: 'Case studies from Newbi: Pinnaca 2026, Jasmine Sandlas, HP OMEN on 65 campuses, OnePlus, College Rivals, Reliance Digital and more, plus the shows we have worked on.',
         },
     },
+    // One page per case study, /work/<slug>.
+    ...CASES.map((c) => ({ path: casePath(c.slug), crumb: c.name, featureId: 'home', Page: CasePage, meta: c.meta })),
     {
         path: '/creator',
         featureId: 'influencer_public',
@@ -138,7 +143,8 @@ function structuredData(route) {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
                     { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
-                    { '@type': 'ListItem', position: 2, name: CRUMBS[route.path] || route.meta.title, item: url },
+                    ...(route.crumb ? [{ '@type': 'ListItem', position: 2, name: CRUMBS['/work'], item: canonicalUrl('/work') }] : []),
+                    { '@type': 'ListItem', position: route.crumb ? 3 : 2, name: route.crumb || CRUMBS[route.path] || route.meta.title, item: url },
                 ],
             },
         ];
@@ -150,8 +156,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 // Static <head> tags for a prerendered page.
 export function headTags(route) {
     const { title, description, card = 'home' } = route.meta;
-    const image = `${SITE}${OG_IMAGES[card].path}`;
-    const imageAlt = OG_IMAGES[card].alt;
+    const image = `${SITE}${route.meta.image || OG_IMAGES[card].path}`;
+    const imageAlt = route.meta.image ? route.meta.imageAlt : OG_IMAGES[card].alt;
     const url = canonicalUrl(route.path);
     return [
         `<title>${esc(title)}</title>`,

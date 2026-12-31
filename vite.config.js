@@ -212,7 +212,7 @@ export default defineConfig(({ mode }) => {
             const clean = pathname.replace(/\/+$/, '') || '/';
             // As in vercel.json: app.* and admin.* hosts never get the landing pages.
             const appOrAdminHost = /^(app|admin)\./i.test(req.headers.host || '');
-            if (req.method === 'GET' && !appOrAdminHost && LANDING.has(clean) && (req.headers.accept || '').includes('text/html')) {
+            if (req.method === 'GET' && !appOrAdminHost && (LANDING.has(clean) || clean.startsWith('/work/')) && (req.headers.accept || '').includes('text/html')) {
               req.url = '/landing.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
             }
             next();

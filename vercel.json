@@ -477,6 +477,11 @@
             "destination": "/_landing/work/index.html"
         },
         {
+            "source": "/work/:slug(pinnaca-2026|jasmine-sandlas|hp-omen|oneplus|college-rivals|reliance-digital|eggholic|the-face-company)",
+            "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
+            "destination": "/_landing/work/:slug/index.html"
+        },
+        {
             "source": "/creator",
             "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
             "destination": "/_landing/creator/index.html"
