@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import Bell from '../icons/bell';
 import { Button } from '../components/app';
 import { requestNotificationPermission } from '../lib/notifications';
 import { useT } from '../i18n';
@@ -18,10 +17,12 @@ const PushOffer = () => {
         setPermission(window.Notification.permission);
     };
     return (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.04]">
-            <Bell size={20} className="icon-first-line text-[14px] leading-snug text-gray-500 dark:text-zinc-400" />
-            <p className="min-w-0 flex-1 text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{t('Get updates about your passes and campaigns on this device. You can turn them off any time.')}</p>
-            <Button size="sm" onClick={turnOn} loading={busy}>{t('Turn on')}</Button>
+        <div className="mb-5 flex items-center gap-3 rounded-[1.25rem] bg-black/[0.04] py-3 pl-4 pr-3 dark:bg-white/[0.06]">
+            <p className="min-w-0 flex-1 text-[14px] leading-snug">
+                <span className="block font-bold">{t('Get these on this device')}</span>
+                <span className="block text-gray-600 dark:text-zinc-400">{t('Passes and campaigns, as they happen. Turn it off any time.')}</span>
+            </p>
+            <Button size="sm" onClick={turnOn} loading={busy} className="shrink-0">{t('Turn on')}</Button>
         </div>
     );
 };
