@@ -62,16 +62,19 @@ export const passDayLine = (event = {}, days = null, t = x => x) => {
 
 /*
  * The one thing Home leads with (home/Spotlight): a ticket for today or tomorrow that
- * hasn't been used, else a task sent back or due within two days, else the best shows
+ * hasn't been used, else a task sent back or due within two days, else the same from
+ * Campus for a student, else the best shows
  * for you, a few to look through. Null with nothing to show.
  */
-export const leadFor = ({ tickets = [], campaigns = [], ranked = [], now = new Date() }) => {
+export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = [], now = new Date() }) => {
     const ticket = tickets.find(r => r.pass?.status === 'issued' && r.days !== null && r.days <= 1);
     if (ticket) return { kind: 'ticket', row: ticket };
     const inDays = d => Math.round((startOf(d) - startOf(now)) / 86400000);
     const task = campaigns.filter(r => ['fix', 'post'].includes(r.turn)).map(r => ({ ...r, dueIn: r.due ? inDays(r.due) : null }))
         .find(r => r.turn === 'fix' || (r.dueIn !== null && r.dueIn <= 2));
     if (task) return { kind: 'task', row: task };
+    // A student's own: sent back, or closing in the next two days (campus/campusRows.campusOnHome).
+    if (campus) return { kind: 'campus', lead: campus };
     // Enough left over for the row below, or the lead is just the one.
     return ranked.length ? { kind: 'show', pool: ranked.slice(0, ranked.length > 5 ? 3 : 1) } : null;
 };
@@ -93,7 +96,7 @@ export const weekDays = ({ tickets = [], campaigns = [], items = [], now = new D
  * money left on a trip, a task sent back, a task to send, where to pay you, travellers'
  * details, then the small things about you. `lead`: what already leads Home, left out here.
  */
-export const movesFor = ({ trips = [], campaigns = [], lead = null, needsCity = false, needsGender = false, now = new Date() }) => {
+export const movesFor = ({ trips = [], campaigns = [], campus = [], lead = null, needsCity = false, needsGender = false, now = new Date() }) => {
     const timed = (due) => {
         const inDays = due ? Math.round((startOf(due) - startOf(now)) / 86400000) : null;
         return { due: due || null, inDays, late: inDays !== null && inDays < 0 };
@@ -112,6 +115,7 @@ export const movesFor = ({ trips = [], campaigns = [], lead = null, needsCity = 
         const token = r.payoutLink;
         if (token) moves.push({ key: `payout:${r.key}`, kind: 'payout', rank: 3.5, title: r.title, path: `/pay/${token}`, due: null });
     });
+    moves.push(...campus);
     if (needsGender) moves.push({ key: 'about', kind: 'about', rank: 6, path: '/creator?ask=gender', due: null });
     if (needsCity) moves.push({ key: 'city', kind: 'city', rank: 5, due: null });
     return moves.sort((a, b) => a.rank - b.rank || (a.due?.getTime() ?? Infinity) - (b.due?.getTime() ?? Infinity));

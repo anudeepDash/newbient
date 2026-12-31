@@ -10,6 +10,7 @@ import { useAppStore } from '../lib/store/appStore';
 import { Sheet, Button } from '../components/app';
 import { appPath, isAppHost, landingUrl } from './host';
 import { legacyAppPath } from './redirects';
+import { moduleForPath } from './modules';
 import AuthGate from './auth/AuthGate';
 import { requestNotificationPermission } from '../lib/notifications';
 import { useT } from '../i18n';
@@ -17,7 +18,7 @@ import { useT } from '../i18n';
 /* The bell's list: your notifications plus global announcements. */
 
 // Push on this device: offered here, and the browser asks only after a tap on "Turn on".
-const PushOffer = () => {
+export const PushOffer = () => {
     const t = useT();
     const supported = typeof window !== 'undefined' && 'Notification' in window;
     const [permission, setPermission] = useState(() => (supported ? window.Notification.permission : 'unsupported'));
@@ -70,7 +71,8 @@ const NotificationsSheet = ({ open, onClose }) => {
         else if (link.startsWith('/app/') || link === '/app') navigate(appPath(link.replace(/^\/app/, '') || '/'));
         // Old creator links (/creator-dashboard?campaignId=…, /campaign/:id) open their app page.
         else if (legacy) navigate(appPath(legacy));
-        else if (/^\/(p|t|c|forms|community)(\/|$)/.test(link)) navigate(appPath(link));
+        // Any page of the app: Campus, shows, creators, Explore, passes (modules.js knows them all).
+        else if (/^\/(p|t|c|forms|community)(\/|$)/.test(link) || (linkPath !== '/' && moduleForPath(linkPath))) navigate(appPath(link));
         else if (isAppHost()) window.location.href = landingUrl(link);
         else navigate(link);
     };
