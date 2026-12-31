@@ -40,15 +40,6 @@ export const roleName = (p) => (kindOf(p) === 'ambassador' ? `Brand ambassador, 
 
 export const Problem = ({ children }) => (children ? <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-300">{children}</p> : null);
 
-/* A label over buttons. `Field` is a <label>, so tapping its words would press the first button. */
-export const Group = ({ label, hint, optional, children }) => (
-    <div role="group" aria-label={label}>
-        <p className="mb-1 text-[12px] font-bold text-gray-500 dark:text-zinc-400">{label}{optional && <span className="font-medium"> (optional)</span>}</p>
-        {children}
-        {hint && <p className="mt-1.5 text-[12px] text-gray-500 dark:text-zinc-400">{hint}</p>}
-    </div>
-);
-
 export const Logo = ({ src, name, size = 48 }) => (src
     ? <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.06] bg-white dark:border-white/10" style={{ width: size, height: size }}><img src={sizedImage(src, 160)} alt="" className="h-full w-full object-contain" /></span>
     : <Avatar name={name} size={size} />);

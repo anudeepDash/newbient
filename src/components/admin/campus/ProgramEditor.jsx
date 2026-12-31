@@ -1,53 +1,90 @@
-import React, { useRef, useState } from 'react';
-import CalendarDays from '../../../icons/calendar-days';
-import FileText from '../../../icons/file-text';
-import HeartHandshake from '../../../icons/heart-handshake';
-import UserCheck from '../../../icons/user-check';
-import EditorFrame from '../EditorFrame';
-import ThemedDate from '../ThemedDate';
+import React, { useState } from 'react';
 import CityInput from '../CityInput';
-import { Button } from '../ui';
-import { ImagePicker } from '../content/ContentKit';
-import { Choice, Field, areaCls, fieldCls } from '../uploads/UploadKit';
-import GlassSelect from '../../ui/GlassSelect';
+import { fieldCls } from '../uploads/UploadKit';
+import SuggestInput from '../../ui/SuggestInput';
+import { Button as AppButton } from '../../app';
+import ProgramBody, { programFacts } from '../../../app/campus/ProgramBody';
+import SheetHero, { Part } from '../../../app/campus/SheetHero';
+import { BrandLogo } from '../../../app/campus/parts';
+import { t } from '../../../i18n';
 import { missingFromProgram, readProgram } from '../../../lib/campus';
-import { FOLLOWERS, NEEDS, labelOf } from '../../../lib/campusProfile';
-import { PROGRAM_KINDS, WORK_PLACES, kindOf } from '../../../lib/campusRoles';
+import { FOLLOWERS, NEEDS, PROFILE_FIELDS, labelOf } from '../../../lib/campusProfile';
+import { PROGRAM_KINDS, WORK_PLACES, kindOf, programWords } from '../../../lib/campusRoles';
 import { campusApi } from '../../../lib/showsApi';
 import { cn } from '../../../lib/utils';
-import { Group, Problem, toast } from './kit';
+import Builder, { Block, Start } from './builder/Builder';
+import Phone from './builder/Phone';
+import { Amount, Ask, Chips, Day, Extra, Grow, Lines, LogoPicker, addDays, addMonths } from './builder/controls';
+import { PROGRAM_STARTS, ROLES } from './builder/starters';
+import { programName, toast } from './kit';
 import { keepTyping } from './keepTyping';
 
-const EMPTY = { kind: 'ambassador', role: '', place: '', hours: '', followers: '', brand: '', logo: '', about: '', work: '', gets: '', ask: '', city: '', places: '', closes: '', starts: '', ends: '' };
-const formOf = (p) => (p ? { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map(k => [k, p[k] || ''])), kind: kindOf(p), work: (p.work || []).join('\n'), needs: p.needs || NEEDS } : { ...EMPTY, needs: NEEDS });
+const EMPTY = { kind: 'ambassador', role: '', place: '', hours: '', followers: '', brand: '', logo: '', about: '', work: [], gets: '', ask: '', city: '', places: '', closes: '', starts: '', ends: '', needs: NEEDS };
+const formOf = (p) => ({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map(k => [k, p?.[k] || EMPTY[k]])), kind: kindOf(p) });
+const BLOCK_OF = { 'the brand': 'role', 'the role': 'role', 'where they’ll work': 'role', 'its logo': 'role', 'what they get': 'gets', 'what they’ll do': 'work' };
+// An internship or crew call isn't always for a brand.
+const OTHER_WORDS = { 'the brand': 'who it’s with', 'what they get': 'the pay' };
+const NO_LOGO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#d1d5db"/></svg>')}`;
 
-const STEPS = [
-    { id: 'role', label: 'The role', desc: 'What it is and who it’s with', icon: HeartHandshake },
-    { id: 'offer', label: 'Work and pay', desc: 'What students read before they apply', icon: FileText },
-    { id: 'dates', label: 'Places and dates', desc: 'How many you need, and when', icon: CalendarDays },
-    { id: 'apply', label: 'Applying', desc: 'What you ask each student for', icon: UserCheck },
-];
-// Which section holds each thing missingFromProgram can name; the rest are dates.
-const PLACE_OF = { 'the brand': 'role', 'the role': 'role', 'where they’ll work': 'role', 'its logo': 'role', 'what they’ll do': 'offer', 'what they get': 'offer' };
+const Box = ({ label, tall }) => <div><p className="px-1 text-[13px] font-bold text-gray-700 dark:text-zinc-300">{label}</p><div className={cn('mt-1.5 rounded-2xl border border-black/10 bg-white dark:border-white/10 dark:bg-white/[0.05]', tall ? 'h-24' : 'h-12')} /></div>;
 
-/* Mounted while open, so each opening starts fresh. program: null for a new one. */
+const ProgramPhone = ({ form, part, onPart }) => {
+    const f = readProgram(form);
+    const p = {
+        ...f, brand: f.brand || (f.kind === 'ambassador' ? 'Your brand' : '…'), logo: form.logo || NO_LOGO, gets: f.gets || (f.kind === 'ambassador' ? 'What they get' : 'What it pays'),
+        work: f.work.length ? f.work : ['The first thing they’ll do'], left: f.places, mine: null, open: true,
+    };
+    const words = programWords(p);
+    const parts = (root) => {
+        const [gets, work, when, about] = root.querySelectorAll('section');
+        return part === 'ask' ? [{ id: 'ask', el: root.firstElementChild }] : [{ id: 'role', el: root.firstElementChild }, { id: 'gets', el: gets }, { id: 'work', el: work }, { id: 'when', el: when }, { id: 'about', el: about }];
+    };
+    // What they fill in once they tap the button, while that's what is being edited.
+    if (part === 'ask') {
+        return (
+            <Phone key="ask" part={part} onPart={onPart} parts={parts} footer={<AppButton size="lg" className="w-full">Send my application</AppButton>}>
+                <div className="space-y-6 px-5 pb-6 pt-12">
+                    <Part title="A few details"><div className="space-y-4">{PROFILE_FIELDS.filter(x => !x.need || f.needs.includes(x.id)).map(x => <Box key={x.id} label={x.need ? x.label : `${x.label} (optional)`} />)}</div></Part>
+                    <Part title="Why you?"><Box label="" tall /></Part>
+                    {f.ask && <Part title={f.ask}><Box label="" tall /></Part>}
+                </div>
+            </Phone>
+        );
+    }
+    return (
+        <Phone key="page" part={part} onPart={onPart} parts={parts} footer={<AppButton size="lg" className="w-full">I want this</AppButton>}>
+            <SheetHero box="bg-[#6fdcff]" eyebrow={words.seeking} title={words.title} {...programFacts(t, p, Boolean(f.closes && f.places))} art={<BrandLogo src={p.logo} name="" className="h-24 w-24 rotate-6 rounded-[1.6rem] border-[4px] border-black shadow-[4px_4px_0_#000]" />} />
+            <div className="space-y-7 px-5 pb-7 pt-12"><ProgramBody p={p} /></div>
+        </Phone>
+    );
+};
+
+/* Mounted while open. program: null for a new one. */
 const ProgramEditor = ({ program, campus, onClose }) => {
-    const start = useRef(formOf(program));
-    const [form, setForm] = useState(start.current);
-    const [step, setStep] = useState('role');
-    const [tried, setTried] = useState(false);
+    const [base, setBase] = useState(() => (program ? formOf(program) : null));
+    const [form, setForm] = useState(base);
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
-    const { today } = campus;
-    const set = (key) => (e) => setForm(f => ({ ...f, [key]: e?.target ? e.target.value : e }));
-    const flip = (id) => setForm(f => ({ ...f, needs: f.needs.includes(id) ? f.needs.filter(x => x !== id) : [...f.needs, id] }));
-    const ambassador = form.kind === 'ambassador';
+    const { today, data } = campus;
+    const begin = (f) => { const next = formOf(f); setBase(next); setForm(next); };
+
+    if (!form) {
+        return (
+            <Start
+                title="New programme" question="Who are you looking for?" options={PROGRAM_STARTS} onPick={o => begin(o.form)} onBack={onClose} pastTitle="Or run one again"
+                past={data.programs.filter(p => p.status !== 'draft').map(p => ({ id: p.id, record: p, name: programName(p), detail: PROGRAM_KINDS[kindOf(p)].label, logo: p.logo }))}
+                onCopy={p => begin({ ...p, closes: '', starts: '', ends: '' })}
+            />
+        );
+    }
+
+    const set = (key) => (v) => setForm(f => ({ ...f, [key]: v?.target ? v.target.value : v }));
     const live = program?.status === 'live';
-    const missing = missingFromProgram(readProgram(form), today);
-    const stepOf = (m) => PLACE_OF[m] || 'dates';
-    const leave = async () => { if (await keepTyping(start.current, form)) onClose(); };
+    const ambassador = form.kind === 'ambassador';
+    const missing = missingFromProgram(readProgram(form), today).map(text => ({ text: (!ambassador && OTHER_WORDS[text]) || text, block: BLOCK_OF[text] || 'when' }));
+    // A brand that's had a programme before brings its logo along.
+    const setBrand = (e) => { const brand = e.target.value; const had = data.programs.find(p => p.logo && p.brand.toLowerCase() === brand.trim().toLowerCase()); setForm(f => ({ ...f, brand, logo: f.logo || had?.logo || '' })); };
     const save = async (go) => {
-        if (go && missing.length) { setTried(true); setError(''); setStep(stepOf(missing[0])); return; }
         setBusy(go ? 'live' : 'draft'); setError('');
         const r = await campusApi('admin-program-save', { id: program?.id, program: form, live: go });
         setBusy('');
@@ -56,69 +93,46 @@ const ProgramEditor = ({ program, campus, onClose }) => {
         campus.apply();
         onClose();
     };
-    const here = missing.filter(m => stepOf(m) === step);
+    const lengths = form.kind === 'crew' ? [['1 day', form.starts], ['2 days', addDays(form.starts, 1)], ['3 days', addDays(form.starts, 2)]] : [['1 month', addMonths(form.starts, 1)], ['2 months', addMonths(form.starts, 2)], ['3 months', addMonths(form.starts, 3)], ['6 months', addMonths(form.starts, 6)]];
+
     return (
-        <EditorFrame
-            overlay
-            title={program ? 'Edit programme' : 'New programme'}
-            subtitle={form.brand || undefined}
-            status={missing.length ? `${missing.length} ${missing.length === 1 ? 'thing' : 'things'} to add before ${live ? 'you can save' : 'it can go live'}` : live ? 'Live now' : 'Ready to publish'}
-            onBack={leave}
-            backLabel="Close"
-            actions={!live && <Button disabled={!form.brand.trim() || Boolean(busy)} onClick={() => save(false)}>{busy === 'draft' ? 'Saving…' : <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save draft</span></>}</Button>}
-            primary={{ label: live ? 'Save' : 'Publish', onClick: () => save(true), disabled: Boolean(busy), busy: busy === 'live' }}
-            steps={STEPS.map(s => ({ ...s, alert: tried && missing.some(m => stepOf(m) === s.id) }))}
-            step={step}
-            onStep={setStep}
-            banner={(error || (tried && here.length > 0)) && <div className="mb-5 rounded-xl bg-red-500/10 p-3.5"><Problem>{error || `Still to add: ${here.join(', ')}.`}</Problem></div>}
+        <Builder
+            title={form.brand ? programName(form) : program ? 'Edit programme' : 'New programme'} live={live} missing={missing} busy={busy} error={error}
+            onBack={async () => { if (await keepTyping(base, form)) onClose(); }}
+            secondary={live ? null : { label: busy === 'draft' ? 'Saving…' : 'Save draft', disabled: !form.brand.trim(), onClick: () => save(false) }}
+            onPublish={() => save(true)}
+            preview={(part, onPart) => <ProgramPhone form={form} part={part} onPart={onPart} />}
         >
-            {step === 'role' && (
-                <div className="space-y-5">
-                    <Group label="What it is"><Choice value={form.kind} onChange={set('kind')} options={Object.entries(PROGRAM_KINDS).map(([value, k]) => ({ value, label: k.label, hint: k.hint }))} /></Group>
-                    <Field label={ambassador ? 'Brand' : 'Who it’s with'} hint={ambassador ? undefined : 'The brand, the show, or Newbi'}><input className={fieldCls} value={form.brand} onChange={set('brand')} maxLength={60} /></Field>
-                    {!ambassador && (
-                        <>
-                            <Field label="Role"><input className={fieldCls} value={form.role} onChange={set('role')} maxLength={60} placeholder={form.kind === 'crew' ? 'Gate crew' : 'Social media intern'} /></Field>
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="Where"><GlassSelect className={fieldCls} aria-label="Where" value={form.place} onChange={set('place')}><option value="">Pick one</option>{Object.entries(WORK_PLACES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</GlassSelect></Field>
-                                <Field label="Hours" optional><input className={fieldCls} value={form.hours} onChange={set('hours')} maxLength={60} placeholder="10 hours a week" /></Field>
-                            </div>
-                        </>
-                    )}
-                    <div className="max-w-[220px]"><ImagePicker label="Logo" hint="Shown on each person’s Newbi ID and certificate" value={form.logo} onChange={set('logo')} aspect="aspect-square" contain /></div>
-                </div>
-            )}
-            {step === 'offer' && (
-                <div className="space-y-5">
-                    <Field label="What they’ll do" hint="One thing per line"><textarea rows={5} className={areaCls} value={form.work} onChange={set('work')} placeholder={'Run one tasting a month on your campus.\nPost once a week about it.'} /></Field>
-                    <Field label={ambassador ? 'What they get' : 'Pay'} hint={ambassador ? 'You pay or hand it over yourself' : 'The amount and how often. If it’s unpaid, say so here'}><input className={fieldCls} value={form.gets} onChange={set('gets')} maxLength={160} placeholder={ambassador ? '₹2,000 a month and free products' : '₹8,000 a month'} /></Field>
-                    <Field label="About the brand" optional><textarea rows={4} className={areaCls} value={form.about} onChange={set('about')} /></Field>
-                </div>
-            )}
-            {step === 'dates' && (
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="How many you need"><input inputMode="numeric" className={fieldCls} value={form.places} onChange={set('places')} /></Field>
-                    <Field label="City" hint="Empty for every city" optional><CityInput value={form.city} onChange={set('city')} className={fieldCls} /></Field>
-                    <Field label="Apply by"><ThemedDate type="date" min={live ? undefined : today} className={fieldCls} value={form.closes} onChange={set('closes')} /></Field>
-                    <span className="hidden sm:block" />
-                    <Field label="First day"><ThemedDate type="date" className={fieldCls} value={form.starts} onChange={set('starts')} /></Field>
-                    <Field label="Last day" hint="Certificates go out the next day"><ThemedDate type="date" min={today} className={fieldCls} value={form.ends} onChange={set('ends')} /></Field>
-                </div>
-            )}
-            {step === 'apply' && (
-                <div className="space-y-6">
-                    <Group label="Details they must give" hint="Saved on their student profile, so they fill each one in once. Clubs, past work and YouTube are always asked, never required.">
-                        <div className="flex flex-wrap gap-2">
-                            {NEEDS.map(id => <button key={id} type="button" aria-pressed={form.needs.includes(id)} onClick={() => flip(id)} className={cn('h-10 rounded-full border px-3.5 text-[13px] font-semibold', form.needs.includes(id) ? 'border-emerald-500/60 bg-neon-green/[0.12] dark:border-neon-green/50' : 'border-black/10 text-gray-500 dark:border-white/10 dark:text-zinc-400')}>{labelOf(id)}</button>)}
-                        </div>
-                    </Group>
-                    <Field label="Instagram followers you hope for" hint="Shown to students. Anyone can still apply; you see their number and decide" optional>
-                        <GlassSelect className={fieldCls} aria-label="Instagram followers you hope for" value={form.followers} onChange={set('followers')}><option value="">Any number</option>{FOLLOWERS.filter(f => f.from).map(f => <option key={f.id} value={f.id}>{f.from}</option>)}</GlassSelect>
-                    </Field>
-                    <Field label="A question for them" optional><input className={fieldCls} value={form.ask} onChange={set('ask')} maxLength={160} placeholder="What would you do first?" /></Field>
-                </div>
-            )}
-        </EditorFrame>
+            <Block id="role" title={ambassador ? 'The brand' : 'The role'}>
+                {!live && <Chips label="What it is" value={form.kind} onChange={set('kind')} options={Object.entries(PROGRAM_KINDS).map(([value, k]) => ({ value, label: k.label }))} />}
+                {!ambassador && <Ask label="Role"><SuggestInput aria-label="Role" options={ROLES[form.kind]} className={fieldCls} value={form.role} onChange={set('role')} maxLength={60} placeholder={ROLES[form.kind][0]} /></Ask>}
+                <Ask label={ambassador ? 'Brand' : 'Who it’s with'} hint={ambassador ? undefined : 'The brand, the show, or Newbi'}><SuggestInput aria-label={ambassador ? 'Brand' : 'Who it’s with'} options={data.programs.map(p => p.brand)} className={fieldCls} value={form.brand} onChange={setBrand} maxLength={60} /></Ask>
+                <LogoPicker value={form.logo} onChange={set('logo')} />
+                {!ambassador && <Ask label="Where they’ll work"><Chips label="Where they’ll work" value={form.place} onChange={set('place')} options={Object.entries(WORK_PLACES).map(([value, label]) => ({ value, label }))} /></Ask>}
+                {!ambassador && <Extra label="Add hours" open={Boolean(form.hours)}><Ask label="Hours" optional><input aria-label="Hours" className={fieldCls} value={form.hours} onChange={set('hours')} maxLength={60} placeholder="10 hours a week" /></Ask></Extra>}
+                <Extra label="Only one city" open={Boolean(form.city)}><Ask label="City" optional hint="Leave it empty for every city"><CityInput value={form.city} onChange={set('city')} className={fieldCls} /></Ask></Extra>
+            </Block>
+            <Block id="gets" title={ambassador ? 'What they get' : 'Pay'} hint={ambassador ? 'You pay or hand this over yourself' : 'The amount and how often. If it’s unpaid, say so'}>
+                <Grow aria-label={ambassador ? 'What they get' : 'Pay'} value={form.gets} maxLength={160} onChange={e => set('gets')(e.target.value.replace(/\n/g, ' '))} placeholder={ambassador ? '₹2,000 a month and free products' : '₹8,000 a month'} />
+            </Block>
+            <Block id="work" title="What they’ll do" hint="Press Enter for the next one, or paste a list">
+                <Lines value={form.work} onChange={set('work')} placeholders={['Run one tasting a month on your campus', 'Post once a week about it']} add="Add another" />
+            </Block>
+            <Block id="when" title="Places and dates">
+                <Ask label="How many you need"><Amount label="How many you need" value={form.places} onChange={set('places')} choices={[1, 2, 5, 10, 20]} /></Ask>
+                <Ask label="Apply by"><Day label="Apply by" value={form.closes} onChange={set('closes')} min={live ? undefined : today} choices={[['In a week', addDays(today, 7)], ['In 2 weeks', addDays(today, 14)], ['In a month', addMonths(today, 1)]]} /></Ask>
+                <Ask label="First day"><Day label="First day" value={form.starts} onChange={set('starts')} choices={[['Day after applications close', addDays(form.closes, 1)], ['A week after', addDays(form.closes, 7)]]} /></Ask>
+                <Ask label="Last day" hint="Everyone still in gets a certificate the next day"><Day label="Last day" value={form.ends} onChange={set('ends')} min={today} choices={lengths} /></Ask>
+            </Block>
+            <Block id="about" title={ambassador ? 'About the brand' : `About ${form.brand || 'who it’s with'}`} hint="Optional. Two or three lines is plenty">
+                <Grow aria-label="About" value={form.about} maxLength={800} onChange={set('about')} />
+            </Block>
+            <Block id="ask" title="The application" hint="Students fill each detail in once, and it’s saved for next time">
+                <Ask label="Details they must give" hint="Clubs, past work and YouTube are always asked, never required"><Chips many label="Details they must give" value={form.needs} onChange={set('needs')} options={NEEDS.map(value => ({ value, label: labelOf(value) }))} /></Ask>
+                <Ask label="Instagram followers you hope for" hint="Shown to students. Anyone can still apply"><Chips label="Instagram followers you hope for" value={form.followers} onChange={set('followers')} options={[{ value: '', label: 'Any number' }, ...FOLLOWERS.filter(x => x.from).map(x => ({ value: x.id, label: x.from }))]} /></Ask>
+                <Extra label="Ask them a question" open={Boolean(form.ask)}><Ask label="Your question" optional><input aria-label="Your question" className={fieldCls} value={form.ask} onChange={set('ask')} maxLength={160} placeholder="What would you do first?" /></Ask></Extra>
+            </Block>
+        </Builder>
     );
 };
 

@@ -53,7 +53,7 @@ const CampusManager = () => {
     return (
         <>
             {program ? (
-                <ProgramPage key={program.id} program={program} campus={campus} onEdit={setEditing} onOpenTask={setTask} onTask={p => setTask({ kind: 'brand', by: p.brand, program: p.id })} />
+                <ProgramPage key={program.id} program={program} campus={campus} onEdit={setEditing} onOpenTask={setTask} onTask={p => setTask({ program: p.id })} />
             ) : (
                 <AdminCommunityHubLayout hideTabs studioHeader={page} action={action}>
                     {error && !data ? <Card className="flex items-center justify-between gap-3 p-4 text-[14px] font-semibold text-red-700 dark:text-red-300"><span>{error}</span><Button onClick={campus.load}>Try again</Button></Card>
@@ -64,7 +64,7 @@ const CampusManager = () => {
                                         : <CheckPage campus={campus} />}
                 </AdminCommunityHubLayout>
             )}
-            <TaskEditor open={Boolean(task)} task={task === 'new' ? null : task} campus={campus} onClose={() => setTask(null)} />
+            {task && <TaskEditor task={task === 'new' ? null : task} campus={campus} onClose={() => setTask(null)} />}
             {editing && <ProgramEditor program={editing === 'new' ? null : editing} campus={campus} onClose={() => setEditing(null)} />}
             <DomainsSheet open={domains} domains={data?.domains} onClose={() => setDomains(false)} onDone={campus.load} />
         </>

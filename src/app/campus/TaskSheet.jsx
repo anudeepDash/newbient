@@ -1,17 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Camera from '../../icons/camera';
-import ExternalLink from '../../icons/external-link';
-import ClipboardCheck from '../../icons/clipboard-check';
-import RefreshCw from '../../icons/refresh-cw';
 import { Button, INPUT, Sheet, TextInput } from '../../components/app';
-import { PROOFS, TASK_KINDS } from '../../lib/campus';
+import { PROOFS } from '../../lib/campus';
 import { uploadFile } from '../../lib/media';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
-import { daysTo, todayIST } from './campusRows';
-import { niceDay } from './parts';
-import SheetHero, { Part, Standing, Steps } from './SheetHero';
+import { Standing } from './SheetHero';
+import TaskAsk, { TaskHero } from './TaskBody';
 import { setTask } from './useCampus';
 
 /* One task: what to do, what it gives, and sending proof. The team checks it, then the points arrive. */
@@ -43,7 +39,6 @@ const TaskSheet = ({ task, onClose }) => {
     const status = x.mine?.status;
     const canSend = !status || status === 'again';
     const full = canSend && x.left === 0;
-    const left = daysTo(x.ends, todayIST());
     const ready = x.proof === 'photo' ? Boolean(file) : x.proof === 'link' ? Boolean(link.trim()) : text.trim().length >= 10;
     const send = async () => {
         setBusy(true); setError('');
@@ -64,26 +59,12 @@ const TaskSheet = ({ task, onClose }) => {
             bodyClassName="p-0"
             footer={canSend && !full ? <Button size="lg" className="w-full" onClick={ready ? send : begin} loading={busy}>{ready ? t('Send it') : t(PROOFS[x.proof].ask)}</Button> : undefined}
         >
-            <SheetHero
-                box={status === 'again' ? 'bg-[#ffb21f]' : status === 'done' ? 'bg-neon-green' : x.ambassadors ? 'bg-[#6fdcff]' : 'bg-[#ffd83d]'}
-                eyebrow={x.ambassadors ? t('For you, from {brand}', { brand: x.by }) : x.by || t(TASK_KINDS[x.kind])}
-                title={x.title}
-                facts={[
-                    x.points > 0 && { text: t('+{n} NB points', { n: x.points }), strong: true },
-                    x.extra && { text: x.extra },
-                    canSend && { text: left <= 0 ? t('Ends today') : left === 1 ? t('Ends tomorrow') : t('Ends {date}', { date: niceDay(x.ends) }) },
-                    canSend && x.left !== null && x.left > 0 && x.left <= 20 && { text: x.left === 1 ? t('1 place left') : t('{n} places left', { n: x.left }) },
-                ]}
-                art={status === 'again' ? <RefreshCw size={92} variant="sticker" accent="#FFFFFF" className="-rotate-6" /> : <ClipboardCheck size={92} variant="sticker" accent="#FFFFFF" className="-rotate-6" />}
-            />
+            <TaskHero x={x} />
             <div className="space-y-7 px-5 pb-6 pt-11 sm:px-8">
                 {status === 'sent' && <Standing>{x.points > 0 ? t('Sent. Our team checks it, then your points arrive.') : t('Sent. Our team checks it.')}</Standing>}
                 {status === 'done' && <Standing tone="good">{x.points > 0 ? t('Done. {n} NB points are yours.', { n: x.points }) : t('Done. Thank you.')}</Standing>}
                 {status === 'again' && <Standing tone="warn">{x.mine.note}</Standing>}
-                <Part title={t('What to do')}><Steps items={x.steps} /></Part>
-                {x.link && <Button variant="secondary" icon={ExternalLink} href={x.link} target="_blank" rel="noopener noreferrer">{t('Open the link')}</Button>}
-                {x.about && <p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{x.about}</p>}
-                {x.kind === 'brand' && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('If you post about this, mark your post as an ad.')}</p>}
+                <TaskAsk x={x} />
 
                 {full && <p className="rounded-2xl bg-black/[0.04] p-4 text-[15px] font-semibold dark:bg-white/[0.06]">{t('All the places on this task are taken.')}</p>}
                 {canSend && !full && (
