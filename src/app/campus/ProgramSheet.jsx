@@ -1,18 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ArrowLeft from '../../icons/arrow-left';
-import Award from '../../icons/award';
-import Gift from '../../icons/gift';
 import { Button, INPUT, Sheet } from '../../components/app';
-import { enoughFollowers, followersFrom, missingFrom } from '../../lib/campusProfile';
-import { WORK_PLACES, kindOf, programWords } from '../../lib/campusRoles';
+import { missingFrom } from '../../lib/campusProfile';
+import { kindOf, programWords } from '../../lib/campusRoles';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
-import { daysTo, todayIST } from './campusRows';
 import { useConfirm } from './ConfirmSheet';
 import DetailsForm, { useDetails } from './DetailsForm';
-import { BrandLogo, BrandPatch, niceDay } from './parts';
-import SheetHero, { Part, Standing, Steps } from './SheetHero';
+import { BrandLogo } from './parts';
+import ProgramBody, { programFacts } from './ProgramBody';
+import SheetHero, { Standing } from './SheetHero';
 import { reloadHome, setProgram, useCampus } from './useCampus';
 
 const WHY_MIN = 20;
@@ -25,42 +23,13 @@ const Words = ({ label, hint, value, onChange, autoFocus }) => (
     </label>
 );
 
-/* One thing you get: a picture and a line. */
-const Get = ({ art, children }) => (
-    <li className="flex items-center gap-4 rounded-2xl bg-black/[0.04] p-3.5 dark:bg-white/[0.06]">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center">{art}</span>
-        <span className="min-w-0 break-words text-[16px] font-semibold leading-snug">{children}</span>
-    </li>
-);
-
-/* Applied, picked, on the job: how far along, by date. */
-const Dates = ({ p, status }) => {
-    const t = useT();
-    const steps = [
-        [status ? t('You applied') : t('Apply by'), status ? '' : niceDay(p.closes), Boolean(status)],
-        [status === 'picked' ? t('You’re in') : t('We pick'), '', status === 'picked'],
-        [t('Starts'), niceDay(p.starts), false],
-        [t('Ends'), niceDay(p.ends), false],
-    ];
-    return (
-        <ol className="grid grid-cols-4 gap-2">
-            {steps.map(([label, date, done]) => (
-                <li key={label} className="min-w-0">
-                    <span className={cn('block h-1.5 rounded-full', done ? 'bg-emerald-500 dark:bg-neon-green' : 'bg-black/10 dark:bg-white/[0.14]')} />
-                    <span className="mt-2 block text-[12px] leading-tight text-gray-600 dark:text-zinc-400">{label}</span>
-                    {date && <span className="block text-[14px] font-bold leading-tight">{date}</span>}
-                </li>
-            ))}
-        </ol>
-    );
-};
-
 /*
  * One programme (ambassador, internship or event crew), a step at a time: what it is and
  * what you get; the details it needs that aren't on your record yet; then why you. The
  * details are saved to your student record, so the next application skips them. The team picks.
+ * `start` opens it on the questions, from the programme's public page; `onChange` hears how it now stands.
  */
-const ProgramSheet = ({ program, onClose }) => {
+const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
     const t = useT();
     const { student } = useCampus();
     const [step, setStep] = useState(''); // '' · details · why
@@ -74,7 +43,11 @@ const ProgramSheet = ({ program, onClose }) => {
     const last = useRef(program);
     if (program) last.current = program;
     const p = program || last.current;
-    useEffect(() => { setStep(''); setWhy(''); setAnswer(''); setError(''); }, [program?.id]);
+    useEffect(() => {
+        const missing = missingFrom({ ...student?.profile, course: student?.course }, program?.needs || []).length;
+        setStep(start && program?.open && !program.mine ? (missing ? 'details' : 'why') : '');
+        setWhy(''); setAnswer(''); setError('');
+    }, [program?.id]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [step]);
     const needs = p?.needs || [];
     const details = useDetails(student, needs, `${program?.id || ''}:${step === 'details'}`);
@@ -86,13 +59,13 @@ const ProgramSheet = ({ program, onClose }) => {
     const ambassador = kindOf(p) === 'ambassador';
     const complete = !missingFrom({ ...student?.profile, course: student?.course }, needs).length;
     const applying = Boolean(step) && canApply;
-    const left = daysTo(p.closes, todayIST());
     const run = async (action, body) => {
         setBusy(true); setError('');
         const r = await campusApi(action, { id: p.id, ...body });
         setBusy(false);
         if (!r.ok) { setError(r.error); return false; }
         setProgram(r.data.program, r.data.brands);
+        onChange?.(r.data.program);
         setStep('');
         return true;
     };
@@ -103,7 +76,6 @@ const ProgramSheet = ({ program, onClose }) => {
             : { title: t('Take back your application?'), body: t('We delete what you wrote. You can apply again while places are open.'), yes: t('Take it back'), no: t('Keep it') });
         if (yes && await run('ambassador-leave') && inIt) { reloadHome(); onClose(); }
     };
-    const where = [{ text: p.city || (ambassador ? t('Any college') : t('Any city')) }, p.place && { text: t(WORK_PLACES[p.place]) }, p.hours && { text: p.hours }].filter(Boolean);
     const short = Math.max(0, WHY_MIN - why.trim().length);
     const ready = !short && (!p.ask || answer.trim());
 
@@ -125,11 +97,7 @@ const ProgramSheet = ({ program, onClose }) => {
                 box="bg-[#6fdcff]"
                 eyebrow={status === 'picked' ? t('You’re in') : t(words.seeking)}
                 title={words.title}
-                facts={canApply ? [
-                    { text: left <= 0 ? t('Closes tonight') : left === 1 ? t('Closes tomorrow') : t('Apply by {date}', { date: niceDay(p.closes) }), strong: left <= 1 },
-                    { text: p.left === 1 ? t('1 place') : t('{n} places', { n: p.left }) },
-                    ...where,
-                ] : where}
+                {...programFacts(t, p, canApply)}
                 art={<BrandLogo src={p.logo} name={p.brand} className="h-24 w-24 rotate-6 rounded-[1.6rem] border-[4px] border-black shadow-[4px_4px_0_#000]" />}
             />
             {applying && step === 'details' ? (
@@ -153,22 +121,7 @@ const ProgramSheet = ({ program, onClose }) => {
                     {status === 'picked' && <Standing tone="good">{t('Tasks from {brand} go to the top of Campus, and your certificate is ready when it ends.', { brand: p.brand })}</Standing>}
                     {status === 'no' && <Standing>{t('Not this time. New ones open here.')}</Standing>}
                     {!status && !p.open && <Standing>{t('Applications are closed.')}</Standing>}
-                    <Part title={t('What you get')}>
-                        <ul className="space-y-2.5">
-                            <Get art={<Gift size={44} variant="sticker" className="-rotate-6" />}>{p.gets}</Get>
-                            <Get art={<BrandPatch src={p.logo} label="" className="h-12 w-12 rotate-6" />}>{t('Their badge beside your name and on your Newbi ID')}</Get>
-                            <Get art={<Award size={44} variant="sticker" className="rotate-3" />}>{t('A certificate, if you stay to the end')}</Get>
-                        </ul>
-                    </Part>
-                    {p.followers && !status && (
-                        <Standing>{enoughFollowers(student?.profile?.followers, p.followers) || !student?.profile?.followers
-                            ? t('{brand} is looking for people with {n} followers on Instagram.', { brand: p.brand, n: followersFrom(p.followers) })
-                            : t('{brand} hopes for {n} followers on Instagram. You can still apply: say why you’re right for it.', { brand: p.brand, n: followersFrom(p.followers) })}</Standing>
-                    )}
-                    <Part title={t('What you’ll do')}><Steps items={p.work} /></Part>
-                    {status !== 'no' && <Part title={t('When')}><Dates p={p} status={status} /></Part>}
-                    {p.about && <Part title={t('About {brand}', { brand: p.brand })}><p className="whitespace-pre-line text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{p.about}</p></Part>}
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('When you post about the brand, mark the post as an ad.')}</p>
+                    <ProgramBody p={p} status={status} student={student} />
                     {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
                     {(status === 'sent' || status === 'picked') && <button type="button" onClick={leave} disabled={busy} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{status !== 'picked' ? t('Take back my application') : ambassador ? t('Step down') : t('Leave')}</button>}
                 </div>

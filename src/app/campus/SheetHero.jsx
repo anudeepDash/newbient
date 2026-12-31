@@ -3,14 +3,15 @@ import { cn } from '../../lib/utils';
 
 /*
  * The top of a Campus sheet: the same bright block as the card that opened it, with the
- * picture (a logo, a sticker) hanging off its edge onto the page below. `facts` are short
- * chips: when it closes, how many places, what it pays.
+ * picture (a logo, a sticker) hanging off its edge onto the page below. `line` is what's
+ * plain to know (where, hours, places); `facts` are chips, for the one or two that matter most.
  */
-const SheetHero = ({ box, eyebrow, title, facts = [], art }) => (
+const SheetHero = ({ as: Title = 'h2', className, box, eyebrow, title, line, facts = [], art }) => (
     <div className="relative">
-        <div className={cn('px-5 pb-12 pr-16 pt-9 text-black sm:px-8 sm:pr-20', box)}>
+        <div className={cn('px-5 pb-12 pr-16 pt-9 text-black sm:px-8 sm:pr-20', box, className)}>
             <p className="inline-block rounded-full bg-black px-3 py-1.5 text-[12px] font-bold leading-none text-white">{eyebrow}</p>
-            <h2 className="mt-3 break-words font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px]">{title}</h2>
+            <Title className="mt-3 break-words font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px]">{title}</Title>
+            {line && <p className="mt-2.5 pr-8 text-[15px] font-semibold leading-snug text-black/75 sm:text-[17px]">{line}</p>}
             {facts.filter(Boolean).length > 0 && (
                 <ul className="mt-4 flex flex-wrap gap-2 pr-14">
                     {facts.filter(Boolean).map(f => <li key={f.text} className={cn('rounded-full border-2 border-black px-3 py-1.5 text-[13px] font-bold leading-none', f.strong ? 'bg-black text-white' : 'bg-white/70')}>{f.text}</li>)}

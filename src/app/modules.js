@@ -53,6 +53,7 @@ const PayoutDetailsPage = lazy(() => import('./creator/campaign/payout/PayoutDet
 const PayoutFormPage = lazy(() => import('./creator/campaign/payout/PayoutFormPage'));
 const PayPage = lazy(() => import('./tickets/PayPage'));
 const CampusPage = lazy(() => import('./campus/CampusPage'));
+const CampusApplyPage = lazy(() => import('./campus/ApplyPage'));
 const CampusVerifyPage = lazy(() => import('./campus/VerifyPage'));
 const CampusReachPage = lazy(() => import('./campus/ReachPage'));
 const CampusBadgesPage = lazy(() => import('./campus/BadgesPage'));
@@ -133,6 +134,7 @@ export const APP_MODULES = [
         routes: [
             { path: '', Component: CampusPage },
             { path: 'verify', Component: CampusVerifyPage },
+            { path: 'apply/:id', Component: CampusApplyPage },
             { path: 'reach', Component: CampusReachPage },
             { path: 'certificate/:id', Component: CampusCertificatePage },
             { path: 'badges', Component: CampusBadgesPage },

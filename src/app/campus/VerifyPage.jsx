@@ -19,6 +19,7 @@ import { BackButton } from '../pages/ExpandedCard';
 import PageHeader, { PageBody } from '../pages/PageHeader';
 import { istToday } from '../rewards/useNbPoints';
 import { useCampusOn } from './launch';
+import { readNext } from './nextProgram';
 import { SuggestField, shrinkPhoto } from './parts';
 import { setStudent, useCampus } from './useCampus';
 
@@ -87,7 +88,9 @@ const Form = ({ student, colleges }) => {
 
     const done = (next) => {
         setStudent(next);
-        navigate(appPath('/campus'), { replace: true });
+        // Here for one programme: back to it, with the questions open (or, while we check an ID, where it stands).
+        const wanted = readNext(istToday());
+        navigate(appPath(wanted ? `/campus/apply/${wanted.id}?apply=1` : '/campus'), { replace: true });
         window.scrollTo(0, 0);
     };
     const sendCode = () => campusApi('email-send', { ...v, email });

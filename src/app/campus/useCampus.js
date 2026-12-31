@@ -19,8 +19,8 @@ export const setStudent = (student) => useStore.setState({ student, error: '', .
 export const setTask = (task) => useStore.setState(s => (s.home ? { home: { ...s.home, tasks: s.home.tasks.map(t => (t.id === task.id ? task : t)) } } : {}));
 /* One more of something the badges count, so a badge doesn't wait for the next visit. */
 const plus = (stats, key) => (stats ? { ...stats, [key]: (stats[key] || 0) + 1 } : stats);
-/* An ambassador programme after applying or stepping down. */
-export const setProgram = (program, brands) => useStore.setState(s => ({ ...(brands ? { brands } : {}), ...(s.home ? { home: { ...s.home, stats: program.mine?.status === 'sent' ? plus(s.home.stats, 'applied') : s.home.stats, programs: s.home.programs.map(p => (p.id === program.id ? program : p)) } } : {}) }));
+/* A programme after applying or stepping down. One applied to from its own page may not have been in the list (another city's). */
+export const setProgram = (program, brands) => useStore.setState(s => ({ ...(brands ? { brands } : {}), ...(s.home ? { home: { ...s.home, stats: program.mine?.status === 'sent' ? plus(s.home.stats, 'applied') : s.home.stats, programs: s.home.programs.some(p => p.id === program.id) ? s.home.programs.map(p => (p.id === program.id ? program : p)) : [...s.home.programs, program] } } : {}) }));
 export const setPriceTaken = (id) => useStore.setState(s => (s.home ? { home: { ...s.home, stats: s.home.prices.some(p => p.id === id && !p.mine) ? plus(s.home.stats, 'prices') : s.home.stats, prices: s.home.prices.map(p => (p.id === id ? { ...p, mine: true } : p)) } } : {}));
 
 const forAccount = (uid) => { if (useStore.getState().uid !== uid) useStore.setState({ ...EMPTY, uid }); };
