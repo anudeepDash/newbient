@@ -1,0 +1,152 @@
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import CalendarDays from '../../icons/calendar-days';
+import MapPin from '../../icons/map-pin';
+import Navigation from '../../icons/navigation';
+import QrCode from '../../icons/qr-code';
+import Shuffle from '../../icons/shuffle';
+import Ticket from '../../icons/ticket';
+import { Button, PosterGlow, SmoothImage } from '../../components/app';
+import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
+import { brandThumb, isBrandThumb } from '../../lib/brandThumbs';
+import { sizedImage } from '../../lib/image';
+import { cn } from '../../lib/utils';
+import { UNFADE_FRAMED } from '../../components/app/SmoothImage';
+import { appPath } from '../host';
+import { venueLine } from '../passes/passParts';
+import { whenLabel } from '../explore/exploreItems';
+import { dayText, passDayLine } from './homeRows';
+import { reasonText } from './ForYou';
+import { useT } from '../../i18n';
+
+/*
+ * The one big thing at the top of Home: whatever matters most to you right now
+ * (homeRows.leadFor decides). A ticket for today or tomorrow, with its QR one tap
+ * away; else a task that's due or came back; else the show that fits you best, with
+ * "Another one" to look through the next few. On phones it's kept short, so the week shows under it. The poster is never covered: words
+ * and buttons sit under it on phones and beside it on bigger screens.
+ */
+
+/* A little smaller on phones, where the lead shares the first screen with the week. */
+const LeadButton = ({ className, ...rest }) => <Button {...rest} className={cn('max-sm:h-10 max-sm:px-4 max-sm:text-[13.5px]', className)} />;
+
+/* corner: a small action beside the label, phones only. quiet: no row of buttons on phones. */
+const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, children }) => {
+    const src = image || brandThumb(title);
+    return (
+        <section aria-label={eyebrow} className={cn('rounded-[2rem] max-sm:backdrop-blur-none', BRAND_GLASS)}>
+            <BrandLayers mark="small" from="bottom" />
+            <PosterGlow image={src} color={color} height="100%" strength={1} />
+            <div className="relative lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch">
+                <Link to={to} state={state} tabIndex={-1} aria-hidden="true" className={cn(UNFADE_FRAMED, 'relative block aspect-video overflow-hidden max-lg:[mask-image:linear-gradient(to_bottom,#000_80%,transparent)] lg:aspect-auto lg:min-h-[23rem] lg:[mask-image:linear-gradient(to_right,#000_86%,transparent)]')}>
+                    <SmoothImage
+                        key={src}
+                        src={sizedImage(src, window.innerWidth < 640 ? 960 : 1280)}
+                        placeholder={sizedImage(src, 160)}
+                        alt=""
+                        whole
+                        fade
+                        fetchPriority="high"
+                        className={cn('h-full w-full', isBrandThumb(src) ? 'object-contain' : 'object-cover')}
+                    />
+                </Link>
+                <div className="flex flex-col justify-center gap-2 px-4 pb-4 pt-2 sm:gap-3 sm:p-7 sm:pt-4 lg:p-9">
+                    <div className="flex min-h-[26px] items-center justify-between gap-3">
+                    <p className={cn('rounded-full px-2.5 py-1 text-[11.5px] font-bold leading-none sm:px-3 sm:py-1.5 sm:text-[12px]', tone === 'warn' ? 'bg-amber-400 text-black' : 'bg-neon-green text-black')}>{eyebrow}</p>
+                    {corner && <span className="sm:hidden">{corner}</span>}
+                    </div>
+                    <Link to={to} state={state} className="block">
+                        <h2 className="line-clamp-2 font-heading text-[21px] font-extrabold leading-[1.12] sm:line-clamp-3 sm:leading-[1.08] tracking-[-0.035em] sm:text-[32px] lg:text-[38px]">{title}</h2>
+                    </Link>
+                    <div className="space-y-1 sm:space-y-1.5">
+                        {/* Phones: when and where on one line. */}
+                        <p className="truncate text-[14px] font-semibold text-gray-700 dark:text-zinc-300 sm:hidden">{lines.map(l => l?.text).filter(Boolean).join(' · ')}</p>
+                        {lines.filter(l => l?.text).map(({ icon: Icon, text }) => (
+                            <p key={text} className="hidden gap-2 text-[15px] font-semibold sm:flex leading-snug text-gray-700 dark:text-zinc-300"><Icon size={16} className="icon-first-line text-emerald-600 dark:text-neon-green" /><span className="min-w-0">{text}</span></p>
+                        ))}
+                        {why && <p className="text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[14px]">{why}</p>}
+                    </div>
+                    <div className={cn('flex-wrap gap-2 pt-1 sm:flex sm:gap-2.5 sm:pt-1.5', quiet ? 'hidden' : 'flex')}>{children}</div>
+                </div>
+            </div>
+        </section>
+    );
+};
+
+const TicketLead = ({ row }) => {
+    const t = useT();
+    const from = useLocation();
+    const { pass, title, days } = row;
+    const to = appPath(`/p/${pass.ref}`);
+    const state = { backgroundLocation: from };
+    const qr = pass.qr !== false && pass.mode !== 'rsvp';
+    const map = /^https:\/\//i.test(String(pass.event?.mapUrl || '')) ? pass.event.mapUrl : null;
+    return (
+        <Frame
+            image={pass.event?.image} color={pass.event?.ambientColor} title={title} to={to} state={state}
+            eyebrow={days === 0 ? t('Your ticket is for today') : t('Your ticket is for tomorrow')}
+            lines={[{ icon: CalendarDays, text: passDayLine(pass.event, days, t) }, { icon: MapPin, text: venueLine(pass.event) }]}
+        >
+            <LeadButton to={to} state={state} icon={qr ? QrCode : Ticket}>{qr ? t('Show QR') : t('Open ticket')}</LeadButton>
+            {map && <LeadButton variant="secondary" href={map} target="_blank" rel="noopener noreferrer" icon={Navigation}>{t('Directions')}</LeadButton>}
+        </Frame>
+    );
+};
+
+const TaskLead = ({ row }) => {
+    const t = useT();
+    const from = useLocation();
+    const to = appPath(`/c/${row.campaign.id}`);
+    const state = { backgroundLocation: from };
+    const days = row.dueIn;
+    const due = days === null ? null : days < 0 ? t('Was due {date}', { date: dayText(row.due) }) : days === 0 ? t('Due today') : days === 1 ? t('Due tomorrow') : t('Due {date}', { date: dayText(row.due) });
+    const fix = row.turn === 'fix';
+    return (
+        <Frame
+            tone="warn" image={row.image} color={row.campaign.ambientColor} title={row.title} to={to} state={state}
+            eyebrow={fix ? t('The team asked for changes') : due || t('Waiting on you')}
+            lines={[{ icon: CalendarDays, text: [row.tasks === 1 ? t('1 task to send') : t('{n} tasks to send', { n: row.tasks }), fix ? due : null].filter(Boolean).join(' · ') }]}
+        >
+            <LeadButton to={to} state={state}>{fix ? t('See what to fix') : t('Send it now')}</LeadButton>
+        </Frame>
+    );
+};
+
+const ShowLead = ({ pool, near }) => {
+    const t = useT();
+    const [at, setAt] = useState(0);
+    const another = () => setAt(n => n + 1);
+    const ranked = pool[at % pool.length];
+    const { item, reason } = ranked;
+    const why = reasonText(t, ranked);
+    return (
+        <Frame
+            image={item.image} color={item.ambientColor} title={item.title} to={item.to} state={item.linkState}
+            eyebrow={reason ? t('Picked for you') : near && item.city ? t('On near you') : t('Start here')}
+            lines={[{ icon: CalendarDays, text: whenLabel(item, { plain: true }) }, { icon: MapPin, text: [item.venue, item.city && !String(item.venue || '').includes(item.city) ? item.city : null].filter(Boolean).join(', ') }]}
+            why={[why, item.priceLabel].filter(Boolean).join(' · ')}
+            // On a phone the card itself opens the show, so it needs no row of buttons.
+            quiet
+            corner={pool.length > 1 && <button type="button" onClick={another} className="-my-2 flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-gray-700 dark:text-zinc-200"><Shuffle size={15} /> {t('Another one')}</button>}
+        >
+            <LeadButton to={item.to} state={item.linkState}>{item.kind === 'trips' ? t('See the trip') : t('See show')}</LeadButton>
+            {pool.length > 1 && <LeadButton variant="secondary" icon={Shuffle} onClick={another}>{t('Another one')}</LeadButton>}
+        </Frame>
+    );
+};
+
+const Spotlight = ({ lead, near }) => {
+    if (!lead) return null;
+    if (lead.kind === 'ticket') return <TicketLead row={lead.row} />;
+    if (lead.kind === 'task') return <TaskLead row={lead.row} />;
+    return <ShowLead key={lead.pool[0].item.key} pool={lead.pool} near={near} />;
+};
+
+export const SpotlightSkeleton = () => (
+    <div className="overflow-hidden rounded-[2rem] bg-black/[0.04] dark:bg-white/[0.04]" aria-hidden="true">
+        <div className="aspect-video animate-pulse bg-black/[0.05] dark:bg-white/[0.05] lg:aspect-auto lg:h-[23rem]" />
+        <div className="h-[132px] space-y-3 px-4 py-3 sm:h-[230px] sm:p-7 lg:hidden"><div className="h-6 w-28 rounded-full bg-black/[0.06] dark:bg-white/[0.06]" /><div className="h-6 w-4/5 rounded-full bg-black/[0.06] dark:bg-white/[0.06]" /><div className="h-4 w-3/5 rounded-full bg-black/[0.05] dark:bg-white/[0.05]" /></div>
+    </div>
+);
+
+export default Spotlight;

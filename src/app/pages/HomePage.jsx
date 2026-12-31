@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { format } from 'date-fns';
-import UserRoundPen from '../../icons/user-round-pen';
 import Megaphone from '../../icons/megaphone';
 import ChevronRight from '../../icons/chevron-right';
 import Sticker from '../../components/brand/Sticker';
@@ -12,7 +11,7 @@ import { useStore as useLegacyStore } from '../../lib/store.js';
 import { Card, Button, WhatsAppBadge } from '../../components/app';
 import { appPath } from '../host';
 import { useAuthGate } from '../auth/AuthGate';
-import { missingFields, fieldLabel } from '../profile/requirements';
+import { missingFields } from '../profile/requirements';
 import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import AccountBanner from '../auth/AccountBanner';
 import JoinPaths from './JoinPaths';
@@ -23,12 +22,19 @@ import { campaignCard, feedCard, isNewCampaign } from '../cards';
 import { useMyShows } from '../shows/useShowListings';
 import { usePicks } from '../picks/usePicks';
 import { useNearCity } from '../explore/useNearCity';
-import { pickFeatured } from '../explore/exploreItems';
+import { genresOf, pickFeatured } from '../explore/exploreItems';
+import { PosterGrid } from '../explore/Listing';
 import { useHomeItems } from '../home/useHomeItems';
-import { campaignRows, ticketRows } from '../home/homeRows';
+import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../home/homeRows';
+import Spotlight, { SpotlightSkeleton } from '../home/Spotlight';
+import WeekStrip from '../home/WeekStrip';
+import YourMove from '../home/YourMove';
+import { useTripBookings } from '../home/useTripBookings';
+import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnBanner from '../home/LearnBanner';
+import CampusBanner from '../campus/CampusBanner';
 import WeekendCard from '../picks/WeekendCard';
 import { hasTaste, rankCampaigns, rankForYou, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
@@ -42,16 +48,19 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
 
 /*
  * Home is about you. Top to bottom:
- *   a greeting (your ticket when it's close, else your tasks, else a line for the day)
- *   with the daily streak and points beside it · finish your profile
- *   what's yours: your tickets and shows you're going to, and your campaigns with
- *   whose move it is (home/Yours)
+ *   a line of greeting with the daily streak and points beside it
+ *   the lead: one big thing, whatever matters most now (home/Spotlight): a ticket for
+ *   today or tomorrow, else a task that's due, else the show that fits you best
+ *   Your move (home/YourMove): money left to pay, tasks, details still needed, each one tap
+ *   this week, day by day (home/WeekStrip)
+ *   the rest of what's yours: your tickets and shows you're going to, and the campaigns
+ *   waiting on us (home/Yours)
  *   creators: open campaigns, best fit first (niche, city, new)
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
  *   the weekend note on WhatsApp in one tap, until it's on
  *   Featured: what the team pinned, and paid placements, which say so
- *   Coming up: the rest near you, and everything of ours · giveaways
- *   everyone else: creator campaigns · the ways in (first when signed out) · WhatsApp.
+ *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
+ *   everyone else: creator campaigns · the ways in · kinds of show to browse · WhatsApp.
  * A thing shows once: what's in one section is left out of the ones below it.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
@@ -86,26 +95,27 @@ const HomePage = () => {
     // ── Shows ──
     const { items, loaded: itemsLoaded } = useHomeItems(location);
     const goingIds = useMyShows();
-    const { picks, taste: log } = usePicks();
+    const { picks, taste: log, ready: picksReady } = usePicks();
     const near = useNearCity(picks?.city || profile?.city || '');
     // As it was when Home opened: a show opened over Home doesn't shuffle the cards behind it.
     const learned = useMemo(() => log, [authUser?.uid, Boolean(log), Object.keys(log?.tags || {}).length === 0]); // eslint-disable-line
     const going = useMemo(() => items.filter(i => goingIds.some(id => i.key === `listing:${id}`)), [items, goingIds]);
     const taste = useMemo(() => tasteFrom({ picks, passes, going, learned }), [picks, passes, going, learned]);
     const tickets = useMemo(() => ticketRows({ passes, going }), [passes, going]);
-    const { forYou, featured, comingUp } = useMemo(() => {
+    const { ranked, featured, comingUp, week } = useMemo(() => {
         // What you're already going to is under Your tickets.
         const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
         const left = items.filter(i => !have.has(i.title.toLowerCase()));
         const isLead = i => i.featured || i.promoted;
-        const best = rankForYou(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX });
+        const best = rankForYou(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX + 3 });
         const shown = new Set(best.map(r => r.item.key));
         const nearby = i => !near.city || !i.city || isNear(i.city, near.city);
         const rest = left.filter(i => !shown.has(i.key) && !isLead(i) && (i.ours || nearby(i)));
         return {
-            forYou: best,
+            ranked: best,
             featured: pickFeatured(left.filter(isLead), RAIL_MAX),
-            comingUp: [...rest.filter(nearby), ...rest.filter(i => !nearby(i))].slice(0, RAIL_MAX),
+            comingUp: [...rest.filter(nearby), ...rest.filter(i => !nearby(i))].slice(0, 4),
+            week: items.filter(i => i.to && nearby(i)),
         };
     }, [items, tickets, taste, near.city]);
     const giveaways = useMemo(() => {
@@ -131,13 +141,28 @@ const HomePage = () => {
     }, [allCampaigns, mineAll, outreach, creator, profile, city]);
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
 
+    // ── What leads ──
+    const settled = itemsLoaded && (picksReady || !authUser);
+    const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, ranked }), [tickets, myCampaigns, ranked]);
+    const forYou = (lead?.kind === 'show' ? ranked.slice(lead.pool.length) : ranked).slice(0, RAIL_MAX);
+    const otherTickets = lead?.kind === 'ticket' ? tickets.filter(r => r.key !== lead.row.key) : tickets;
+    // What's waiting on you is in Your move; the campaigns list keeps the ones waiting on us.
+    const otherCampaigns = myCampaigns.filter(r => r.turn === 'wait' || r.turn === 'applied');
+    const trips = useTripBookings(passes);
+    const askGender = Boolean(creator) && !hasCreatorGender(creator) && !['rejected', 'suspended'].includes(creator.profileStatus);
+    const moves = useMemo(() => movesFor({ trips, campaigns: myCampaigns, lead, needsCity: missing.length > 0, needsGender: askGender }), [trips, myCampaigns, lead, missing.length, askGender]);
+    const days = useMemo(() => weekDays({ tickets, campaigns: myCampaigns, items: week }), [tickets, myCampaigns, week]);
+    // Kinds of show to browse: theirs first, then the busiest.
+    const genres = useMemo(() => genresOf(items).filter(g => g !== 'Other').sort((a, b) => (taste[`type:${b}`]?.weight || 0) - (taste[`type:${a}`]?.weight || 0)).slice(0, 8), [items, taste]);
+
     const next = tickets.find(r => r.pass?.status === 'issued')?.pass;
     const greet = greetingFor({
         name: firstName,
         city: profile?.city || '',
         signedIn: Boolean(authUser),
-        nextPass: next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
-        tasks: tasksWaiting,
+        // The lead already says it, so the greeting doesn't say it again.
+        nextPass: lead?.kind !== 'ticket' && next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
+        tasks: lead?.kind === 'task' ? 0 : tasksWaiting,
     });
 
     const whyCampaign = reason => (reason === 'niche' ? t('Fits your niche') : reason === 'city' ? t('In your city') : null);
@@ -166,62 +191,64 @@ const HomePage = () => {
         </section>
     );
     const forYouTitle = hasTaste(taste) ? t('For you') : near.city && forYou.some(r => r.item.city && isNear(r.item.city, near.city)) ? t('Near {city}', { city: near.city }) : t('Worth a look');
-    const both = tickets.length > 0 && myCampaigns.length > 0;
+    const both = otherTickets.length > 0 && otherCampaigns.length > 0;
 
     return (
         <PageBody>
             {/* Signed in but missing a verified phone, an email or a name: one banner, after sign-in. */}
             <AccountBanner />
 
-            {/* The greeting: today's date, hello and your name, and one line for right now. */}
-            <HeroPanel
-                // The daily streak and NB points: beside the greeting, not under its line about the shows (rewards/StreakCard).
-                aside={authUser ? <StreakStrip /> : null}
-                eyebrow={format(new Date(), 'EEEE, d MMMM')}
-                title={greet.name ? <>{greet.hello}, <Sticker subtle>{`${greet.name}.`}</Sticker></> : <>{greet.hello}<span className="text-emerald-600 dark:text-neon-green">.</span></>}
-            >
-                <p className="text-[16px] text-gray-700 dark:text-zinc-300 lg:text-[18px]">{greet.line}</p>
-                {!authUser && (
+            {authUser ? (
+                // One line of hello, with the streak and points beside it: what's below is the point of the page.
+                <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="min-w-0">
+                        <h1 className="font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[46px]">
+                            {greet.hello}{greet.name ? <>, <Sticker subtle>{`${greet.name}.`}</Sticker></> : '.'}
+                        </h1>
+                        <p className="mt-1.5 text-[15px] text-gray-600 dark:text-zinc-400 lg:text-[17px]">{greet.line}</p>
+                    </div>
+                    <StreakStrip compact />
+                </header>
+            ) : (
+                <HeroPanel
+                    eyebrow={format(new Date(), 'EEEE, d MMMM')}
+                    title={<>{greet.hello}<span className="text-emerald-600 dark:text-neon-green">.</span></>}
+                >
+                    <p className="text-[16px] text-gray-700 dark:text-zinc-300 lg:text-[18px]">{greet.line}</p>
                     <div className="flex flex-wrap gap-3 pt-1">
                         <Button onClick={() => requestSignIn()}>{t('Sign in')}</Button>
                         <Button variant="secondary" to={appPath('/explore')}>{t('Explore')}</Button>
                     </div>
-                )}
-            </HeroPanel>
+                </HeroPanel>
+            )}
+
+            {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
+            {lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
+            <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
+            <WeekStrip days={days} city={near.city} loading={!settled} />
 
             {!authUser && <JoinPaths />}
 
-            {missing.length > 0 && (
-                <button
-                    type="button"
-                    onClick={() => setCompleteOpen(true)}
-                    className="flex w-full items-center gap-4 rounded-3xl border border-emerald-500/20 bg-emerald-500/[0.07] p-4 text-left transition-colors active:bg-emerald-500/[0.12] dark:border-neon-green/20 dark:bg-neon-green/[0.06]"
-                >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:bg-neon-green/15 dark:text-neon-green">
-                        <UserRoundPen size={20} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-bold">{t('Finish your profile')}</span>
-                        <span className="block text-[13px] text-gray-600 dark:text-zinc-400">
-                            {t('Add your {fields} once for every pass and application.', { fields: missing.map(f => fieldLabel(f).toLowerCase().replace(/^your /, '')).reduce((a, b) => t('{a} and {b}', { a, b })) })}
-                        </span>
-                    </span>
-                </button>
-            )}
-
-            {(tickets.length > 0 || myCampaigns.length > 0) && (
+            {(otherTickets.length > 0 || otherCampaigns.length > 0) && (
                 <div className={cn('grid grid-cols-1 gap-8 lg:items-start lg:gap-6', both && 'lg:grid-cols-2')}>
-                    <YourTickets rows={tickets} />
-                    <YourCampaigns rows={myCampaigns} />
+                    <YourTickets rows={otherTickets} more={lead?.kind === 'ticket'} />
+                    <YourCampaigns rows={otherCampaigns} more={myCampaigns.length > otherCampaigns.length} />
                 </div>
             )}
 
+            <CampusBanner />
+
             {isCreator && campaignsSection}
 
-            <ForYou title={forYouTitle} ranked={forYou} loaded={itemsLoaded} invite={Boolean(authUser && picks && !picks.types?.length)} />
+            <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
             {authUser && <WeekendCard city={near.city} />}
-            {cards(t('Featured'), featured, appPath('/explore'))}
-            {cards(t('Coming up'), comingUp, appPath('/explore'))}
+            {settled && cards(t('Featured'), featured, appPath('/explore'))}
+            {settled && comingUp.length > 0 && (
+                <section className="space-y-3">
+                    <SectionHeader title={t('Coming up')} to={`${appPath('/explore')}?view=all`} />
+                    <PosterGrid items={comingUp} />
+                </section>
+            )}
 
             {(!feedLoaded || giveaways.length > 0) && (
                 <section className="space-y-3">
@@ -238,7 +265,19 @@ const HomePage = () => {
 
             {authUser && <JoinPaths />}
 
-            {isPresent(whatsapp) && (
+            {genres.length > 0 && (
+                <section className="space-y-3">
+                    <SectionHeader title={t('Find something else')} />
+                    <div className="flex flex-wrap gap-2">
+                        {genres.map(g => (
+                            <Link key={g} to={`${appPath('/explore')}?genre=${encodeURIComponent(g)}`} className="flex h-11 items-center rounded-full bg-black/[0.05] px-4 text-[15px] font-semibold transition-transform active:scale-[0.97] dark:bg-white/[0.08]">{t(g)}</Link>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* Not beside the weekend note's card: one WhatsApp thing at a time. */}
+            {isPresent(whatsapp) && (!authUser || picks?.note) && (
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-4 rounded-[1.75rem] p-4', GLASS)}>
                     <WhatsAppBadge size={44} />
                     <span className="min-w-0 flex-1">

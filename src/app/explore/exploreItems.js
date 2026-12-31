@@ -120,9 +120,13 @@ export const fromListing = (l, from) => ({
     linkState: from ? { backgroundLocation: from } : undefined,
 });
 
-/* "SAT, 13 DEC · 8:00 PM", or null without a date. */
-export const whenLabel = (item) => {
+/* "SAT, 13 DEC · 8:00 PM", or null without a date. plain: "Sat 13 Dec · 8:00 PM", and Today or Tomorrow by name. */
+export const whenLabel = (item, { plain = false } = {}) => {
     if (!item.when) return null;
+    if (plain) {
+        const n = daysAway(item.when);
+        return [n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : format(item.when, 'EEE d MMM'), item.timeLabel].filter(Boolean).join(' · ');
+    }
     const day = format(item.when, 'EEE, d MMM').toUpperCase();
     return item.timeLabel ? `${day} · ${item.timeLabel.replace(':00 ', ' ')}` : day;
 };

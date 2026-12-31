@@ -559,7 +559,7 @@ export const applySampleData = (name, { signedOut = false } = {}) => {
             return off();
         },
         subscribePasses: (uid) => {
-            if (uid) useAppStore.setState({ passes: samplePasses(name), passesLoaded: true });
+            if (uid) useAppStore.setState({ passes: [...samplePasses(name), sampleTripPass('SMPLTRIP01', name, POSTERS.live)], passesLoaded: true });
             return off();
         },
         subscribeMySubmission: (campaignId) => {

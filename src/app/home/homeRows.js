@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { canSubmitTask } from '../../lib/creator/tasks';
 import { campaignStage } from '../cards';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
+import { passWhen } from '../passes/passParts';
 
 /*
  * What Home's two "yours" panels list (home/Yours.jsx): your tickets with the shows
@@ -44,10 +45,76 @@ export const campaignRows = ({ mine = [], outreach = [] }) => {
             turn: !shortlisted ? 'applied' : fixes ? 'fix' : open.length ? 'post' : 'wait',
         };
     });
+    const payoutLink = o => (o.needsPayout && o.hubUrl ? o.hubUrl.split('/').pop() : null);
+    rows.forEach((r) => { const o = outreach.find(x => x.campaignId === r.key); if (o) r.payoutLink = payoutLink(o); });
     // Applied with an open form: the ones that aren't already here, and aren't over.
     const has = new Set(mine.map(m => m.campaign.id));
-    outreach.filter(o => !has.has(o.campaignId) && !['paid', 'removed'].includes(o.status)).forEach(o => rows.push({ key: `${o.campaignId}_${o.appId}`, outreach: o, title: o.title, image: null, due: null, tasks: 0, fixes: 0, turn: o.status === 'applied' ? 'applied' : 'wait' }));
+    outreach.filter(o => !has.has(o.campaignId) && !['paid', 'removed'].includes(o.status)).forEach(o => rows.push({ key: `${o.campaignId}_${o.appId}`, outreach: o, title: o.title, image: null, due: null, tasks: 0, fixes: 0, payoutLink: payoutLink(o), turn: o.status === 'applied' ? 'applied' : 'wait' }));
     return rows.sort((a, b) => TURN[a.turn] - TURN[b.turn] || (a.due?.getTime() ?? Infinity) - (b.due?.getTime() ?? Infinity));
+};
+
+/* "Today · 8:00 PM", "Tue 5 Jan · 7:30 PM": no year, so the time fits on a phone. */
+export const passDayLine = (event = {}, days = null, t = x => x) => {
+    const line = passWhen(event)?.replace(/ \d{4}(?= ·|$)/, '');
+    const near = event.lastDate ? null : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : null;
+    return near && line ? [near, ...line.split(' · ').slice(1)].join(' · ') : line;
+};
+
+/*
+ * The one thing Home leads with (home/Spotlight): a ticket for today or tomorrow that
+ * hasn't been used, else a task sent back or due within two days, else the best shows
+ * for you, a few to look through. Null with nothing to show.
+ */
+export const leadFor = ({ tickets = [], campaigns = [], ranked = [], now = new Date() }) => {
+    const ticket = tickets.find(r => r.pass?.status === 'issued' && r.days !== null && r.days <= 1);
+    if (ticket) return { kind: 'ticket', row: ticket };
+    const inDays = d => Math.round((startOf(d) - startOf(now)) / 86400000);
+    const task = campaigns.filter(r => ['fix', 'post'].includes(r.turn)).map(r => ({ ...r, dueIn: r.due ? inDays(r.due) : null }))
+        .find(r => r.turn === 'fix' || (r.dueIn !== null && r.dueIn <= 2));
+    if (task) return { kind: 'task', row: task };
+    // Enough left over for the row below, or the lead is just the one.
+    return ranked.length ? { kind: 'show', pool: ranked.slice(0, ranked.length > 5 ? 3 : 1) } : null;
+};
+
+/* The next seven days: what you have on, what's due, and how many shows are on (`items`, already the ones near you). */
+export const weekDays = ({ tickets = [], campaigns = [], items = [], now = new Date() }) => Array.from({ length: 7 }, (_, n) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    const covers = (from, to) => Boolean(from) && startOf(from) <= date && startOf(to || from) >= date;
+    return {
+        key: format(date, 'yyyy-MM-dd'), date,
+        mine: tickets.find(r => covers(r.when, dayOf(r.pass?.event?.lastDate) || r.show?.until)) || null,
+        due: campaigns.find(r => ['fix', 'post'].includes(r.turn) && covers(r.due)) || null,
+        count: items.filter(i => covers(i.when, i.until)).length,
+    };
+});
+
+/*
+ * Everything waiting on you, for "Your move" (home/YourMove), most pressing first:
+ * money left on a trip, a task sent back, a task to send, where to pay you, travellers'
+ * details, then the small things about you. `lead`: what already leads Home, left out here.
+ */
+export const movesFor = ({ trips = [], campaigns = [], lead = null, needsCity = false, needsGender = false, now = new Date() }) => {
+    const timed = (due) => {
+        const inDays = due ? Math.round((startOf(due) - startOf(now)) / 86400000) : null;
+        return { due: due || null, inDays, late: inDays !== null && inDays < 0 };
+    };
+    const moves = [];
+    trips.forEach(({ ref, title, booking: b }) => {
+        const when = timed(dayOf(b.dueDate));
+        // The details come before the balance on the trip's page, so with both open it's one card about the money.
+        if (b.needsPay) moves.push({ key: `pay:${ref}`, kind: 'pay', rank: when.late ? 0 : 1, title, amount: b.balance, path: `/p/${ref}`, sheet: true, ...when });
+        else if (b.needsDetails) moves.push({ key: `who:${ref}`, kind: 'travellers', rank: 4, title, path: `/p/${ref}`, sheet: true, ...when });
+    });
+    campaigns.forEach((r) => {
+        const led = lead?.kind === 'task' && lead.row.key === r.key;
+        if (!led && (r.turn === 'fix' || r.turn === 'post')) moves.push({ key: r.key, kind: r.turn, rank: r.turn === 'fix' ? 2 : 3, title: r.title, count: r.tasks, path: `/c/${r.campaign.id}`, sheet: true, ...timed(r.due) });
+        // The payout page has the same private link as the campaign's own page.
+        const token = r.payoutLink;
+        if (token) moves.push({ key: `payout:${r.key}`, kind: 'payout', rank: 3.5, title: r.title, path: `/pay/${token}`, due: null });
+    });
+    if (needsGender) moves.push({ key: 'about', kind: 'about', rank: 6, path: '/creator?ask=gender', due: null });
+    if (needsCity) moves.push({ key: 'city', kind: 'city', rank: 5, due: null });
+    return moves.sort((a, b) => a.rank - b.rank || (a.due?.getTime() ?? Infinity) - (b.due?.getTime() ?? Infinity));
 };
 
 export const dayText = (date) => (date ? format(date, 'EEE d MMM') : null);

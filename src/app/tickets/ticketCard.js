@@ -87,7 +87,8 @@ export const listingCard = (l, from) => ({
     type: 'event',
     image: l.image || null,
     title: l.title,
-    eyebrow: l.type || null,
+    // "Other" says nothing about a show.
+    eyebrow: l.type && l.type !== 'Other' ? l.type : null,
     description: l.description,
     chips: [{ icon: MapPin, label: [l.venue, l.city].filter(isPresent).join(', ') }],
     meta: [

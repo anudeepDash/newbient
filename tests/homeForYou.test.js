@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { hasTaste, learn, rankCampaigns, rankForYou, tagsOf, tasteFrom } from '../src/lib/taste.js';
-import { campaignRows, ticketRows } from '../src/app/home/homeRows.js';
+import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../src/app/home/homeRows.js';
 import { greetingFor } from '../src/app/pages/greeting.js';
 
 const NOW = new Date('2027-01-05T10:00:00').getTime();
@@ -114,5 +114,50 @@ describe('the greeting', () => {
         expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(1) }).line).toContain('tomorrow');
         expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(4) }).line).toContain('2 tasks');
         expect(greetingFor({ signedIn: true, now, nextPass: pass(4) }).line).toContain('in 4 days');
+    });
+});
+
+describe('what Home leads with', () => {
+    const now = new Date('2027-01-05T10:00:00');
+    const at = (n) => new Date(2027, 0, 5 + n);
+    const ticket = (days, status = 'issued') => ({ key: `t${days}`, title: 'Gig', days, when: at(days), pass: { ref: 'A', status, event: {} } });
+    const task = (turn, due) => ({ key: turn, turn, due, campaign: { id: turn }, title: turn });
+    const ranked = [1, 2, 3, 4, 5, 6].map(n => ({ item: show(`s${n}`) }));
+
+    it('is a ticket for today or tomorrow, then a task that’s pressing, then the best shows', () => {
+        const campaigns = [task('post', at(1))];
+        expect(leadFor({ tickets: [ticket(1)], campaigns, ranked, now })).toMatchObject({ kind: 'ticket' });
+        expect(leadFor({ tickets: [ticket(0, 'checked_in'), ticket(4)], campaigns, ranked, now })).toMatchObject({ kind: 'task', row: { dueIn: 1 } });
+        expect(leadFor({ tickets: [ticket(4)], campaigns: [task('post', at(6)), task('applied', null)], ranked, now }).pool).toHaveLength(3);
+        expect(leadFor({ campaigns: [task('fix', null)], ranked, now })).toMatchObject({ kind: 'task', row: { dueIn: null } });
+        // Too few to share with the row below: just the one.
+        expect(leadFor({ ranked: ranked.slice(0, 4), now }).pool).toHaveLength(1);
+        expect(leadFor({ now })).toBe(null);
+    });
+
+    it('lays out seven days: yours, what’s due, and how many are on, a festival on each of its days', () => {
+        const week = weekDays({ tickets: [ticket(2)], campaigns: [task('post', at(3)), task('wait', at(4))], items: [show('a', { when: at(0), until: at(1) }), show('b', { when: at(1) }), show('c', { when: at(9) })], now });
+        expect(week).toHaveLength(7);
+        expect(week.map(d => d.count)).toEqual([1, 2, 0, 0, 0, 0, 0]);
+        expect(week.map(d => Boolean(d.mine))).toEqual([false, false, true, false, false, false, false]);
+        expect(week.map(d => d.due?.key || null)).toEqual([null, null, null, 'post', null, null, null]);
+    });
+});
+
+describe('Your move', () => {
+    const now = new Date('2027-01-05T10:00:00');
+    const trip = (ref, booking) => ({ ref, title: ref, booking: { balance: 0, dueDate: '2027-01-20', needsPay: false, needsDetails: false, ...booking } });
+    it('lists what waits on you, most pressing first, and leaves out what already leads', () => {
+        const row = (key, turn, extra = {}) => ({ key, turn, title: key, tasks: 1, due: null, campaign: { id: key }, ...extra });
+        const campaigns = [row('send', 'post'), row('redo', 'fix'), row('lead', 'fix'), row('wait', 'wait', { payoutLink: 'tok' }), row('applied', 'applied')];
+        const moves = movesFor({
+            trips: [trip('A', { needsDetails: true }), trip('B', { needsPay: true, needsDetails: true, balance: 500 }), trip('C', { needsPay: true, balance: 900, dueDate: '2027-01-02' }), trip('D', {})],
+            campaigns, lead: { kind: 'task', row: { key: 'lead' } }, needsCity: true, needsGender: true, now,
+        });
+        expect(moves.map(m => m.key)).toEqual(['pay:C', 'pay:B', 'redo', 'send', 'payout:wait', 'who:A', 'city', 'about']);
+        expect(moves[0]).toMatchObject({ amount: 900, late: true, path: '/p/C' });
+        expect(moves[1]).toMatchObject({ late: false, inDays: 15 });
+        expect(moves[4].path).toBe('/pay/tok');
+        expect(movesFor({ trips: [trip('D', {})], now })).toEqual([]);
     });
 });
