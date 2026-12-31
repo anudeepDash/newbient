@@ -5,13 +5,14 @@ import newbiIcon from '../../assets/logo/newbi-icon.svg';
 /*
  * The Newbi surface, from the app's "N." notice panels: a neon-green glow
  * from one corner (a soft mint wash in light mode), a faint dot grid fading
- * towards the content, and the big faded N. mark off the corner. Gradients
+ * towards the content, and the faded N. mark in the corner,
+ * whole (off the edge it lost its feet and its green dot). Gradients
  * and one image only, so there's no live blur (cheap on iPhone Safari).
  *
  * Put it first inside a `relative isolate overflow-hidden` box:
  *   <section className="relative isolate overflow-hidden ..."><BrandLayers />...</section>
  *
- * mark: 'corner' (bottom-right, large) | 'small' (for cards) | 'large' | false
+ * mark: 'corner' (bottom-right, large; not on phones, where text fills the panel) | 'small' (for cards) | 'large' | false
  * glow: false leaves the green light out, for a box lit by its poster instead
  * from: where the glow starts, 'top' (top-right) or 'bottom' (bottom-right, for cards with an image on top)
  */
@@ -27,9 +28,10 @@ const GLOW_LIGHT_BOTTOM = 'radial-gradient(90% 70% at 100% 100%, rgba(57,255,20,
 const GLOW_DARK_BOTTOM = 'radial-gradient(90% 70% at 100% 100%, rgba(57,255,20,0.24) 0%, rgba(57,255,20,0.06) 40%, transparent 70%)';
 const GLOW_DARK_SOFT = 'radial-gradient(70% 55% at 100% 0%, rgba(57,255,20,0.22) 0%, rgba(57,255,20,0.05) 40%, transparent 70%), radial-gradient(60% 50% at 0% 100%, rgba(16,185,129,0.12), transparent 60%)';
 
+// Kept inside the box: the whole N. and its dot must show.
 const MARKS = {
-    corner: 'absolute -bottom-10 -right-8 w-52 rotate-[-8deg] opacity-[0.10] sm:w-72 dark:opacity-[0.12]',
-    small: 'absolute -bottom-6 -right-5 w-28 rotate-[-8deg] opacity-[0.07] dark:opacity-[0.09]',
+    corner: 'absolute bottom-6 right-6 hidden w-52 rotate-[-8deg] opacity-[0.12] dark:opacity-[0.16] sm:block',
+    small: 'absolute bottom-3 right-3 w-20 rotate-[-8deg] opacity-[0.12] sm:bottom-4 sm:right-4 sm:w-24 dark:opacity-[0.18]',
     large: 'absolute -bottom-16 -right-12 w-72 rotate-[-8deg] opacity-[0.08] sm:w-[26rem] dark:opacity-[0.10]',
 };
 

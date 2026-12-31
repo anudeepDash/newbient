@@ -90,8 +90,8 @@ export default function ConsentBanner() {
                 aria-labelledby="nb-consent-title"
                 className="pointer-events-auto relative isolate w-full max-w-[21rem] overflow-hidden rounded-[1.25rem] bg-[#f7f7f3] p-4 text-gray-900 shadow-[0_18px_50px_-14px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-black/[0.06] outline-none dark:bg-[#0b0d12] dark:text-white dark:ring-white/10"
             >
-                {/* The app's N. card: green glow from the corner, a fading dot grid and the faded N. mark. */}
-                <BrandLayers mark="small" soft />
+                {/* The app's N. card: green glow from the corner and a fading dot grid. */}
+                <BrandLayers mark={false} soft />
                 {!settingsOpen ? (
                     <>
                         <h2 id="nb-consent-title" className="font-heading text-[15px] font-extrabold tracking-[-0.01em]">
