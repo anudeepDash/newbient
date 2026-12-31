@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import art from '../../assets/campus/campus.webp';
 import { cn } from '../../lib/utils';
+import { useT } from '../../i18n';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
 import { INPUT, ERROR_RING } from '../../components/app/controls';
 import SuggestInput from '../../components/ui/SuggestInput';
@@ -70,17 +71,45 @@ export const BrandPatch = ({ src, label, className }) => (
  * The small version, for beside a name: the logo itself as a sticker, as wide as the logo
  * is, so a wordmark stays readable at the size of a line of text.
  */
-const BrandSticker = ({ src, label, className }) => {
+/* tucked: behind another in a pile, so it takes that one's size and only its edge shows. */
+const BrandSticker = ({ src, label, className, tucked }) => {
     const [wide, setWide] = useState(false);
     return (
-        <span title={label} className={cn('inline-flex h-[1.02em] items-center overflow-hidden rounded-[0.26em] border-[2.5px] border-black bg-white align-[-0.16em] shadow-[2px_2px_0_#000,0_0_0_1.5px_#fff] dark:shadow-[0_0_0_2px_#fff,3px_3px_0_1px_#39FF14]', className)}>
-            <img src={sizedImage(src, 320)} alt={label} onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setWide(Boolean(h) && w / h >= 1.14); }} className={cn('h-full w-auto max-w-[3em] object-contain', wide ? 'px-[0.2em] py-[0.1em]' : 'min-w-[0.85em]')} />
+        <span title={label} className={cn('inline-flex h-[1.02em] items-center overflow-hidden rounded-[0.26em] border-[2.5px] border-black bg-white align-[-0.16em] shadow-[2px_2px_0_#000,0_0_0_1.5px_#fff] dark:shadow-[0_0_0_2px_#fff,3px_3px_0_1px_#39FF14]', tucked && 'h-full w-full', className)}>
+            <img src={sizedImage(src, 320)} alt={label} onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setWide(Boolean(h) && w / h >= 1.14); }} className={tucked ? 'h-full w-full object-cover' : cn('h-full w-auto max-w-[3em] object-contain', wide ? 'px-[0.2em] py-[0.1em]' : 'min-w-[0.85em]')} />
         </span>
     );
 };
-export const BrandStickers = ({ brands, label }) => brands.filter(b => !b.over).slice(0, 3).map((b, i) => (
-    <BrandSticker key={b.id} src={b.logo} label={label(b)} className={cn('my-1 ml-1.5 mr-1.5', i % 2 ? '-rotate-3' : 'rotate-3')} />
-));
+
+/*
+ * One brand: its sticker. More than one: a single pile on the same line, the others peeking
+ * out from behind; a tap brings the next one to the front.
+ */
+export const BrandStickers = ({ brands, label }) => {
+    const t = useT();
+    const on = brands.filter(b => !b.over).slice(0, 4);
+    const [first, setFirst] = useState(0);
+    if (!on.length) return null;
+    if (on.length === 1) return <BrandSticker src={on[0].logo} label={label(on[0])} className="ml-2 rotate-3" />;
+    return (
+        <button
+            type="button"
+            onClick={() => setFirst(n => (n + 1) % on.length)}
+            aria-label={t('{brands}. Show the next one', { brands: on.map(label).join(', ') })}
+            style={{ marginRight: `${0.34 * (on.length - 1)}em`, WebkitTapHighlightColor: 'transparent' }}
+            className="relative ml-2 inline-flex align-[-0.16em] tracking-[inherit]"
+        >
+            {on.map((b, i) => {
+                const depth = (i - first + on.length) % on.length;
+                return (
+                    <span key={b.id} className={cn('flex transition-transform duration-300 ease-[cubic-bezier(0.3,1.4,0.5,1)] motion-reduce:transition-none', depth ? 'absolute inset-0' : 'relative')} style={{ zIndex: on.length - depth, transform: `translate(${depth * 0.34}em, ${depth * -0.1}em) rotate(${depth ? 4 + depth * 6 : -3}deg)` }}>
+                        <BrandSticker src={b.logo} label={label(b)} tucked={depth > 0} />
+                    </span>
+                );
+            })}
+        </button>
+    );
+};
 
 /* A labelled field with suggestions, matching TextInput. */
 export const SuggestField = ({ label, error, hint, id, ...props }) => (
