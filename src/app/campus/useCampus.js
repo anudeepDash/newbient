@@ -63,3 +63,6 @@ export const useCampusHome = (wanted = true) => {
 
 /* Stepping down closes that brand's tasks too, so the list is read again. */
 export const reloadHome = () => { const { uid } = useStore.getState(); if (uid) loadHome(uid); };
+
+/* The brands they're with, for Home; read with the rest of Campus's home. */
+export const useCampusBrands = () => useStore(s => s.brands);

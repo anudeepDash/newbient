@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campusLead, campusMoves, openTasks, studentShows } from '../src/app/campus/campusRows.js';
+import { campusLead, campusMoves, campusOnHome, openTasks, studentShows } from '../src/app/campus/campusRows.js';
 
 const today = '2026-12-31';
 const task = (id, extra = {}) => ({ id, ends: '2027-01-20', points: 50, left: null, mine: null, ambassadors: false, ...extra });
@@ -55,5 +55,22 @@ describe('shows on Campus', () => {
         const items = [show('general'), show('mumbai', { campus: true, city: 'Mumbai' }), show('listing:priced', { campus: true }), show('delhi', { campus: true }), show('soldout', { campus: true, onSale: false })];
         expect(studentShows({ items, city: 'Delhi', priced: ['priced'] }).map(i => i.key)).toEqual(['delhi', 'mumbai']);
         expect(studentShows({ items: [show('general')], city: 'Delhi' })).toEqual([]);
+    });
+});
+
+describe('Campus on Home', () => {
+    it('leads only when it can’t wait', () => {
+        const calm = campusOnHome({ tasks: [task('a')], programs: [program('p')], today });
+        expect(calm.lead).toBe(null);
+        expect(calm.moves.map(m => m.kind)).toEqual(['campusTask', 'campusBrand']);
+        expect(campusOnHome({ tasks: [task('a', { ends: '2027-01-01' })], today }).lead).toMatchObject({ kind: 'task', why: 'ending' });
+        const tonight = campusOnHome({ tasks: [task('a')], programs: [program('p', { closes: today })], today });
+        expect(tonight.lead).toMatchObject({ kind: 'program', program: { id: 'p' } });
+        expect(tonight.moves.map(m => m.key)).toEqual(['campus:a']);
+    });
+    it('keeps it to two tasks, their brand’s first, and nothing already sent', () => {
+        const tasks = [task('a'), task('b', { ends: '2027-01-05' }), task('c', { ambassadors: true, ends: '2027-02-01' }), task('sent', { mine: { status: 'sent' } })];
+        expect(campusOnHome({ tasks, today }).moves.map(m => m.key)).toEqual(['campus:c', 'campus:b']);
+        expect(campusOnHome({ programs: [program('p', { mine: { status: 'sent' } })], today })).toEqual({ lead: null, moves: [] });
     });
 });
