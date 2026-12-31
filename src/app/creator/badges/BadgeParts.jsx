@@ -8,7 +8,7 @@ import { Button, Sheet } from '../../../components/app';
 import { useT } from '../../../i18n';
 import BadgeMedal from './BadgeMedal';
 
-/* Pieces shared by the Badges tab and the unlock moment. */
+/* Pieces shared by the Badges tab and the unlock moment, for creators and for students (campus/BadgesPage). */
 
 export const FAMILY_GLOW = {
     debut: '57,255,20',
@@ -153,8 +153,9 @@ const BadgeSteps = ({ steps }) => {
 /*
  * `actionFor(badge)` gives the button that takes the creator to the task
  * ({ label, icon, onClick, loading }), or null when there's nothing to do.
+ * `keepGoing` ends the line on a secret badge.
  */
-export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
+export const BadgeSheet = ({ badge: current, onClose, actionFor, keepGoing = 'Keep creating.' }) => {
     const t = useT();
     const open = Boolean(current);
     // Keep the last badge while the sheet animates closed.
@@ -174,11 +175,11 @@ export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
                         <div className="space-y-2">
                             <div className="flex items-center justify-center gap-2">
                                 <TierChip tier={badge.tier} />
-                                <span className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{t(familyLabel(badge.family))}</span>
+                                <span className="text-[12px] font-bold text-gray-600 dark:text-zinc-400">{t(badge.familyLabel || familyLabel(badge.family))}</span>
                             </div>
                             <h2 className="font-heading text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{secret ? t('Secret badge') : t(badge.name)}</h2>
                             <p className="mx-auto max-w-xs text-[15px] text-gray-600 dark:text-zinc-300">
-                                {badge.earned ? t(badge.flavor) : secret ? t('Nobody knows how to get this one until they do. Keep creating.') : t(badge.how)}
+                                {badge.earned ? t(badge.flavor) : secret ? `${t('Nobody knows how to get this one until they do.')} ${t(keepGoing)}` : t(badge.how)}
                             </p>
                         </div>
                         {badge.earned ? (

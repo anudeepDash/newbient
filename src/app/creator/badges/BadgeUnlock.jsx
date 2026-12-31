@@ -13,6 +13,7 @@ import { readSeen, writeSeen } from './useBadges';
  * celebrated yet, one sheet shows them all with confetti. It waits for the
  * badge list to settle (campaigns and referrals load one after another), so a
  * creator with several new badges gets one sheet, not a string of them.
+ * `uid` keys what's been celebrated; `to` is where "See your badges" goes.
  */
 
 const SETTLE_MS = 1600;
@@ -26,7 +27,7 @@ const confetti = () => {
     }).catch(() => {});
 };
 
-const BadgeUnlock = ({ uid, badges, ready }) => {
+const BadgeUnlock = ({ uid, badges, ready, to = '/creator/badges' }) => {
     const t = useT();
     const reduced = useReducedMotion();
     const [fresh, setFresh] = useState([]);
@@ -100,7 +101,7 @@ const BadgeUnlock = ({ uid, badges, ready }) => {
                             <p className="mx-auto max-w-xs text-[15px] text-gray-600 dark:text-zinc-300">{t(lead.flavor)}</p>
                         </div>
                         <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-center">
-                            <Button to={appPath('/creator/badges')} onClick={close}>{t('See your badges')}</Button>
+                            <Button to={appPath(to)} onClick={close}>{t('See your badges')}</Button>
                             <Button variant="secondary" onClick={close}>{t('Nice')}</Button>
                         </div>
                     </div>

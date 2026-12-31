@@ -24,6 +24,12 @@ import Crown from '../../../icons/crown';
 import Sparkles from '../../../icons/sparkles';
 import Gem from '../../../icons/gem';
 import Award from '../../../icons/award';
+import BadgePercent from '../../../icons/badge-percent';
+import CalendarDays from '../../../icons/calendar-days';
+import Camera from '../../../icons/camera';
+import GraduationCap from '../../../icons/graduation-cap';
+import Hand from '../../../icons/hand';
+import Star from '../../../icons/star';
 import { cn } from '../../../lib/utils';
 import { BADGE_TIERS } from '../../../lib/creator/achievements';
 
@@ -49,6 +55,8 @@ const EMBLEMS = {
     'mic-vocal': MicVocal, 'list-checks': ListChecks, route: Route, binoculars: Binoculars, link: Link,
     megaphone: Megaphone, handshake: Handshake, trophy: Trophy, sprout: Sprout, flame: Flame, zap: Zap,
     crown: Crown, sparkles: Sparkles, gem: Gem,
+    // Campus badges (src/lib/campusBadges.js)
+    award: Award, 'badge-percent': BadgePercent, 'calendar-days': CalendarDays, camera: Camera, 'graduation-cap': GraduationCap, hand: Hand, star: Star,
 };
 
 const METALS = {

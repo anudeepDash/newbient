@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import BadgeCheck from '../../icons/badge-check';
 import Camera from '../../icons/camera';
@@ -11,14 +12,17 @@ import { uploadFile } from '../../lib/media';
 import { useAppStore } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
+import { byRarity } from '../../lib/creator/achievements';
+import BadgeMedal from '../creator/badges/BadgeMedal';
 import { BrandPatch, niceDay } from './parts';
+import { useCampusBadges } from './useCampusBadges';
 
 /*
  * Your Newbi ID: a pass on your phone. On the page it's only your photo beside the hello,
  * tilted, with a tick; tapping it opens the ID out of that spot to fill the screen: a neon
  * block that says you're a verified student, your photo across its edge, then your name,
- * college and the date it lasts to. The words behind the photo keep moving and a clock
- * ticks, so a screenshot gives itself away. For people who ask for less motion it just appears.
+ * college and the date it lasts to. The words behind the photo keep moving, so a screenshot
+ * gives itself away. For people who ask for less motion it just appears.
  */
 
 const LINE = 'NEWBI CAMPUS ✦ VERIFIED STUDENT ✦ ';
@@ -44,12 +48,6 @@ const FRAME = 'flex items-center justify-center overflow-hidden border-black bg-
 
 /* The faded N. of the app's other panels: whole, in the corner, behind the words. */
 const Watermark = ({ className }) => <img src={mark} alt="" className={cn('pointer-events-none absolute -rotate-[8deg] select-none opacity-[0.12] dark:opacity-[0.18]', className)} />;
-
-const Clock = () => {
-    const [now, setNow] = useState(() => new Date());
-    useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
-    return <time dateTime={now.toISOString()} className="font-heading text-[30px] font-extrabold tabular-nums tracking-[-0.03em]">{now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</time>;
-};
 
 /* The photo on the ID is their Newbi profile photo, so adding it here adds it everywhere. */
 const PhotoButton = ({ has }) => {
@@ -81,6 +79,7 @@ const FullScreen = ({ s, brands, from, onClose }) => {
     const closer = useRef(null);
     const hasPhoto = useAppStore(x => Boolean(x.profile?.photoURL || x.authUser?.photoURL));
     const now = brands.filter(b => !b.over);
+    const medals = useCampusBadges().badges.filter(b => b.earned).sort(byRarity).slice(0, 4);
     useBodyScrollLock(true);
     useEffect(() => {
         const before = document.activeElement;
@@ -110,7 +109,7 @@ const FullScreen = ({ s, brands, from, onClose }) => {
                     {/* Stamped on. */}
                     <motion.p {...land(3, { scale: 1.9, rotate: -8 }, { damping: 18 })} className="relative flex items-center justify-center gap-2 pt-8 font-heading text-[24px] font-extrabold tracking-[-0.02em]"><BadgeCheck size={28} /> {t('Verified student')}</motion.p>
                 </div>
-                <div className="relative -mt-40 px-5 text-center">
+                <div className="relative -mt-40 px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center">
                     <div className="relative z-10 mx-auto h-52 w-52">
                         <motion.div {...(still ? { style: { rotate: -3 } } : land(0, { scale: 0.3, rotate: -50 }, { rotate: -3, damping: 13 }))} className={cn(FRAME, 'h-full w-full rounded-[2.4rem] border-[4px] text-[104px] shadow-[5px_5px_0_#000] dark:shadow-[5px_5px_0_rgba(255,255,255,0.92)]')}><Picture name={s.name} width={480} /></motion.div>
                         {/* The brand's patch, stamped onto the corner of the photo last. More than one pile up it, each tucked under the one below. */}
@@ -126,13 +125,10 @@ const FullScreen = ({ s, brands, from, onClose }) => {
                     </motion.div>
                     <motion.div {...land(3, { y: 18 })}>
                         <p className="mt-4 text-[16px] font-semibold">{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
+                        {medals.length > 0 && <p className="mt-4 flex justify-center gap-1.5">{medals.map(b => <BadgeMedal key={b.id} badge={b} size={46} compact />)}</p>}
                         <PhotoButton has={hasPhoto} />
                     </motion.div>
                 </div>
-                <motion.div {...land(4, { y: 18 })} className="mt-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 text-center">
-                    <Clock />
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Live. A screenshot doesn’t move.')}</p>
-                </motion.div>
             </div>
         </motion.div>
     );
@@ -142,11 +138,16 @@ const FullScreen = ({ s, brands, from, onClose }) => {
 const IdButton = ({ s, brands }) => {
     const t = useT();
     const [from, setFrom] = useState(null);
-    const close = useRef(() => setFrom(null)).current;
-    const open = (e) => { const b = e.currentTarget.firstChild.getBoundingClientRect(); setFrom({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); };
+    const button = useRef(null);
+    const [params, setParams] = useSearchParams();
+    const asked = params.get('id') === '1';
+    const close = useCallback(() => setFrom(null), []);
+    const open = useCallback(() => { const b = button.current.firstChild.getBoundingClientRect(); setFrom({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); }, []);
+    // A link straight to the ID (/campus?id=1), from the badge for adding a photo.
+    useEffect(() => { if (asked) { open(); setParams({}, { replace: true }); } }, [asked, open, setParams]);
     return (
         <>
-            <button type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="mr-2 flex shrink-0 flex-col items-center gap-2 transition-transform duration-200 active:scale-[0.94]">
+            <button ref={button} type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="mr-2 flex shrink-0 flex-col items-center gap-2 transition-transform duration-200 active:scale-[0.94]">
                 <span className="nb-id-hello relative block">
                     <span className={cn(FRAME, 'h-[60px] w-[60px] rounded-[1.1rem] border-[3px] text-[30px] shadow-[3px_3px_0_#39FF14] lg:h-[72px] lg:w-[72px] lg:text-[36px]')}><Picture name={s.name} width={160} /></span>
                     <BadgeCheck size={24} variant="sticker" className="absolute -bottom-2 -right-2" />
