@@ -6,7 +6,6 @@
  *   const beat = createBeat({ onPulse });
  *   beat.start(3);    // loop with the first three layers
  *   beat.setLevel(5); // two more join in, on the next step
- *   beat.hit(0);      // one kick, for the pads
  *   beat.destroy();
  */
 const BPM = 112;
@@ -118,7 +117,6 @@ export function createBeat({ onPulse } = {}) {
             return true;
         },
         setLevel(n) { level = Math.max(1, n); },
-        hit(i) { if (ensure()) SOUNDS[i](ctx.currentTime + 0.01); },
         stop,
         destroy() { stop(); ctx?.close(); ctx = null; },
     };

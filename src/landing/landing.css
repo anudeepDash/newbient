@@ -255,33 +255,15 @@ details[open] > summary .nb-plus { transform: rotate(45deg); }
 .dark .nb-sticker-sm::before { -webkit-text-stroke-width: 0.05em; text-shadow: 0.03em 0.04em 0 rgba(255, 255, 255, 0.9); }
 
 /* ── What we do (/what-we-do): the stage that gets built as you scroll ───────── */
-.nb-build-part, .nb-build-fan, .nb-build-cone, .nb-build-heart, .nb-build-artist { transform-box: fill-box; transform-origin: 50% 100%; }
-.nb-build-cone, .nb-build-heart { transform-origin: 50% 50%; }
-.nb-build-part, .nb-build-fan { opacity: 0; }
-.nb-build-part[data-on], .nb-build-fan[data-on] { opacity: 1; }
-.nb-build-plan[data-off] { opacity: 0; }
-.nb-build-torch { opacity: 0; }
-/* The encore: lights out, phones up. */
-.nb-build[data-encore] .nb-build-part { opacity: 0.12; }
-.nb-build[data-encore] .nb-build-fan, .nb-build[data-encore] .nb-build-torch { opacity: 1; }
+.nb-build-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+.nb-build-set { background: #000; }
+.nb-build-shot[data-on] { opacity: 1; }
+.nb-build-set[data-dark] { filter: brightness(0.45) saturate(0.5); }
 @media (prefers-reduced-motion: no-preference) {
-  .nb-build-part { transform: translateY(26px) scale(0.86); transition: opacity 0.25s ease, transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
-  .nb-build-fan { transform: translateY(70px); transition: opacity 0.2s ease, transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); transition-delay: var(--d); }
-  .nb-build-part[data-on], .nb-build-fan[data-on], .nb-build[data-encore] .nb-build-fan { transform: none; }
-  .nb-build-plan, .nb-build-torch { transition: opacity 0.4s ease; }
+  .nb-build-set { transition: filter 0.6s ease; }
+  .nb-build-shot { transition: opacity 0.45s ease; }
   .nb-build-step h2, .nb-build-step p { transition: opacity 0.35s ease; }
   @media (min-width: 1024px) { .nb-build-step:not([data-now]) > * { opacity: 0.35; } }
-  @keyframes nb-build-bob { 50% { transform: translateY(-9px); } }
-  @keyframes nb-build-sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
-  @keyframes nb-build-beat { 50% { transform: scale(1.16); } }
-  @keyframes nb-build-blink { 50% { opacity: 0.2; } }
-  /* One bounce is a beat of the loop in whatwedo/beat.js (112 bpm). */
-  .nb-build[data-sound] .nb-build-fan[data-on] { animation: nb-build-bob 0.5357s ease-in-out infinite; animation-delay: var(--d); }
-  .nb-build[data-sound] .nb-build-artist { animation: nb-build-bob 1.0714s ease-in-out infinite; }
-  .nb-build-torch { transform-box: fill-box; transform-origin: 50% 100%; }
-  .nb-build[data-encore] .nb-build-torch { animation: nb-build-sway 2.2s ease-in-out infinite; }
-  .nb-build-part[data-on] .nb-build-heart { animation: nb-build-beat 1.0714s ease-in-out infinite; animation-delay: var(--d); }
-  .nb-build-part[data-on] .nb-build-rec { animation: nb-build-blink 1.2s steps(1) infinite; }
 }
 
 /* ── Home hero: the stickers that pick what the card shows (Hero.jsx) ───── */

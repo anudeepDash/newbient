@@ -12,7 +12,6 @@ import Timeline from '../components/Timeline';
 import ClosingCta from '../components/ClosingCta';
 import Upcoming from '../home/Upcoming';
 import Wordmark from '../home/Wordmark';
-import { BrandArt } from '../home/Hero';
 import Sticker from '../components/Sticker';
 import { usePublicFeed, isOff } from '../feed';
 import { APP_LINKS } from '../links';
@@ -23,14 +22,6 @@ const THINGS = [
     { icon: HandHeart, t: 'Volunteer gigs', d: 'Work a show from the inside: registrations, crowd, backstage, hospitality. Trained and briefed by us.' },
     { icon: Gift, t: 'Giveaways', d: 'Passes, merch and drops from the brands and artists we work with. Enter with one tap.' },
     { icon: QrCode, t: 'Your passes', d: 'Every pass lives in your account with a QR code. Show it at the gate and you are in.' },
-];
-
-// What the community gets, floating around the N. mark in the hero.
-const COMMUNITY_TAGS = [
-    { label: 'Guestlists', icon: ListChecks, pos: 'left-[4%] top-[10%]', tilt: '-rotate-[6deg]', delay: '0s' },
-    { label: 'QR passes', icon: QrCode, pos: 'right-[2%] top-[24%]', tilt: 'rotate-[5deg]', delay: '-2s', accent: true },
-    { label: 'Volunteer gigs', icon: HandHeart, pos: 'left-[0%] bottom-[26%]', tilt: 'rotate-[4deg]', delay: '-4s' },
-    { label: 'Giveaways', icon: Gift, pos: 'right-[6%] bottom-[8%]', tilt: '-rotate-[4deg]', delay: '-1s' },
 ];
 
 const STEPS = [
@@ -72,36 +63,29 @@ export default function CommunityPage() {
 
     return (
         <div>
-            {/* Hero: the home hero's look (colour wash, sticker headline, the N. mark with tags). */}
+            {/* Hero: the home hero's look (colour wash, sticker headline). */}
             <section className="relative overflow-hidden">
                 <div aria-hidden="true" className="absolute inset-0">
                     <div className="absolute inset-0 dark:hidden" style={{ background: 'radial-gradient(55% 55% at 88% 8%, rgba(57,255,20,0.32), transparent 70%), radial-gradient(45% 50% at 0% 85%, rgba(56,189,248,0.16), transparent 70%), radial-gradient(40% 40% at 45% 40%, rgba(255,255,255,0.7), transparent 70%)' }} />
                     <div className="absolute inset-0 hidden dark:block" style={{ background: 'radial-gradient(55% 55% at 88% 8%, rgba(57,255,20,0.20), transparent 70%), radial-gradient(45% 50% at 0% 85%, rgba(56,189,248,0.10), transparent 70%)' }} />
                     <div className="absolute inset-0 opacity-[0.035] text-black dark:text-white" style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '22px 22px', maskImage: 'linear-gradient(to bottom, #000 30%, transparent 80%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 30%, transparent 80%)' }} />
                 </div>
-                <div className="relative mx-auto w-full max-w-[1600px] px-4 pb-14 pt-4 sm:px-6 sm:pt-10 md:pt-16 lg:px-10 lg:pb-20">
-                    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-10">
-                        <div className="order-2 lg:order-1">
-                            <h1 className="font-heading font-extrabold leading-[0.92] tracking-[-0.045em] text-gray-950 dark:text-white text-[14vw] sm:text-[10.5vw] lg:text-[6.2vw] 2xl:text-[7.2rem]">
-                                <span className="nb-exit-l block">{t('Be on the list')}</span>{' '}
-                                <span className="nb-exit-r block">{t('for every show')}</span>{' '}
-                                <span className="nb-exit-l block"><Sticker tilt="-rotate-[2deg]">{t('near you.')}</Sticker></span>
-                            </h1>
-                            <p className="nb-exit-fade mt-6 max-w-lg text-lg leading-snug text-gray-700 dark:text-zinc-300 md:text-xl">
-                                {t('Guestlists, volunteer gigs, giveaways and passes, all in one account. Sign in once; your QR code does the rest at the gate.')}
-                            </p>
-                            <div className="nb-exit-fade mt-8 flex flex-col gap-3 sm:flex-row">
-                                <a href={APP_LINKS.community} className="group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-8 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]">
-                                    {t('Join the community')} <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-                                </a>
-                                <a href="#upcoming" className="inline-flex h-14 items-center justify-center rounded-full bg-white/60 px-8 font-heading text-base font-bold text-gray-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-12px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-black/[0.08] backdrop-blur-xl transition hover:bg-white/80 dark:bg-white/[0.08] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] dark:ring-white/15 dark:hover:bg-white/[0.14]">
-                                    {t("What's coming up")}
-                                </a>
-                            </div>
-                        </div>
-                        <div className="order-1 -mb-2 lg:order-2 lg:mb-0">
-                            <BrandArt tags={COMMUNITY_TAGS} />
-                        </div>
+                <div className="relative mx-auto w-full max-w-[1600px] px-4 pb-14 pt-10 sm:px-6 md:pt-16 lg:px-10 lg:pb-20">
+                    <h1 className="font-heading font-extrabold leading-[0.92] tracking-[-0.045em] text-gray-950 dark:text-white text-[14vw] sm:text-[10.5vw] lg:text-[6.2vw] 2xl:text-[7.2rem]">
+                        <span className="nb-exit-l block">{t('Be on the list')}</span>{' '}
+                        <span className="nb-exit-r block">{t('for every show')}</span>{' '}
+                        <span className="nb-exit-l block"><Sticker tilt="-rotate-[2deg]">{t('near you.')}</Sticker></span>
+                    </h1>
+                    <p className="nb-exit-fade mt-6 max-w-lg text-lg leading-snug text-gray-700 dark:text-zinc-300 md:text-xl">
+                        {t('Guestlists, volunteer gigs, giveaways and passes, all in one account. Sign in once; your QR code does the rest at the gate.')}
+                    </p>
+                    <div className="nb-exit-fade mt-8 flex flex-col gap-3 sm:flex-row">
+                        <a href={APP_LINKS.community} className="group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-8 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]">
+                            {t('Join the community')} <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                        </a>
+                        <a href="#upcoming" className="inline-flex h-14 items-center justify-center rounded-full bg-white/60 px-8 font-heading text-base font-bold text-gray-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_24px_-12px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-black/[0.08] backdrop-blur-xl transition hover:bg-white/80 dark:bg-white/[0.08] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] dark:ring-white/15 dark:hover:bg-white/[0.14]">
+                            {t("What's coming up")}
+                        </a>
                     </div>
                 </div>
             </section>
