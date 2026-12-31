@@ -16,7 +16,8 @@ import { showCard } from '../cards';
  * with its card: our ticket sales, the site's events and guestlists (each only when
  * "Where it shows → App home" is on in the admin) and shows sold on other apps.
  *
- * `ours`: ours to sell or fill, so it's listed whatever the city.
+ * `ours`: ours to sell or fill, so it's listed whatever the city, comes before shows sold
+ * elsewhere and says Featured.
  */
 export const useHomeItems = (location) => {
     const { events: ticketed, loaded: salesLoaded } = useTicketedEvents();

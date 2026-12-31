@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
 import Megaphone from '../../icons/megaphone';
 import ChevronRight from '../../icons/chevron-right';
@@ -40,7 +41,7 @@ import HomeCampus from '../campus/HomeCampus';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
-import { hasTaste, rankCampaigns, rankForYou, tasteFrom } from '../../lib/taste';
+import { hasTaste, rankCampaigns, rankOursFirst, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
 import { PageBody } from './PageHeader';
 import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel, GLASS } from './parts';
@@ -62,11 +63,13 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   creators: open campaigns, best fit first (niche, city, new)
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
  *   the weekend note on WhatsApp in one tap, until it's on
- *   Featured: what the team pinned, and paid placements, which say so
+ *   Featured: shows sold elsewhere that the team pinned, and paid placements, which say so
  *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
  * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
  *   three cards in Your move, and a row of student prices and shows (campus/HomeCampus).
  *   everyone else: creator campaigns · the ways in · kinds of show to browse · WhatsApp.
+ * Our own (ticket sales, Ghumi Ghumi trips, guestlists) come first in every list and say
+ * Featured; shows sold on other apps follow (owner, 2026-12-31).
  * A thing shows once: what's in one section is left out of the ones below it.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
@@ -79,7 +82,7 @@ const HomePage = () => {
     const t = useT();
     useDynamicMeta({ page: 'app-home' });
     useAppContent();
-    const location = useLocation();
+    const location = useStableLocation();
     const authUser = useAppStore(s => s.authUser);
     const profile = useAppStore(s => s.profile);
     const profileLoaded = useAppStore(s => s.profileLoaded);
@@ -112,15 +115,16 @@ const HomePage = () => {
         // What you're already going to is under Your tickets.
         const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
         const left = items.filter(i => !have.has(i.title.toLowerCase()));
-        const isLead = i => i.featured || i.promoted;
-        const best = rankForYou(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX + 3 });
+        // Ours lead every list here, so only shows sold elsewhere have a row of their own for pinned and paid ones.
+        const isLead = i => !i.ours && (i.featured || i.promoted);
+        const best = rankOursFirst(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX + 3 });
         const shown = new Set(best.map(r => r.item.key));
         const nearby = i => !near.city || !i.city || isNear(i.city, near.city);
         const rest = left.filter(i => !shown.has(i.key) && !isLead(i) && (i.ours || nearby(i)));
         return {
             ranked: best,
             featured: pickFeatured(left.filter(isLead), RAIL_MAX),
-            comingUp: [...rest.filter(nearby), ...rest.filter(i => !nearby(i))].slice(0, 4),
+            comingUp: [...rest.filter(i => i.ours), ...rest.filter(i => !i.ours)].slice(0, 4),
             week: items.filter(i => i.to && nearby(i)),
         };
     }, [items, tickets, taste, near.city]);
@@ -155,7 +159,7 @@ const HomePage = () => {
     // A student's own things can lead, so a show waits until Campus has answered.
     const settled = itemsLoaded && (picksReady || !authUser) && (!isStudent || Boolean(campusHome || campusError));
     const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, campus: campus?.lead, ranked }), [tickets, myCampaigns, campus, ranked]);
-    const forYou = (lead?.kind === 'show' ? ranked.slice(lead.pool.length) : ranked).slice(0, RAIL_MAX);
+    const forYou = (lead?.kind === 'show' ? ranked.filter(r => !lead.pool.includes(r)) : ranked).slice(0, RAIL_MAX);
     const otherTickets = lead?.kind === 'ticket' ? tickets.filter(r => r.key !== lead.row.key) : tickets;
     // What's waiting on you is in Your move; the campaigns list keeps the ones waiting on us.
     const otherCampaigns = myCampaigns.filter(r => r.turn === 'wait' || r.turn === 'applied');

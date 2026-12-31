@@ -3,7 +3,7 @@ import { GhumiMark } from '../../components/app/GhumiBrand';
 import Ticket from '../../icons/ticket';
 import ListChecks from '../../icons/list-checks';
 import Gift from '../../icons/gift';
-import { GlassChip } from '../../components/app';
+import { GlassChip, MetaPill } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { t as tNow } from '../../i18n';
 
@@ -29,11 +29,13 @@ export const PosterFallback = ({ kind, className }) => {
 
 /*
  * Every item draws as the app's own Card (the same cards as Home), built by
- * cards.jsx / tickets/ticketCard. A paid one says so.
+ * cards.jsx / tickets/ticketCard. A paid one says so; one of ours (`ours`, set
+ * by home/useHomeItems) says Featured. Never both: a paid place is always named as one.
  */
-export const withCard = (item, card) => ({
-    ...item,
-    card: item.promoted
-        ? { ...card, badges: <>{card.badges}<GlassChip label={tNow('Promoted')} tone="accent" /></> }
-        : card,
-});
+export const withCard = (item, card) => {
+    if (!item.promoted && !item.ours) return { ...item, card };
+    const label = item.promoted ? tNow('Promoted') : tNow('Featured');
+    // A "Women only" or "Men only" trip already fills the pill row: beside its logo instead, or the dates get cut off.
+    if (item.onlyGender && card.brand) return { ...item, card: { ...card, eyebrow: null, brand: <>{card.brand}<MetaPill label={label} tone="accent" /></> } };
+    return { ...item, card: { ...card, badges: <>{card.badges}<GlassChip label={label} tone="accent" /></> } };
+};

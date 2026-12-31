@@ -75,8 +75,11 @@ export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = 
     if (task) return { kind: 'task', row: task };
     // A student's own: sent back, or closing in the next two days (campus/campusRows.campusOnHome).
     if (campus) return { kind: 'campus', lead: campus };
-    // Enough left over for the row below, or the lead is just the one.
-    return ranked.length ? { kind: 'show', pool: ranked.slice(0, ranked.length > 5 ? 3 : 1) } : null;
+    if (!ranked.length) return null;
+    // Enough left over for the row below, or the lead is just the one. "Another one" goes through shows
+    // sold elsewhere: the rest of ours stay in sight, at the front of the row below.
+    const [best, ...others] = ranked;
+    return { kind: 'show', pool: [best, ...(ranked.length > 5 ? others.filter(r => !r.item.ours).slice(0, 2) : [])] };
 };
 
 /* The next seven days: what you have on, what's due, and how many shows are on (`items`, already the ones near you). */

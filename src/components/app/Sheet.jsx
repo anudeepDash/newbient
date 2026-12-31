@@ -41,6 +41,8 @@ const stack = [];
 
 /* iOS's sheet curve: a quick start that settles softly (also in tailwind.config.js). */
 const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/* Closing with a tap: it gathers speed first. The opening curve starts at full speed, which read as a jump. */
+const EASE_CLOSE = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
 const CLOSE_S = 0.3;
 const SNAP_BACK_S = 0.35;
 /* When an open sheet is swapped for another (a loading sheet for the loaded
@@ -173,7 +175,7 @@ const Sheet = ({
         void panel.offsetHeight; // commit the frozen frame
 
         panel.style.transition = onPhone
-            ? `transform ${d}s ${EASE_SHEET}`
+            ? `transform ${d}s ${speed > 400 ? EASE_SHEET : EASE_CLOSE}`
             : `transform ${d}s ease-in, opacity ${d}s ease-in`;
         panel.style.transform = onPhone ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 8px, 0) scale(0.97)';
         if (!onPhone) panel.style.opacity = '0';

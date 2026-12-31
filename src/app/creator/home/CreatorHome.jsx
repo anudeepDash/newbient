@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import { isScrollLocked } from '../../../hooks/useBodyScrollLock';
 import BadgeCheck from '../../../icons/badge-check';
 import Coins from '../../../icons/coins';
 import Megaphone from '../../../icons/megaphone';
@@ -223,19 +224,18 @@ const CreatorHome = () => {
             shownSection.current = section;
             tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
         };
-        // A sheet (e.g. the badge unlock) pins the page and puts it back where it
-        // was on close, so wait for it to close before scrolling.
+        // A sheet (e.g. the badge unlock) holds the page still until it closes, so wait for it to close before scrolling.
         let observer = null;
         // After the shell's scroll-to-top for the new path.
         const timer = setTimeout(() => {
-            if (document.body.style.position !== 'fixed') { scroll(); return; }
+            if (!isScrollLocked()) { scroll(); return; }
             observer = new MutationObserver(() => {
-                if (document.body.style.position === 'fixed') return;
+                if (isScrollLocked()) return;
                 observer.disconnect();
                 observer = null;
                 setTimeout(scroll);
             });
-            observer.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
         });
         return () => { clearTimeout(timer); observer?.disconnect(); };
     }, [ready, section]);

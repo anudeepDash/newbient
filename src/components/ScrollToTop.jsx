@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { forgetScrollPlace } from '../hooks/useBodyScrollLock';
 
 /*
  * A new page starts at the top. A card opened over its list (the app's sheets,
@@ -16,6 +17,7 @@ const ScrollToTop = () => {
         previous.current = location;
         if (location.state?.backgroundLocation) return;
         if (was?.state?.backgroundLocation?.pathname === location.pathname) return;
+        forgetScrollPlace();
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 

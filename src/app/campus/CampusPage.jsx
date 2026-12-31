@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useStableLocation } from '../../hooks/useStableLocation';
 import ClipboardCheck from '../../icons/clipboard-check';
 import BadgePercent from '../../icons/badge-percent';
 import ChevronRight from '../../icons/chevron-right';
@@ -301,7 +302,7 @@ const CampusPage = () => {
     const uid = useAppStore(s => s.authUser?.uid);
     const { student, brands, error, reload } = useCampus();
     useAppContent({ campaigns: false });
-    const location = useLocation();
+    const location = useStableLocation();
     const { items, loaded: showsReady } = useHomeItems(location);
     const { picks } = usePicks();
     const isCreator = useCapability('creator');
