@@ -16,13 +16,14 @@ import { useT } from '../../i18n';
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /*
- * newbi.live/what-we-do: what we do, as a stage that gets built while you scroll.
- * Each service adds a part to the drawing and, with sound on, a layer to the
+ * newbi.live/what-we-do: what we do, as a small town that gets built while you scroll.
+ * Each service adds a part to the set and, with sound on, a layer to the
  * beat. The services are ordinary text in ordinary flow, so the page works
  * without scripts, sound or motion. Prices, delivery and refunds stay on
  * /services.
  *
- * Hidden: type "encore", or tap the stage five times, and the lights go out.
+ * It ends on the encore: lights out, phones up. Hidden: typing "encore", or five
+ * taps on the stage, plays it at any point.
  */
 export default function WhatWeDoPage() {
     const t = useT();
@@ -58,7 +59,7 @@ export default function WhatWeDoPage() {
         if (!beat.current) {
             beat.current = createBeat({
                 onPulse: () => {
-                    if (!calm()) stage.current?.querySelectorAll('.nb-build-cone').forEach((c) => c.animate([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' }));
+                    if (!calm()) stage.current?.querySelector('.nb-build-set')?.animate([{ transform: 'scale(1.018)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
                 },
             });
         }
@@ -110,11 +111,13 @@ export default function WhatWeDoPage() {
             <section className="relative overflow-hidden">
                 <div aria-hidden="true" className="absolute inset-0" style={{ background: 'radial-gradient(55% 60% at 88% 0%, rgba(57,255,20,0.22), transparent 70%)' }} />
                 <div className="relative mx-auto max-w-[1600px] px-4 pb-14 pt-16 sm:px-6 md:pt-24 lg:px-10">
-                    <h1 className="font-heading text-[16.5vw] font-extrabold leading-[1] tracking-[-0.05em] text-gray-950 dark:text-white lg:text-[10.5vw]">
-                        {t('We get you')}<br /><Sticker>{t('noticed.')}</Sticker>
+                    <h1 className="font-heading text-[16.5vw] font-extrabold leading-[1] tracking-[-0.04em] text-gray-950 dark:text-white lg:text-[10.5vw]">
+                        <span className="block">{t('We get you')}</span>{' '}
+                        {/* Clear of the g and y above, and looser so the outlined letters do not run together. */}
+                        <span className="mt-[0.16em] block tracking-[0.005em]"><Sticker>{t('noticed.')}</Sticker></span>
                     </h1>
                     <p className="mt-8 max-w-xl text-lg leading-snug text-gray-700 dark:text-zinc-300 md:text-xl">
-                        {t('Events, artists, campus, creators and PR for brands, colleges and organisers. One team runs all of it.')}
+                        {t('Marketing, creators, campus, PR and live events for brands, colleges and organisers. One team runs all of it.')}
                     </p>
                     <div className="mt-8 flex flex-wrap items-center gap-3">
                         <a href="#build" className="inline-flex h-14 items-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-7 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 active:translate-y-0">
@@ -127,20 +130,11 @@ export default function WhatWeDoPage() {
 
             <section id="build" aria-label={t('What we do')} className="mx-auto max-w-[1600px] scroll-mt-16 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:px-10">
                 <div className="sticky top-[64px] z-10 bg-[#F4F2EC] px-3 pb-3 pt-2 dark:bg-[#050505] lg:order-2 lg:top-[88px] lg:h-[calc(100svh-112px)] lg:self-start lg:p-0">
-                    <div ref={stage} className="nb-build flex h-[50svh] max-h-[460px] flex-col overflow-hidden rounded-[1.75rem] bg-[#0b0b0d] text-white ring-1 ring-white/10 lg:h-full lg:max-h-none lg:rounded-[2.25rem]" data-encore={encore || undefined} data-sound={sound || undefined}>
-                        <div className="min-h-0 flex-1" onClick={tapStage}><Stage step={step} /></div>
-                        <div className="flex items-end gap-2 border-t border-white/10 p-2.5 lg:p-4">
-                            <div role="group" aria-label={t('Play the sounds')} className="grid flex-1 grid-cols-8 items-end gap-1 lg:gap-2">
-                                {SERVICES.map((s, i) => (
-                                    <button key={s.id} type="button" onClick={() => getBeat().hit(i)} aria-label={`${t(s.name)}: ${s.sound}`} title={s.sound} className="group flex h-12 items-end rounded-md lg:h-16">
-                                        <span className={`block w-full rounded-md transition-[background-color,transform] duration-300 group-active:scale-y-75 ${step > i ? 'bg-neon-green' : 'bg-white/20 group-hover:bg-white/35'}`} style={{ height: `${30 + i * 10}%` }} />
-                                    </button>
-                                ))}
-                            </div>
-                            <button type="button" onClick={toggleSound} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-4 font-heading text-sm font-extrabold text-black lg:h-14 lg:px-5">
-                                {sound ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}{sound ? t('Stop') : t('Play it')}
-                            </button>
-                        </div>
+                    <div ref={stage} className="nb-build relative flex h-[50svh] max-h-[460px] flex-col overflow-hidden rounded-[1.75rem] bg-[#0b0b0d] text-white ring-1 ring-white/10 lg:h-full lg:max-h-none lg:rounded-[2.25rem]">
+                        <div className="min-h-0 flex-1" onClick={tapStage}><Stage step={step} encore={encore || step > SERVICES.length} /></div>
+                        <button type="button" onClick={toggleSound} aria-label={sound ? t('Turn the sound off') : t('Turn the sound on')} className="absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white transition-colors hover:bg-white hover:text-black lg:bottom-5 lg:right-5 lg:h-12 lg:w-12">
+                            {sound ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
+                        </button>
                     </div>
                 </div>
 
@@ -151,6 +145,11 @@ export default function WhatWeDoPage() {
                             <p className="mt-4 max-w-md text-[17px] leading-relaxed text-gray-700 dark:text-zinc-300 lg:text-xl">{t(s.text)}</p>
                         </li>
                     ))}
+                    <li ref={(el) => { steps.current[SERVICES.length] = el; }} className="nb-build-step flex min-h-[44svh] flex-col items-start justify-start pt-[7svh] lg:min-h-[72svh] lg:justify-center lg:pt-0" data-now={step > SERVICES.length || undefined}>
+                        <h2 className="font-heading text-[11vw] font-extrabold leading-[0.95] tracking-[-0.045em] text-gray-950 dark:text-white sm:text-6xl lg:text-[4.6vw]">{t('And the encore.')}</h2>
+                        <p className="mt-4 max-w-md text-[17px] leading-relaxed text-gray-700 dark:text-zinc-300 lg:text-xl">{t('Lights down, phones up. That is what we plan for: people filming, posting and talking about you.')}</p>
+                        <a href="#enquire" className="mt-7 inline-flex h-14 items-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-7 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 active:translate-y-0">{t('Get a plan')} <ArrowRight size={18} aria-hidden="true" /></a>
+                    </li>
                 </ol>
             </section>
 

@@ -95,8 +95,8 @@ export const LANDING_ROUTES = [
         featureId: 'home',
         Page: lazyPage(() => import('./pages/WhatWeDoPage.jsx')),
         meta: {
-            title: 'What we do: events, creators, campus and PR | newbi.live',
-            description: 'Events, artists, campus, brand activations, creator campaigns, PR and social from one team across India, for brands, colleges and organisers.',
+            title: 'What we do: marketing, creators, campus and events | newbi.live',
+            description: 'Marketing and social, creator campaigns, brand activations, PR, campus, events and artists from one team across India, for brands, colleges and organisers.',
         },
     },
     {
