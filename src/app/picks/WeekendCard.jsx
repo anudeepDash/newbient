@@ -1,18 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import X from '../../icons/x';
-import { Button, WhatsAppBadge } from '../../components/app';
-import { cn } from '../../lib/utils';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
 import { useAuthGate } from '../auth/AuthGate';
 import { useNearCity } from '../explore/useNearCity';
-import { GLASS } from '../pages/parts';
 import { useT } from '../../i18n';
 import PicksSheet from './PicksSheet';
 import { usePicks } from './usePicks';
 import { saidLater, sayLater, useHasVerifiedPhone, useTurnOnWeekend, useWeekendWish } from './weekendNote';
 
-/* Home's one-tap weekend note, until it's on (or for a month after "not now"). Without a verified number the tap asks for one first. */
+/* Home's one-tap weekend note: one quiet line of text, no logo or panel (owner, 2027-01-01), until it's on (or for a month after "not now"). Without a verified number the tap asks for one first. */
 const WeekendCard = ({ city }) => {
     const t = useT();
     const { picks, stopped } = usePicks();
@@ -27,18 +24,15 @@ const WeekendCard = ({ city }) => {
     return (
         <>
             {!hide && (
-                <section aria-label={t('The weekend on WhatsApp')} className={cn('flex items-center gap-3.5 rounded-[1.75rem] p-4 pr-2', GLASS)}>
-                    <WhatsAppBadge size={44} />
-                    <span className="min-w-0 flex-1">
-                        <span className="block font-heading text-[16px] font-extrabold leading-tight tracking-[-0.02em]">{t('The weekend on WhatsApp')}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">
-                            {wished && !verified ? t('Verify your number and it’s on.')
-                                : city ? t('Up to three shows in {city}, every Thursday.', { city }) : t('Up to three shows near you, every Thursday.')}
-                        </span>
-                    </span>
-                    <Button size="sm" className="shrink-0" onClick={tap} loading={busy}>{verified ? t('Turn on') : t('Verify')}</Button>
-                    <button type="button" onClick={() => { sayLater(); setLater(true); }} aria-label={t('Not now')} className="-ml-2 flex h-10 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-zinc-400"><X size={17} /></button>
-                </section>
+                <div className="flex items-start gap-1 text-[14px] leading-5 text-gray-600 dark:text-zinc-400">
+                    <p className="min-w-0 py-3">
+                        {t('Weekly show picks on WhatsApp.')}{' '}
+                        <button type="button" onClick={tap} disabled={busy} className="-my-3 whitespace-nowrap py-3 font-semibold text-gray-900 underline decoration-black/25 underline-offset-4 disabled:opacity-60 dark:text-white dark:decoration-white/30">
+                            {busy ? t('Turning on…') : verified ? t('Turn on') : t('Verify')}
+                        </button>
+                    </p>
+                    <button type="button" onClick={() => { sayLater(); setLater(true); }} aria-label={t('Not now')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-zinc-400"><X size={15} /></button>
+                </div>
             )}
             <PicksSheet open={sheet} onClose={() => setSheet(false)} startNote />
         </>

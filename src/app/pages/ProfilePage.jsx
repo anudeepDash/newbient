@@ -30,7 +30,7 @@ import { bySoonest, isUpcomingPass } from '../passes/passCards';
 import { Rail } from './parts';
 import { useAppStore, hasCapability } from '../../lib/store/appStore';
 import { useTheme } from '../../hooks/useTheme';
-import { Field, Button, AmbientBackdrop } from '../../components/app';
+import { Field, Button, AmbientBackdrop, WhatsAppLogo } from '../../components/app';
 import { appPath, landingUrl } from '../host';
 import { creatorPassId } from '../creator/format';
 import { Panel, ROW } from './DetailLayout';
@@ -42,6 +42,8 @@ import { interestLabel } from '../community/welcomeForm';
 import PageHeader, { PageBody } from './PageHeader';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
+import { isPresent } from '../../lib/present';
+import { usePublicFeed } from '../usePublicFeed';
 import { sizedImage } from '../../lib/image';
 
 /*
@@ -81,12 +83,14 @@ const ProfileDetails = () => {
     const creator = useAppStore(st => st.creatorProfile);
     const newbiId = creatorPassId(creator);
 
+    const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
     const shortcuts = [
         // Creator things first, community after.
         isCreator
             ? { to: appPath('/creator/profile'), icon: Zap, label: 'Creator profile', hint: 'Rates, bio and your Newbi ID' }
             : { to: appPath('/creator/apply'), icon: Zap, label: 'Become a Newbi creator', hint: 'Get your creator ID in 30 seconds' },
         { to: appPath('/explore'), icon: Compass, label: 'Explore', hint: 'Shows, guestlists and giveaways' },
+        ...(isPresent(whatsapp) ? [{ href: whatsapp, external: true, icon: WhatsAppLogo, label: 'WhatsApp community', hint: 'First word on drops, guestlists and giveaways' }] : []),
         // The landing site is another page load (and another host in production), so a plain link.
         { href: landingUrl('/'), icon: Globe, label: 'newbi.live', hint: 'What we do, our work and contact' },
     ];
@@ -181,11 +185,11 @@ const ProfileDetails = () => {
 
                 <Panel label={t('Shortcuts')}>
                     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                        {shortcuts.map(({ to, href, icon: Icon, label, hint }) => {
+                        {shortcuts.map(({ to, href, external, icon: Icon, label, hint }) => {
                             const Row = href ? 'a' : Link;
                             return (
                             <li key={label}>
-                                <Row {...(href ? { href } : { to })} className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
+                                <Row {...(href ? { href, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}) } : { to })} className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>
