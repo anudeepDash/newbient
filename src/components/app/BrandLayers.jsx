@@ -12,6 +12,7 @@ import newbiIcon from '../../assets/logo/newbi-icon.svg';
  *   <section className="relative isolate overflow-hidden ..."><BrandLayers />...</section>
  *
  * mark: 'corner' (bottom-right, large) | 'small' (for cards) | 'large' | false
+ * glow: false leaves the green light out, for a box lit by its poster instead
  * from: where the glow starts, 'top' (top-right) or 'bottom' (bottom-right, for cards with an image on top)
  */
 
@@ -32,13 +33,13 @@ const MARKS = {
     large: 'absolute -bottom-16 -right-12 w-72 rotate-[-8deg] opacity-[0.08] sm:w-[26rem] dark:opacity-[0.10]',
 };
 
-const BrandLayers = ({ mark = 'corner', soft = false, dots = true, from = 'top', className }) => {
+const BrandLayers = ({ mark = 'corner', soft = false, dots = true, glow = true, from = 'top', className }) => {
     const light = from === 'bottom' ? GLOW_LIGHT_BOTTOM : soft ? GLOW_LIGHT_SOFT : GLOW_LIGHT;
     const dark = from === 'bottom' ? GLOW_DARK_BOTTOM : soft ? GLOW_DARK_SOFT : GLOW_DARK;
     return (
     <div aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10 overflow-hidden', className)}>
-        <div className="absolute inset-0 dark:hidden" style={{ background: light }} />
-        <div className="absolute inset-0 hidden dark:block" style={{ background: dark }} />
+        {glow && <div className="absolute inset-0 dark:hidden" style={{ background: light }} />}
+        {glow && <div className="absolute inset-0 hidden dark:block" style={{ background: dark }} />}
         {dots && (
             <div
                 className="absolute inset-0 text-emerald-900/[0.12] dark:text-white/[0.07]"

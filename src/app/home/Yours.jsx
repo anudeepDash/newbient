@@ -4,6 +4,7 @@ import ChevronRight from '../../icons/chevron-right';
 import QrCode from '../../icons/qr-code';
 import { cn } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';
+import { SmoothImage } from '../../components/app';
 import { brandThumb } from '../../lib/brandThumbs';
 import { appPath } from '../host';
 import { ToneChip } from '../creator/ui';
@@ -25,7 +26,10 @@ const MAX = 3;
 const Row = ({ to, state, image, title, lines, warn, end }) => {
     const body = (
         <>
-            <img src={sizedImage(image || brandThumb(title), 160)} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.1]" />
+            {/* The poster's own 16:9 shape, so its title isn't cut off; a square one is hung whole (SmoothImage). */}
+            <span className="relative block aspect-video w-[92px] shrink-0 overflow-hidden rounded-xl bg-[#0b0d12] ring-1 ring-black/[0.06] dark:ring-white/[0.1] sm:w-[124px]">
+                <SmoothImage src={sizedImage(image || brandThumb(title), 480)} placeholder={sizedImage(image || brandThumb(title), 160)} alt="" loading="lazy" whole className="h-full w-full object-cover" />
+            </span>
             <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[15px] font-bold leading-snug">{title}</span>
                 {lines.filter(Boolean).map((line, i) => (
