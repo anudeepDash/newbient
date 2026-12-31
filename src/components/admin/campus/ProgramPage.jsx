@@ -22,8 +22,6 @@ import { Facts, Meter, PersonRow, Problem, Split, Steps, Words, niceDate, plural
 import { PERSON, PersonRecord } from './records';
 import { TaskList } from './TasksPage';
 
-/* Whether /campus/apply/<id> is on the live app yet (src/app/campus/ApplyPage.jsx). false hides its two buttons; set it to true when that page ships. */
-const PUBLIC_PAGES = false;
 const publicLink = (p) => `${APP_ORIGIN}/campus/apply/${p.id}`;
 
 const saveSheet = (program, people) => {
@@ -88,8 +86,8 @@ const ProgramPage = ({ program: p, campus, onEdit, onTask, onOpenTask }) => {
                         {running && <Button variant="primary" className="flex-1 sm:flex-none" onClick={() => onTask(p)}><Plus size={15} /> Give a task</Button>}
                         {(running || people.length > 0) && (
                             <Menu title={programName(p)} trigger={({ toggle, open }) => <Button className="w-11 px-0" aria-label="More" aria-expanded={open} disabled={busy} onClick={toggle}><MoreHorizontal size={18} /></Button>}>
-                                {PUBLIC_PAGES && running && <MenuItem icon={Copy} onClick={copy} hint="Anyone can open it and apply">Copy public link</MenuItem>}
-                                {PUBLIC_PAGES && running && <MenuItem icon={ExternalLink} as="a" href={publicLink(p)} target="_blank" rel="noopener noreferrer">Open public page</MenuItem>}
+                                {running && <MenuItem icon={Copy} onClick={copy} hint="Anyone can open it and apply">Copy public link</MenuItem>}
+                                {running && <MenuItem icon={ExternalLink} as="a" href={publicLink(p)} target="_blank" rel="noopener noreferrer">Open public page</MenuItem>}
                                 {people.length > 0 && <MenuItem icon={Download} onClick={download} hint="With contact details">Download everyone</MenuItem>}
                                 {running && <MenuItem icon={CircleStop} danger onClick={end}>End it early</MenuItem>}
                             </Menu>
