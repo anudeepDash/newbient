@@ -300,7 +300,7 @@ const WidgetPicker = ({ open, onClose, registry, current, onSave }) => {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[13px] font-bold">{metric.label}</span>
-                                        <span className="block truncate text-[12px] text-gray-500">{metric.detail}</span>
+                                        <span className="block truncate text-[12px] text-gray-600 dark:text-zinc-400">{metric.detail}</span>
                                     </span>
                                 </button>
                             );

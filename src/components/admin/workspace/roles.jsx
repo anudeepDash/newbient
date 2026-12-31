@@ -74,11 +74,11 @@ export const RolePicker = ({ value, onChange, roles, disabled }) => {
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className={cn('block text-[15px] font-bold', on && a.text)}>{info.label}</span>
-                            <span className="mt-0.5 block text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{info.summary}</span>
+                            <span className={cn('mt-0.5 block text-[13px] leading-snug dark:text-zinc-400', on ? 'text-gray-600' : 'text-gray-500')}>{info.summary}</span>
                             {modules.length > 0 && (
                                 <span className="mt-2 flex flex-wrap gap-1">
                                     {modules.map(m => (
-                                        <span key={m.id} className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-semibold', accent(m.accent).chip)}>{m.name}</span>
+                                        <span key={m.id} className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-semibold', accent(m.accent).chip, on && 'bg-white dark:bg-black/30')}>{m.name}</span>
                                     ))}
                                 </span>
                             )}

@@ -92,7 +92,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                                 onChange={e => setQuery(e.target.value)}
                                 onKeyDown={onKeyDown}
                                 placeholder="Jump to a page or create something…"
-                                className="h-14 w-full bg-transparent text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-500 dark:text-white"
+                                className="h-14 w-full bg-transparent text-[15px] font-semibold text-gray-900 outline-none placeholder:font-medium placeholder:text-gray-500 dark:placeholder:text-zinc-400 dark:text-white"
                                 autoComplete="off"
                                 autoCorrect="off"
                                 autoCapitalize="off"

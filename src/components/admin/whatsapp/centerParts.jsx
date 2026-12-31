@@ -54,7 +54,7 @@ export const Pills = ({ items, value, onChange }) => (
         {items.map(f => (
             <button key={f.value} type="button" role="tab" aria-selected={value === f.value} onClick={() => onChange(f.value)} className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors', value === f.value ? G.solid : 'bg-black/[0.04] text-gray-600 hover:bg-black/[0.07] dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:bg-white/[0.09]')}>
                 {f.label}
-                {f.count !== undefined && <span className={cn('text-[11px] tabular-nums', value === f.value ? 'opacity-75' : 'opacity-60')}>{f.count}</span>}
+                {f.count !== undefined && <span className={cn('text-[11px] tabular-nums', value === f.value && 'opacity-90')}>{f.count}</span>}
             </button>
         ))}
     </div>

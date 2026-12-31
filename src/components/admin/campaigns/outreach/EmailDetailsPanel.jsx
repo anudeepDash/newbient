@@ -83,7 +83,7 @@ const EmailDetailsPanel = ({ campaign, applications = [], settings }) => {
                     <p className="text-[13px] font-bold">What to include</p>
                     <div className="grid gap-1.5 sm:grid-cols-2">
                         {DETAIL_SECTIONS.map(s => (
-                            <label key={s.key} className={cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px]', has[s.key] ? 'cursor-pointer bg-black/[0.03] dark:bg-white/[0.04]' : 'opacity-50')}>
+                            <label key={s.key} className={cn('flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px]', has[s.key] ? 'cursor-pointer bg-black/[0.03] dark:bg-white/[0.04]' : 'text-gray-500')}>
                                 <input type="checkbox" className="h-4 w-4 accent-emerald-600" disabled={!has[s.key]} checked={has[s.key] && include[s.key]} onChange={() => setInclude(x => ({ ...x, [s.key]: !x[s.key] }))} />
                                 {s.label}{!has[s.key] && <span className="text-[12px] text-gray-500"> · none set</span>}
                             </label>

@@ -130,7 +130,7 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
                                 ) : (
                                     <ul className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.06] dark:divide-white/[0.05] dark:border-white/[0.08]">
                                         {logs.map((log, i) => (
-                                            <li key={i} className={cn('flex items-center gap-3 px-4 py-3', log.voided && 'opacity-50')}>
+                                            <li key={i} className={cn('flex items-center gap-3 px-4 py-3', log.voided && 'text-gray-500')}>
                                                 <div className="min-w-0 flex-1">
                                                     <p className={cn('text-[14px] font-bold tabular-nums', log.voided && 'line-through')}>{inr(log.amount)} <span className="font-medium text-gray-500">· {log.type || 'Payment'}</span></p>
                                                     <p className="truncate text-[12px] text-gray-500">

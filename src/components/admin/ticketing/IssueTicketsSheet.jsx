@@ -186,11 +186,11 @@ const IssueTicketsSheet = ({ open, onClose, event, orders, issued = [] }) => {
                     <div>
                         <p className="mb-1 text-[12px] font-bold text-gray-500">Send the ticket</p>
                         <div className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.06] px-3.5 py-1.5 dark:divide-white/[0.05] dark:border-white/[0.08]">
-                            <div className={cn('py-1.5', !form.email.trim() && 'opacity-50')}>
+                            <div className={cn('py-1.5', !form.email.trim() && 'text-gray-500')}>
                                 <Toggle label="By email" hint={form.email.trim() ? `To ${form.email.trim()}` : 'Add an email above to use this'}
                                     checked={viaEmail} onChange={(v) => form.email.trim() && set({ sendEmail: v })} />
                             </div>
-                            <div className={cn('py-1.5', !form.phone.trim() && 'opacity-50')}>
+                            <div className={cn('py-1.5', !form.phone.trim() && 'text-gray-500')}>
                                 <Toggle label="On WhatsApp" hint={form.phone.trim() ? `To ${form.phone.trim()}` : 'Add a phone number above to use this'}
                                     checked={viaWhatsApp} onChange={(v) => form.phone.trim() && set({ sendWhatsApp: v })} />
                             </div>

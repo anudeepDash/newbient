@@ -255,7 +255,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                                 {approved.length > 5 && (
                                     <label className="flex h-10 items-center gap-2.5 rounded-xl bg-black/[0.04] px-3 dark:bg-white/[0.05]">
                                         <Search size={16} className="shrink-0 text-gray-400" />
-                                        <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white" aria-label="Search templates" />
+                                        <input value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} placeholder="Search templates" className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400 focus:ring-0 dark:text-white" aria-label="Search templates" />
                                     </label>
                                 )}
                                 <div className="grid max-h-[340px] gap-2 overflow-y-auto sm:grid-cols-2">
