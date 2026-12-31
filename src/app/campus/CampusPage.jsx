@@ -201,7 +201,7 @@ const CampusPage = () => {
         <PageBody>
             {verified
                 ? <PageHeader title={t('Hey,')} highlight={`${student.name.split(/\s+/)[0]}.`} />
-                : <PageHeader eyebrow={t('Newbi Campus')} title={t('College,')} highlight={t('but better.')} />}
+                : <PageHeader title={t('College,')} highlight={t('but better.')} />}
             {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} /> : <Doors student={student} />}
         </PageBody>
     );
