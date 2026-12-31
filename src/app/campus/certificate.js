@@ -85,7 +85,10 @@ export const drawCertificate = async (c) => {
     turned(ctx, 1560, 430, 5, () => {
         const box = (grow, colour, dx = 0, dy = 0) => { roundRect(ctx, -240 - grow + dx, -240 - grow + dy, 480 + grow * 2, 480 + grow * 2, 84 + grow); ctx.fillStyle = colour; ctx.fill(); };
         box(12, GREEN, 26, 28); box(12, '#000'); box(0, '#fff');
-        if (theirs) fit(ctx, theirs, -186, -186, 372, 372);
+        // A square logo fills the tile, as in the app; any other shape is shown whole.
+        const shape = theirs ? theirs.width / theirs.height : 0;
+        if (shape > 0.88 && shape < 1.14) { ctx.save(); roundRect(ctx, -240, -240, 480, 480, 84); ctx.clip(); const k = 480 / Math.min(theirs.width, theirs.height); ctx.drawImage(theirs, -theirs.width * k / 2, -theirs.height * k / 2, theirs.width * k, theirs.height * k); ctx.restore(); }
+        else if (theirs) fit(ctx, theirs, -200, -200, 400, 400);
         else {
             ctx.fillStyle = '#000'; ctx.textAlign = 'center';
             // No picture to use: the name instead, sized by its longest word.

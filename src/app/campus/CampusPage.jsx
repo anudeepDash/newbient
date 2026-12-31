@@ -1,42 +1,58 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import BadgePercent from '../../icons/badge-percent';
+import React, { useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ClipboardCheck from '../../icons/clipboard-check';
+import BadgePercent from '../../icons/badge-percent';
 import ChevronRight from '../../icons/chevron-right';
 import Coins from '../../icons/coins';
-import BadgeCheck from '../../icons/badge-check';
 import Hourglass from '../../icons/hourglass';
-import IdCard from '../../icons/id-card';
+import IdCardIcon from '../../icons/id-card';
 import Megaphone from '../../icons/megaphone';
 import Award from '../../icons/award';
 import HeartHandshake from '../../icons/heart-handshake';
-import Sticker from '../../components/brand/Sticker';
 import SmoothImage from '../../components/app/SmoothImage';
 import { Button, MetaPill } from '../../components/app';
 import { askConfirm } from '../../components/ui/askConfirm';
 import { brandThumb } from '../../lib/brandThumbs';
-import { TASK_KINDS } from '../../lib/campus';
 import { sizedImage } from '../../lib/image';
 import { campusApi } from '../../lib/showsApi';
 import { useStore as useLegacyStore } from '../../lib/store.js';
-import { useAppStore } from '../../lib/store/appStore';
+import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
 import { appPath } from '../host';
+import { useNearCity } from '../explore/useNearCity';
+import { PosterGrid } from '../explore/Listing';
+import { SpotlightSkeleton } from '../home/Spotlight';
+import { useHomeItems } from '../home/useHomeItems';
+import { usePicks } from '../picks/usePicks';
+import StreakStrip from '../rewards/StreakCard';
+import { useAppContent } from '../useAppContent';
 import AppNotFound from '../pages/AppNotFound';
 import PageHeader, { PageBody } from '../pages/PageHeader';
+import Sticker from '../../components/brand/Sticker';
 import { EmptyState, GLASS, SectionHeader } from '../pages/parts';
+import CampusLead from './CampusLead';
+import CampusMoves from './CampusMoves';
+import { campusLead, campusMoves, studentShows } from './campusRows';
+import NewbiId from './NewbiId';
 import { useCampusOn } from './launch';
-import { BrandLogo, CampusPanel, NameWithBadges, niceDay, rupees } from './parts';
+import { BrandLogo, BrandStickers, CampusPanel, niceDay, rupees } from './parts';
 import ProgramSheet from './ProgramSheet';
 import TaskSheet from './TaskSheet';
 import { setStudent, useCampus, useCampusHome } from './useCampus';
 
 /*
  * /campus. Before verifying: what it is, and two doors (I'm a student, I want to
- * reach students). While an ID is checked, or sent back: where it stands. Verified:
- * your Campus ID, tasks, brands looking for ambassadors and student prices (api/_lib/campus.js).
+ * reach students). While an ID is checked, or sent back: where it stands.
+ * Verified, top to bottom, in the order it matters (campusRows.js decides):
+ *   hello, with the streak, points and your Newbi ID a tap away (NewbiId.jsx)
+ *   the lead, one big thing, when there is one · Your move
+ *   student prices · brands looking for ambassadors · shows listed for students
+ *   what you've sent · certificates · what opens here and isn't open now
+ * Only shows the team lists for students are here ("Show on Campus" or a student price);
+ * everything else that's on is Explore's. A section with nothing in it isn't drawn.
+ * ?task= and ?brand= open that task or brand, so a card or a message can link to it.
  */
 
 const toast = (msg, tone = 'success') => useLegacyStore.getState().addToast?.(msg, tone);
@@ -57,7 +73,7 @@ const Doors = ({ student }) => {
     const t = useT();
     const says = {
         pending: { icon: Hourglass, title: t('We’re checking your ID'), body: t('A person on our team looks at it. We’ll tell you in the app when it’s done.') },
-        again: { icon: IdCard, title: t('We need another look'), body: student?.reason || t('Please send your details again.'), action: t('Send it again') },
+        again: { icon: IdCardIcon, title: t('We need another look'), body: student?.reason || t('Please send your details again.'), action: t('Send it again') },
         ended: { icon: Hourglass, title: t('Time to verify again'), body: t('We check once a year that you’re still in college.'), action: t('Verify again') },
     }[student?.status];
     return (
@@ -88,53 +104,39 @@ const Doors = ({ student }) => {
     );
 };
 
-const CampusId = ({ s, brands }) => {
-    const t = useT();
-    return (
-        <CampusPanel className="pt-10 sm:pt-8" artClass="right-2 top-0 w-[150px] sm:right-10 sm:w-[230px]">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Campus ID')}</p>
-            <p className="mt-3 max-w-[calc(100%-8.5rem)] break-words font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:max-w-[60%] sm:text-[30px]"><NameWithBadges name={s.name} brands={brands} label={(b) => t('Ambassador for {brand}', { brand: b.brand })} /></p>
-            <p className="mt-4 text-[15px] font-semibold sm:mt-1.5 sm:max-w-[60%]">{s.college}</p>
-            <p className="text-[14px] text-gray-600 dark:text-zinc-400">{[s.course, t('Class of {year}', { year: s.gradYear })].filter(Boolean).join(' · ')}</p>
-            {brands.some(b => !b.over) && <p className="mt-2 text-[14px] font-bold sm:max-w-[60%]">{t('Ambassador for {brand}', { brand: brands.filter(b => !b.over).map(b => b.brand).join(', ') })}</p>}
-            <p className="mt-3 flex items-center gap-1.5 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><BadgeCheck size={16} />{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
-        </CampusPanel>
-    );
-};
+const STATE = { sent: ['We’re checking it', 'default'], done: ['Done', 'accent'] };
 
-const STATE = { sent: ['We’re checking it', 'default'], again: ['Send it again', 'warn'], done: ['Done', 'accent'] };
-
-const Task = ({ task, onOpen }) => {
+/* What you've already sent: small, under what's still to do. */
+const SentTasks = ({ tasks }) => {
     const t = useT();
-    const [label, tone] = STATE[task.mine?.status] || [];
-    const full = !task.mine && task.left === 0;
+    if (!tasks.length) return null;
     return (
-        <button type="button" onClick={() => onOpen(task.id)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 text-left transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
-            <span className="flex flex-wrap gap-1.5">
-                <MetaPill label={task.by || t(TASK_KINDS[task.kind])} />
-                {task.ambassadors && <MetaPill label={t('Ambassadors only')} tone="accent" />}
-                {label && <MetaPill label={t(label)} tone={tone} />}
-                {full ? <MetaPill label={t('Full')} /> : !task.mine && task.left !== null && task.left <= 20 && <MetaPill label={task.left === 1 ? t('1 place left') : t('{n} places left', { n: task.left })} tone="warn" />}
-            </span>
-            <span className="font-heading text-[18px] font-extrabold leading-[1.2] tracking-[-0.02em]">{task.title}</span>
-            <span className="mt-auto flex items-end justify-between gap-3 text-[14px]">
-                <span className="min-w-0 font-bold text-emerald-700 dark:text-neon-green">
-                    {task.points > 0 && <span className="block">{t('+{n} NB points', { n: task.points })}</span>}
-                    {task.extra && <span className="block">{task.extra}</span>}
-                </span>
-                <span className="shrink-0 text-gray-600 dark:text-zinc-400">{t('Ends {date}', { date: niceDay(task.ends) })}</span>
-            </span>
-        </button>
+        <section className="space-y-3">
+            <SectionHeader title={t('Your tasks')} />
+            <ul className={cn('divide-y divide-black/[0.06] rounded-[1.75rem] px-4 dark:divide-white/[0.08] sm:px-5', GLASS)}>
+                {tasks.map((x) => {
+                    const [label, tone] = STATE[x.mine.status];
+                    return (
+                        <li key={x.id}>
+                            <Link to={appPath(`/campus?task=${x.id}`)} className="flex min-h-[60px] items-center justify-between gap-3 py-3">
+                                <span className="min-w-0"><span className="block truncate text-[15px] font-bold">{x.title}</span>{x.points > 0 && <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t('{n} NB points', { n: x.points })}</span>}</span>
+                                <MetaPill label={t(label)} tone={tone} />
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
     );
 };
 
 const ASKED = { sent: ['You’ve applied', 'default'], picked: ['You’re in', 'accent'], no: ['Not this time', 'default'] };
 
-const Program = ({ p, onOpen }) => {
+const Program = ({ p }) => {
     const t = useT();
     const [label, tone] = ASKED[p.mine?.status] || [];
     return (
-        <button type="button" onClick={() => onOpen(p.id)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 text-left transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
+        <Link to={appPath(`/campus?brand=${p.id}`)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
             <span className="flex items-center gap-3">
                 <BrandLogo src={p.logo} className="h-14 w-14" />
                 <span className="min-w-0">
@@ -151,7 +153,7 @@ const Program = ({ p, onOpen }) => {
                     </>
                 )}
             </span>
-        </button>
+        </Link>
     );
 };
 
@@ -172,7 +174,7 @@ const Price = ({ p }) => {
     const t = useT();
     return (
         <Link to={appPath(`/shows/${p.id}`)} className="group block min-w-0">
-            <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl bg-[#0b0d12]">
+            <span className="relative block aspect-video overflow-hidden rounded-2xl bg-[#0b0d12]">
                 <SmoothImage whole src={sizedImage(p.image || brandThumb(p.title), 480)} placeholder={p.image ? sizedImage(p.image, 160) : undefined} alt="" className="h-full w-full object-cover" />
                 <span className="absolute bottom-2.5 left-2.5 -rotate-3 rounded-lg border-2 border-black bg-neon-green px-2 py-0.5 font-heading text-[17px] font-black text-black shadow-[2px_2px_0_#000]">{rupees(p.price)}</span>
             </span>
@@ -189,13 +191,48 @@ const Failed = ({ error, onRetry }) => {
     return <EmptyState title={t('We couldn’t load this')} message={error} action={<Button variant="secondary" onClick={onRetry}>{t('Try again')}</Button>} />;
 };
 
-const Open = ({ student, brands }) => {
+/* What opens on Campus and isn't open right now, so the page says what it's for even on a quiet day. */
+const Soon = ({ home }) => {
+    const t = useT();
+    const none = [
+        !home.tasks.length && { icon: ClipboardCheck, title: t('Tasks'), body: t('Do one, send proof, get NB points.') },
+        !home.prices.length && { icon: BadgePercent, title: t('Student prices'), body: t('Lower prices on shows, agreed with the organiser.') },
+        !home.programs.length && { icon: HeartHandshake, title: t('Brand ambassadors'), body: t('Represent a brand at your college, with a certificate at the end.') },
+    ].filter(Boolean);
+    if (!none.length) return null;
+    return (
+        <section className={cn('rounded-[2rem] p-5 sm:p-7', GLASS)}>
+            <h2 className="font-heading text-[20px] font-extrabold tracking-[-0.03em] lg:text-[24px]">{t('Opens here next')}</h2>
+            <ul className={cn('mt-4 grid gap-4', none.length > 1 && 'lg:grid-cols-3 lg:gap-6')}>
+                {none.map(x => (
+                    <li key={x.title} className="flex items-center gap-4">
+                        <x.icon size={40} variant="sticker" className="shrink-0 -rotate-6" />
+                        <span className="min-w-0"><span className="block font-heading text-[17px] font-extrabold leading-tight tracking-[-0.02em]">{x.title}</span><span className="block text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{x.body}</span></span>
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-5 text-[14px] text-gray-600 dark:text-zinc-400">{t('Nothing open right now. The next one goes to the top of this page.')}</p>
+        </section>
+    );
+};
+
+/* Shows listed for students, and nothing else from Explore. */
+const StudentShows = ({ items }) => {
+    const t = useT();
+    if (!items.length) return null;
+    return <section className="space-y-3"><SectionHeader title={t('Shows for students')} /><PosterGrid items={items} withCity /></section>;
+};
+
+/* Today in India, as the server counts days. */
+const todayIST = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+
+const Open = ({ student, brands, items, showsReady, city }) => {
     const t = useT();
     const { home, error, reload } = useCampusHome();
-    const [openId, setOpenId] = useState(null);
-    const [programId, setProgramId] = useState(null);
+    const [params, setParams] = useSearchParams();
     const [leaving, setLeaving] = useState(false);
-    const task = home?.tasks.find(x => x.id === openId) || null;
+    const isCreator = useCapability('creator');
+    const closeSheet = () => setParams({}, { replace: true });
     const leave = async () => {
         const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and you’d have to verify again to come back. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
         if (!yes) return;
@@ -206,40 +243,41 @@ const Open = ({ student, brands }) => {
         setStudent(r.data.student);
         toast(t('Your student details are gone.'));
     };
-    // What you can still do first, then what's with us, then what's done.
-    const order = { again: 0, sent: 3, done: 4 };
-    const place = (x) => order[x.mine?.status] ?? (x.left === 0 ? 2 : 1);
-    const tasks = [...(home?.tasks || [])].sort((a, b) => place(a) - place(b));
+    // If Campus itself couldn't load, the shows still do.
+    const mine = home || { tasks: [], programs: [], prices: [] };
+    const shows = studentShows({ items, city, priced: mine.prices.map(p => p.id) });
+    const lead = campusLead({ ...mine, brands, shows, today: todayIST() });
+    // A show leads only once we know nothing of theirs should, so it doesn't change under them.
+    const settled = Boolean(home || error) && (Boolean(lead && lead.kind !== 'show') || showsReady);
+    const moves = campusMoves({ tasks: mine.tasks, lead, isCreator });
+    const prices = mine.prices.filter(p => !(lead?.kind === 'price' && lead.price.id === p.id));
+    const programs = mine.programs.filter(p => !(lead?.kind === 'program' && lead.program.id === p.id));
+    const sent = mine.tasks.filter(x => ['sent', 'done'].includes(x.mine?.status)).sort((a, b) => (a.mine.status === 'done') - (b.mine.status === 'done'));
+    const otherShows = lead?.kind === 'show' ? shows.slice(1) : shows;
     return (
         <>
-            <CampusId s={student} brands={brands} />
-            {!home && error ? <Failed error={error} onRetry={reload} /> : (
-                <>
-                    <section className="space-y-3">
-                        <SectionHeader title={t('Tasks')} />
-                        {!home ? <Bones /> : tasks.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasks.map(x => <Task key={x.id} task={x} onOpen={setOpenId} />)}</div>
-                            : <EmptyState icon={ClipboardCheck} title={t('No tasks right now')} message={t('New ones show up here.')} />}
-                    </section>
-                    {home && (
-                        <section className="space-y-3">
-                            <SectionHeader title={t('Be a brand’s ambassador')} />
-                            {home.programs.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{home.programs.map(p => <Program key={p.id} p={p} onOpen={setProgramId} />)}</div>
-                                : <EmptyState icon={HeartHandshake} title={t('No brands looking right now')} message={t('When one wants students at your college, you can apply here.')} />}
-                        </section>
-                    )}
-                    <Certificates brands={brands} />
-                    {home && (
-                        <section className="space-y-3">
-                            <SectionHeader title={t('Student prices')} />
-                            {home.prices.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">{home.prices.map(p => <Price key={p.id} p={p} />)}</div>
-                                : <EmptyState icon={BadgePercent} title={t('No student prices right now')} message={t('When an organiser agrees one, it shows up here.')} action={<Button variant="secondary" to={appPath('/explore')}>{t('See what’s on')}</Button>} />}
-                        </section>
-                    )}
-                </>
+            {error && !home && <Failed error={error} onRetry={reload} />}
+            {!settled ? <SpotlightSkeleton /> : <CampusLead lead={lead} />}
+            {settled && <CampusMoves moves={moves} />}
+            {prices.length > 0 && (
+                <section className="space-y-3">
+                    <SectionHeader title={t('Student prices')} />
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">{prices.map(p => <Price key={p.id} p={p} />)}</div>
+                </section>
             )}
+            {programs.length > 0 && (
+                <section className="space-y-3">
+                    <SectionHeader title={t('Be a brand’s ambassador')} />
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{programs.map(p => <Program key={p.id} p={p} />)}</div>
+                </section>
+            )}
+            {settled && <StudentShows items={otherShows} />}
+            <SentTasks tasks={sent} />
+            <Certificates brands={brands} />
+            {settled && home && <Soon home={home} />}
             <button type="button" onClick={leave} disabled={leaving} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{t('Remove my student details')}</button>
-            <TaskSheet task={task} onClose={() => setOpenId(null)} />
-            <ProgramSheet program={home?.programs.find(x => x.id === programId) || null} onClose={() => setProgramId(null)} />
+            <TaskSheet task={mine.tasks.find(x => x.id === params.get('task')) || null} onClose={closeSheet} />
+            <ProgramSheet program={mine.programs.find(x => x.id === params.get('brand')) || null} onClose={closeSheet} />
         </>
     );
 };
@@ -251,14 +289,31 @@ const CampusPage = () => {
     const authReady = useAppStore(s => s.authReady);
     const uid = useAppStore(s => s.authUser?.uid);
     const { student, brands, error, reload } = useCampus();
+    useAppContent({ campaigns: false });
+    const location = useLocation();
+    const { items, loaded: showsReady } = useHomeItems(location);
+    const { picks } = usePicks();
+    const isCreator = useCapability('creator');
+    const { city } = useNearCity(student?.city || picks?.city || '');
+    const shows = useMemo(() => studentShows({ items, city }), [items, city]);
     if (!on) return authReady ? <AppNotFound /> : null;
     const verified = student?.status === 'verified';
     return (
         <PageBody>
-            {verified
-                ? <PageHeader title={t('Hey,')} highlight={`${student.name.split(/\s+/)[0]}.`} />
-                : <PageHeader title={t('College,')} highlight={t('but better.')} />}
-            {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} /> : <><Doors student={student} /><Certificates brands={brands} /></>}
+            {verified ? (
+                // As on Home: hello, with the streak and points. The ID is the photo beside it, a tap away.
+                <header className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <h1 className="min-w-0 break-words font-heading text-[32px] font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-[38px] lg:text-[52px]">
+                            {t('Hey,')} <Sticker subtle>{`${student.name.split(/\s+/)[0]}.`}</Sticker><BrandStickers brands={brands} label={(b) => t('Ambassador for {brand}', { brand: b.brand })} />
+                        </h1>
+                        <NewbiId s={student} brands={brands} />
+                    </div>
+                    <StreakStrip compact />
+                </header>
+            ) : <PageHeader title={t('College,')} highlight={t('but better.')} />}
+            {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} items={items} showsReady={showsReady} city={city} />
+                : <><Doors student={student} /><CampusMoves moves={campusMoves({ isCreator }).filter(m => m.kind !== 'fest')} /><Certificates brands={brands} />{showsReady && <StudentShows items={shows} />}</>}
         </PageBody>
     );
 };

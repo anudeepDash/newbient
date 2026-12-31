@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Megaphone from '../../icons/megaphone';
 import PartyPopper from '../../icons/party-popper';
 import Ticket from '../../icons/ticket';
@@ -31,7 +32,9 @@ const ReachPage = () => {
     const on = useCampusOn();
     const authReady = useAppStore(s => s.authReady);
     const profile = useAppStore(s => s.profile);
-    const [who, setWho] = useState(WHO[0]);
+    // ?who=fest opens it on that one.
+    const [params] = useSearchParams();
+    const [who, setWho] = useState(() => WHO.find(w => w.id === params.get('who')) || WHO[0]);
     const [typed, setTyped] = useState({});
     const [errors, setErrors] = useState({});
     const [busy, setBusy] = useState(false);

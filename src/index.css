@@ -1729,3 +1729,13 @@ html.dark .nb-deck .nb-deck-face { background-color: #101219; }
   .nb-deck-tilt { transform: none; }
   .nb-deck-nudge { animation: none; }
 }
+
+/* ── Newbi ID (app/campus/NewbiId.jsx): the words moving behind the photo, and the small photo's wave when the page opens ── */
+.nb-id-hello { rotate: -4deg; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes nb-id-drift { to { transform: translateX(-33.333%); } }
+  .nb-id-drift { animation: nb-id-drift 26s linear infinite; }
+  .nb-id-drift-back { animation-direction: reverse; }
+  @keyframes nb-id-hello { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 45% { transform: scale(1.12) rotate(10deg); opacity: 1; } 65% { transform: rotate(-8deg); } 82% { transform: rotate(5deg); } }
+  .nb-id-hello { animation: nb-id-hello 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) 0.25s backwards; }
+}

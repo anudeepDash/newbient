@@ -44,7 +44,7 @@ const lineOf = (item, t) => {
     return [item.kind !== 'shows' && t(KIND_ONE[item.kind]), day, price].filter(Boolean).slice(0, 3).join(' · ');
 };
 
-const PosterCard = ({ item, className, wide }) => {
+const PosterCard = ({ item, className, wide, withCity }) => {
     const t = useT();
     // A website card with nothing to open is only a card.
     const Root = item.to ? Link : 'div';
@@ -69,7 +69,7 @@ const PosterCard = ({ item, className, wide }) => {
                 {item.promoted && <span className="absolute bottom-2 left-2 rounded-md bg-[#0b0d12]/90 px-1.5 py-1 text-[10px] font-bold leading-none text-white">{t('Promoted')}</span>}
             </span>
             <span className={cn('mt-2.5 line-clamp-2 font-heading font-extrabold leading-[1.2] tracking-[-0.02em]', wide ? 'text-[18px]' : 'text-[15px] sm:text-[17px]')}>{item.title}</span>
-            <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{lineOf(item, t)}</span>
+            <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{[withCity && item.city, lineOf(item, t)].filter(Boolean).join(' · ')}</span>
         </Root>
     );
 };
@@ -85,10 +85,11 @@ export const PosterRow = ({ title, items, onAll }) => (
 
 const GRID = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-9';
 
-export const PosterGrid = ({ title, items, onAll }) => (
+/* withCity: for a list from several cities, each says which. */
+export const PosterGrid = ({ title, items, onAll, withCity }) => (
     <section className="space-y-4">
         {title && <Heading onAll={onAll}>{title}</Heading>}
-        <div className={GRID}>{items.map(i => <PosterCard key={i.key} item={i} />)}</div>
+        <div className={GRID}>{items.map(i => <PosterCard key={i.key} item={i} withCity={withCity} />)}</div>
     </section>
 );
 

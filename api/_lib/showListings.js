@@ -108,12 +108,14 @@ export const readListing = (b = {}) => {
         codeNote: str(b.codeNote, 80),
         pinned: b.pinned === true,
         promoted: b.promoted === true,
+        // Shown on the Campus page. One with a student price is there anyway.
+        campus: b.campus === true,
     };
 };
 
 const publicListing = (id, l) => ({
     id,
-    ...Object.fromEntries(['title', 'type', 'description', 'image', 'lineup', 'date', 'endDate', 'time', 'gates', 'venue', 'city', 'national', 'mapUrl', 'priceFrom', 'priceTo', 'free', 'age', 'platform', 'code', 'codeNote', 'pinned', 'promoted', 'soldOut', 'checkedAt', 'go']
+    ...Object.fromEntries(['title', 'type', 'description', 'image', 'lineup', 'date', 'endDate', 'time', 'gates', 'venue', 'city', 'national', 'mapUrl', 'priceFrom', 'priceTo', 'free', 'age', 'platform', 'code', 'codeNote', 'pinned', 'promoted', 'campus', 'soldOut', 'checkedAt', 'go']
         .map(k => [k, l[k]]).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false && !(Array.isArray(v) && !v.length))),
     linkBroken: l.link === 'broken' || undefined,
     going: l.going > 0 ? l.going : undefined,
@@ -384,7 +386,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
     // One at a time, so two of the same show in one group can't both get in.
     for (const [i, raw] of list.entries()) {
         // Never featured, paid or coded from an import: those are the team's to decide.
-        const compared = compareWithPage({ ...raw, image: '', description: '', code: '', codeNote: '', pinned: false, promoted: false, national: false }, pages[i]);
+        const compared = compareWithPage({ ...raw, image: '', description: '', code: '', codeNote: '', pinned: false, promoted: false, campus: false, national: false }, pages[i]);
         const l = withSaved(compared, await savedFor(db, compared));
         const skip = (why) => skipped.push({ title: l.title, why });
         if (l.date && lastDay(l) < today) { skip('it has already happened'); continue; }

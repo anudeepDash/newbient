@@ -116,6 +116,9 @@ export const fromListing = (l, from) => ({
     featured: l.pinned === true,
     promoted: l.promoted === true,
     elsewhere: true,
+    // Listed for students: picked for Campus by the team, or with a student price.
+    campus: l.campus === true || l.student === true,
+    studentPrice: l.student === true,
     to: appPath(`/shows/${encodeURIComponent(l.id)}`),
     linkState: from ? { backgroundLocation: from } : undefined,
 });
