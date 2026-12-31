@@ -342,7 +342,7 @@ function AppContent() {
       <Route path="admin/ticketing" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketingManagement /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ghumi" element={<AdminGuard><GhumiAdmin /></AdminGuard>} />
       <Route path="admin/shows" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><ShowListings /></MaintenanceGuard></AdminGuard>} />
-      <Route path="admin/campus" element={<AdminGuard><CampusManager /></AdminGuard>} />
+      <Route path="admin/campus/*" element={<AdminGuard><CampusManager /></AdminGuard>} />
       <Route path="admin/ticket-resale" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketResale /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/documents" element={<Navigate to="/admin" replace />} />
       <Route path="admin/system-command" element={<AdminGuard><DevSettings /></AdminGuard>} />

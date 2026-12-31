@@ -31,12 +31,19 @@ describe('admin navigation', () => {
         expect(at('/admin/spends')).toEqual(['finance-hub', 'spends']);
         expect(at('/admin/concertzone')).toEqual(['site-hub', 'portfolio']);
         expect(at('/admin/edit-invoice/1')).toEqual(['invoices', undefined]);
+        // Notifications link to /admin/campus; a programme's own page stays under Programmes.
+        expect(at('/admin/campus')).toEqual(['campus', undefined]);
+        expect(at('/admin/campus/programmes/p1')).toEqual(['campus-programmes', undefined]);
+        expect(at('/admin/campus/students')).toEqual(['campus-students', undefined]);
     });
 
     it('keeps tabs a role cannot open out of its entry, and links to the first it can', () => {
         expect(paths('scanner')).toEqual(['/admin', '/admin/ticketing', '/admin/scanner']);
         expect(paths('admin')).not.toContain('/admin/finance');
         expect(paths('admin')).not.toContain('/admin/system-command');
+        // Student IDs: only the roles the server lets in.
+        expect(paths('admin').filter(p => p.startsWith('/admin/campus'))).toHaveLength(4);
+        expect(paths('editor').some(p => p.startsWith('/admin/campus'))).toBe(false);
         const community = getAdminNav('founder', { community: true }).flatMap(g => g.items).find(i => i.id === 'community-hub');
         expect(community.path).toBe('/admin/giveaways');
     });
