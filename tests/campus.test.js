@@ -132,6 +132,11 @@ describe('Campus', () => {
         expect((await call('home', 'riya')).code).toBe(403);
         expect((await call('me', 'riya')).data.student.status).toBe('ended');
         expect(db.store.get('users/riya').capabilities.campus).toBe(false);
+        // Verifying again keeps the day they first joined, and what they finished still counts.
+        const { since } = db.store.get('campus_students/riya');
+        await byEmail();
+        expect(db.store.get('campus_students/riya').since).toBe(since);
+        expect((await call('home', 'riya')).data.stats.since).toBe(since);
     });
 
     it('gives a task’s points once, when the team approves it', async () => {
@@ -275,6 +280,7 @@ describe('Campus', () => {
         await call('admin-entry', 'boss', { id: `${t.id}_riya`, ok: true });
         expect(db.store.get(`campus_ambassadors/${id}_riya`).done).toBe(1);
         expect(db.store.get('nb_balances/riya').balance).toBe(50);
+        expect((await call('home', 'riya')).data.stats).toMatchObject({ done: 1, applied: 1, prices: 0 });
         await call('admin-program-end', 'boss', { id });
         expect((await call('admin-task-save', 'boss', { task: { ...task, program: id, kind: 'brand', by: 'Fizz Co.' }, live: true })).data.code).toBe('OVER');
     });

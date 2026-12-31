@@ -134,6 +134,9 @@ const emailSend = async (db, body, uid, { today, now, mail }) => {
     return { sent: true, college };
 };
 
+/* The day they were first verified. verifiedAt moves each year, when they verify again. */
+const sinceOf = (s) => s?.since || s?.verifiedAt || null;
+
 const verified = (details, today, extra) => ({
     ...details, collegeKey: collegeKey(details.college), status: 'verified', reason: '', hasId: false, idFile: null,
     verifiedAt: nowIso(), until: verifiedUntil(today, details.gradYear), ...extra,
@@ -154,7 +157,7 @@ const emailCheck = async (db, body, uid, { today, now, removeFile }) => {
             return { error: ['CODE_WRONG', 'That’s not the code. Check the email and try again.'] };
         }
         if (used?.uid && used.uid !== uid && used.until >= today) return { error: ['EMAIL_USED', 'That college email is already on another Newbi account.'] };
-        const s = verified(sentTo.details, today, { uid, method: 'email', askedAt: nowIso() });
+        const s = verified(sentTo.details, today, { uid, method: 'email', askedAt: nowIso(), since: sinceOf(before) || nowIso() });
         tx.set(ref, s);
         tx.set(mailRef, { uid, until: s.until, sends: used?.sends || [] });
         tx.set(codeRef, { sends: sentTo.sends || [] });
@@ -188,7 +191,7 @@ const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) 
     const photo = await readPhoto(body.photo);
     const idFile = `campus-ids/${uid}/${randomUUID()}.jpg`;
     await saveFile(idFile, photo, 'image/jpeg');
-    const s = { ...details, uid, collegeKey: collegeKey(details.college), status: 'pending', method: 'id', reason: '', hasId: true, idFile, askedAt: nowIso(), until: null };
+    const s = { ...details, uid, collegeKey: collegeKey(details.college), status: 'pending', method: 'id', reason: '', hasId: true, idFile, askedAt: nowIso(), until: null, since: sinceOf(before) };
     try {
         await db.runTransaction(async (tx) => {
             const now = (await tx.get(ref)).data();
@@ -349,6 +352,8 @@ const home = async (db, uid, { today }) => {
     const near = (city) => !city || !s.city || isNear(city, s.city);
     return {
         student: publicStudent(s, today),
+        // For their badges (src/lib/campusBadges.js): finished tasks leave the list below once they end, so they're counted here.
+        stats: { done: entries.docs.filter(d => d.data().status === 'done').length, prices: had.size, applied: asks.size, since: sinceOf(s) },
         brands: await brandsOf(db, uid, today, [...asks.values()]),
         // Ones they can apply to near them, and ones they've applied to. An answer of no stays until applications close.
         programs: running.filter(p => (asks.has(p.id) ? asks.get(p.id).status !== 'no' || p.closes >= today : near(p.city) && programOpen(p, today)))
@@ -476,7 +481,7 @@ const adminDecide = async (db, body, { today, staffEmail, removeFile, tell }) =>
         // The team can tidy the college's name, so one college isn't listed twice.
         const college = str(body.college, 120) || old.college;
         const by = { checkedBy: staffEmail, checkedAt: nowIso(), idFile: old.idFile || null, hasId: Boolean(old.idFile) };
-        const next = ok ? { ...verified({ ...old, college }, today, {}), ...by } : { ...old, ...by, status: 'again', reason, until: null };
+        const next = ok ? { ...verified({ ...old, college }, today, { since: sinceOf(old) || nowIso() }), ...by } : { ...old, ...by, status: 'again', reason, until: null };
         tx.set(ref, next);
         showCampus(tx, db, uid, ok, next);
         return { s: next, file: old.idFile };

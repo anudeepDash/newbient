@@ -32,6 +32,8 @@ import AppNotFound from '../pages/AppNotFound';
 import PageHeader, { PageBody } from '../pages/PageHeader';
 import Sticker from '../../components/brand/Sticker';
 import { EmptyState, GLASS, SectionHeader } from '../pages/parts';
+import BadgeUnlock from '../creator/badges/BadgeUnlock';
+import BadgesStrip from './BadgesStrip';
 import CampusLead from './CampusLead';
 import CampusMoves from './CampusMoves';
 import { campusLead, campusMoves, studentShows } from './campusRows';
@@ -41,13 +43,14 @@ import { BrandLogo, BrandStickers, CampusPanel, niceDay, rupees } from './parts'
 import ProgramSheet from './ProgramSheet';
 import TaskSheet from './TaskSheet';
 import { setStudent, useCampus, useCampusHome } from './useCampus';
+import { useCampusBadges } from './useCampusBadges';
 
 /*
  * /campus. Before verifying: what it is, and two doors (I'm a student, I want to
  * reach students). While an ID is checked, or sent back: where it stands.
  * Verified, top to bottom, in the order it matters (campusRows.js decides):
  *   hello, with the streak, points and your Newbi ID a tap away (NewbiId.jsx)
- *   the lead, one big thing, when there is one · Your move
+ *   the lead, one big thing, when there is one · Your move · your badges
  *   student prices · brands looking for ambassadors · shows listed for students
  *   what you've sent · certificates · what opens here and isn't open now
  * Only shows the team lists for students are here ("Show on Campus" or a student price);
@@ -232,6 +235,8 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     const [params, setParams] = useSearchParams();
     const [leaving, setLeaving] = useState(false);
     const isCreator = useCapability('creator');
+    const { badges, ready: badgesReady } = useCampusBadges();
+    const uid = useAppStore(s => s.authUser?.uid);
     const closeSheet = () => setParams({}, { replace: true });
     const leave = async () => {
         const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and you’d have to verify again to come back. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
@@ -259,6 +264,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
             {error && !home && <Failed error={error} onRetry={reload} />}
             {!settled ? <SpotlightSkeleton /> : <CampusLead lead={lead} />}
             {settled && <CampusMoves moves={moves} />}
+            {settled && <BadgesStrip badges={badges} />}
             {prices.length > 0 && (
                 <section className="space-y-3">
                     <SectionHeader title={t('Student prices')} />
@@ -277,6 +283,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
             {settled && home && <Soon home={home} />}
             <button type="button" onClick={leave} disabled={leaving} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{t('Remove my student details')}</button>
             <TaskSheet task={mine.tasks.find(x => x.id === params.get('task')) || null} onClose={closeSheet} />
+            <BadgeUnlock uid={uid ? `campus:${uid}` : null} badges={badges} ready={badgesReady && !params.toString()} to="/campus/badges" />
             <ProgramSheet program={mine.programs.find(x => x.id === params.get('brand')) || null} onClose={closeSheet} />
         </>
     );

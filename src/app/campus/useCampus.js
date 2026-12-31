@@ -17,9 +17,11 @@ const useStore = create(() => EMPTY);
 export const setStudent = (student) => useStore.setState({ student, error: '', ...(student.status === 'none' ? { brands: [] } : {}), ...(student.status === 'verified' ? {} : { home: null }) });
 /* A task as the server now has it, without reading the whole list again. */
 export const setTask = (task) => useStore.setState(s => (s.home ? { home: { ...s.home, tasks: s.home.tasks.map(t => (t.id === task.id ? task : t)) } } : {}));
+/* One more of something the badges count, so a badge doesn't wait for the next visit. */
+const plus = (stats, key) => (stats ? { ...stats, [key]: (stats[key] || 0) + 1 } : stats);
 /* An ambassador programme after applying or stepping down. */
-export const setProgram = (program, brands) => useStore.setState(s => ({ ...(brands ? { brands } : {}), ...(s.home ? { home: { ...s.home, programs: s.home.programs.map(p => (p.id === program.id ? program : p)) } } : {}) }));
-export const setPriceTaken = (id) => useStore.setState(s => (s.home ? { home: { ...s.home, prices: s.home.prices.map(p => (p.id === id ? { ...p, mine: true } : p)) } } : {}));
+export const setProgram = (program, brands) => useStore.setState(s => ({ ...(brands ? { brands } : {}), ...(s.home ? { home: { ...s.home, stats: program.mine?.status === 'sent' ? plus(s.home.stats, 'applied') : s.home.stats, programs: s.home.programs.map(p => (p.id === program.id ? program : p)) } } : {}) }));
+export const setPriceTaken = (id) => useStore.setState(s => (s.home ? { home: { ...s.home, stats: s.home.prices.some(p => p.id === id && !p.mine) ? plus(s.home.stats, 'prices') : s.home.stats, prices: s.home.prices.map(p => (p.id === id ? { ...p, mine: true } : p)) } } : {}));
 
 const forAccount = (uid) => { if (useStore.getState().uid !== uid) useStore.setState({ ...EMPTY, uid }); };
 const asking = {};
@@ -37,7 +39,7 @@ const loadMe = (uid) => once('me', uid, async () => {
 const loadHome = (uid) => once('home', uid, async () => {
     const r = await campusApi('home', null, { method: 'GET' });
     if (!still(uid)) return;
-    if (r.ok) useStore.setState({ home: { tasks: r.data.tasks, prices: r.data.prices, programs: r.data.programs || [] }, student: r.data.student, brands: r.data.brands || [], homeError: '' });
+    if (r.ok) useStore.setState({ home: { tasks: r.data.tasks, prices: r.data.prices, programs: r.data.programs || [], stats: r.data.stats || null }, student: r.data.student, brands: r.data.brands || [], homeError: '' });
     else useStore.setState({ homeError: r.error });
 });
 

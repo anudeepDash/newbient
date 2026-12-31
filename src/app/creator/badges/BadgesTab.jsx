@@ -56,7 +56,7 @@ function useBadgeActions({ badges, ig, onGo }) {
     };
 }
 
-const TrophyCase = ({ badges, onOpen, actionFor }) => {
+export const TrophyCase = ({ badges, onOpen, actionFor, line = 'Earn them by creating, delivering and growing on Newbi.' }) => {
     const t = useT();
     const reduced = useReducedMotion();
     const earned = badges.filter(b => b.earned).sort(byRarity);
@@ -79,7 +79,7 @@ const TrophyCase = ({ badges, onOpen, actionFor }) => {
                         </h2>
                         <p className="mt-1 text-[13px] font-semibold text-zinc-400">{t('badges collected')}</p>
                     </div>
-                    <p className="max-w-[11rem] text-right text-[12px] leading-snug text-zinc-400">{t('Earn them by creating, delivering and growing on Newbi.')}</p>
+                    <p className="max-w-[11rem] text-right text-[12px] leading-snug text-zinc-400">{t(line)}</p>
                 </div>
 
                 <div className="flex items-end justify-center gap-1 sm:gap-4">
