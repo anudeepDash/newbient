@@ -15,13 +15,19 @@ const call = async (type, action, body, { method = 'POST', query, timeoutMs = 20
         });
         const data = await res.json().catch(() => null);
         if (res.ok && data?.success) return { ok: true, data };
-        return { ok: false, code: data?.code || 'ERROR', error: data?.error || 'That didn’t work. Please try again.' };
+        return { ok: false, code: data?.code || 'ERROR', error: data?.error || 'That didn’t work. Please try again.', ...(data?.errors ? { errors: data.errors } : {}) };
     } catch {
         return { ok: false, code: 'OFFLINE', error: 'Check your connection and try again.' };
     }
 };
 
 export const showsApi = (action, body, opts) => call('shows', action, body, opts);
+
+/* ?type=campus (api/_lib/campus.js). On the dev server the stand-in account's Campus is kept in the tab, nothing saved. */
+export const campusApi = async (action, body, opts) => {
+    if (import.meta.env.DEV && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/sampleCampus.js')).answer(action, body);
+    return call('campus', action, body, opts);
+};
 
 export const squadsApi = async (action, body, opts) => {
     // Dev server with the stand-in account (src/dev/preview.js): squads kept in this tab, nothing saved.

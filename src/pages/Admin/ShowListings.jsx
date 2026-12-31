@@ -58,7 +58,7 @@ import { APP_ORIGIN } from '../../app/host';
  */
 
 const toast = (msg, tone = 'success') => useStore.getState().addToast(msg, tone);
-const EMPTY = { title: '', type: '', description: '', image: '', artists: [], date: '', endDate: '', time: '', gates: '', venue: '', city: '', national: false, mapUrl: '', priceFrom: '', priceTo: '', free: false, age: '', ticketUrl: '', platform: '', code: '', codeNote: '', pinned: false, promoted: false, soldOut: false, info: {}, know: '', address: '', endTime: '', ticketTypes: [], detailsAt: null };
+const EMPTY = { title: '', type: '', description: '', image: '', artists: [], date: '', endDate: '', time: '', gates: '', venue: '', city: '', national: false, mapUrl: '', priceFrom: '', priceTo: '', free: false, age: '', ticketUrl: '', platform: '', code: '', codeNote: '', pinned: false, promoted: false, soldOut: false, info: {}, know: '', address: '', endTime: '', ticketTypes: [], detailsAt: null, student: {} };
 const toForm = (s = {}) => ({ ...EMPTY, ...Object.fromEntries(Object.entries(s).filter(([k, v]) => k in EMPTY && v !== null && v !== undefined)), info: s.info || {}, know: (s.know || []).join('\n'), artists: artistsOf(s).map(artistRow) });
 const shareLinkOf = (s, from) => `${APP_ORIGIN}${goPath(s.go, from)}`;
 const niceDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
@@ -89,6 +89,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
     }, [open, show]);
     const set = (patch) => setForm(f => ({ ...f, ...patch }));
     const setInfo = (patch) => setForm(f => ({ ...f, info: { ...f.info, ...patch } }));
+    const setStudent = (key) => (e) => setForm(f => ({ ...f, student: { ...f.student, [key]: e.target.value } }));
     const text = (key) => ({ value: form[key], onChange: e => set({ [key]: e.target.value }), className: fieldCls });
 
     const read = async (e) => {
@@ -103,6 +104,8 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
     const save = async (publish) => {
         const problem = lineupProblem(form.artists);
         if (problem) { setError(problem); return; }
+        const st = form.student;
+        if (Object.values(st).some(x => String(x ?? '').trim()) && !(Number(st.price) > 0 && String(st.code || '').trim())) { setError('The student price needs both a price and a code.'); return; }
         setBusy(publish ? 'publish' : 'save'); setError('');
         const res = await showsApi('admin-save', { id: show?.id, show: form, publish, allowDuplicate: duplicate }, { timeoutMs: 45000 });
         setBusy('');
@@ -196,6 +199,19 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
                         <Field label="Newbi code" optional><input {...text('code')} /></Field>
                         <Field label="What it gives" optional><input {...text('codeNote')} placeholder="10% off on District" /></Field>
                     </div>
+                    <section className="space-y-3">
+                        <div>
+                            <h3 className="text-[15px] font-bold">Student price</h3>
+                            <p className="text-[13px] text-gray-500">Only one the organiser has agreed. Verified students see the price and code; everyone else sees that there is one.</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Price (₹)" optional><input inputMode="numeric" className={fieldCls} value={form.student.price || ''} onChange={setStudent('price')} /></Field>
+                            <Field label="Code" optional><input className={fieldCls} value={form.student.code || ''} onChange={setStudent('code')} /></Field>
+                            <Field label="How many" hint="Empty for no limit" optional><input inputMode="numeric" className={fieldCls} value={form.student.places || ''} onChange={setStudent('places')} /></Field>
+                            <Field label="Until" optional><ThemedDate type="date" max={form.endDate || form.date || undefined} className={fieldCls} value={form.student.until || ''} onChange={setStudent('until')} /></Field>
+                        </div>
+                        <Field label="What to tell them" optional><input className={fieldCls} value={form.student.note || ''} onChange={setStudent('note')} placeholder="Type it on District. Bring your college ID." /></Field>
+                    </section>
                     <div>
                         <Tick checked={form.pinned} onChange={pinned => set({ pinned })} label="Feature it" hint="Up front in the cards on Explore" />
                         <Tick checked={form.promoted} onChange={promoted => set({ promoted })} label="Paid placement" hint="First on Explore, always marked “Promoted”" />

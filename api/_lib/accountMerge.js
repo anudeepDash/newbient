@@ -34,6 +34,7 @@
  */
 import { moveSquadsAndGoing } from './squads.js';
 import { moveTaste } from './showTaste.js';
+import { moveCampus } from './campus.js';
 import { nowIso, FieldValue } from './db.js';
 import { tellAccountsMerged } from './securityAlerts.js';
 import { mergeNbPoints } from './nbPoints.js';
@@ -395,6 +396,7 @@ export const mergeAccounts = async ({ db, adminAuth, toUid, fromUid, tokenRef, o
     moved.points = await mergeNbPoints(db, fromUid, toUid);
     moved.squads = await moveSquadsAndGoing(db, fromUid, toUid);
     moved.taste = await moveTaste(db, fromUid, toUid);
+    moved.campus = await moveCampus(db, fromUid, toUid);
     const artist = await db.collection('artists').doc(fromUid).get();
     if (artist.exists) {
         if (!(await db.collection('artists').doc(toUid).get()).exists) await db.collection('artists').doc(toUid).set({ ...artist.data(), uid: toUid });

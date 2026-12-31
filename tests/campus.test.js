@@ -1,0 +1,211 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import sharp from 'sharp';
+import { FakeFirestore } from './helpers/fakeFirestore.js';
+import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
+import { handleNbAction } from '../api/_lib/nbPoints.js';
+import { liveListings, fullListing } from '../api/_lib/showListings.js';
+import { collegeEmail, collegeKey, gradYears, readStudentPrice, verifiedUntil } from '../src/lib/campus.js';
+
+const NOW = Date.parse('2026-12-31T06:00:00Z');
+const DAY = 86400000;
+const people = { riya: { uid: 'riya', email: 'riya@gmail.com' }, aman: { uid: 'aman' }, boss: { uid: 'boss', email: 'boss@newbi.live' }, gate: { uid: 'gate', email: 'gate@newbi.live' } };
+const roles = { boss: 'founder', gate: 'scanner' };
+const details = { name: 'Riya Sharma', college: 'North City College', course: 'B.Com', city: 'Delhi', gradYear: 2028 };
+const task = { title: 'Try Fizz', kind: 'newbi', steps: ['Do it'], points: 50, ends: '2027-01-20', proof: 'text' };
+
+describe('Campus rules', () => {
+    it('knows a college address from one anyone can get', () => {
+        for (const e of ['a@iitd.ac.in', 'a@cs.x.edu.in', 'a@mit.edu']) expect(collegeEmail(e).ok).toBe(true);
+        for (const e of ['a@gmail.com', 'a@edu.in.evil.com', 'a@myac.in', 'a@ac.in', 'a@edu.in', 'a@christuniversity.in', 'nope']) expect(collegeEmail(e).ok).toBe(false);
+        const known = { 'christuniversity.in': 'Christ University' };
+        expect(collegeEmail('a@bba.christuniversity.in', known)).toMatchObject({ ok: true, college: 'Christ University' });
+        expect(collegeEmail('a@notchristuniversity.in', known).ok).toBe(false);
+    });
+    it('lasts a year, and never past the end of college', () => {
+        expect(verifiedUntil('2026-12-31', 2028)).toBe('2027-12-31');
+        expect(verifiedUntil('2026-12-31', 2027)).toBe('2027-07-31');
+        expect(gradYears('2026-12-31')[0]).toBe(2027);
+        expect(gradYears('2026-05-01')[0]).toBe(2026);
+        expect(collegeKey('St. Stephen’s College')).toBe(collegeKey('st stephens  college'));
+    });
+});
+
+describe('Campus', () => {
+    let db; let files; let mails; let told; let now;
+    beforeEach(() => { db = new FakeFirestore({ 'users/riya': { name: 'Riya', capabilities: { member: true } } }); files = new Map(); mails = []; told = []; now = NOW; });
+    const call = async (action, who, body, method = body ? 'POST' : 'GET') => {
+        const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
+        await handleCampus({ method, query: { action }, body, headers: {} }, res, {
+            db, now, verify: async () => people[who] || null, roleOf: async (u) => roles[u.uid] || '',
+            mail: async (_, to, data) => { mails.push({ to, ...data }); return { ok: true }; },
+            tell: async (event, uid, data) => { told.push({ event, uid, ...data }); }, tellTeam: async () => {},
+            saveFile: async (p, b) => { files.set(p, b); }, readFile: async (p) => files.get(p), removeFile: async (p) => { files.delete(p); },
+        });
+        return res;
+    };
+    const byEmail = async (who = 'riya', email = `${who}@north.edu.in`) => {
+        await call('email-send', who, { ...details, email });
+        return call('email-check', who, { code: mails.at(-1).code });
+    };
+    const photo = async () => `data:image/png;base64,${(await sharp({ create: { width: 40, height: 30, channels: 3, background: '#fff' } }).png().toBuffer()).toString('base64')}`;
+    const newTask = async (extra = {}) => (await call('admin-task-save', 'boss', { task: { ...task, ...extra }, live: true })).data.task;
+
+    it('needs an account, and keeps the rest from people who aren’t verified', async () => {
+        expect((await call('me', null)).code).toBe(401);
+        expect((await call('me', 'riya')).data.student.status).toBe('none');
+        expect((await call('home', 'riya')).data.code).toBe('NOT_VERIFIED');
+        expect((await call('task-send', 'riya', { id: 'x' })).code).toBe(403);
+        expect((await call('price', 'riya', { id: 'x' })).code).toBe(403);
+        for (const who of ['riya', 'gate']) expect((await call('admin-list', who, {})).code).toBe(403);
+    });
+
+    it('verifies by college email, and never stores the address or the code', async () => {
+        const r = await byEmail();
+        expect(r.data.student).toMatchObject({ status: 'verified', college: 'North City College', until: '2027-12-31' });
+        expect(db.store.get('users/riya')).toMatchObject({ capabilities: { member: true, campus: true }, college: 'North City College' });
+        const kept = JSON.stringify([...db.store.entries()]);
+        expect(kept).not.toContain('north.edu.in');
+        expect(kept).not.toContain(mails[0].code);
+    });
+
+    it('refuses other addresses, wrong and old codes, and a second account on one address', async () => {
+        expect((await call('email-send', 'riya', { ...details, email: 'riya@gmail.com' })).data.code).toBe('NOT_COLLEGE');
+        await call('email-send', 'riya', { ...details, email: 'riya@north.edu.in' });
+        const { code } = mails[0];
+        const wrong = code === '000000' ? '111111' : '000000';
+        for (let i = 0; i < 5; i += 1) expect((await call('email-check', 'riya', { code: wrong })).data.code).toBe('CODE_WRONG');
+        expect((await call('email-check', 'riya', { code })).data.code).toBe('CODE_ENDED');
+        expect((await call('email-send', 'riya', { ...details, email: 'riya@north.edu.in' })).code).toBe(429);
+        now += 60000;
+        await call('email-send', 'riya', { ...details, email: 'riya@north.edu.in' });
+        now += 11 * 60000;
+        expect((await call('email-check', 'riya', { code: mails[1].code })).data.code).toBe('CODE_ENDED');
+        await byEmail();
+        expect((await call('email-send', 'aman', { ...details, email: 'riya@north.edu.in' })).data.code).toBe('EMAIL_USED');
+    });
+
+    it('stops at six codes a day to one address, whoever asks', async () => {
+        for (let i = 0; i < 4; i += 1) { now += 60000; await call('email-send', 'riya', { ...details, email: 'x@north.edu.in' }); }
+        await call('leave', 'riya', {});
+        for (let i = 0; i < 4; i += 1) { now += 60000; await call('email-send', 'aman', { ...details, email: 'x@north.edu.in' }); }
+        expect(mails).toHaveLength(6);
+    });
+
+    it('an ID photo waits for the team, and is deleted once they decide', async () => {
+        expect((await call('id-send', 'riya', { ...details, photo: 'data:image/png;base64,aGVsbG8=' })).code).toBe(400);
+        expect((await call('id-send', 'riya', { ...details, photo: await photo() })).data.student.status).toBe('pending');
+        expect((await call('home', 'riya')).code).toBe(403);
+        expect(files.size).toBe(1);
+        expect((await call('admin-id', 'gate', { uid: 'riya' })).code).toBe(403);
+        expect((await call('admin-id', 'boss', { uid: 'riya' })).data.photo).toMatch(/^data:image\/jpeg/);
+        expect((await call('admin-decide', 'boss', { uid: 'riya', ok: false })).code).toBe(400);
+        await call('admin-decide', 'boss', { uid: 'riya', ok: false, reason: 'The photo is blurred.' });
+        expect(files.size).toBe(0);
+        expect((await call('me', 'riya')).data.student).toMatchObject({ status: 'again', reason: 'The photo is blurred.' });
+        await call('id-send', 'riya', { ...details, photo: await photo() });
+        const ok = await call('admin-decide', 'boss', { uid: 'riya', ok: true, college: 'North City College, Delhi' });
+        expect(ok.data.student).toMatchObject({ status: 'verified', college: 'North City College, Delhi' });
+        expect(files.size).toBe(0);
+        expect(db.store.get('campus_students/riya').idFile).toBe(null);
+        expect(told.map(t => t.event)).toEqual(['campus-again', 'campus-verified']);
+        expect((await call('admin-decide', 'boss', { uid: 'riya', ok: true })).code).toBe(409);
+    });
+
+    it('deletes ID photos nobody checked in time', async () => {
+        await call('id-send', 'riya', { ...details, photo: await photo() });
+        const opts = { removeFile: async (p) => { files.delete(p); }, tell: async () => {} };
+        const asked = Date.parse(db.store.get('campus_students/riya').askedAt);
+        expect((await runCampusCleanup(db, { now: asked + 13 * DAY, ...opts })).deleted).toBe(0);
+        expect((await runCampusCleanup(db, { now: asked + 15 * DAY, ...opts })).deleted).toBe(1);
+        expect(files.size).toBe(0);
+        expect(db.store.get('campus_students/riya').status).toBe('again');
+        await call('email-send', 'aman', { ...details, email: 'aman@north.edu.in' });
+        await runCampusCleanup(db, { now: now + 11 * 60000, ...opts });
+        expect(db.store.get('campus_codes/aman')).toEqual({ sends: [now] });
+    });
+
+    it('ends after a year, and the tab goes', async () => {
+        await byEmail();
+        now = Date.parse('2028-01-02T06:00:00Z');
+        expect((await call('home', 'riya')).code).toBe(403);
+        expect((await call('me', 'riya')).data.student.status).toBe('ended');
+        expect(db.store.get('users/riya').capabilities.campus).toBe(false);
+    });
+
+    it('gives a task’s points once, when the team approves it', async () => {
+        await byEmail();
+        const { id } = await newTask();
+        expect((await call('home', 'riya')).data.tasks[0]).toMatchObject({ id, points: 50, mine: null });
+        expect((await call('task-send', 'riya', { id, text: 'short' })).code).toBe(400);
+        await call('task-send', 'riya', { id, text: 'I tried it with friends.' });
+        expect((await call('task-send', 'riya', { id, text: 'I tried it with friends.' })).code).toBe(409);
+        const entry = `${id}_riya`;
+        await call('admin-entry', 'boss', { id: entry, ok: false, note: 'Say which flavour.' });
+        expect(db.store.get('nb_balances/riya')).toBeUndefined();
+        expect((await call('home', 'riya')).data.tasks[0].mine).toEqual({ status: 'again', note: 'Say which flavour.' });
+        await call('task-send', 'riya', { id, text: 'Lime, and it was good.' });
+        await call('admin-entry', 'boss', { id: entry, ok: true });
+        expect((await call('admin-entry', 'boss', { id: entry, ok: true })).code).toBe(409);
+        expect(db.store.get('nb_balances/riya')).toMatchObject({ balance: 50, earned: 50 });
+        // Leaving and coming back doesn't open it again.
+        await call('leave', 'riya', {});
+        expect(JSON.stringify(db.store.get(`campus_entries/${entry}`))).not.toMatch(/Lime|North City|Sharma/);
+        now += DAY;
+        await byEmail();
+        expect((await call('task-send', 'riya', { id, text: 'Lime, and it was good.' })).code).toBe(409);
+        // The daily streak still starts for someone whose first points came from a task.
+        const res = { status() { return this; }, json(d) { this.data = d; return this; } };
+        await handleNbAction({ method: 'POST' }, res, { db, token: { uid: 'riya' }, now: () => new Date(now) });
+        expect(res.data).toMatchObject({ balance: 60, streak: { current: 1 } });
+    });
+
+    it('holds a task to its places, city and last day', async () => {
+        await byEmail(); await byEmail('aman');
+        const { id } = await newTask({ places: 1 });
+        await newTask({ title: 'Far away', city: 'Chennai' });
+        expect((await call('home', 'aman')).data.tasks.map(t => t.title)).toEqual(['Try Fizz']);
+        await call('task-send', 'riya', { id, text: 'I tried it with friends.' });
+        expect((await call('task-send', 'aman', { id, text: 'I tried it with friends.' })).data.code).toBe('FULL');
+        await call('leave', 'riya', {});
+        expect((await call('task-send', 'aman', { id, text: 'I tried it with friends.' })).code).toBe(200);
+        now = Date.parse('2027-01-21T06:00:00Z');
+        expect((await call('home', 'aman')).data.tasks).toEqual([]);
+        expect((await call('admin-task-save', 'boss', { task: { title: 'Empty' }, live: true })).data.error).toMatch(/what to do/);
+    });
+
+    it('shows a student price to verified students only, and counts it once each', async () => {
+        const student = readStudentPrice({ price: '499', code: 'STU499', places: 1, note: 'On District' });
+        const show = { title: 'Nightshift', status: 'live', date: '2099-02-13', city: 'Delhi', priceFrom: 799, platform: 'District', student };
+        db.store.set('show_listings/ns', show);
+        const open = JSON.stringify([await liveListings(db, '2026-12-31'), fullListing('ns', show)]);
+        expect(open).toContain('"student":true');
+        expect(open).not.toMatch(/STU499|499/);
+        await byEmail(); await byEmail('aman');
+        const { prices } = (await call('home', 'riya')).data;
+        expect(prices[0]).toMatchObject({ id: 'ns', price: 499, was: 799, left: 1, mine: false });
+        expect(JSON.stringify(prices)).not.toContain('STU499');
+        expect((await call('price', 'riya', { id: 'ns' })).data.code).toBe('STU499');
+        expect((await call('price', 'riya', { id: 'ns' })).code).toBe(200);
+        expect(db.store.get('campus_prices/ns').taken).toBe(1);
+        expect((await call('price', 'aman', { id: 'ns' })).data.code).toBe('FULL');
+        expect(readStudentPrice({ price: 499 })).toBe(null);
+    });
+
+    it('takes email endings only a college could own', async () => {
+        expect((await call('admin-domains', 'boss', { domains: { 'gmail.com': 'Gmail' } })).code).toBe(400);
+        await call('admin-domains', 'boss', { domains: { '@christuniversity.in': 'Christ University' } });
+        const r = await byEmail('riya', 'r@christuniversity.in');
+        expect(r.data.student.college).toBe('Christ University');
+    });
+
+    it('follows someone whose accounts are merged', async () => {
+        await byEmail();
+        const { id } = await newTask();
+        await call('task-send', 'riya', { id, text: 'I tried it with friends.' });
+        await moveCampus(db, 'riya', 'aman');
+        expect(db.store.has('campus_students/riya')).toBe(false);
+        expect(db.store.get('campus_students/aman')).toMatchObject({ status: 'verified', uid: 'aman' });
+        expect(db.store.get('users/aman').capabilities.campus).toBe(true);
+        expect(db.store.get(`campus_entries/${id}_aman`).uid).toBe('aman');
+    });
+});

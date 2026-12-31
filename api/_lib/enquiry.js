@@ -13,7 +13,7 @@
 import { sendTransactional } from './mail/send.js';
 
 export { AUDIENCES, BUDGETS, TIMELINES, validateEnquiry } from './enquiryRules.js';
-import { validateEnquiry, clean, AUDIENCES, BUDGETS } from './enquiryRules.js';
+import { validateEnquiry, clean, AUDIENCES, BUDGETS, TIMELINES } from './enquiryRules.js';
 import { sendTeamAlert, LEADS_TEAM } from './teamAlerts.js';
 
 const MIN_FILL_MS = 2500;
@@ -112,7 +112,7 @@ export async function handleEnquiry(db, req, res) {
                 timeline: data.timeline,
                 text: data.message,
             },
-            source: data.page === 'contact' ? 'contact' : 'landing',
+            source: ['contact', 'campus'].includes(data.page) ? data.page : 'landing',
             status: 'new',
             createdAt: new Date().toISOString(),
         };

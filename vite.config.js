@@ -228,11 +228,11 @@ export default defineConfig(({ mode }) => {
             if (!req.url.startsWith('/api/forms')) return next();
             const url = new URL(req.url, 'http://localhost');
             const type = url.searchParams.get('type');
-            if (type !== 'public-feed' && type !== 'public-archive' && type !== 'app-feed' && type !== 'enquiry' && type !== 'near-city' && type !== 'shows' && type !== 'squads') return next();
+            if (type !== 'public-feed' && type !== 'public-archive' && type !== 'app-feed' && type !== 'enquiry' && type !== 'near-city' && type !== 'shows' && type !== 'squads' && type !== 'campus') return next();
             res.status = (c) => { res.statusCode = c; return res; };
             res.json = (d) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(d)); return res; };
             try {
-              if (type === 'shows' || type === 'squads') {
+              if (type === 'shows' || type === 'squads' || type === 'campus') {
                 Object.assign(process.env, env);
                 req.query = Object.fromEntries(url.searchParams.entries());
                 if (req.method === 'POST') {
@@ -242,6 +242,7 @@ export default defineConfig(({ mode }) => {
                 }
                 await import('./api/_lib/auth.js'); // starts Firebase Admin
                 if (type === 'squads') return (await import('./api/_lib/squads.js')).handleSquads(req, res);
+                if (type === 'campus') return (await import('./api/_lib/campus.js')).handleCampus(req, res);
                 const { handleShows } = await import('./api/_lib/showListings.js');
                 return handleShows(req, res);
               }

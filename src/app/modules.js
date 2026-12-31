@@ -51,6 +51,9 @@ const FeedbackPage = lazy(() => import('./creator/campaign/feedback/FeedbackPage
 const PayoutDetailsPage = lazy(() => import('./creator/campaign/payout/PayoutDetailsPage'));
 const PayoutFormPage = lazy(() => import('./creator/campaign/payout/PayoutFormPage'));
 const PayPage = lazy(() => import('./tickets/PayPage'));
+const CampusPage = lazy(() => import('./campus/CampusPage'));
+const CampusVerifyPage = lazy(() => import('./campus/VerifyPage'));
+const CampusReachPage = lazy(() => import('./campus/ReachPage'));
 const GigLinkPage = lazy(() => import('./community/GigLinkPage'));
 
 /*
@@ -122,10 +125,15 @@ export const APP_MODULES = [
         tab: { label: 'Campus', icon: GraduationCap },
         capability: 'campus',
         showLocked: false,
-        // Hidden until Campus launches (Phase 7 registers its routes).
-        launched: false,
-        routes: [],
-        onboarding: ['name', 'college'],
+        // The tab is for verified students. The pages open for everyone once it launches,
+        // and for the team before that (campus/launch.js).
+        launched: true,
+        routes: [
+            { path: '', Component: CampusPage },
+            { path: 'verify', Component: CampusVerifyPage },
+            { path: 'reach', Component: CampusReachPage },
+        ],
+        onboarding: [],
     },
     {
         id: 'profile',

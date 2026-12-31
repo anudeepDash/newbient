@@ -26,6 +26,7 @@ import { getDb, FieldValue, istDate, nowIso } from './db.js';
 import { artistKey, cleanLineup } from '../../src/lib/artists.js';
 import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from '../../src/lib/showListings.js';
 import { savePicture } from './media.js';
+import { readStudentPrice, studentPriceOn } from '../../src/lib/campus.js';
 import { fillFromSaved, listSaved, loadSaved, rememberArtists, removeSaved, saveArtist } from './savedArtists.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
@@ -116,6 +117,8 @@ const publicListing = (id, l) => ({
         .map(k => [k, l[k]]).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false && !(Array.isArray(v) && !v.length))),
     linkBroken: l.link === 'broken' || undefined,
     going: l.going > 0 ? l.going : undefined,
+    // Only that there is one. The price and its code go to verified students (campus.js).
+    student: studentPriceOn(l.student, l, istDate()) || undefined,
 });
 
 export const liveListings = async (db, today = istDate()) => {
@@ -271,6 +274,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) =>
     const next = {
         ...l,
         ticketTypes: old.ticketTypes || ticketTypes(body.show?.ticketTypes),
+        student: readStudentPrice(body.show?.student),
         detailsAt: old.detailsAt || (body.show?.detailsAt ? now : null),
         songsAt: old.songsAt || null,
         artistsAt: old.artistsAt || null,

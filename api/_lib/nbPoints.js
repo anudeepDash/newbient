@@ -51,6 +51,28 @@ export const nextStreak = (streak = {}, today) => {
     };
 };
 
+/*
+ * Points for something other than the daily claim, inside the caller's own
+ * transaction, so what earned them and the points are saved together. Firestore
+ * reads before it writes: call readPoints first, then addPoints among the writes.
+ * `key` names what it was for; the ledger line is stored under it.
+ */
+export const readPoints = async (tx, db, uid) => {
+    const snap = await tx.get(db.collection('nb_balances').doc(uid));
+    return snap.exists ? snap.data() : {};
+};
+export const addPoints = (tx, db, uid, cur, { key, delta, source, reason, at = new Date() }) => {
+    const iso = at.toISOString();
+    tx.set(db.collection('nb_ledger').doc(`${uid}_${key}`), { uid, type: 'earn', delta, source, reason, day: istDate(at), at: iso });
+    tx.set(db.collection('nb_balances').doc(uid), {
+        ...cur, uid,
+        balance: (Number(cur.balance) || 0) + delta,
+        earned: (Number(cur.earned) || 0) + delta,
+        recent: [{ delta, reason, at: iso }, ...(cur.recent || [])].slice(0, RECENT),
+        updatedAt: iso,
+    });
+};
+
 const welcomePointsFor = async (db, uid) => {
     const [creatorSnap, settingsSnap] = await Promise.all([
         db.collection('creators').doc(uid).get(),
@@ -78,7 +100,8 @@ export const handleNbAction = async (req, res, { db = getDb(), token, now = () =
     const outcome = await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         const cur = snap.exists ? snap.data() : {};
-        const step = nextStreak(cur.streak, today);
+        // Someone can have points before their first claim (a Campus task): no streak yet.
+        const step = nextStreak(cur.streak || undefined, today);
         if (step.already) return { claimed: false, data: cur };
 
         const lines = [

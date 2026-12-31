@@ -350,6 +350,23 @@ export const EVENTS = {
         push: (d) => ({ title: `Tomorrow: ${short(d.eventName || 'your show', 34)}`, body: `${join(clock12(d.time), d.venue) || 'See the details'}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
         inApp: (d) => ({ title: `Tomorrow: ${d.eventName || 'your show'}`, message: `${join(clock12(d.time), d.venue) || 'See the details'}. You asked us to remind you.`, type: 'ticket', link: `/shows/${d.showId}` }),
     },
+    // Newbi Campus (api/_lib/campus.js): in the app and as a push, no WhatsApp or email.
+    'campus-verified': {
+        push: () => ({ title: 'You’re verified', body: 'Your Campus tab is open.', link: '/campus', tag: 'campus' }),
+        inApp: (d) => ({ title: 'You’re verified', message: `${d.college || 'Your college'} is confirmed. Your Campus tab is open.`, type: 'info', link: '/campus' }),
+    },
+    'campus-again': {
+        push: (d) => ({ title: 'About your student ID', body: short(d.reason, 120), link: '/campus', tag: 'campus' }),
+        inApp: (d) => ({ title: 'About your student ID', message: d.reason, type: 'info', link: '/campus' }),
+    },
+    'campus-task-done': {
+        push: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', body: short(d.title, 90), link: '/campus', tag: 'campus-task' }),
+        inApp: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', message: d.title, type: 'info', link: '/campus' }),
+    },
+    'campus-task-again': {
+        push: (d) => ({ title: `Send it again: ${short(d.title, 30)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-task' }),
+        inApp: (d) => ({ title: `Send it again: ${d.title}`, message: d.note, type: 'info', link: '/campus' }),
+    },
     'show-changed': {
         push: (d) => ({ title: `Changed: ${short(d.eventName || 'your show', 34)}`, body: `Now ${join(formatDate(d.date), clock12(d.time), d.venue)}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
         inApp: (d) => ({ title: `Changed: ${d.eventName || 'your show'}`, message: `It’s now ${join(formatDate(d.date), clock12(d.time), d.venue)}. Check your ticket with whoever sold it.`, type: 'ticket', link: `/shows/${d.showId}` }),

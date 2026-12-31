@@ -5465,6 +5465,11 @@ export const useStore = create((set, get) => ({
             const currentUser = auth.currentUser;
             if (!currentUser) throw new Error("No authenticated user");
             
+            // Student details and any ID photo go first, while they're still signed in to ask.
+            const { campusApi } = await import('./showsApi');
+            const left = await campusApi('leave');
+            if (!left.ok) throw new Error(left.error);
+
             // Delete user document from Firestore
             await deleteDoc(doc(db, 'users', currentUser.uid));
             

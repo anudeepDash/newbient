@@ -40,6 +40,7 @@ import Trophy from '../icons/trophy';
 import Coins from '../icons/coins';
 import Handshake from '../icons/handshake';
 import Plane from '../icons/plane';
+import GraduationCap from '../icons/graduation-cap';
 import { CLIENT_WORK_ROLES, FINANCE_ROLES, FULL_ACCESS_ROLES, SCANNER_ROLES, CONTENT_ROLES } from './roles';
 import { GHUMI_ROLES, GHUMI_ONLY_ROLE } from '../lib/trips';
 
@@ -118,6 +119,8 @@ export const ADMIN_NAV_GROUPS = [
                     { id: 'forms', name: 'Forms', path: '/admin/forms', icon: ClipboardList, card: 'forms_public', ...OPERATIONS },
                 ],
             },
+            // Student IDs are opened here. Same roles the server allows (api/_lib/campus.js CAMPUS_ROLES).
+            { id: 'campus', accent: 'violet', name: 'Campus', path: '/admin/campus', icon: GraduationCap, roles: ['founder', 'super_admin', 'developer', 'admin'] },
             {
                 id: 'broadcasts-hub', accent: 'violet', name: 'Announcements & mail', icon: Megaphone,
                 tabs: [
