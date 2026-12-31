@@ -39,6 +39,7 @@ export default {
         // Sheets (src/components/app/Sheet.jsx). Transform and opacity only, so they run on the GPU.
         'sheet-up': 'sheet-up 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards',
         'dialog-in': 'dialog-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) backwards',
+        'panel-in': 'panel-in 0.36s cubic-bezier(0.32, 0.72, 0, 1) backwards',
         'shade-in': 'shade-in 0.3s ease-out backwards',
       },
       keyframes: {
@@ -57,6 +58,10 @@ export default {
         'dialog-in': {
           '0%': { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.97)' },
           '100%': { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        },
+        'panel-in': {
+          '0%': { transform: 'translate3d(calc(100% + 1rem), 0, 0)' },
+          '100%': { transform: 'translate3d(0, 0, 0)' },
         },
         'shade-in': {
           '0%': { opacity: 0 },

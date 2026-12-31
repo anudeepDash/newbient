@@ -30,6 +30,8 @@ import BrandLayers from './BrandLayers';
  *   </Sheet>
  *
  * size: 'auto' (fits content, up to 92dvh) or 'full' (full height on phones).
+ * side: on desktop, a full-height panel on the right instead of a centred dialog
+ * (the notifications). Phones get the usual sheet.
  * bleed: no header row; the body starts at the very top (for a full-width
  * image) and the close button (and the phone drag handle) float over it.
  * Every sheet sits on the Newbi surface (BrandLayers: corner glow and dot
@@ -96,6 +98,7 @@ const Sheet = ({
     zIndex,
     backdrop,
     bleed = false,
+    side = false,
 }) => {
     const phone = useIsPhone();
 
@@ -163,7 +166,7 @@ const Sheet = ({
         const box = panel.getBoundingClientRect();
         const remaining = Math.max(0, viewportHeight() - box.top);
         const speed = Math.max(velocity, 0);
-        const d = onPhone ? (speed > 400 ? Math.min(CLOSE_S, Math.max(0.14, remaining / speed)) : CLOSE_S) : 0.16;
+        const d = onPhone ? (speed > 400 ? Math.min(CLOSE_S, Math.max(0.14, remaining / speed)) : CLOSE_S) : side ? 0.24 : 0.16;
 
         // Freeze the current position (the opening animation may still be running), then transition from it.
         const from = getComputedStyle(panel);
@@ -177,8 +180,8 @@ const Sheet = ({
         panel.style.transition = onPhone
             ? `transform ${d}s ${speed > 400 ? EASE_SHEET : EASE_CLOSE}`
             : `transform ${d}s ease-in, opacity ${d}s ease-in`;
-        panel.style.transform = onPhone ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 8px, 0) scale(0.97)';
-        if (!onPhone) panel.style.opacity = '0';
+        panel.style.transform = onPhone ? 'translate3d(0, 100%, 0)' : side ? 'translate3d(calc(100% + 1rem), 0, 0)' : 'translate3d(0, 8px, 0) scale(0.97)';
+        if (!onPhone && !side) panel.style.opacity = '0';
         if (shade) { shade.style.transition = `opacity ${d}s ease-out`; shade.style.opacity = '0'; }
 
         const onEnd = (e) => { if (e.target === panel && e.propertyName === 'transform') finish(); };
@@ -312,7 +315,7 @@ const Sheet = ({
     return createPortal(
         <div
             style={zIndex ? { zIndex } : undefined}
-            className={cn('fixed inset-0 z-[400] flex', phone ? 'items-end' : 'items-center justify-center p-6', leaving && 'pointer-events-none')}
+            className={cn('fixed inset-0 z-[400] flex', phone ? 'items-end' : side ? 'justify-end p-3' : 'items-center justify-center p-6', leaving && 'pointer-events-none')}
         >
             <div
                 ref={shadeRef}
@@ -328,10 +331,10 @@ const Sheet = ({
                     'relative isolate flex w-full flex-col overflow-hidden border-black/[0.08] bg-[#f7f7f3] text-gray-900 shadow-2xl dark:border-white/[0.1] dark:bg-[#0b0d12] dark:text-white',
                     // Its own GPU layer, so moving it never repaints what is inside.
                     'will-change-transform [backface-visibility:hidden]',
-                    phone ? 'motion-safe:animate-sheet-up' : 'motion-safe:animate-dialog-in',
+                    phone ? 'motion-safe:animate-sheet-up' : side ? 'motion-safe:animate-panel-in' : 'motion-safe:animate-dialog-in',
                             phone
                                 ? cn('rounded-t-[1.75rem] border-t', size === 'full' ? 'h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)]' : 'max-h-[92dvh]')
-                                : cn('max-h-[88dvh] rounded-[2rem] border shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6)]', widths[width] || widths.md),
+                                : cn(side ? 'h-full' : 'max-h-[88dvh]', 'rounded-[2rem] border shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6)]', side ? 'max-w-[27rem]' : widths[width] || widths.md),
                     className
                 )}
             >

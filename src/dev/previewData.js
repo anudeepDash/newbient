@@ -533,6 +533,23 @@ const sampleServer = (name, { signedOut = false } = {}) => {
  * Puts the sample records where the app's own listeners would have put them.
  * Call before the stand-in account is set, so the session opens on these.
  */
+/* The bell's list: every look it has, across the days. Marking one read stays in this tab. */
+const sampleNotifications = () => {
+    const ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+    const card = `${window.location.origin}/brand/newbi-icon-app-180.png`;
+    return [
+        { type: 'ticket', title: 'Pass ready: Rooftop Sessions', message: 'Sat 9 Jan, 7 pm at The Terrace. Show the QR code at the entrance.', link: 'https://app.newbi.live/p/SMPLPASS01', createdAt: ago(0.1) },
+        { type: 'campaign', title: 'Changes requested: Reel for the Crew launch', message: 'The brand name is cut off in the first three seconds. Trim the start, then send the new link from the campaign page before Sunday evening so it can still go out on time.', link: '/c/sample-campaign-active', createdAt: ago(0.9) },
+        { type: 'ticket', title: 'Order received: Open Mic Night', message: 'Free entry before 8 pm.', link: '/tickets/sample-open-mic', image: card, createdAt: ago(2), isRead: true },
+        { type: 'info', title: '+50 NB points', message: 'Poster on your hostel board. New badge: First task', link: '/campus/badges', createdAt: ago(26) },
+        { type: 'campaign', title: 'Payout details: Crew launch', message: 'Add your UPI ID or bank account so we can pay you for this campaign.', link: 'https://app.newbi.live/pay/sample', createdAt: ago(27), isRead: true },
+        { type: 'ticket', title: 'Cancelled: Warehouse Night', message: 'Your pass has been cancelled. Refund: the full ₹799 goes back to the way you paid, within 5 to 7 working days. Reply to the email we sent if it hasn’t arrived by then.', link: '', createdAt: ago(75), isRead: true },
+        { type: 'giveaway', title: 'You won: two passes to Arena Live', message: 'Claim them before Friday.', link: '/community/giveaways/sample-giveaway-won', createdAt: ago(98), isRead: true },
+        { type: 'campaign', title: '🔥 New Campaign Live: Monsoon Crew', message: 'New creator brief is now open for applications.', link: '/campaign/sample-campaign-open', createdAt: ago(400), isRead: true },
+        { type: 'admin_message', title: 'Message from the Newbi team', message: 'Thanks for helping at the gate on Saturday.', createdAt: ago(700), isRead: true },
+    ].map((n, i) => ({ id: `sample-note-${i}`, userId: SAMPLE_UID, isRead: false, ...n }));
+};
+
 export const applySampleData = (name, { signedOut = false } = {}) => {
     const doc = profileDoc(name);
     const off = () => () => {};
@@ -569,6 +586,10 @@ export const applySampleData = (name, { signedOut = false } = {}) => {
         },
         loadReferrals: async () => { useAppStore.setState({ referrals: sampleReferrals(name) }); },
         campaignsById: { ...useAppStore.getState().campaignsById, ...CAMPAIGNS },
+        notifications: sampleNotifications(),
+        _syncNotifications: () => {},
+        markNotificationRead: (id) => useAppStore.setState(s => ({ notifications: s.notifications.map(n => (n.id === id ? { ...n, isRead: true } : n)) })),
+        markAllNotificationsRead: () => useAppStore.setState(s => ({ notifications: s.notifications.map(n => ({ ...n, isRead: true })) })),
         // Nothing is saved for the sample account.
         updateProfile: async () => {},
         setOnboardingFlag: async () => {},
