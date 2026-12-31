@@ -195,13 +195,15 @@ const SaveDefaultButton = ({ onClick, children = 'Save as default for new invoic
 );
 
 const InvoiceGenerator = () => {
-    useStoreSubscription(['invoices', 'bankAccounts']);
+    useStoreSubscription(['invoices', 'bankAccounts', 'invoiceDefaults']);
     const { id } = useParams();
     const navigate = useNavigate();
     const a = useAccent();
     const invoices = useStore(s => s.invoices) || [];
     const invoicesLoaded = useStore(s => Boolean(s.subscriptionsLoaded?.invoices));
-    const siteSettings = useStore(s => s.siteSettings);
+    // Our saved details. They used to sit in the public settings: read that copy only until it's moved.
+    const savedDefaults = useStore(s => s.invoiceDefaults || s.siteSettings?.invoiceDefaults || null);
+    const defaultsLoaded = useStore(s => Boolean(s.subscriptionsLoaded?.invoiceDefaults));
     const bankAccounts = useStore(s => s.bankAccounts);
     const bankAccountsLoaded = useStore(s => Boolean(s.subscriptionsLoaded?.bankAccounts));
     const user = useStore(s => s.user);
@@ -252,7 +254,7 @@ const InvoiceGenerator = () => {
 
     // ── Seller defaults: saved defaults → the latest invoice → the old per-browser copy → our details ──
     const sellerDefaults = useCallback((excludeId) => {
-        const profile = siteSettings?.invoiceDefaults || {};
+        const profile = savedDefaults || {};
         const latest = [...invoices]
             .filter(inv => inv.id !== excludeId && inv.type !== 'upload' && real(inv.senderName))
             .sort((x, y) => toMillis(y.createdAt) - toMillis(x.createdAt))[0] || {};
@@ -272,7 +274,7 @@ const InvoiceGenerator = () => {
             },
             profile,
         };
-    }, [siteSettings, invoices, bankAccounts]);
+    }, [savedDefaults, invoices, bankAccounts]);
 
     const fillSellerGaps = (prev, values) => {
         const patch = {};
@@ -341,7 +343,7 @@ const InvoiceGenerator = () => {
     // New invoices: the next number in the series, and your saved details.
     useEffect(() => {
         if (id || !invoicesLoaded) return;
-        if (!defaultsAppliedRef.current && bankAccountsLoaded) {
+        if (!defaultsAppliedRef.current && bankAccountsLoaded && defaultsLoaded) {
             defaultsAppliedRef.current = true;
             const { values, profile, source } = sellerDefaults();
             setDefaultsSource(source);
@@ -363,7 +365,7 @@ const InvoiceGenerator = () => {
             const next = nextInvoiceNumber(invoices);
             setFormData(prev => (prev.invoiceNumber === next ? prev : { ...prev, invoiceNumber: next }));
         }
-    }, [id, invoices, invoicesLoaded, bankAccountsLoaded, sellerDefaults]);
+    }, [id, invoices, invoicesLoaded, bankAccountsLoaded, defaultsLoaded, sellerDefaults]);
 
     // ── Money ──
     const amounts = useMemo(
@@ -646,8 +648,8 @@ const InvoiceGenerator = () => {
 
     const saveDefaults = async (part, message = 'New invoices will start with these details.') => {
         try {
-            await useStore.getState().updateGeneralSettings({
-                invoiceDefaults: { ...(siteSettings?.invoiceDefaults || {}), ...part, updatedAt: new Date().toISOString(), updatedBy: user?.email || null },
+            await useStore.getState().updateInvoiceDefaults({
+                ...(savedDefaults || {}), ...part, updatedAt: new Date().toISOString(), updatedBy: user?.email || null,
             });
             addToast(message, 'success', { title: 'Saved as default' });
         } catch (err) {
