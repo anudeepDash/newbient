@@ -16,6 +16,8 @@ import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
 import NotificationsSheet from './NotificationsSheet';
 import SignInSheet from './auth/SignInSheet';
+import NewYear from './newyear/NewYear';
+import { canPlayOn } from './newyear/season';
 import { WeekendWish } from './picks/WeekendCard';
 import NewbiLogo from '../components/brand/NewbiLogo';
 import SplashHold from '../components/ui/SplashHold';
@@ -181,6 +183,7 @@ const AppLayout = () => {
                         >
                             {isDark ? <Sun size={19} /> : <Moon size={19} />}
                         </button>
+                        <NewYear auto={canPlayOn(path, tabs.map(({ module }) => module.path))} />
                         <BellButton count={unreadCount} onClick={() => setBellOpen(true)} />
                     </div>
                 </div>
