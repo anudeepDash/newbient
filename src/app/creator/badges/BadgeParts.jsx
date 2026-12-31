@@ -1,17 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import ChevronRight from '../../../icons/chevron-right';
 import Lock from '../../../icons/lock';
 import Check from '../../../icons/check';
 import { cn } from '../../../lib/utils';
-import { BADGE_FAMILIES, BADGE_TIERS, byRarity } from '../../../lib/creator/achievements';
+import { BADGE_FAMILIES, BADGE_TIERS } from '../../../lib/creator/achievements';
 import { Button, Sheet } from '../../../components/app';
-import { appPath } from '../../host';
 import { useT } from '../../../i18n';
 import BadgeMedal from './BadgeMedal';
 
-/* Pieces shared by the Badges tab, the header shelf and the unlock moment. */
+/* Pieces shared by the Badges tab and the unlock moment. */
 
 export const FAMILY_GLOW = {
     debut: '57,255,20',
@@ -205,38 +202,5 @@ export const BadgeSheet = ({ badge: current, onClose, actionFor }) => {
                 </div>
             )}
         </Sheet>
-    );
-};
-
-/* ── The header shelf: your rarest few, linking to the tab ────────── */
-
-/* Styled like the hero's stat tiles and as wide as their grid, so the hero's boxes line up. */
-export const BadgeShelf = ({ badges, className }) => {
-    const t = useT();
-    const earned = badges.filter(b => b.earned).sort(byRarity);
-    if (!earned.length) return null;
-    const shown = earned.slice(0, 5);
-    return (
-        <Link
-            to={appPath('/creator/badges')}
-            className={cn(
-                'group flex h-12 items-center gap-2.5 rounded-2xl border border-black/[0.05] bg-white/75 pl-2 pr-2.5 transition-colors hover:bg-white dark:border-white/[0.07] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]',
-                className
-            )}
-            aria-label={t('{n} badges collected', { n: earned.length })}
-        >
-            <span className="flex -space-x-1.5">
-                {shown.map((b, i) => (
-                    <span key={b.id} className={cn('relative', i >= 3 && 'hidden sm:block')} style={{ zIndex: shown.length - i }}>
-                        <BadgeMedal badge={b} size={28} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" />
-                    </span>
-                ))}
-            </span>
-            <span className="flex flex-col">
-                <span className="font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-gray-900 dark:text-white">{earned.length}</span>
-                <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{earned.length === 1 ? t('Badge') : t('Badges')}</span>
-            </span>
-            <ChevronRight size={16} className="shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5" />
-        </Link>
     );
 };

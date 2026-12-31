@@ -1,13 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import Instagram from '../../../icons/instagram';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import BadgeCheck from '../../../icons/badge-check';
 import Megaphone from '../../../icons/megaphone';
-import Copy from '../../../icons/copy';
-import Coins from '../../../icons/coins';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
-import { copyToClipboard } from '../../../lib/clipboard';
-import { useStore as useLegacyStore } from '../../../lib/store.js';
 import { appPath, stripAppBase } from '../../host';
 import { useAppContent } from '../../useAppContent';
 import useDynamicMeta from '../../../hooks/useDynamicMeta';
@@ -18,7 +14,7 @@ import { greetingFor } from '../../pages/greeting';
 import { CardGrid, CardSkeleton, EmptyState, HeroPanel, SectionHeader } from '../../pages/parts';
 import BrandLayers, { BRAND_GLASS } from '../../../components/app/BrandLayers';
 import { cn } from '../../../lib/utils';
-import { compactCount, creatorPassId, creatorPhoto, handleOf } from '../format';
+import { compactCount, creatorPhoto, handleOf } from '../format';
 import { Notice, StatusChip, SubTabs } from '../ui';
 import { useMyCampaigns, useReferrals, showsInCity } from '../useCreatorData';
 import OpeningsTab from './OpeningsTab';
@@ -31,7 +27,6 @@ import ProfileTab from './ProfileTab';
 import MyOutreachCampaigns from './MyOutreachCampaigns';
 import BadgesTab from '../badges/BadgesTab';
 import BadgeUnlock from '../badges/BadgeUnlock';
-import { BadgeShelf } from '../badges/BadgeParts';
 import { useBadges } from '../badges/useBadges';
 import { useConnectReady } from '../useInstagramConnect';
 import { sizedImage } from '../../../lib/image';
@@ -48,66 +43,48 @@ import { useNbPoints } from '../../rewards/useNbPoints';
 const SECTIONS = ['', 'deliverables', 'referrals', 'badges', 'profile'];
 
 /*
- * The hero's numbers and the badge shelf: one row of same-height pills that
- * wraps on phones. Points get the coin and the green accent.
+ * Up to three numbers in one even row, as plain text. Campaign and referral counts are on the
+ * tabs right below, and what's left to do is in the greeting, so none of them repeat here.
  */
-const HeroStats = ({ stats, badges }) => {
+const HeroStats = ({ stats }) => {
     const t = useT();
-    const shown = stats.filter(s => s.value !== null && s.value !== undefined && s.value !== '' && s.value !== 0);
-    const earned = badges.some(b => b.earned);
-    if (!shown.length && !earned) return null;
+    const shown = stats.filter(s => s.value);
+    if (!shown.length) return null;
     return (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex border-t border-black/[0.07] pt-4 dark:border-white/[0.09] lg:border-0 lg:pt-0">
             {shown.map(s => {
-                const points = s.kind === 'points';
+                const Box = s.to ? Link : 'div';
                 return (
-                    <div
-                        key={s.label}
-                        className={points
-                            ? 'flex h-12 items-center gap-2.5 rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-white/90 to-emerald-50/80 pl-1.5 pr-3.5 dark:border-neon-green/15 dark:from-white/[0.06] dark:to-neon-green/[0.06]'
-                            : 'flex h-12 flex-col justify-center rounded-2xl border border-black/[0.05] bg-white/75 px-3.5 dark:border-white/[0.07] dark:bg-white/[0.04]'}
-                    >
-                        {points && (
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neon-green text-black shadow-[0_0_12px_rgba(57,255,20,0.4)]" aria-hidden="true">
-                                <Coins size={16} strokeWidth={2.2} />
-                            </span>
-                        )}
-                        <div className="flex flex-col">
-                            <span className={'font-heading text-[17px] font-extrabold leading-none tracking-[-0.03em] tabular-nums ' + (s.tone === 'accent' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>
-                                {s.value}
-                            </span>
-                            <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-gray-600 dark:text-zinc-400">{t(s.label)}</span>
-                        </div>
-                    </div>
+                    <Box key={s.label} {...(s.to ? { to: s.to } : {})} className="group min-w-0 flex-1 border-l border-black/[0.07] pl-4 first:border-0 first:pl-0 dark:border-white/[0.09] lg:flex-none lg:px-8 lg:first:pl-0 lg:last:pr-2">
+                        <span className="block font-heading text-[24px] font-extrabold leading-none tracking-[-0.035em] tabular-nums text-gray-900 dark:text-white lg:text-[28px]">{s.value}</span>
+                        <span className={cn('mt-1.5 block text-[13px] font-medium text-gray-600 dark:text-zinc-400', s.to && 'underline-offset-4 group-hover:underline')}>{t(s.label)}</span>
+                    </Box>
                 );
             })}
-            <BadgeShelf badges={badges} />
         </div>
     );
 };
 
-const CreatorHeader = ({ creator, profile, stats, badges }) => {
+const CreatorHeader = ({ creator, profile, stats, todo }) => {
     const handle = handleOf(creator.instagram);
     const followers = compactCount(creator.instagramFollowers);
     const photo = creatorPhoto(creator, profile);
     const name = creator.name || creator.displayName || profile?.name;
-    const passId = creatorPassId(creator);
-    const addToast = useLegacyStore(s => s.addToast);
     const t = useT();
     // Home's time-of-day hello, with a line about their own work instead of the shows.
     const { hello } = greetingFor({ signedIn: true });
     const firstName = (name || '').trim().split(/\s+/)[0];
-    const todo = stats.find(s => s.label === 'To do')?.value || 0;
+    const approved = creator.profileStatus === 'approved';
     const line = todo === 1
-        ? t('1 task waiting on you. Let’s get it done.')
+        ? t('1 task waiting on you.')
         : todo > 1
-            ? t('{n} tasks waiting on you. Let’s get them done.', { n: todo })
-            : t('Fresh openings below. Pick one and start posting.');
+            ? t('{n} tasks waiting on you.', { n: todo })
+            : t('Pick an opening below.');
     return (
         <section className={cn('rounded-[1.75rem] p-4 sm:p-5 lg:p-6', BRAND_GLASS)}>
-            <BrandLayers mark="small" />
+            <BrandLayers mark={false} />
             <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+                <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
                     {photo ? (
                         <img src={sizedImage(photo, 160)} alt="" referrerPolicy="no-referrer" className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-neon-green/60 ring-offset-2 ring-offset-white dark:ring-offset-black sm:h-16 sm:w-16" />
                     ) : (
@@ -120,32 +97,20 @@ const CreatorHeader = ({ creator, profile, stats, badges }) => {
                             {hello}{firstName ? `, ${firstName}` : ''}<span className="text-emerald-600 dark:text-neon-green">.</span>
                         </h2>
                         <p className="text-[13.5px] leading-snug text-gray-600 dark:text-zinc-400">{line}</p>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <StatusChip status={creator.profileStatus} />
-                            {handle && (
-                                <a
-                                    href={`https://instagram.com/${handle}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 text-[12.5px] font-semibold text-gray-700 dark:bg-white/[0.07] dark:text-zinc-300"
-                                >
-                                    <Instagram size={13} /> @{handle}{followers ? ` · ${followers}` : ''}
-                                </a>
-                            )}
-                            {passId && (
-                                <button
-                                    type="button"
-                                    onClick={async () => { if (await copyToClipboard(passId)) addToast?.(t('Creator ID copied'), 'success'); }}
-                                    className="flex h-7 items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 font-mono text-[11.5px] font-bold text-gray-600 dark:bg-white/[0.07] dark:text-zinc-400"
-                                    aria-label={t('Copy creator ID {id}', { id: passId })}
-                                >
-                                    #{passId} <Copy size={12} />
-                                </button>
-                            )}
-                        </div>
+                        {(handle || !approved) && (
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                                {!approved && <StatusChip status={creator.profileStatus} />}
+                                {handle && (
+                                    <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-semibold text-gray-700 underline-offset-4 hover:underline dark:text-zinc-300">
+                                        <span className="truncate">@{handle}{followers ? ` · ${followers}` : ''}</span>
+                                        {approved && <BadgeCheck size={16} className="shrink-0 text-emerald-600 dark:text-neon-green" aria-label={t('Approved')} />}
+                                    </a>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
-                <HeroStats stats={stats} badges={badges} />
+                <HeroStats stats={stats} />
             </div>
         </section>
     );
@@ -276,17 +241,12 @@ const CreatorHome = () => {
     const nb = useNbPoints();
     const welcomeWaiting = creator?.profileStatus === 'approved' && !nb.welcomeGranted ? (settings?.welcomePoints || 0) : 0;
     const pointsTotal = nb.balance + welcomeWaiting;
-    const stats = useMemo(() => {
-        const todo = mine.filter(m => m.shortlisted).reduce((n, m) => n + m.progress.todo, 0);
-        const approved = mine.reduce((n, m) => n + m.progress.approved, 0);
-        return [
-            { label: 'Campaigns', value: mine.length || null },
-            { label: 'To do', value: todo || null, tone: 'accent' },
-            { label: 'Approved', value: approved || null },
-            { label: 'Referrals', value: referrals?.list?.length || null },
-            { label: 'Points', kind: 'points', value: pointsTotal ? pointsTotal.toLocaleString('en-IN') : null },
-        ];
-    }, [mine, referrals, pointsTotal]);
+    const todo = useMemo(() => mine.filter(m => m.shortlisted).reduce((n, m) => n + m.progress.todo, 0), [mine]);
+    const stats = useMemo(() => [
+        { label: 'Points', value: pointsTotal ? pointsTotal.toLocaleString('en-IN') : null },
+        { label: 'Posts done', value: mine.reduce((n, m) => n + m.progress.approved, 0), to: appPath('/creator/deliverables') },
+        { label: 'Badges', value: badges.filter(b => b.earned).length, to: appPath('/creator/badges') },
+    ], [mine, badges, pointsTotal]);
 
     // Old dashboard links: ?campaignId=… opens that campaign.
     const params = new URLSearchParams(location.search);
@@ -317,7 +277,7 @@ const CreatorHome = () => {
                 <BecomeCreator />
             ) : (
                 <>
-                    <CreatorHeader creator={creator} profile={profile} stats={stats} badges={badges} />
+                    <CreatorHeader creator={creator} profile={profile} stats={stats} todo={todo} />
                     <StatusNotice creator={creator} settings={settings} />
                     <GenderPrompt creator={creator} />
                     <div ref={tabsRef} className="scroll-mt-[calc(4.25rem+env(safe-area-inset-top))] lg:scroll-mt-[5.5rem]">
