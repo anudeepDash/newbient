@@ -772,7 +772,6 @@ export const useStore = create((set, get) => ({
     emailEvents: [], // Realtime email tracking stream
     unreadNotificationsCount: 0,
     fcmToken: null,
-    paymentDetails: { upiId: '', qrCodeUrl: '' }, // New state
     coupons: [], // Coupon Code System
     documents: [], // Document Hub
     portfolioCategories: [], // Dynamic categories
@@ -1205,13 +1204,6 @@ export const useStore = create((set, get) => ({
             }
         }, (error) => console.error("Error fetching site details:", error));
 
-        // Payment Info Subscription
-        const unsub12 = onSnapshot(doc(db, 'site_settings', 'payment_info'), (docSnap) => {
-            if (docSnap.exists()) {
-                set({ paymentDetails: docSnap.data() });
-            }
-        }, (error) => console.error("Error fetching payment details:", error));
-        
         // AI Config Subscription (admins only: this doc holds API settings that visitors must never receive)
         const unsubAI = isAdmin ? onSnapshot(doc(db, 'site_settings', 'ai_config'), (docSnap) => {
             if (docSnap.exists()) {
@@ -1265,7 +1257,6 @@ export const useStore = create((set, get) => ({
             unsub9();
             unsub10();
             unsub11();
-            unsub12();
             unsubAI();
             unsubDashConfig();
         };
@@ -5074,11 +5065,6 @@ export const useStore = create((set, get) => ({
     },
     deleteTicketFromVault: async (id) => {
         await deleteDoc(doc(db, 'ticket_vault', id));
-    },
-
-    // Payment Settings
-    updatePaymentDetails: async (details) => {
-        await setDoc(doc(db, 'site_settings', 'payment_info'), details, { merge: true });
     },
 
     // Auth & Roles
