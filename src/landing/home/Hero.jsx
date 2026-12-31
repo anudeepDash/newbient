@@ -8,6 +8,7 @@ import Ticket from 'lucide-react/dist/esm/icons/ticket';
 import Music2 from 'lucide-react/dist/esm/icons/music-2';
 import { PATHS } from './paths';
 import useThrow from './useThrow';
+import CardArt from './CardArt';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
 import { useT } from '../../i18n';
 
@@ -67,24 +68,26 @@ function PathSticker({ path, order, active, nudge, onPick }) {
 }
 
 // What the picked sticker leads to. It slides in when the pick changes.
-function PathCard({ path, animate, onChooseAudience }) {
+function PathCard({ path, event, animate, onChooseAudience }) {
     const t = useT();
     const body = useRef(null);
     useEffect(() => {
         if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         body.current?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' });
     }, [animate, path.id]);
-    const cta = 'group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-neon-green px-7 font-heading text-base font-extrabold text-black shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]';
-    const more = 'inline-flex min-h-[44px] items-center px-2 font-semibold text-gray-950 underline decoration-neon-green decoration-2 underline-offset-[6px] dark:text-white';
+    const cta = 'group inline-flex h-14 items-center justify-center gap-2 rounded-full border-[3px] border-black whitespace-nowrap bg-neon-green px-5 font-heading text-[15px] font-extrabold text-black sm:px-7 sm:text-base shadow-[4px_4px_0_#000] transition hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000] active:translate-y-0 active:shadow-[2px_2px_0_#000]';
+    const more = 'inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-[15px] font-semibold sm:px-2 sm:text-base text-gray-950 underline decoration-neon-green decoration-2 underline-offset-[6px] dark:text-white';
     const arrow = <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />;
     return (
-        <div className="relative rounded-[1.75rem] bg-white/70 p-5 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-black/[0.08] dark:bg-white/[0.06] dark:ring-white/[0.14] sm:p-7">
+        <div className="relative rounded-[1.75rem] border-2 border-black bg-white p-5 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.45)] dark:border-white/80 dark:bg-[#111] sm:border-[3px] sm:p-7">
+            {/* What you picked, in a picture, standing out of the corner. */}
+            <div key={path.id} className={`absolute -top-9 right-3 origin-top-right ${path.id === 'go' ? 'rotate-[-4deg]' : ''} scale-[0.56] min-[350px]:scale-[0.7] sm:-top-10 sm:right-6 sm:scale-[0.86] ${animate ? 'nb-card-art' : ''}`}><CardArt id={path.id} event={event} /></div>
             <div ref={body}>
                 <div aria-live="polite">
-                    <h2 className="font-heading text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-gray-950 dark:text-white sm:text-4xl">{t(path.title)}</h2>
-                    <p className="mt-2 text-[16px] leading-snug text-gray-700 dark:text-zinc-300 sm:text-lg">{t(path.text)}</p>
+                    <h2 className="max-w-[calc(100%-7.4rem)] font-heading text-[1.5rem] font-extrabold leading-[1] tracking-[-0.04em] text-gray-950 dark:text-white sm:max-w-[calc(100%-11.5rem)] sm:text-[2rem] xl:text-[2.4rem]">{t(path.title)}</h2>
+                    <p className="mt-3 text-[16px] leading-snug text-gray-700 dark:text-zinc-300 sm:text-lg">{t(path.text)}</p>
                 </div>
-                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 sm:mt-5 sm:gap-x-4">
                     {path.cta.href
                         ? <a href={path.cta.href} className={cta}>{t(path.cta.label)} {arrow}</a>
                         : <Link to={path.cta.to} onClick={() => onChooseAudience?.(path.cta.audience)} className={cta}>{t(path.cta.label)} {arrow}</Link>}
@@ -125,7 +128,7 @@ function Torch({ start, onDone }) {
  * Home hero. The stickers around the N. are the way in: pick what you are here
  * for and the card shows that one thing, with one main button.
  */
-export default function Hero({ onChooseAudience, hide = '' }) {
+export default function Hero({ onChooseAudience, hide = '', events = [] }) {
     const t = useT();
     const [picked, setPicked] = useState(PATHS[0].id);
     const [touched, setTouched] = useState(false); // stops the stickers wiggling for attention
@@ -135,6 +138,9 @@ export default function Hero({ onChooseAudience, hide = '' }) {
     const dots = useRef({ n: 0, at: 0 });
     const paths = PATHS.filter((p) => p.id !== hide);
     const path = paths.find((p) => p.id === picked) || paths[0];
+
+    const open = events.filter((e) => !e.saleClosed);
+    const event = open.find((e) => e.image) || open[0];
 
     // After hydration, so the prerendered page is the same for everyone.
     useEffect(() => {
@@ -165,7 +171,7 @@ export default function Hero({ onChooseAudience, hide = '' }) {
                 <div className="absolute inset-0 hidden dark:block" style={{ background: 'radial-gradient(55% 55% at 88% 8%, rgba(57,255,20,0.20), transparent 70%), radial-gradient(45% 50% at 0% 85%, rgba(56,189,248,0.10), transparent 70%)' }} />
             </div>
 
-            <div className="relative mx-auto grid w-full max-w-[1600px] flex-1 content-center items-center gap-x-10 px-4 pb-14 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto] lg:gap-y-8 lg:px-10 lg:py-12">
+            <div className="relative mx-auto grid w-full max-w-[1600px] flex-1 content-center items-center gap-x-10 px-4 pb-14 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto] lg:gap-y-8 lg:px-10 lg:py-7">
                 <div className="lg:self-end">
                     <h1 className="font-heading text-[14.6vw] font-extrabold leading-[0.92] tracking-[-0.045em] text-gray-950 dark:text-white sm:text-[11vw] lg:text-[min(6.4vw,13svh)] 2xl:text-[7.2rem]">
                         <span className="nb-exit-l block">{t('We make')}</span>{' '}
@@ -180,15 +186,15 @@ export default function Hero({ onChooseAudience, hide = '' }) {
                 <div role="group" aria-label={t('What are you here for?')} className="relative mx-auto mt-4 h-[228px] w-full max-w-[310px] sm:h-[300px] sm:max-w-[380px] lg:row-span-2 lg:mt-0 lg:aspect-square lg:h-auto lg:max-w-[min(68svh,580px)]">
                     <div aria-hidden="true" className="absolute inset-[12%] rounded-full bg-neon-green/25 blur-3xl dark:bg-neon-green/15" />
                     <div aria-hidden="true" className="absolute inset-x-[16%] inset-y-[8%] rounded-[2rem] border border-gray-950/10 dark:border-white/10 lg:inset-[14%] lg:rounded-[3rem]" style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '18px 18px', color: 'rgba(0,0,0,0.12)' }} />
-                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-1/2 aspect-[579/476] w-[46%] -translate-x-1/2 -translate-y-1/2 lg:w-[62%] nb-mark-${path.id}`}>
+                    <div aria-hidden="true" className={`nb-mark absolute left-1/2 top-[47%] aspect-[579/476] w-[47%] -translate-x-1/2 -translate-y-1/2 lg:top-1/2 lg:w-[70%] nb-mark-${path.id}`}>
                         <img src={newbiIcon} alt="" width="579" height="476" draggable="false" className="h-full w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.25)]" />
                         <span onClick={tapDot} className="absolute bottom-0 right-0 h-[46%] w-[38%] rounded-full" />
                     </div>
                     {paths.map((p, i) => <PathSticker key={p.id} path={p} order={i} nudge={!touched} active={p.id === path.id} onPick={pick} />)}
                 </div>
 
-                <div ref={card} className="mt-6 scroll-mb-4 scroll-mt-24 lg:mt-0 lg:max-w-[34rem] lg:self-start">
-                    <PathCard path={path} animate={touched} onChooseAudience={onChooseAudience} />
+                <div ref={card} className="mt-14 w-full scroll-mb-4 scroll-mt-28 sm:mx-auto sm:mt-16 sm:max-w-[30rem] lg:mx-0 lg:mt-0 lg:max-w-[34rem] lg:self-start lg:pt-9">
+                    <PathCard path={path} event={event} animate={touched} onChooseAudience={onChooseAudience} />
                 </div>
             </div>
             {torch && <Torch start={torch} onDone={lightsOn} />}
