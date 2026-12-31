@@ -54,6 +54,7 @@ const PayPage = lazy(() => import('./tickets/PayPage'));
 const CampusPage = lazy(() => import('./campus/CampusPage'));
 const CampusVerifyPage = lazy(() => import('./campus/VerifyPage'));
 const CampusReachPage = lazy(() => import('./campus/ReachPage'));
+const CampusCertificatePage = lazy(() => import('./campus/CertificatePage'));
 const GigLinkPage = lazy(() => import('./community/GigLinkPage'));
 
 /*
@@ -132,6 +133,7 @@ export const APP_MODULES = [
             { path: '', Component: CampusPage },
             { path: 'verify', Component: CampusVerifyPage },
             { path: 'reach', Component: CampusReachPage },
+            { path: 'certificate/:id', Component: CampusCertificatePage },
         ],
         onboarding: [],
     },

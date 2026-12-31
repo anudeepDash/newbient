@@ -25,7 +25,7 @@ export const showsApi = (action, body, opts) => call('shows', action, body, opts
 
 /* ?type=campus (api/_lib/campus.js). On the dev server the stand-in account's Campus is kept in the tab, nothing saved. */
 export const campusApi = async (action, body, opts) => {
-    if (import.meta.env.DEV && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/sampleCampus.js')).answer(action, body);
+    if (import.meta.env.DEV && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/sampleCampus.js')).answer(action, body, opts);
     return call('campus', action, body, opts);
 };
 

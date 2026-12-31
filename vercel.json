@@ -249,6 +249,17 @@
             "permanent": true
         },
         {
+            "source": "/campus/:path(.+)",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "^(www\\.)?newbi\\.live$"
+                }
+            ],
+            "destination": "https://app.newbi.live/campus/:path",
+            "permanent": false
+        },
+        {
             "source": "/ticket/:id",
             "has": [
                 {
@@ -453,6 +464,11 @@
         {
             "source": "/creator/apply",
             "destination": "/api/og?route=creator-apply"
+        },
+        {
+            "source": "/campus",
+            "missing": [{ "type": "host", "value": "^(app|admin)\\.newbi\\.live$" }],
+            "destination": "/_landing/campus/index.html"
         },
         {
             "source": "/campus",

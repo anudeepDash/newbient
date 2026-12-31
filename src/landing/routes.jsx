@@ -61,6 +61,16 @@ export const LANDING_ROUTES = [
         },
     },
     {
+        path: '/campus',
+        featureId: 'home',
+        Page: lazyPage(() => import('./pages/CampusPage.jsx')),
+        meta: {
+            title: 'Campus: student prices, tasks and brand ambassadors | newbi.live',
+            description: 'For college students: student prices on shows, tasks that earn points, and brand ambassador roles. For brands: a team of student ambassadors at colleges across India.',
+            card: 'campus',
+        },
+    },
+    {
         path: '/contact',
         featureId: 'contact',
         Page: lazyPage(() => import('../pages/Contact.jsx')),
@@ -108,7 +118,7 @@ export const findRoute = (pathname) => {
 
 export const canonicalUrl = (path) => `${SITE}${path === '/' ? '/' : path}`;
 
-const CRUMBS = { '/work': 'Our work', '/creator': 'Creators', '/contact': 'Contact', '/services': 'Services', '/what-we-do': 'What we do', '/refund-policy': 'Cancellation and Refund Policy', '/terms': 'Terms of Service', '/privacy': 'Privacy Policy' };
+const CRUMBS = { '/work': 'Our work', '/creator': 'Creators', '/campus': 'Campus', '/contact': 'Contact', '/services': 'Services', '/what-we-do': 'What we do', '/refund-policy': 'Cancellation and Refund Policy', '/terms': 'Terms of Service', '/privacy': 'Privacy Policy' };
 
 const ORGANIZATION = {
     '@type': 'Organization',

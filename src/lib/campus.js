@@ -3,6 +3,9 @@
  * Pure: no Firebase, so it's safe in any bundle.
  */
 
+/* Whether everyone can see Campus. false: only the team can (src/app/campus/launch.js). true is the launch. */
+export const CAMPUS_LIVE = true;
+
 /* Who set the task. A brand's task asks for posts about it to be marked as an ad. */
 export const TASK_KINDS = { newbi: 'Newbi', show: 'Show', brand: 'Brand', fest: 'Fest' };
 
@@ -83,6 +86,8 @@ export const readTask = (b = {}) => ({
     ends: day(b.ends),
     places: whole(b.places, 100000) || null,
     proof: PROOFS[b.proof] ? b.proof : 'photo',
+    // A brand programme's id: only its ambassadors see the task.
+    program: /^[\w-]{1,80}$/.test(String(b.program || '')) ? String(b.program) : '',
 });
 
 export const missingFromTask = (t, today) => [
@@ -101,3 +106,40 @@ export const readStudentPrice = (b) => {
     return p.price && p.code ? p : null;
 };
 export const studentPriceOn = (p, show, today) => Boolean(p?.price && p.code && !show.soldOut && (!p.until || p.until >= today) && (show.endDate || show.date) >= today);
+
+/*
+ * Brand ambassadors. A programme is one brand looking for students: they apply
+ * until `closes`, the team picks, and those picked are its ambassadors from
+ * `starts` to `ends`: its logo sits beside their name and its tasks open for them.
+ * Whoever is still one when it ends gets a certificate.
+ */
+export const readProgram = (b = {}) => ({
+    brand: clean(b.brand, 60),
+    logo: link(b.logo),
+    about: String(b.about ?? '').trim().slice(0, 800),
+    work: (Array.isArray(b.work) ? b.work : String(b.work || '').split('\n')).map(s => clean(s, 200)).filter(Boolean).slice(0, 10),
+    gets: clean(b.gets, 160),
+    ask: clean(b.ask, 160),
+    city: clean(b.city, 60),
+    places: whole(b.places, 10000),
+    closes: day(b.closes),
+    starts: day(b.starts),
+    ends: day(b.ends),
+});
+
+export const missingFromProgram = (p, today) => [
+    !p.brand && 'the brand',
+    !p.logo && 'its logo',
+    !p.work?.length && 'what they’ll do',
+    !p.gets && 'what they get',
+    !p.places && 'how many you need',
+    !p.closes && 'the last day to apply',
+    !p.starts && 'a first day',
+    !p.ends && 'a last day',
+    p.ends && p.ends < today && 'a last day that hasn’t passed',
+    p.starts && p.ends && p.starts > p.ends && 'a first day before the last day',
+    p.closes && p.ends && p.closes > p.ends && 'a last day to apply before it ends',
+].filter(Boolean);
+
+export const programOver = (p, today) => p.status === 'ended' || p.ends < today;
+export const programOpen = (p, today) => p.status === 'live' && !programOver(p, today) && p.closes >= today && (p.picked || 0) < p.places;

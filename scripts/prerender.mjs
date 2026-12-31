@@ -64,6 +64,7 @@ export async function prerender({ root = process.cwd(), log = console.log } = {}
     const pageModule = {
         '/': ['src/landing/pages/HomePage.jsx'],
         '/creator': ['src/landing/pages/CreatorPage.jsx'],
+        '/campus': ['src/landing/pages/CampusPage.jsx'],
         '/community': ['src/landing/pages/CommunityPage.jsx'],
         '/work': ['src/landing/pages/WorkPage.jsx'],
         '/contact': ['src/pages/Contact.jsx'],

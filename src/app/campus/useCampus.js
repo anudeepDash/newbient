@@ -7,15 +7,18 @@ import { campusApi } from '../../lib/showsApi';
  * Your side of Campus (api/_lib/campus.js), read once per account and kept while
  * the app is open.
  *
- *   useCampus()      → { student, colleges, error, reload }: student is null until read
- *   useCampusHome()  → { home: { tasks, prices }, error, reload }: verified students only
+ *   useCampus()      → { student, brands, colleges, error, reload }: student is null until read;
+ *                      brands are the ones you're, or were, an ambassador for
+ *   useCampusHome()  → { home: { tasks, prices, programs }, error, reload }: verified students only
  */
-const EMPTY = { uid: null, student: null, colleges: [], error: '', home: null, homeError: '' };
+const EMPTY = { uid: null, student: null, brands: [], colleges: [], error: '', home: null, homeError: '' };
 const useStore = create(() => EMPTY);
 
-export const setStudent = (student) => useStore.setState({ student, error: '', ...(student.status === 'verified' ? {} : { home: null }) });
+export const setStudent = (student) => useStore.setState({ student, error: '', ...(student.status === 'none' ? { brands: [] } : {}), ...(student.status === 'verified' ? {} : { home: null }) });
 /* A task as the server now has it, without reading the whole list again. */
 export const setTask = (task) => useStore.setState(s => (s.home ? { home: { ...s.home, tasks: s.home.tasks.map(t => (t.id === task.id ? task : t)) } } : {}));
+/* An ambassador programme after applying or stepping down. */
+export const setProgram = (program, brands) => useStore.setState(s => ({ ...(brands ? { brands } : {}), ...(s.home ? { home: { ...s.home, programs: s.home.programs.map(p => (p.id === program.id ? program : p)) } } : {}) }));
 export const setPriceTaken = (id) => useStore.setState(s => (s.home ? { home: { ...s.home, prices: s.home.prices.map(p => (p.id === id ? { ...p, mine: true } : p)) } } : {}));
 
 const forAccount = (uid) => { if (useStore.getState().uid !== uid) useStore.setState({ ...EMPTY, uid }); };
@@ -29,12 +32,12 @@ const still = (uid) => useStore.getState().uid === uid;
 
 const loadMe = (uid) => once('me', uid, async () => {
     const r = await campusApi('me', null, { method: 'GET' });
-    if (still(uid)) useStore.setState(r.ok ? { student: r.data.student, colleges: r.data.colleges || [], error: '' } : { error: r.error });
+    if (still(uid)) useStore.setState(r.ok ? { student: r.data.student, brands: r.data.brands || [], colleges: r.data.colleges || [], error: '' } : { error: r.error });
 });
 const loadHome = (uid) => once('home', uid, async () => {
     const r = await campusApi('home', null, { method: 'GET' });
     if (!still(uid)) return;
-    if (r.ok) useStore.setState({ home: { tasks: r.data.tasks, prices: r.data.prices }, student: r.data.student, homeError: '' });
+    if (r.ok) useStore.setState({ home: { tasks: r.data.tasks, prices: r.data.prices, programs: r.data.programs || [] }, student: r.data.student, brands: r.data.brands || [], homeError: '' });
     else useStore.setState({ homeError: r.error });
 });
 
@@ -43,7 +46,7 @@ export const useCampus = () => {
     const s = useStore();
     useEffect(() => { forAccount(uid); if (uid && !useStore.getState().student) loadMe(uid); }, [uid]);
     const mine = s.uid === uid ? s : EMPTY;
-    return { student: mine.student, colleges: mine.colleges, error: mine.error, reload: () => uid && loadMe(uid) };
+    return { student: mine.student, brands: mine.brands, colleges: mine.colleges, error: mine.error, reload: () => uid && loadMe(uid) };
 };
 
 export const useCampusHome = (wanted = true) => {
@@ -55,3 +58,6 @@ export const useCampusHome = (wanted = true) => {
     const mine = s.uid === uid ? s : EMPTY;
     return { home: mine.home, error: mine.homeError, reload: () => uid && loadHome(uid) };
 };
+
+/* Stepping down closes that brand's tasks too, so the list is read again. */
+export const reloadHome = () => { const { uid } = useStore.getState(); if (uid) loadHome(uid); };

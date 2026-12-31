@@ -8,6 +8,8 @@ import BadgeCheck from '../../icons/badge-check';
 import Hourglass from '../../icons/hourglass';
 import IdCard from '../../icons/id-card';
 import Megaphone from '../../icons/megaphone';
+import Award from '../../icons/award';
+import HeartHandshake from '../../icons/heart-handshake';
 import Sticker from '../../components/brand/Sticker';
 import SmoothImage from '../../components/app/SmoothImage';
 import { Button, MetaPill } from '../../components/app';
@@ -26,14 +28,15 @@ import AppNotFound from '../pages/AppNotFound';
 import PageHeader, { PageBody } from '../pages/PageHeader';
 import { EmptyState, GLASS, SectionHeader } from '../pages/parts';
 import { useCampusOn } from './launch';
-import { CampusPanel, niceDay, rupees } from './parts';
+import { BrandLogo, CampusPanel, NameWithBadges, niceDay, rupees } from './parts';
+import ProgramSheet from './ProgramSheet';
 import TaskSheet from './TaskSheet';
 import { setStudent, useCampus, useCampusHome } from './useCampus';
 
 /*
  * /campus. Before verifying: what it is, and two doors (I'm a student, I want to
  * reach students). While an ID is checked, or sent back: where it stands. Verified:
- * your Campus ID, tasks and student prices (api/_lib/campus.js).
+ * your Campus ID, tasks, brands looking for ambassadors and student prices (api/_lib/campus.js).
  */
 
 const toast = (msg, tone = 'success') => useLegacyStore.getState().addToast?.(msg, tone);
@@ -73,6 +76,7 @@ const Doors = ({ student }) => {
                             <ul className="space-y-2 text-[15px] text-gray-700 dark:text-zinc-300 lg:text-[17px]">
                                 <li className="flex gap-2.5"><BadgePercent size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Student prices, agreed with the organisers')}</li>
                                 <li className="flex gap-2.5"><Coins size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Tasks that earn you NB points')}</li>
+                                <li className="flex gap-2.5"><HeartHandshake size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Be a brand’s ambassador at your college')}</li>
                             </ul>
                             <Button size="lg" to={appPath('/campus/verify')}>{t('Verify my college')}</Button>
                         </>
@@ -84,15 +88,16 @@ const Doors = ({ student }) => {
     );
 };
 
-const CampusId = ({ s }) => {
+const CampusId = ({ s, brands }) => {
     const t = useT();
     return (
         <CampusPanel className="pt-10 sm:pt-8" artClass="right-2 top-0 w-[150px] sm:right-10 sm:w-[230px]">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{t('Campus ID')}</p>
-            <p className="mt-3 max-w-[calc(100%-8.5rem)] break-words font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:max-w-[60%] sm:text-[30px]">{s.name}</p>
+            <p className="mt-3 max-w-[calc(100%-8.5rem)] break-words font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:max-w-[60%] sm:text-[30px]"><NameWithBadges name={s.name} brands={brands} label={(b) => t('Ambassador for {brand}', { brand: b.brand })} /></p>
             <p className="mt-4 text-[15px] font-semibold sm:mt-1.5 sm:max-w-[60%]">{s.college}</p>
             <p className="text-[14px] text-gray-600 dark:text-zinc-400">{[s.course, t('Class of {year}', { year: s.gradYear })].filter(Boolean).join(' · ')}</p>
-            <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><BadgeCheck size={16} />{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
+            {brands.some(b => !b.over) && <p className="mt-2 text-[14px] font-bold sm:max-w-[60%]">{t('Ambassador for {brand}', { brand: brands.filter(b => !b.over).map(b => b.brand).join(', ') })}</p>}
+            <p className="mt-3 flex items-center gap-1.5 text-[13px] font-bold text-emerald-700 dark:text-neon-green"><BadgeCheck size={16} />{t('Verified until {date}', { date: niceDay(s.until, { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
         </CampusPanel>
     );
 };
@@ -107,6 +112,7 @@ const Task = ({ task, onOpen }) => {
         <button type="button" onClick={() => onOpen(task.id)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 text-left transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
             <span className="flex flex-wrap gap-1.5">
                 <MetaPill label={task.by || t(TASK_KINDS[task.kind])} />
+                {task.ambassadors && <MetaPill label={t('Ambassadors only')} tone="accent" />}
                 {label && <MetaPill label={t(label)} tone={tone} />}
                 {full ? <MetaPill label={t('Full')} /> : !task.mine && task.left !== null && task.left <= 20 && <MetaPill label={task.left === 1 ? t('1 place left') : t('{n} places left', { n: task.left })} tone="warn" />}
             </span>
@@ -119,6 +125,46 @@ const Task = ({ task, onOpen }) => {
                 <span className="shrink-0 text-gray-600 dark:text-zinc-400">{t('Ends {date}', { date: niceDay(task.ends) })}</span>
             </span>
         </button>
+    );
+};
+
+const ASKED = { sent: ['You’ve applied', 'default'], picked: ['You’re in', 'accent'], no: ['Not this time', 'default'] };
+
+const Program = ({ p, onOpen }) => {
+    const t = useT();
+    const [label, tone] = ASKED[p.mine?.status] || [];
+    return (
+        <button type="button" onClick={() => onOpen(p.id)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 text-left transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
+            <span className="flex items-center gap-3">
+                <BrandLogo src={p.logo} className="h-14 w-14" />
+                <span className="min-w-0">
+                    <span className="block break-words font-heading text-[18px] font-extrabold leading-[1.2] tracking-[-0.02em]">{p.brand}</span>
+                    <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{t('{from} to {to}', { from: niceDay(p.starts), to: niceDay(p.ends) })}</span>
+                </span>
+            </span>
+            <span className="text-[15px] font-bold text-emerald-700 dark:text-neon-green">{p.gets}</span>
+            <span className="mt-auto flex flex-wrap items-center gap-1.5">
+                {label ? <MetaPill label={t(label)} tone={tone} /> : (
+                    <>
+                        <MetaPill label={p.left === 1 ? t('1 place left') : t('{n} places left', { n: p.left })} tone={p.left <= 5 ? 'warn' : 'default'} />
+                        <MetaPill label={t('Apply by {date}', { date: niceDay(p.closes) })} />
+                    </>
+                )}
+            </span>
+        </button>
+    );
+};
+
+/* Programmes that have ended. Theirs to keep, so it shows even once college is over. */
+const Certificates = ({ brands }) => {
+    const t = useT();
+    const over = brands.filter(b => b.over);
+    if (!over.length) return null;
+    return (
+        <section className="space-y-3">
+            <SectionHeader title={t('Your certificates')} />
+            <div className="grid gap-3 sm:grid-cols-2">{over.map(b => <Row key={b.id} to={appPath(`/campus/certificate/${b.id}`)} icon={Award} title={b.brand} body={t('{from} to {to}', { from: niceDay(b.starts), to: niceDay(b.ends, { day: 'numeric', month: 'short', year: 'numeric' }) })} />)}</div>
+        </section>
     );
 };
 
@@ -143,14 +189,15 @@ const Failed = ({ error, onRetry }) => {
     return <EmptyState title={t('We couldn’t load this')} message={error} action={<Button variant="secondary" onClick={onRetry}>{t('Try again')}</Button>} />;
 };
 
-const Open = ({ student }) => {
+const Open = ({ student, brands }) => {
     const t = useT();
     const { home, error, reload } = useCampusHome();
     const [openId, setOpenId] = useState(null);
+    const [programId, setProgramId] = useState(null);
     const [leaving, setLeaving] = useState(false);
     const task = home?.tasks.find(x => x.id === openId) || null;
     const leave = async () => {
-        const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and the Campus tab closes. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
+        const yes = await askConfirm({ title: t('Remove your student details?'), body: t('We delete your college, course and anything you’ve sent for tasks, and the Campus tab closes. You also stop being an ambassador and lose any certificates here, so save those first. Your NB points stay.'), confirmLabel: t('Remove'), cancelLabel: t('Keep them'), danger: true });
         if (!yes) return;
         setLeaving(true);
         const r = await campusApi('leave');
@@ -165,7 +212,7 @@ const Open = ({ student }) => {
     const tasks = [...(home?.tasks || [])].sort((a, b) => place(a) - place(b));
     return (
         <>
-            <CampusId s={student} />
+            <CampusId s={student} brands={brands} />
             {!home && error ? <Failed error={error} onRetry={reload} /> : (
                 <>
                     <section className="space-y-3">
@@ -173,6 +220,14 @@ const Open = ({ student }) => {
                         {!home ? <Bones /> : tasks.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasks.map(x => <Task key={x.id} task={x} onOpen={setOpenId} />)}</div>
                             : <EmptyState icon={ClipboardCheck} title={t('No tasks right now')} message={t('New ones show up here.')} />}
                     </section>
+                    {home && (
+                        <section className="space-y-3">
+                            <SectionHeader title={t('Be a brand’s ambassador')} />
+                            {home.programs.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{home.programs.map(p => <Program key={p.id} p={p} onOpen={setProgramId} />)}</div>
+                                : <EmptyState icon={HeartHandshake} title={t('No brands looking right now')} message={t('When one wants students at your college, you can apply here.')} />}
+                        </section>
+                    )}
+                    <Certificates brands={brands} />
                     {home && (
                         <section className="space-y-3">
                             <SectionHeader title={t('Student prices')} />
@@ -184,6 +239,7 @@ const Open = ({ student }) => {
             )}
             <button type="button" onClick={leave} disabled={leaving} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{t('Remove my student details')}</button>
             <TaskSheet task={task} onClose={() => setOpenId(null)} />
+            <ProgramSheet program={home?.programs.find(x => x.id === programId) || null} onClose={() => setProgramId(null)} />
         </>
     );
 };
@@ -194,7 +250,7 @@ const CampusPage = () => {
     const on = useCampusOn();
     const authReady = useAppStore(s => s.authReady);
     const uid = useAppStore(s => s.authUser?.uid);
-    const { student, error, reload } = useCampus();
+    const { student, brands, error, reload } = useCampus();
     if (!on) return authReady ? <AppNotFound /> : null;
     const verified = student?.status === 'verified';
     return (
@@ -202,7 +258,7 @@ const CampusPage = () => {
             {verified
                 ? <PageHeader title={t('Hey,')} highlight={`${student.name.split(/\s+/)[0]}.`} />
                 : <PageHeader title={t('College,')} highlight={t('but better.')} />}
-            {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} /> : <Doors student={student} />}
+            {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} /> : <><Doors student={student} /><Certificates brands={brands} /></>}
         </PageBody>
     );
 };

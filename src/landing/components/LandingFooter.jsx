@@ -56,6 +56,7 @@ export default function LandingFooter() {
                 <nav aria-label={t('Join in')} className={col}>
                     <p className={heading}>{t('Join in')}</p>
                     <Link to="/creator" className={item}>{t('Creators')}</Link>
+                    <Link to="/campus" className={item}>{t('Campus')}</Link>
                     <Link to="/community" className={item}>{t('Community')}</Link>
                     <a href="https://artistant.in" target="_blank" rel="noopener noreferrer" className={item}>Artistant</a>
                 </nav>

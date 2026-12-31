@@ -21,7 +21,7 @@ import { useCampusOn } from './launch';
  */
 const WHO = [
     { id: 'organiser', audience: 'other', icon: Ticket, title: 'I run shows', body: 'Fill your show with students. Creators and students share it, and you can offer a student price.', ask: 'Which show, where and when?' },
-    { id: 'brand', audience: 'brand', icon: Megaphone, title: 'I’m a brand', body: 'Put your product in students’ hands, on campus, online or at a show.', ask: 'What are you launching, and when?' },
+    { id: 'brand', audience: 'brand', icon: Megaphone, title: 'I’m a brand', body: 'Get students as your ambassadors, or put your product in their hands on campus or at a show.', ask: 'What are you launching, when, and at which colleges?' },
     { id: 'fest', audience: 'college', icon: PartyPopper, title: 'I run a college fest', body: 'An artist, sponsors, registrations or help on the day.', ask: 'Which fest, when, and what do you need?' },
 ];
 
