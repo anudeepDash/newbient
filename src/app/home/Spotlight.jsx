@@ -6,7 +6,8 @@ import Navigation from '../../icons/navigation';
 import QrCode from '../../icons/qr-code';
 import Shuffle from '../../icons/shuffle';
 import Ticket from '../../icons/ticket';
-import { Button, PosterGlow, SmoothImage } from '../../components/app';
+import { Button, SmoothImage } from '../../components/app';
+import { useGlowColor } from '../../components/app/AmbientBackdrop';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
 import { brandThumb, isBrandThumb } from '../../lib/brandThumbs';
 import { sizedImage } from '../../lib/image';
@@ -31,22 +32,39 @@ import { useT } from '../../i18n';
 /* A little smaller on phones, where the lead shares the first screen with the week. */
 const LeadButton = ({ className, ...rest }) => <Button {...rest} className={cn('max-sm:h-10 max-sm:px-4 max-sm:text-[13.5px]', className)} />;
 
+/*
+ * The poster's colour carrying on out of its edge into the words, as one even wash that
+ * thins out: downwards on phones, to the right on bigger screens. Never a spot of light
+ * of its own (that's what the cards' PosterGlow does, for a picture on top).
+ */
+const Wash = ({ hsl }) => {
+    const [h, s, l] = hsl;
+    const c = a => `hsla(${Math.round(h)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%, ${a})`;
+    return (
+        <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 lg:hidden" style={{ background: `linear-gradient(to bottom, ${c(0.6)} 0%, ${c(0.6)} 48%, ${c(0.26)} 72%, ${c(0.08)} 100%)` }} />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden lg:block" style={{ background: `linear-gradient(to right, ${c(0.62)} 0%, ${c(0.62)} 44%, ${c(0.4)} 60%, ${c(0.2)} 78%, ${c(0.08)} 100%)` }} />
+        </>
+    );
+};
+
 /* corner: a small action beside the label, phones only. quiet: no row of buttons on phones. */
 const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, children }) => {
     const src = image || brandThumb(title);
+    const glow = useGlowColor(src, color);
     return (
         <section aria-label={eyebrow} className={cn('rounded-[2rem] max-sm:backdrop-blur-none', BRAND_GLASS)}>
-            <BrandLayers mark="small" from="bottom" />
-            <PosterGlow image={src} color={color} height="100%" strength={1} />
+            <BrandLayers mark="small" from="bottom" glow={!glow} />
+            {glow && <Wash hsl={glow} />}
             <div className="relative lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch">
-                <Link to={to} state={state} tabIndex={-1} aria-hidden="true" className={cn(UNFADE_FRAMED, 'relative block aspect-video overflow-hidden max-lg:[mask-image:linear-gradient(to_bottom,#000_80%,transparent)] lg:aspect-auto lg:min-h-[23rem] lg:[mask-image:linear-gradient(to_right,#000_86%,transparent)]')}>
+                <Link to={to} state={state} tabIndex={-1} aria-hidden="true" className={cn(UNFADE_FRAMED, 'relative block aspect-video overflow-hidden max-lg:[mask-image:linear-gradient(to_bottom,#000_58%,rgba(0,0,0,0.78)_70%,rgba(0,0,0,0.38)_84%,rgba(0,0,0,0.12)_94%,transparent)] lg:aspect-auto lg:min-h-[23rem] lg:[mask-image:linear-gradient(to_right,#000_58%,rgba(0,0,0,0.78)_70%,rgba(0,0,0,0.38)_84%,rgba(0,0,0,0.12)_94%,transparent)]')}>
                     <SmoothImage
                         key={src}
                         src={sizedImage(src, window.innerWidth < 640 ? 960 : 1280)}
                         placeholder={sizedImage(src, 160)}
                         alt=""
                         whole
-                        fade
+                        fade="lead"
                         fetchPriority="high"
                         className={cn('h-full w-full', isBrandThumb(src) ? 'object-contain' : 'object-cover')}
                     />

@@ -32,6 +32,12 @@ const shapeOf = (img) => {
 };
 
 const FRAME = '!absolute left-1/2 top-1/2 !-translate-x-1/2 !-translate-y-1/2 rounded-[0.7rem] !object-contain shadow-[0_14px_34px_-8px_rgba(0,0,0,0.65)] ring-1 ring-white/20';
+/* How a framed poster's wash ends: down into a card's body (`fade`), or for the lead, to the right on big screens. */
+const FADES = {
+    true: ' [mask-image:linear-gradient(to_bottom,#000_62%,transparent_90%)]',
+    lead: ' max-lg:[mask-image:linear-gradient(to_bottom,#000_62%,transparent_90%)] lg:[mask-image:linear-gradient(to_right,#000_40%,rgba(0,0,0,0.6)_58%,rgba(0,0,0,0.2)_72%,transparent_82%)]',
+};
+
 const FRAMED = { tall: `${FRAME} !h-[88%] !w-auto max-w-[92%]`, wide: `${FRAME} !h-auto !w-[92%] max-h-[88%]` };
 
 const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = false, fade = false, ...rest }) => {
@@ -73,7 +79,7 @@ const SmoothImage = ({ src, placeholder, alt = '', className, onLoad, whole = fa
                     draggable={false}
                     onLoad={(e) => { if (whole) setShape(shapeOf(e.currentTarget)); }}
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', framed ? '!h-full !w-full !scale-[1.35] !object-cover blur-xl brightness-[0.8] saturate-[1.35]' + (fade ? ' [mask-image:linear-gradient(to_bottom,#000_62%,transparent_90%)]' : '') : loaded && 'opacity-0 delay-300')}
+                    className={cn(className, '!absolute inset-0 transition-opacity duration-300', framed ? '!h-full !w-full !scale-[1.35] !object-cover blur-xl brightness-[0.8] saturate-[1.35]' + (FADES[fade] || '') : loaded && 'opacity-0 delay-300')}
                 />
             )}
             <img

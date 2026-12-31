@@ -187,6 +187,13 @@ export const usePosterColor = (url) => usePoster(url)?.main ?? null;
 /* Up to five of the poster's colours as [h, s, l] (empty while loading). */
 export const usePosterPalette = (url) => usePoster(url)?.palette ?? [];
 
+/* The colour a poster glows, as [h, s, l]: the admin's (lib/ambientColor.js), else sampled from it; null for none. */
+export const useGlowColor = (image, color) => {
+    const chosen = cleanAmbient(color);
+    const sampled = usePosterColor(chosen ? null : image);
+    return chosen === AMBIENT_OFF ? null : chosen ? hexToHsl(chosen) : sampled;
+};
+
 /*
  * A soft light in the poster's own colour, glowing out from behind a top image
  * and fading into the surface (campaign cards and the campaign popup). Only
@@ -194,10 +201,7 @@ export const usePosterPalette = (url) => usePoster(url)?.palette ?? [];
  * `color` overrides the sampled colour, or turns the glow off ('none').
  */
 export const PosterGlow = ({ image, color, className, height = '150%', strength = 1 }) => {
-    // `color`: the admin's glow colour (lib/ambientColor.js); Auto samples the poster.
-    const chosen = cleanAmbient(color);
-    const sampled = usePosterColor(chosen ? null : image);
-    const hsl = chosen === AMBIENT_OFF ? null : chosen ? hexToHsl(chosen) : sampled;
+    const hsl = useGlowColor(image, color);
     if (!hsl) return null;
     const [h, sat, l] = hsl;
     const c = (a) => `hsla(${+h.toFixed(1)}, ${+(sat * 100).toFixed(1)}%, ${+(l * 100).toFixed(1)}%, ${(a * strength).toFixed(3)})`;
