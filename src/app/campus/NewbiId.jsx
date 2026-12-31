@@ -113,9 +113,9 @@ const FullScreen = ({ s, brands, from, onClose }) => {
                 <div className="relative -mt-40 px-5 text-center">
                     <div className="relative z-10 mx-auto h-52 w-52">
                         <motion.div {...(still ? { style: { rotate: -3 } } : land(0, { scale: 0.3, rotate: -50 }, { rotate: -3, damping: 13 }))} className={cn(FRAME, 'h-full w-full rounded-[2.4rem] border-[4px] text-[104px] shadow-[5px_5px_0_#000] dark:shadow-[5px_5px_0_rgba(255,255,255,0.92)]')}><Picture name={s.name} width={480} /></motion.div>
-                        {/* The brand's patch, stamped onto the corner of the photo last. A second one goes on the other side. */}
-                        {now.slice(0, 2).map((b, i) => (
-                            <motion.div key={b.id} {...(still ? {} : land(4 + i, { scale: 2.4, rotate: 40 }, { rotate: i ? -10 : 10, damping: 14 }))} className={cn('absolute -bottom-7 h-[6.25rem] w-[6.25rem]', i ? '-left-10' : '-right-10')}><BrandPatch src={b.logo} label={t('Ambassador for {brand}', { brand: b.brand })} className="h-full w-full" /></motion.div>
+                        {/* The brand's patch, stamped onto the corner of the photo last. More than one pile up it, each tucked under the one below. */}
+                        {now.slice(0, 3).map((b, i) => (
+                            <motion.div key={b.id} {...(still ? {} : land(4 + i, { scale: 2.4, rotate: 40 }, { rotate: i % 2 ? -8 : 10, damping: 14 }))} style={{ zIndex: 3 - i, bottom: `${-1.75 + i * 3.7}rem`, right: `${-2.5 - (i % 2) * 0.6}rem` }} className="absolute h-[6.25rem] w-[6.25rem]"><BrandPatch src={b.logo} label={t('Ambassador for {brand}', { brand: b.brand })} className="h-full w-full" /></motion.div>
                         ))}
                     </div>
                     <motion.p {...land(1, { y: 26 })} className="mt-9 break-words font-heading text-[36px] font-extrabold leading-[1.08] tracking-[-0.035em]">{s.name}</motion.p>
