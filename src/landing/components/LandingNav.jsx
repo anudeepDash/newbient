@@ -17,6 +17,7 @@ const LINKS = [
     { label: 'Work', to: '/work' },
     { label: 'What we do', to: '/what-we-do' },
     { label: 'Creators', to: '/creator' },
+    { label: 'Campus', to: '/campus' },
     { label: 'Community', to: '/community' },
     { label: 'Contact', to: '/contact' },
 ];

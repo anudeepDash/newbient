@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import GraduationCap from '../../icons/graduation-cap';
 import IdCard from '../../icons/id-card';
+import HeartHandshake from '../../icons/heart-handshake';
 import ClipboardCheck from '../../icons/clipboard-check';
 import Plus from '../../icons/plus';
 import Mail from '../../icons/mail';
@@ -9,15 +10,17 @@ import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLay
 import Sheet from '../../components/admin/Sheet';
 import ThemedDate from '../../components/admin/ThemedDate';
 import CityInput from '../../components/admin/CityInput';
+import GlassSelect from '../../components/ui/GlassSelect';
+import { ProgramEditor, ProgramSheet, PersonSheet, programState } from '../../components/admin/campus/Ambassadors';
 import { Badge, Button, EmptyState, Panel, SearchInput, SegmentedTabs, StatTile } from '../../components/admin/ui';
 import { Choice, Field, areaCls, fieldCls } from '../../components/admin/uploads/UploadKit';
-import { MAX_TASK_POINTS, PROOFS, TASK_KINDS, missingFromTask, readTask } from '../../lib/campus';
+import { MAX_TASK_POINTS, PROOFS, TASK_KINDS, missingFromTask, programOver, readTask } from '../../lib/campus';
 import { campusApi } from '../../lib/showsApi';
 import { useStore } from '../../lib/store';
 
 /*
  * Newbi Campus for the team (api/_lib/campus.js): student IDs and finished tasks to
- * check, the tasks themselves, who's verified, and which email endings are a college's.
+ * check, the tasks themselves, brands' ambassadors, who's verified, and which email endings are a college's.
  * Student prices are set on each show, in Listed shows.
  */
 
@@ -140,10 +143,10 @@ const EntrySheet = ({ entry, onClose, onDone }) => {
     );
 };
 
-const EMPTY = { title: '', kind: 'newbi', by: '', about: '', steps: '', link: '', points: '', extra: '', city: '', ends: '', places: '', proof: 'photo' };
+const EMPTY = { title: '', kind: 'newbi', by: '', about: '', steps: '', link: '', points: '', extra: '', city: '', ends: '', places: '', proof: 'photo', program: '' };
 const options = (map, label = (v) => v) => Object.entries(map).map(([value, v]) => ({ value, label: label(v) }));
 
-const TaskEditor = ({ open, task, today, onClose, onDone }) => {
+const TaskEditor = ({ open, task, programs, today, onClose, onDone }) => {
     const [form, setForm] = useState(EMPTY);
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
@@ -155,12 +158,15 @@ const TaskEditor = ({ open, task, today, onClose, onDone }) => {
     const set = (key) => (e) => setForm(f => ({ ...f, [key]: e?.target ? e.target.value : e }));
     const missing = missingFromTask(readTask(form), today);
     const live = task?.status === 'live';
+    // Only a running programme has anyone to see its tasks; a task already on one keeps it.
+    const running = programs.filter(p => p.id === form.program || (p.status === 'live' && !programOver(p, today)));
+    const setProgram = (e) => { const p = programs.find(x => x.id === e.target.value); setForm(f => ({ ...f, program: p?.id || '', by: p?.brand || f.by })); };
     const save = async (go) => {
         setBusy(go ? 'live' : 'draft'); setError('');
         const r = await campusApi('admin-task-save', { id: task?.id, task: form, live: go });
         setBusy('');
         if (!r.ok) { setError(r.error); return; }
-        toast(go ? 'It’s live for verified students.' : 'Saved.');
+        toast(go ? (form.program ? 'It’s live for the ambassadors.' : 'It’s live for verified students.') : 'Saved.');
         onDone();
         onClose();
     };
@@ -177,7 +183,7 @@ const TaskEditor = ({ open, task, today, onClose, onDone }) => {
         <Sheet
             open={open}
             onClose={onClose}
-            title={task ? 'Edit task' : 'New task'}
+            title={task?.id ? 'Edit task' : 'New task'}
             footer={(
                 <div className="w-full space-y-2.5">
                     <Problem>{error}</Problem>
@@ -191,8 +197,16 @@ const TaskEditor = ({ open, task, today, onClose, onDone }) => {
         >
             <div className="space-y-5">
                 <Field label="Title"><input className={fieldCls} value={form.title} onChange={set('title')} maxLength={90} placeholder="Share Nightshift in your class group" /></Field>
-                <Field label="Who it’s for"><Choice value={form.kind} onChange={set('kind')} options={options(TASK_KINDS)} /></Field>
-                {form.kind !== 'newbi' && <Field label={{ show: 'Show', brand: 'Brand', fest: 'Fest' }[form.kind]} hint={form.kind === 'brand' ? 'Students are asked to mark any post as an ad' : undefined}><input className={fieldCls} value={form.by} onChange={set('by')} /></Field>}
+                <Field label="Who it’s for"><Choice value={form.kind} onChange={kind => setForm(f => ({ ...f, kind, program: kind === 'brand' ? f.program : '' }))} options={options(TASK_KINDS)} /></Field>
+                {form.kind !== 'newbi' && <Field label={{ show: 'Show', brand: 'Brand', fest: 'Fest' }[form.kind]} hint={form.kind === 'brand' ? 'Students are asked to mark any post as an ad' : undefined}><input className={fieldCls} value={form.by} onChange={set('by')} disabled={Boolean(form.program)} /></Field>}
+                {form.kind === 'brand' && running.length > 0 && (
+                    <Field label="Who sees it">
+                        <GlassSelect className={fieldCls} aria-label="Who sees it" value={form.program} onChange={setProgram}>
+                            <option value="">Every verified student</option>
+                            {running.map(p => <option key={p.id} value={p.id}>Only {p.brand}’s ambassadors</option>)}
+                        </GlassSelect>
+                    </Field>
+                )}
                 <Field label="What to do" hint="One step per line"><textarea rows={4} className={areaCls} value={form.steps} onChange={set('steps')} placeholder={'Share the show page in one group you’re in.\nSend a screenshot here.'} /></Field>
                 <Field label="More about it" optional><textarea rows={3} className={areaCls} value={form.about} onChange={set('about')} /></Field>
                 <Field label="Link to open" optional><input type="url" className={fieldCls} value={form.link} onChange={set('link')} placeholder="https://" /></Field>
@@ -260,6 +274,9 @@ const CampusManager = () => {
     const [entry, setEntry] = useState(null);
     const [task, setTask] = useState(null); // null | 'new' | a task
     const [domains, setDomains] = useState(false);
+    const [programId, setProgramId] = useState(null);
+    const [editing, setEditing] = useState(null); // null | 'new' | a programme
+    const [person, setPerson] = useState(null);
     const load = useCallback(async () => {
         const r = await campusApi('admin-list', {});
         if (r.ok) { setData(r.data); setError(''); } else setError(r.error);
@@ -272,40 +289,50 @@ const CampusManager = () => {
         return (data?.students || []).filter(s => !q || [s.name, s.college, s.city, s.course].some(v => String(v || '').toLowerCase().includes(q)));
     }, [data, search]);
     const stateOf = (t) => (t.status === 'live' && t.ends < today ? ['Over', 'gray'] : { live: ['Live', 'green'], draft: ['Draft', 'amber'], closed: ['Closed', 'gray'] }[t.status]);
-    const waiting = data ? data.pending.length + data.entries.length : 0;
+    const programs = data?.programs || [];
+    const people = data?.ambassadors || [];
+    const programOf = (id) => programs.find(p => p.id === id) || null;
+    const applied = people.filter(a => { const p = programOf(a.program); return a.status === 'sent' && p && !programOver(p, today); });
+    const waiting = data ? data.pending.length + data.entries.length + applied.length : 0;
     const liveTasks = (data?.tasks || []).filter(t => stateOf(t)[0] === 'Live').length;
 
     return (
         <AdminCommunityHubLayout
-            studioHeader={{ title: 'Campus', icon: GraduationCap, description: 'Verified students and their tasks' }}
+            studioHeader={{ title: 'Campus', icon: GraduationCap, description: 'Verified students, their tasks and brand ambassadors' }}
             action={(
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     <Button className="h-11 flex-1 sm:flex-none" disabled={!data} onClick={() => setDomains(true)}><Mail size={15} /> College emails</Button>
-                    <Button variant="accent" className="h-11 flex-1 sm:flex-none" disabled={!data} onClick={() => setTask('new')}><Plus size={15} /> New task</Button>
+                    {tab === 'ambassadors' ? <Button variant="accent" className="h-11 flex-1 sm:flex-none" disabled={!data} onClick={() => setEditing('new')}><Plus size={15} /> New programme</Button>
+                        : <Button variant="accent" className="h-11 flex-1 sm:flex-none" disabled={!data} onClick={() => setTask('new')}><Plus size={15} /> New task</Button>}
                 </div>
             )}
         >
             {error ? <Panel className="flex items-center justify-between gap-3 p-4 text-[13px] font-semibold text-red-700 dark:text-red-300"><span>{error}</span><Button className="h-10" onClick={load}>Try again</Button></Panel>
                 : !data ? <Panel className="p-8 text-center text-[13px] text-gray-500">Loading Campus…</Panel> : (
                     <div className="space-y-5">
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                            <StatTile icon={IdCard} tone="amber" label="To check" value={waiting} hint="Student IDs and finished tasks" onClick={() => setTab('check')} active={tab === 'check'} />
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                            <StatTile icon={IdCard} tone="amber" label="To check" value={waiting} onClick={() => setTab('check')} active={tab === 'check'} />
                             <StatTile icon={GraduationCap} tone="green" label="Verified students" value={data.students.length} onClick={() => setTab('students')} active={tab === 'students'} />
-                            <StatTile icon={ClipboardCheck} tone="blue" label="Live tasks" value={liveTasks} onClick={() => setTab('tasks')} active={tab === 'tasks'} className="col-span-2 lg:col-span-1" />
+                            <StatTile icon={ClipboardCheck} tone="blue" label="Live tasks" value={liveTasks} onClick={() => setTab('tasks')} active={tab === 'tasks'} />
+                            <StatTile icon={HeartHandshake} tone="violet" label="Ambassadors" value={people.filter(a => a.status === 'picked' && programOf(a.program) && !programOver(programOf(a.program), today)).length} onClick={() => setTab('ambassadors')} active={tab === 'ambassadors'} />
                         </div>
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                            <SegmentedTabs value={tab} onChange={setTab} className="self-start" items={[{ value: 'check', label: 'To check', count: waiting }, { value: 'tasks', label: 'Tasks', count: data.tasks.length }, { value: 'students', label: 'Students', count: data.students.length }]} />
+                            <SegmentedTabs value={tab} onChange={setTab} className="carousel-scrollbar max-w-full self-start overflow-x-auto [&>*]:shrink-0" items={[{ value: 'check', label: 'To check', count: waiting }, { value: 'tasks', label: 'Tasks', count: data.tasks.length }, { value: 'ambassadors', label: 'Ambassadors', count: programs.length }, { value: 'students', label: 'Students', count: data.students.length }]} />
                             {tab === 'students' && <SearchInput value={search} onChange={setSearch} placeholder="Search name or college" className="sm:w-80" />}
                         </div>
                         {tab === 'check' && (waiting ? (
                             <List>
                                 {data.pending.map(s => <Item key={s.uid} title={s.name} detail={[s.college, `sent ${niceDate(s.askedAt)}`].join(' · ')} badge="Student ID" tone="amber" onClick={() => setStudent(s)} />)}
                                 {data.entries.map(e => <Item key={e.id} title={e.title} detail={[e.name, e.college, `sent ${niceDate(e.at)}`].join(' · ')} badge="Task" tone="blue" onClick={() => setEntry(e)} />)}
+                                {applied.map(a => <Item key={a.id} title={a.name} detail={[a.college, `for ${a.brand}`, `sent ${niceDate(a.at)}`].join(' · ')} badge="Ambassador" tone="violet" onClick={() => setPerson(a)} />)}
                             </List>
-                        ) : <Panel><EmptyState icon={ClipboardCheck} title="All checked" description="Student IDs and finished tasks land here." /></Panel>)}
+                        ) : <Panel><EmptyState icon={ClipboardCheck} title="All checked" description="Student IDs, finished tasks and ambassador applications land here." /></Panel>)}
                         {tab === 'tasks' && (data.tasks.length ? (
-                            <List>{data.tasks.map(t => { const [label, tone] = stateOf(t); return <Item key={t.id} title={t.title} detail={[t.by || TASK_KINDS[t.kind], t.city || 'Every city', t.ends && `ends ${niceDate(t.ends)}`, `${t.done || 0} done${t.places ? ` of ${t.places}` : ''}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setTask(t)} />; })}</List>
+                            <List>{data.tasks.map(t => { const [label, tone] = stateOf(t); return <Item key={t.id} title={t.title} detail={[t.by || TASK_KINDS[t.kind], t.program && 'ambassadors only', t.city || 'Every city', t.ends && `ends ${niceDate(t.ends)}`, `${t.done || 0} done${t.places ? ` of ${t.places}` : ''}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setTask(t)} />; })}</List>
                         ) : <Panel><EmptyState icon={ClipboardCheck} title="No tasks yet" description="Write one, and verified students see it in their Campus tab." action={<Button variant="accent" className="h-11" onClick={() => setTask('new')}><Plus size={14} /> New task</Button>} /></Panel>)}
+                        {tab === 'ambassadors' && (programs.length ? (
+                            <List>{programs.map(p => { const [label, tone] = programState(p, today); const n = applied.filter(a => a.program === p.id).length; return <Item key={p.id} title={p.brand} detail={[p.places ? `${p.picked} of ${p.places} picked` : '', n && `${n} waiting`, p.ends && `${p.status === 'ended' ? 'ended' : 'ends'} ${niceDate(p.ends)}`].filter(Boolean).join(' · ')} badge={label} tone={tone} onClick={() => setProgramId(p.id)} />; })}</List>
+                        ) : <Panel><EmptyState icon={HeartHandshake} title="No programmes yet" description="Add a brand that wants students as its ambassadors. They apply in Campus and you pick." action={<Button variant="accent" className="h-11" onClick={() => setEditing('new')}><Plus size={14} /> New programme</Button>} /></Panel>)}
                         {tab === 'students' && (students.length ? (
                             <List>{students.map(s => <Item key={s.uid} title={s.name} detail={[s.college, s.course, s.city].filter(Boolean).join(' · ')} badge={s.status === 'ended' ? 'Ended' : `Until ${niceDate(s.until)}`} tone={s.status === 'ended' ? 'gray' : 'green'} onClick={() => setStudent(s)} />)}</List>
                         ) : <Panel><EmptyState icon={GraduationCap} title={search ? 'Nobody by that name' : 'No verified students yet'} /></Panel>)}
@@ -313,7 +340,11 @@ const CampusManager = () => {
                 )}
             <StudentSheet student={student} onClose={() => setStudent(null)} onDone={load} />
             <EntrySheet entry={entry} onClose={() => setEntry(null)} onDone={load} />
-            <TaskEditor open={Boolean(task)} task={task === 'new' ? null : task} today={today} onClose={() => setTask(null)} onDone={load} />
+            <TaskEditor open={Boolean(task)} task={task === 'new' ? null : task} programs={programs} today={today} onClose={() => setTask(null)} onDone={load} />
+            {/* One sheet at a time: opening a person, the form or a task closes the programme. */}
+            <ProgramSheet program={programOf(programId)} people={people} today={today} onClose={() => setProgramId(null)} onDone={load} onEdit={p => { setProgramId(null); setEditing(p); }} onPerson={a => { setProgramId(null); setPerson(a); }} onTask={p => { setProgramId(null); setTask({ kind: 'brand', by: p.brand, program: p.id }); }} />
+            <ProgramEditor open={Boolean(editing)} program={editing === 'new' ? null : editing} today={today} onClose={() => setEditing(null)} onDone={load} />
+            <PersonSheet person={person} program={person ? programOf(person.program) : null} people={people} today={today} onClose={() => setPerson(null)} onDone={load} />
             <DomainsSheet open={domains} domains={data?.domains} onClose={() => setDomains(false)} onDone={load} />
         </AdminCommunityHubLayout>
     );

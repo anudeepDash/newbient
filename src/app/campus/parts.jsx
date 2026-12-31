@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
 import { INPUT, ERROR_RING } from '../../components/app/controls';
 import SuggestInput from '../../components/ui/SuggestInput';
+import { sizedImage } from '../../lib/image';
 
 /*
  * A Newbi panel with the campus standing on its corner, its tower breaking out of
@@ -19,6 +20,37 @@ export const CampusPanel = ({ children, className, artClass, as: Tag = 'section'
         <img src={art} alt="" width={720} height={602} className={cn('pointer-events-none absolute select-none drop-shadow-[0_14px_18px_rgba(0,0,0,0.28)]', artClass)} />
     </Tag>
 );
+
+/* A brand's logo, whole, on white so any logo reads in light and dark. */
+export const BrandLogo = ({ src, name = '', className }) => (
+    <span className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 ring-1 ring-black/10', className)}>
+        <img src={sizedImage(src, 160)} alt={name} className="h-full w-full object-contain" />
+    </span>
+);
+
+/*
+ * A name with the badge an ambassador wears beside it: one logo for each brand
+ * they're with now. The badge stays on the line of the last word.
+ */
+export const NameWithBadges = ({ name, brands, label }) => {
+    const on = brands.filter(b => !b.over);
+    if (!on.length) return name;
+    const words = name.split(/\s+/);
+    const last = words.pop();
+    return (
+        <>
+            {words.length > 0 && `${words.join(' ')} `}
+            <span className={cn(last.length <= 12 && on.length <= 2 && 'whitespace-nowrap')}>
+                {last}
+                {on.map(b => (
+                    <span key={b.id} title={label(b)} className="ml-2 inline-flex align-[-0.28em]">
+                        <BrandLogo src={b.logo} name={label(b)} className="h-[1.35em] w-[1.35em] rounded-full p-[0.18em] ring-2 ring-emerald-500 dark:ring-neon-green" />
+                    </span>
+                ))}
+            </span>
+        </>
+    );
+};
 
 /* A labelled field with suggestions, matching TextInput. */
 export const SuggestField = ({ label, error, hint, id, ...props }) => (

@@ -10,12 +10,17 @@
  *   POST …&action=leave                             removes your student details
  *   POST …&action=task-send    { id, text | link | photo }
  *   POST …&action=price        { id }               the student code for one show
+ *   POST …&action=ambassador-apply { id, why, answer, instagram }   to be a brand's ambassador
+ *   POST …&action=ambassador-leave { id }           takes back an application, or steps down
+ *   GET  …&action=certificate&id=                   what's on your certificate, once a programme has ended
  *   POST …&action=admin-…      the team's screens (CAMPUS_ROLES)
  *
  * Collections, written and read only here (firestore.rules denies them):
  *   campus_students/{uid}, campus_codes/{uid}, campus_mail/{hash of address},
  *   campus_tasks/{id}, campus_entries/{task_uid}, campus_claims/{show_uid},
- *   campus_prices/{show} (how many took a price), campus_config/colleges.
+ *   campus_prices/{show} (how many took a price), campus_config/colleges,
+ *   campus_programs/{id} (a brand looking for ambassadors),
+ *   campus_ambassadors/{program_uid} (who applied: sent, picked or no).
  *
  * What we keep about a student: name, college, course, city, the year they
  * finish, and that they're verified. A college address is kept only as a hash,
@@ -30,7 +35,7 @@ import { FieldValue, getDb, istDate, nowIso } from './db.js';
 import { deletePrivate, readPrivate, savePrivate } from './media.js';
 import { addPoints, readPoints } from './nbPoints.js';
 import { isNear } from '../../src/lib/cityGeo.js';
-import { ID_KEEP_DAYS, PROOFS, collegeEmail, collegeKey, emailDomain, missingFromTask, readStudent, readTask, studentPriceOn, verifiedUntil } from '../../src/lib/campus.js';
+import { ID_KEEP_DAYS, PROOFS, collegeEmail, collegeKey, emailDomain, missingFromProgram, missingFromTask, programOpen, programOver, readProgram, readStudent, readTask, studentPriceOn, verifiedUntil } from '../../src/lib/campus.js';
 
 // The same people who can open WhatsApp and outreach: they see ID photos.
 export const CAMPUS_ROLES = ['founder', 'super_admin', 'developer', 'admin'];
@@ -38,6 +43,8 @@ export const CAMPUS_ROLES = ['founder', 'super_admin', 'developer', 'admin'];
 const STUDENTS = 'campus_students';
 const TASKS = 'campus_tasks';
 const ENTRIES = 'campus_entries';
+const PROGRAMS = 'campus_programs';
+const PEOPLE = 'campus_ambassadors';
 const CODE_MS = 10 * 60 * 1000;
 const RESEND_MS = 45 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -80,11 +87,11 @@ const showCampus = (tx, db, uid, on, s) => tx.set(db.collection('users').doc(uid
 }, { merge: true });
 
 const me = async (db, uid, { today }) => {
-    const [snap, colleges] = await Promise.all([db.collection(STUDENTS).doc(uid).get(), knownColleges(db)]);
+    const [snap, colleges, brands] = await Promise.all([db.collection(STUDENTS).doc(uid).get(), knownColleges(db), brandsOf(db, uid, today)]);
     const s = snap.data();
     // The year is up: the tab goes until they verify again.
     if (statusOf(s, today) === 'ended') await db.collection('users').doc(uid).set({ capabilities: { campus: false } }, { merge: true });
-    return { student: publicStudent(s, today), colleges: [...new Set(Object.values(colleges))].filter(Boolean).sort() };
+    return { student: publicStudent(s, today), brands, colleges: [...new Set(Object.values(colleges))].filter(Boolean).sort() };
 };
 
 const detailsFrom = (body, today) => {
@@ -195,13 +202,23 @@ const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) 
     return { student: publicStudent(s, today) };
 };
 
+const ringTeam = async (db, title, message) => {
+    const admins = await db.collection('admins').get();
+    await Promise.all(admins.docs.map(d => d.data()).filter(a => a.uid && CAMPUS_ROLES.includes(a.role)).map(a => db.collection('notifications').add({
+        userId: a.uid, type: 'info', title, message, content: message, link: '/admin/campus', image: '', isRead: false, createdAt: nowIso(),
+    })));
+};
+
 /* One line in the bell for the team, only when nobody else is already waiting. */
 const tellTeamDefault = async (db, s) => {
     if ((await db.collection(STUDENTS).where('status', '==', 'pending').limit(2).get()).size > 1) return;
-    const admins = await db.collection('admins').get();
-    await Promise.all(admins.docs.map(d => d.data()).filter(a => a.uid && CAMPUS_ROLES.includes(a.role)).map(a => db.collection('notifications').add({
-        userId: a.uid, type: 'info', title: 'A student ID to check', message: `${s.name}, ${s.college}`, content: `${s.name}, ${s.college}`, link: '/admin/campus', image: '', isRead: false, createdAt: nowIso(),
-    })));
+    await ringTeam(db, 'A student ID to check', `${s.name}, ${s.college}`);
+};
+/* The same for ambassadors: the first one waiting on each programme. */
+const tellWaitingDefault = async (db, a) => {
+    const rows = await db.collection(PEOPLE).where('program', '==', a.program).get();
+    if (rows.docs.filter(d => d.data().status === 'sent').length > 1) return;
+    await ringTeam(db, `Someone wants to be ${a.brand}’s ambassador`, `${a.name}, ${a.college}`);
 };
 
 /*
@@ -213,12 +230,17 @@ const leave = async (db, body, uid, { today, removeFile }) => {
     const s = (await db.collection(STUDENTS).doc(uid).get()).data();
     if (s?.idFile) await removeFile(s.idFile);
     const codeRef = db.collection('campus_codes').doc(uid);
-    const [mails, entries, codes] = await Promise.all([
+    const [mails, entries, codes, asked] = await Promise.all([
         db.collection('campus_mail').where('uid', '==', uid).get(),
         db.collection(ENTRIES).where('uid', '==', uid).get(),
         codeRef.get(),
+        db.collection(PEOPLE).where('uid', '==', uid).get(),
     ]);
     const batch = db.batch();
+    for (const d of asked.docs) {
+        batch.delete(d.ref);
+        if (d.data().status === 'picked') batch.set(db.collection(PROGRAMS).doc(d.data().program), { picked: FieldValue.increment(-1) }, { merge: true });
+    }
     for (const d of entries.docs) {
         const e = d.data();
         if (e.status === 'done') batch.set(d.ref, { task: e.task, uid, title: e.title, points: e.points, status: 'done', checkedAt: e.checkedAt });
@@ -231,35 +253,110 @@ const leave = async (db, body, uid, { today, removeFile }) => {
     batch.delete(db.collection(STUDENTS).doc(uid));
     batch.set(db.collection('users').doc(uid), { capabilities: { campus: false } }, { merge: true });
     await batch.commit();
-    return { student: publicStudent(null, today) };
+    return { student: publicStudent(null, today), brands: [] };
+};
+
+// ── brand ambassadors ───────────────────────────────────────────────────────
+
+const personRef = (db, program, uid) => db.collection(PEOPLE).doc(`${program}_${uid}`);
+
+/* The brands someone is, or was, an ambassador for. Open to them after college too, so the certificate stays theirs. */
+const brandsOf = async (db, uid, today, rows = null) => {
+    const mine = (rows || (await db.collection(PEOPLE).where('uid', '==', uid).limit(100).get()).docs.map(d => d.data())).filter(a => a.status === 'picked');
+    const programs = await Promise.all(mine.map(a => db.collection(PROGRAMS).doc(a.program).get()));
+    return programs.filter(p => p.exists).map(p => {
+        const { brand, logo, starts, ends, status } = p.data();
+        return { id: p.id, brand, logo, starts, ends, over: programOver({ status, ends }, today) };
+    }).sort((a, b) => b.ends.localeCompare(a.ends));
+};
+
+const publicProgram = (id, p, a, today) => ({
+    id, ...Object.fromEntries(['brand', 'logo', 'about', 'work', 'gets', 'ask', 'city', 'closes', 'starts', 'ends'].map(k => [k, p[k]])),
+    left: Math.max(0, p.places - (p.picked || 0)), open: programOpen(p, today), mine: a ? { status: a.status } : null,
+});
+
+const ambassadorApply = async (db, body, uid, { today, tellWaiting }) => {
+    const s = await requireStudent(db, uid, today);
+    const id = idOf(body.id);
+    const why = String(body.why ?? '').trim().slice(0, 600);
+    const answer = String(body.answer ?? '').trim().slice(0, 600);
+    const handle = str(body.instagram, 200).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+    if (why.length < 20) throw new CampusError('VALIDATION', 'Tell us a little more about why you.');
+    if (handle && !/^[\w.]{1,30}$/.test(handle)) throw new CampusError('VALIDATION', 'That doesn’t look like an Instagram name.');
+    const [ref, mine] = [db.collection(PROGRAMS).doc(id), personRef(db, id, uid)];
+    const out = await db.runTransaction(async (tx) => {
+        const [p, had] = [(await tx.get(ref)).data(), (await tx.get(mine)).exists];
+        if (had) throw new CampusError('ALREADY', 'You’ve already applied to this one.', 409);
+        if (!p || !programOpen(p, today)) throw new CampusError('OVER', 'This one isn’t taking applications any more.', 410);
+        if (p.ask && !answer) throw new CampusError('VALIDATION', 'Answer the brand’s question too.');
+        const a = { program: id, uid, brand: p.brand, name: s.name, college: s.college, course: s.course || '', city: s.city, gradYear: s.gradYear, why, answer, instagram: handle, status: 'sent', done: 0, at: nowIso() };
+        tx.set(mine, a);
+        return { a, program: publicProgram(id, p, a, today) };
+    });
+    await tellWaiting(db, out.a).catch(e => console.warn('[campus] team not told:', e.message));
+    return { program: out.program };
+};
+
+/* Before it ends only: after that there's nothing to step down from, and the certificate is theirs. */
+const ambassadorLeave = async (db, body, uid, { today }) => {
+    const id = idOf(body.id);
+    const [ref, mine] = [db.collection(PROGRAMS).doc(id), personRef(db, id, uid)];
+    const program = await db.runTransaction(async (tx) => {
+        const [p, a] = [(await tx.get(ref)).data(), (await tx.get(mine)).data()];
+        if (!p || !a || a.status === 'no' || programOver(p, today)) throw new CampusError('OVER', 'There’s nothing to take back here.', 409);
+        const picked = Math.max(0, (p.picked || 0) - (a.status === 'picked' ? 1 : 0));
+        tx.delete(mine);
+        if (a.status === 'picked') tx.update(ref, { picked });
+        return publicProgram(id, { ...p, picked }, null, today);
+    });
+    return { program, brands: await brandsOf(db, uid, today) };
+};
+
+const certificate = async (db, uid, { today, query }) => {
+    const id = idOf(query.id);
+    const [p, a] = [(await db.collection(PROGRAMS).doc(id).get()).data(), (await personRef(db, id, uid).get()).data()];
+    if (!p || a?.status !== 'picked') throw new CampusError('NOT_FOUND', 'There’s no certificate here.', 404);
+    if (!programOver(p, today)) throw new CampusError('NOT_YET', 'Your certificate is ready when the programme ends.', 409);
+    return { certificate: { id, brand: p.brand, logo: p.logo, starts: p.starts, ends: p.ends, name: a.name, college: a.college, done: a.done || 0 } };
 };
 
 // ── the Campus tab ──────────────────────────────────────────────────────────
 
 const publicTask = (id, t, entry) => ({
     id, ...Object.fromEntries(['title', 'kind', 'by', 'about', 'steps', 'link', 'points', 'extra', 'ends', 'proof'].map(k => [k, t[k]])),
+    ambassadors: Boolean(t.program),
     left: t.places ? Math.max(0, t.places - (t.taken || 0)) : null,
     mine: entry ? { status: entry.status, note: entry.status === 'again' ? entry.note || '' : '' } : null,
 });
 
 const home = async (db, uid, { today }) => {
     const s = await requireStudent(db, uid, today);
-    const [tasks, entries, shows, claims, taken] = await Promise.all([
+    const [tasks, entries, shows, claims, taken, programs, asked] = await Promise.all([
         db.collection(TASKS).where('status', '==', 'live').limit(200).get(),
         db.collection(ENTRIES).where('uid', '==', uid).limit(300).get(),
         db.collection('show_listings').where('status', '==', 'live').limit(600).get(),
         db.collection('campus_claims').where('uid', '==', uid).limit(300).get(),
         db.collection('campus_prices').limit(600).get(),
+        db.collection(PROGRAMS).where('status', '==', 'live').limit(100).get(),
+        db.collection(PEOPLE).where('uid', '==', uid).limit(100).get(),
     ]);
+    const asks = new Map(asked.docs.map(d => [d.data().program, d.data()]));
+    const running = programs.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !programOver(p, today));
+    const mineToDo = new Set(running.filter(p => asks.get(p.id)?.status === 'picked').map(p => p.id));
     const mine = new Map(entries.docs.map(d => [d.data().task, d.data()]));
     const had = new Set(claims.docs.map(d => d.data().show));
     const count = new Map(taken.docs.map(d => [d.id, d.data().taken || 0]));
     const near = (city) => !city || !s.city || isNear(city, s.city);
     return {
         student: publicStudent(s, today),
+        brands: await brandsOf(db, uid, today, [...asks.values()]),
+        // Ones they can apply to near them, and ones they've applied to. An answer of no stays until applications close.
+        programs: running.filter(p => (asks.has(p.id) ? asks.get(p.id).status !== 'no' || p.closes >= today : near(p.city) && programOpen(p, today)))
+            .sort((a, b) => a.closes.localeCompare(b.closes))
+            .map(({ id, ...p }) => publicProgram(id, p, asks.get(id), today)),
         // Theirs to do now, and ones they've already sent. Soonest to end first.
         tasks: tasks.docs.map(d => ({ id: d.id, ...d.data() }))
-            .filter(t => t.ends >= today && (mine.has(t.id) || near(t.city)))
+            .filter(t => t.ends >= today && (mine.has(t.id) || (t.program ? mineToDo.has(t.program) : near(t.city))))
             .sort((a, b) => a.ends.localeCompare(b.ends))
             .map(({ id, ...t }) => publicTask(id, t, mine.get(id))),
         prices: shows.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -298,10 +395,15 @@ const taskSend = async (db, body, uid, { today }) => {
     return db.runTransaction(async (tx) => {
         const [t, had] = [(await tx.get(ref)).data(), (await tx.get(mine)).data()];
         if (!t || t.status !== 'live' || t.ends < today) throw new CampusError('OVER', 'This task is over.', 410);
+        if (t.program) {
+            const [p, a] = [(await tx.get(db.collection(PROGRAMS).doc(t.program))).data(), (await tx.get(personRef(db, t.program, uid))).data()];
+            if (a?.status !== 'picked') throw new CampusError('FORBIDDEN', 'This task is for the brand’s ambassadors.', 403);
+            if (!p || programOver(p, today)) throw new CampusError('OVER', 'This task is over.', 410);
+        }
         if (had && had.status !== 'again') throw new CampusError('ALREADY', had.status === 'done' ? 'You’ve already done this one.' : 'You’ve already sent this one. We’re checking it.', 409);
         if (t.places && (t.taken || 0) >= t.places) throw new CampusError('FULL', 'All the places on this task are taken.', 409);
         const proof = readProof(t, body);
-        const entry = { task: id, uid, title: t.title, points: t.points || 0, name: s.name, college: s.college, status: 'sent', proof, note: '', at: nowIso() };
+        const entry = { task: id, uid, title: t.title, points: t.points || 0, name: s.name, college: s.college, status: 'sent', proof, note: '', at: nowIso(), ...(t.program ? { program: t.program } : {}) };
         tx.set(mine, entry);
         tx.update(ref, { taken: (t.taken || 0) + 1 });
         return { task: publicTask(id, { ...t, taken: (t.taken || 0) + 1 }, entry) };
@@ -331,12 +433,14 @@ const price = async (db, body, uid, { today }) => {
 const adminStudent = (d, today) => { const s = d.data(); return { uid: d.id, ...publicStudent(s, today), method: s.method, askedAt: s.askedAt, verifiedAt: s.verifiedAt || null, hasId: Boolean(s.idFile) }; };
 
 const adminList = async (db, body, { today }) => {
-    const [pending, done, tasks, sent, domains] = await Promise.all([
+    const [pending, done, tasks, sent, domains, programs, people] = await Promise.all([
         db.collection(STUDENTS).where('status', '==', 'pending').limit(200).get(),
         db.collection(STUDENTS).where('status', '==', 'verified').limit(1000).get(),
         db.collection(TASKS).limit(300).get(),
         db.collection(ENTRIES).where('status', '==', 'sent').limit(300).get(),
         knownColleges(db),
+        db.collection(PROGRAMS).limit(300).get(),
+        db.collection(PEOPLE).limit(3000).get(),
     ]);
     const oldest = (a, b) => String(a.askedAt || a.at).localeCompare(String(b.askedAt || b.at));
     return {
@@ -345,6 +449,8 @@ const adminList = async (db, body, { today }) => {
         students: done.docs.map(d => adminStudent(d, today)).sort((a, b) => String(b.verifiedAt).localeCompare(String(a.verifiedAt))),
         tasks: tasks.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
         entries: sent.docs.map(d => ({ id: d.id, ...d.data() })).sort(oldest),
+        programs: programs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+        ambassadors: people.docs.map(d => ({ id: d.id, ...d.data() })).sort(oldest),
         domains,
     };
 };
@@ -381,20 +487,28 @@ const adminDecide = async (db, body, { today, staffEmail, removeFile, tell }) =>
     return { uid, student: publicStudent(s, today) };
 };
 
-const adminTaskSave = async (db, body, { today, staffEmail }) => {
+const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
     const t = readTask(body.task);
     const live = body.live === true;
     if (!t.title) throw new CampusError('VALIDATION', 'Add a title.');
     const missing = missingFromTask(t, today);
     if (live && missing.length) throw new CampusError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
     const ref = body.id ? db.collection(TASKS).doc(idOf(body.id)) : db.collection(TASKS).doc();
+    let fresh = false;
     const next = await db.runTransaction(async (tx) => {
         const old = (await tx.get(ref)).data();
         if (body.id && !old) throw new CampusError('NOT_FOUND', 'That task isn’t here any more.', 404);
+        if (t.program) {
+            const p = (await tx.get(db.collection(PROGRAMS).doc(t.program))).data();
+            if (!p || (live && (p.status !== 'live' || programOver(p, today)))) throw new CampusError('OVER', 'That ambassador programme isn’t running, so nobody would see this task.', 409);
+        }
+        fresh = live && old?.status !== 'live';
         const row = { ...t, status: live ? 'live' : 'draft', taken: old?.taken || 0, done: old?.done || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
         tx.set(ref, row);
         return row;
     });
+    // Its ambassadors hear about a new one; other tasks are found in the tab.
+    if (fresh && t.program) await tellAll(await pickedFor(db, t.program), a => tell('campus-ambassador-task', a.uid, { brand: t.by, title: t.title }));
     return { task: { id: ref.id, ...next } };
 };
 
@@ -418,14 +532,94 @@ const adminEntry = async (db, body, { staffEmail, tell }) => {
         const taskRef = db.collection(TASKS).doc(entry.task);
         const task = (await tx.get(taskRef)).data();
         const balance = ok && entry.points ? await readPoints(tx, db, entry.uid) : null;
+        const person = ok && entry.program ? (await tx.get(personRef(db, entry.program, entry.uid))).data() : null;
         tx.update(ref, { status: ok ? 'done' : 'again', note, checkedBy: staffEmail, checkedAt: nowIso() });
         // Sent back: the place is free again until they resend.
         if (task) tx.update(taskRef, ok ? { done: (task.done || 0) + 1 } : { taken: Math.max(0, (task.taken || 0) - 1) });
+        if (person) tx.update(personRef(db, entry.program, entry.uid), { done: (person.done || 0) + 1 });
         if (balance) addPoints(tx, db, entry.uid, balance, { key: `campus_${entry.task}`, delta: entry.points, source: 'campus-task', reason: entry.title });
         return entry;
     });
     await tell(ok ? 'campus-task-done' : 'campus-task-again', e.uid, { title: e.title, points: e.points, note }).catch(err => console.warn('[campus] not told:', err.message));
     return { id: ref.id };
+};
+
+// ── the team: brand ambassadors ─────────────────────────────────────────────
+
+const pickedFor = async (db, program) => (await db.collection(PEOPLE).where('program', '==', program).get()).docs.map(d => d.data()).filter(a => a.status === 'picked');
+/* A few at a time. Someone who can't be told doesn't stop the rest. */
+const tellAll = async (people, send) => {
+    for (let i = 0; i < people.length; i += 20) {
+        await Promise.all(people.slice(i, i + 20).map(a => send(a).catch(e => console.warn('[campus] not told:', e.message))));
+    }
+};
+
+const adminProgramSave = async (db, body, { today, staffEmail }) => {
+    const p = readProgram(body.program);
+    const live = body.live === true;
+    if (!p.brand) throw new CampusError('VALIDATION', 'Add the brand.');
+    const missing = missingFromProgram(p, today);
+    if (live && missing.length) throw new CampusError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
+    const ref = body.id ? db.collection(PROGRAMS).doc(idOf(body.id)) : db.collection(PROGRAMS).doc();
+    const next = await db.runTransaction(async (tx) => {
+        const old = (await tx.get(ref)).data();
+        if (body.id && !old) throw new CampusError('NOT_FOUND', 'That programme isn’t here any more.', 404);
+        if (old && programOver(old, today) && old.status !== 'draft') throw new CampusError('OVER', 'It has ended, and its certificates are out.', 409);
+        if (old?.status === 'live' && !live) throw new CampusError('ALREADY', 'It’s already live.', 409);
+        if (p.places && p.places < (old?.picked || 0)) throw new CampusError('VALIDATION', `You’ve already picked ${old.picked}.`);
+        const row = { ...p, status: live ? 'live' : 'draft', picked: old?.picked || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
+        tx.set(ref, row);
+        return row;
+    });
+    return { program: { id: ref.id, ...next } };
+};
+
+/* Over: tasks close, the logos go, and everyone still picked is told their certificate is ready. Once. */
+const endProgram = async (db, id, { by, tell, today }) => {
+    const ref = db.collection(PROGRAMS).doc(id);
+    const p = await db.runTransaction(async (tx) => {
+        const old = (await tx.get(ref)).data();
+        if (old?.status !== 'live') throw new CampusError('ALREADY', 'It isn’t running.', 409);
+        // Ended early: the certificate says the day it really ended.
+        const ends = old.ends < today ? old.ends : today;
+        const change = { status: 'ended', ends, starts: old.starts < ends ? old.starts : ends, endedAt: nowIso(), endedBy: by };
+        tx.update(ref, change);
+        return { ...old, ...change };
+    });
+    const people = await pickedFor(db, id);
+    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, program: id }));
+    return { program: { id, ...p }, told: people.length };
+};
+const adminProgramEnd = (db, body, { staffEmail, tell, today }) => endProgram(db, idOf(body.id), { by: staffEmail, tell, today });
+
+/* Picks someone, says no, or takes them off. Never past the number the brand asked for. */
+const adminAmbassador = async (db, body, { today, staffEmail, tell }) => {
+    const ref = db.collection(PEOPLE).doc(idOf(body.id));
+    const ok = body.ok === true;
+    const note = str(body.note, 200);
+    const { a, was, p } = await db.runTransaction(async (tx) => {
+        const old = (await tx.get(ref)).data();
+        if (!old) throw new CampusError('NOT_FOUND', 'They’ve taken their application back.', 404);
+        const programRef = db.collection(PROGRAMS).doc(old.program);
+        const prog = (await tx.get(programRef)).data();
+        if (!prog || prog.status !== 'live' || programOver(prog, today)) throw new CampusError('OVER', 'This programme has ended.', 409);
+        if (old.status === (ok ? 'picked' : 'no')) throw new CampusError('ALREADY', 'Someone has already answered this one.', 409);
+        if (ok && (prog.picked || 0) >= prog.places) throw new CampusError('FULL', `All ${prog.places} places are filled. Raise the number first.`, 409);
+        if (old.status === 'picked' && !note) throw new CampusError('VALIDATION', 'Say why. They’ll read this.');
+        const next = { ...old, status: ok ? 'picked' : 'no', decidedBy: staffEmail, decidedAt: nowIso() };
+        tx.set(ref, next);
+        const change = ok ? 1 : old.status === 'picked' ? -1 : 0;
+        if (change) tx.update(programRef, { picked: Math.max(0, (prog.picked || 0) + change) });
+        return { a: next, was: old.status, p: prog };
+    });
+    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, note }).catch(e => console.warn('[campus] not told:', e.message));
+    return { ambassador: { id: ref.id, ...a } };
+};
+
+/* How to reach one applicant: read when their sheet is opened, not sent with the list. */
+const adminContact = async (db, body) => {
+    const u = (await db.collection('users').doc(idOf(body.uid)).get()).data() || {};
+    return { email: u.email || '', phone: u.phone || u.phoneNumber || '' };
 };
 
 /* Email endings the team has checked belong to a college. Each one lets anyone with such an address verify by themselves. */
@@ -442,14 +636,14 @@ const adminDomains = async (db, body, { staffEmail }) => {
     return { domains };
 };
 
-const GETS = { me, home };
-const POSTS = { 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price };
-const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains };
+const GETS = { me, home, certificate };
+const POSTS = { 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
+const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact };
 
 const defaults = {
     mail: async (...a) => (await import('./mail/send.js')).sendTransactional(...a),
     tell: async (...a) => (await import('./notify.js')).notify(...a),
-    tellTeam: tellTeamDefault,
+    tellTeam: tellTeamDefault, tellWaiting: tellWaitingDefault,
     saveFile: savePrivate, readFile: readPrivate, removeFile: deletePrivate,
 };
 
@@ -459,7 +653,7 @@ export const handleCampus = async (req, res, { db = getDb(), verify, roleOf, now
     try {
         const user = await (verify || (await import('./auth.js')).verifyToken)(req);
         if (!user) throw new CampusError('SIGN_IN', 'Sign in first.', 401);
-        const ctx = { ...defaults, ...swap, now, today: istDate(new Date(now)), staffEmail: user.email || user.uid };
+        const ctx = { ...defaults, ...swap, query: req.query || {}, now, today: istDate(new Date(now)), staffEmail: user.email || user.uid };
         const done = (body) => res.status(200).json({ success: true, ...body });
         if (req.method === 'GET' && Object.hasOwn(GETS, action)) return done(await GETS[action](db, user.uid, ctx));
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
@@ -480,7 +674,7 @@ export const handleCampus = async (req, res, { db = getDb(), verify, roleOf, now
 
 // ── housekeeping ────────────────────────────────────────────────────────────
 
-/* From the daily job: ID photos nobody checked in time, any whose delete failed, and codes that ran out. */
+/* From the daily job: ID photos nobody checked in time, any whose delete failed, codes that ran out, and ambassador programmes past their last day. */
 export const runCampusCleanup = async (db = getDb(), { now = Date.now(), removeFile = deletePrivate, tell = defaults.tell } = {}) => {
     const before = new Date(now - ID_KEEP_DAYS * DAY_MS).toISOString();
     const snap = await db.collection(STUDENTS).where('hasId', '==', true).limit(100).get();
@@ -501,7 +695,13 @@ export const runCampusCleanup = async (db = getDb(), { now = Date.now(), removeF
             if (waiting) await tell('campus-again', d.id, { reason: 'We didn’t get to your ID in time and deleted the photo. Sorry. Please send it again.' }).catch(() => {});
         } catch (e) { console.error('[campus] ID photo not deleted:', e.message); }
     }
-    return { deleted };
+    const today = istDate(new Date(now));
+    let ended = 0;
+    const live = await db.collection(PROGRAMS).where('status', '==', 'live').limit(200).get();
+    for (const d of live.docs.filter(x => programOver(x.data(), today))) {
+        await endProgram(db, d.id, { by: 'daily job', tell, today }).then(() => { ended += 1; }).catch(e => console.error('[campus] programme not ended:', e.message));
+    }
+    return { deleted, ended };
 };
 
 /* Two accounts merged into one (accountMerge.js): the student record follows, unless the kept account is verified already. */
@@ -530,6 +730,16 @@ export const moveCampus = async (db, fromUid, toUid) => {
             if (!(await next.get()).exists) await next.set({ ...d.data(), uid: toUid });
             await d.ref.delete();
         }
+    }
+    const asked = await db.collection(PEOPLE).where('uid', '==', fromUid).get();
+    for (const d of asked.docs) {
+        const a = d.data();
+        const next = personRef(db, a.program, toUid);
+        const kept = (await next.get()).data();
+        if (!kept || (a.status === 'picked' && kept.status !== 'picked')) await next.set({ ...a, uid: toUid });
+        // Picked on both: one person now holds one place.
+        else if (a.status === 'picked') await db.collection(PROGRAMS).doc(a.program).set({ picked: FieldValue.increment(-1) }, { merge: true });
+        await d.ref.delete();
     }
     return from ? 1 : 0;
 };

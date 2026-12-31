@@ -367,6 +367,26 @@ export const EVENTS = {
         push: (d) => ({ title: `Send it again: ${short(d.title, 30)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: `Send it again: ${d.title}`, message: d.note, type: 'info', link: '/campus' }),
     },
+    // Brand ambassadors.
+    'campus-ambassador-yes': {
+        push: (d) => ({ title: `You’re ${short(d.brand, 30)}’s ambassador`, body: 'See what’s first in Campus.', link: '/campus', tag: 'campus-ambassador' }),
+        inApp: (d) => ({ title: `You’re ${d.brand}’s ambassador`, message: d.note || 'Their logo is on your Campus ID, and their tasks show up in Campus.', type: 'info', link: '/campus' }),
+    },
+    'campus-ambassador-no': {
+        inApp: (d) => ({ title: `${d.brand}: not this time`, message: d.note || 'The places went to others. Other brands look for ambassadors in Campus too.', type: 'info', link: '/campus' }),
+    },
+    'campus-ambassador-off': {
+        push: (d) => ({ title: `${short(d.brand, 30)}: you’re no longer an ambassador`, body: short(d.note, 120), link: '/campus', tag: 'campus-ambassador' }),
+        inApp: (d) => ({ title: `${d.brand}: you’re no longer an ambassador`, message: d.note, type: 'info', link: '/campus' }),
+    },
+    'campus-ambassador-task': {
+        push: (d) => ({ title: `New from ${short(d.brand, 40)}`, body: short(d.title, 90), link: '/campus', tag: 'campus-task' }),
+        inApp: (d) => ({ title: `New from ${d.brand}`, message: d.title, type: 'info', link: '/campus' }),
+    },
+    'campus-certificate': {
+        push: (d) => ({ title: 'Your certificate is ready', body: `Thank you for being ${short(d.brand, 40)}’s ambassador.`, link: `/campus/certificate/${d.program}`, tag: 'campus-certificate' }),
+        inApp: (d) => ({ title: 'Your certificate is ready', message: `Thank you for being ${d.brand}’s ambassador.`, type: 'info', link: `/campus/certificate/${d.program}` }),
+    },
     'show-changed': {
         push: (d) => ({ title: `Changed: ${short(d.eventName || 'your show', 34)}`, body: `Now ${join(formatDate(d.date), clock12(d.time), d.venue)}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
         inApp: (d) => ({ title: `Changed: ${d.eventName || 'your show'}`, message: `It’s now ${join(formatDate(d.date), clock12(d.time), d.venue)}. Check your ticket with whoever sold it.`, type: 'ticket', link: `/shows/${d.showId}` }),

@@ -33,12 +33,12 @@ describe('Campus rules', () => {
 describe('Campus', () => {
     let db; let files; let mails; let told; let now;
     beforeEach(() => { db = new FakeFirestore({ 'users/riya': { name: 'Riya', capabilities: { member: true } } }); files = new Map(); mails = []; told = []; now = NOW; });
-    const call = async (action, who, body, method = body ? 'POST' : 'GET') => {
+    const call = async (action, who, body, method = body ? 'POST' : 'GET', query = {}) => {
         const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
-        await handleCampus({ method, query: { action }, body, headers: {} }, res, {
+        await handleCampus({ method, query: { action, ...query }, body, headers: {} }, res, {
             db, now, verify: async () => people[who] || null, roleOf: async (u) => roles[u.uid] || '',
             mail: async (_, to, data) => { mails.push({ to, ...data }); return { ok: true }; },
-            tell: async (event, uid, data) => { told.push({ event, uid, ...data }); }, tellTeam: async () => {},
+            tell: async (event, uid, data) => { told.push({ event, uid, ...data }); }, tellTeam: async () => {}, tellWaiting: async () => {},
             saveFile: async (p, b) => { files.set(p, b); }, readFile: async (p) => files.get(p), removeFile: async (p) => { files.delete(p); },
         });
         return res;
@@ -207,5 +207,108 @@ describe('Campus', () => {
         expect(db.store.get('campus_students/aman')).toMatchObject({ status: 'verified', uid: 'aman' });
         expect(db.store.get('users/aman').capabilities.campus).toBe(true);
         expect(db.store.get(`campus_entries/${id}_aman`).uid).toBe('aman');
+    });
+
+    const program = { brand: 'Fizz Co.', logo: 'https://firebasestorage.googleapis.com/logo', work: ['Tell your class'], gets: '₹2,000 a month', places: 1, closes: '2027-01-10', starts: '2027-01-15', ends: '2027-03-31' };
+    const newProgram = async (extra = {}) => (await call('admin-program-save', 'boss', { program: { ...program, ...extra }, live: true })).data.program;
+    const why = 'I run the music society and know every batch.';
+    const pick = async (id, who = 'riya') => { await call('ambassador-apply', who, { id, why }); return call('admin-ambassador', 'boss', { id: `${id}_${who}`, ok: true }); };
+
+    it('a brand programme needs everything before it goes live, and only the team can touch it', async () => {
+        expect((await call('admin-program-save', 'boss', { program: { brand: 'Fizz Co.' }, live: true })).data.error).toMatch(/its logo/);
+        expect((await call('admin-program-save', 'boss', { program: { ...program, closes: '2027-05-01' }, live: true })).code).toBe(400);
+        await byEmail();
+        const { id } = await newProgram();
+        for (const action of ['admin-program-save', 'admin-program-end', 'admin-ambassador', 'admin-contact']) expect((await call(action, 'riya', { id, uid: 'aman' })).code).toBe(403);
+        expect((await call('ambassador-apply', 'aman', { id, why })).data.code).toBe('NOT_VERIFIED');
+    });
+
+    it('takes one application each, and picks no more than the brand asked for', async () => {
+        await byEmail(); await byEmail('aman');
+        const { id } = await newProgram({ ask: 'Which clubs are you in?' });
+        expect((await call('ambassador-apply', 'riya', { id, why: 'me' })).code).toBe(400);
+        expect((await call('ambassador-apply', 'riya', { id, why })).data.error).toMatch(/question/);
+        const r = await call('ambassador-apply', 'riya', { id, why, answer: 'Music', instagram: 'https://www.instagram.com/riya.sings/?hl=en' });
+        expect(r.data.program).toMatchObject({ id, mine: { status: 'sent' }, open: true });
+        expect(db.store.get(`campus_ambassadors/${id}_riya`).instagram).toBe('riya.sings');
+        expect((await call('ambassador-apply', 'riya', { id, why, answer: 'Music' })).code).toBe(409);
+        await call('ambassador-apply', 'aman', { id, why, answer: 'None' });
+        expect((await call('home', 'riya')).data.brands).toEqual([]);
+        await call('admin-ambassador', 'boss', { id: `${id}_riya`, ok: true });
+        expect((await call('admin-ambassador', 'boss', { id: `${id}_riya`, ok: true })).code).toBe(409);
+        expect((await call('admin-ambassador', 'boss', { id: `${id}_aman`, ok: true })).data.code).toBe('FULL');
+        expect((await call('home', 'riya')).data.brands).toMatchObject([{ id, brand: 'Fizz Co.', over: false }]);
+        // Taking someone off needs a reason, frees the place, and they can't slip back in by reapplying.
+        expect((await call('admin-ambassador', 'boss', { id: `${id}_riya`, ok: false })).code).toBe(400);
+        await call('admin-ambassador', 'boss', { id: `${id}_riya`, ok: false, note: 'No tasks done.' });
+        expect(db.store.get(`campus_programs/${id}`).picked).toBe(0);
+        expect((await call('ambassador-leave', 'riya', { id })).code).toBe(409);
+        expect((await call('ambassador-apply', 'riya', { id, why, answer: 'Music' })).code).toBe(409);
+        expect((await call('admin-ambassador', 'boss', { id: `${id}_aman`, ok: true })).code).toBe(200);
+        expect(told.map(t => t.event)).toEqual(['campus-ambassador-yes', 'campus-ambassador-off', 'campus-ambassador-yes']);
+    });
+
+    it('keeps a brand’s tasks to its ambassadors, and counts what they finish', async () => {
+        await byEmail(); await byEmail('aman');
+        const { id } = await newProgram();
+        await pick(id);
+        const t = await newTask({ program: id, kind: 'brand', by: 'Fizz Co.' });
+        expect(told.filter(x => x.event === 'campus-ambassador-task').map(x => x.uid)).toEqual(['riya']);
+        await call('admin-task-save', 'boss', { id: t.id, task: t, live: true });
+        expect(told.filter(x => x.event === 'campus-ambassador-task')).toHaveLength(1);
+        expect((await call('home', 'riya')).data.tasks).toMatchObject([{ id: t.id, ambassadors: true }]);
+        expect((await call('home', 'aman')).data.tasks).toEqual([]);
+        expect((await call('task-send', 'aman', { id: t.id, text: 'I tried it with friends.' })).code).toBe(403);
+        await call('task-send', 'riya', { id: t.id, text: 'I tried it with friends.' });
+        await call('admin-entry', 'boss', { id: `${t.id}_riya`, ok: true });
+        expect(db.store.get(`campus_ambassadors/${id}_riya`).done).toBe(1);
+        expect(db.store.get('nb_balances/riya').balance).toBe(50);
+        await call('admin-program-end', 'boss', { id });
+        expect((await call('admin-task-save', 'boss', { task: { ...task, program: id, kind: 'brand', by: 'Fizz Co.' }, live: true })).data.code).toBe('OVER');
+    });
+
+    it('gives a certificate at the end, only to those who stayed', async () => {
+        await byEmail(); await byEmail('aman');
+        const { id } = await newProgram({ places: 2 });
+        await pick(id); await pick(id, 'aman');
+        const cert = (who) => call('certificate', who, null, 'GET', { id });
+        expect((await cert('riya')).data.code).toBe('NOT_YET');
+        await call('ambassador-leave', 'aman', { id });
+        expect(db.store.get(`campus_programs/${id}`).picked).toBe(1);
+        now = Date.parse('2027-04-01T06:00:00Z');
+        const seen = [];
+        const opts = { now, removeFile: async () => {}, tell: async (event, uid) => { seen.push([event, uid]); } };
+        expect((await runCampusCleanup(db, opts)).ended).toBe(1);
+        expect((await runCampusCleanup(db, opts)).ended).toBe(0);
+        expect(seen).toEqual([['campus-certificate', 'riya']]);
+        expect((await cert('riya')).data.certificate).toMatchObject({ name: 'Riya Sharma', brand: 'Fizz Co.', ends: '2027-03-31' });
+        expect((await cert('aman')).code).toBe(404);
+        // Still theirs once they've left college, and it can't be given up by accident or reopened.
+        now = Date.parse('2029-01-01T06:00:00Z');
+        expect((await call('me', 'riya')).data).toMatchObject({ student: { status: 'ended' }, brands: [{ id, over: true }] });
+        expect((await cert('riya')).code).toBe(200);
+        expect((await call('ambassador-leave', 'riya', { id })).code).toBe(409);
+        expect((await call('admin-program-save', 'boss', { id, program: { ...program, ends: '2030-01-01' }, live: true })).code).toBe(409);
+    });
+
+    it('ending early puts the real last day on the certificate', async () => {
+        await byEmail();
+        const { id } = await newProgram();
+        await pick(id);
+        now = Date.parse('2027-02-01T06:00:00Z');
+        await call('admin-program-end', 'boss', { id });
+        expect((await call('certificate', 'riya', null, 'GET', { id })).data.certificate).toMatchObject({ starts: '2027-01-15', ends: '2027-02-01' });
+    });
+
+    it('leaving Campus gives the place back, and a merge keeps it', async () => {
+        await byEmail();
+        const { id } = await newProgram();
+        await pick(id);
+        await moveCampus(db, 'riya', 'aman');
+        expect(db.store.get(`campus_ambassadors/${id}_aman`)).toMatchObject({ uid: 'aman', status: 'picked' });
+        expect(db.store.has(`campus_ambassadors/${id}_riya`)).toBe(false);
+        await call('leave', 'aman', {});
+        expect(db.store.get(`campus_programs/${id}`).picked).toBe(0);
+        expect(db.store.has(`campus_ambassadors/${id}_aman`)).toBe(false);
     });
 });
