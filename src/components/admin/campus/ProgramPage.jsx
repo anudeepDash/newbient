@@ -14,7 +14,7 @@ import { Badge, Button, Card, EmptyState, Menu, MenuItem, Panel, SegmentedTabs }
 import { askConfirm } from '../../ui/askConfirm';
 import { APP_ORIGIN } from '../../../app/seo';
 import { copyToClipboard } from '../../../lib/clipboard';
-import { PROFILE_FIELDS, followersFrom, followersLabel, labelOf } from '../../../lib/campusProfile';
+import { PROFILE_FIELDS, followersFrom, followersLabel, labelOf, mapOf } from '../../../lib/campusProfile';
 import { PROGRAM_KINDS, WORK_PLACES, kindOf } from '../../../lib/campusRoles';
 import { campusApi } from '../../../lib/showsApi';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
@@ -31,7 +31,7 @@ const saveSheet = (program, people) => {
         columns: [
             { header: 'Name', key: 'name' }, { header: 'Answer', value: a => PERSON[a.status]?.[0] || a.status }, { header: 'Email', key: 'email' }, { header: 'WhatsApp', key: 'phone' },
             { header: 'City', key: 'city' }, { header: 'College', key: 'college' }, { header: 'Finishes', key: 'gradYear' },
-            ...PROFILE_FIELDS.filter(f => f.id !== 'whatsapp').map(f => ({ header: f.label, value: f.id === 'course' ? a => a.course || '' : f.id === 'followers' ? a => followersLabel(a.profile?.followers) : f.id === 'instagram' ? a => a.instagram || a.profile?.instagram || '' : text(f.id) })),
+            ...PROFILE_FIELDS.filter(f => f.id !== 'whatsapp').map(f => ({ header: f.label, value: f.id === 'course' ? a => a.course || '' : f.id === 'followers' ? a => followersLabel(a.profile?.followers) : f.id === 'collegeMap' ? a => mapOf(a.profile, a.college) : f.id === 'instagram' ? a => a.instagram || a.profile?.instagram || '' : text(f.id) })),
             { header: 'Why them', key: 'why' }, { header: program.ask || 'Their answer', key: 'answer' }, { header: 'Tasks done', value: a => a.done || 0 }, { header: 'Applied', key: 'at', type: 'datetime' },
         ],
     });

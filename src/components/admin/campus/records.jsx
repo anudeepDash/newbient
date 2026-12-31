@@ -139,7 +139,7 @@ export const PersonRecord = ({ person, campus, open, onClose, onDone }) => {
             <Words title="Why them">{person.why}</Words>
             <Words title={program?.ask || 'Their answer'}>{person.answer}</Words>
             <Facts rows={[['College', person.college], ['City', person.city], ['Finishes', person.gradYear]]} />
-            {contact && <ProfileFacts course={contact.course || person.course} profile={{ ...contact.profile, instagram: person.instagram || contact.profile?.instagram }} wants={program?.followers} />}
+            {contact && <ProfileFacts college={person.college} course={contact.course || person.course} profile={{ ...contact.profile, instagram: person.instagram || contact.profile?.instagram }} wants={program?.followers} />}
             <Reach contact={contact} />
         </RecordFrame>
     );
@@ -163,7 +163,7 @@ export const StudentRecord = ({ student, campus, open, onClose }) => {
                     <ul className="mt-1.5 space-y-2">{roles.map(a => <li key={a.id} className="flex items-center justify-between gap-3 text-[14px] font-semibold"><span className="min-w-0 truncate">{a.brand}</span><Badge tone={PERSON[a.status][1]}>{PERSON[a.status][0]}</Badge></li>)}</ul>
                 </section>
             )}
-            {contact && <ProfileFacts course={contact.course || student.course} profile={contact.profile} />}
+            {contact && <ProfileFacts college={student.college} course={contact.course || student.course} profile={contact.profile} />}
         </RecordFrame>
     );
 };

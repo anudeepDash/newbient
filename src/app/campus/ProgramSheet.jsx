@@ -23,6 +23,17 @@ const Words = ({ label, hint, value, onChange, autoFocus }) => (
     </label>
 );
 
+/* Back, and how far along: one bar per screen. */
+const Progress = ({ at, of, onBack }) => {
+    const t = useT();
+    return (
+        <div className="flex h-11 items-center gap-3 pr-14">
+            <button type="button" onClick={onBack} aria-label={t('Back')} className="-ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft size={20} /></button>
+            {of > 1 && <span role="img" aria-label={t('Step {n} of {total}', { n: at, total: of })} className="flex flex-1 gap-1.5">{Array.from({ length: of }, (_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors', i < at ? 'bg-emerald-500 dark:bg-neon-green' : 'bg-black/10 dark:bg-white/[0.14]')} />)}</span>}
+        </div>
+    );
+};
+
 /*
  * One programme (ambassador, internship or event crew), a step at a time: what it is and
  * what you get; the details it needs that aren't on your record yet; then why you. The
@@ -48,9 +59,9 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
         setStep(start && program?.open && !program.mine ? (missing ? 'details' : 'why') : '');
         setWhy(''); setAnswer(''); setError('');
     }, [program?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [step]);
     const needs = p?.needs || [];
-    const details = useDetails(student, needs, `${program?.id || ''}:${step === 'details'}`);
+    const details = useDetails(student, needs, step === 'details' ? program?.id || '' : '');
+    useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [step, details.at]);
     if (!p) return null;
 
     const status = p.mine?.status;
@@ -59,6 +70,8 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
     const ambassador = kindOf(p) === 'ambassador';
     const complete = !missingFrom({ ...student?.profile, course: student?.course }, needs).length;
     const applying = Boolean(step) && canApply;
+    const steps = details.count + 1;
+    const back = () => { if (step === 'why' && needs.length) setStep('details'); else if (step === 'details' && details.at > 0) details.back(); else setStep(''); };
     const run = async (action, body) => {
         setBusy(true); setError('');
         const r = await campusApi(action, { id: p.id, ...body });
@@ -89,31 +102,40 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
             bodyClassName="p-0"
             footer={!canApply ? undefined : step === 'why'
                 ? <Button size="lg" className="w-full" loading={busy} disabled={!ready} onClick={() => run('ambassador-apply', { why, answer })}>{t('Send my application')}</Button>
-                : step === 'details' ? <Button size="lg" className="w-full" loading={details.busy} onClick={async () => { if (await details.save()) setStep('why'); }}>{t('Save and go on')}</Button>
+                : step === 'details' ? <Button size="lg" className="w-full" loading={details.busy} onClick={async () => { if (await details.next()) setStep('why'); }}>{t('Next')}</Button>
                     : <Button size="lg" className="w-full" onClick={() => setStep(complete ? 'why' : 'details')}>{t('I want this')}</Button>}
         >
             <div ref={top} />
-            <SheetHero
-                box="bg-[#6fdcff]"
-                eyebrow={status === 'picked' ? t('You’re in') : t(words.seeking)}
-                title={words.title}
-                {...programFacts(t, p, canApply)}
-                art={<BrandLogo src={p.logo} name={p.brand} className="h-24 w-24 rotate-6 rounded-[1.6rem] border-[4px] border-black shadow-[4px_4px_0_#000]" />}
-            />
-            {applying && step === 'details' ? (
-                <div className="space-y-6 px-5 pb-6 pt-5 sm:px-8">
-                    <button type="button" onClick={() => setStep('')} className="-ml-1 flex h-10 items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><ArrowLeft size={16} /> {t('Back')}</button>
-                    <p className="text-[15px] leading-relaxed text-gray-700 dark:text-zinc-300">{t('First, a few details. We save them to your student profile, so you won’t type them again.')}</p>
-                    <DetailsForm form={details} />
-                    {details.error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{t(details.error)}</p>}
-                </div>
-            ) : applying ? (
-                <div className="space-y-6 px-5 pb-6 pt-5 sm:px-8">
-                    <button type="button" onClick={() => setStep(needs.length ? 'details' : '')} className="-ml-1 flex h-10 items-center gap-1.5 text-[14px] font-semibold text-gray-700 dark:text-zinc-300"><ArrowLeft size={16} /> {t('Back')}</button>
-                    <Words autoFocus label={t('Why you?')} hint={why.trim() && short ? t('A little more: {n} letters to go.', { n: short }) : t('What you run, who you know, what you’ve done. Two or three lines is plenty.')} value={why} onChange={setWhy} />
-                    {p.ask && <Words label={p.ask} value={answer} onChange={setAnswer} />}
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Our team reads this with your student profile and contact details to choose.')}</p>
-                    {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+            {!applying && (
+                <SheetHero
+                    box="bg-[#6fdcff]"
+                    eyebrow={status === 'picked' ? t('You’re in') : t(words.seeking)}
+                    title={words.title}
+                    {...programFacts(t, p, canApply)}
+                    art={<BrandLogo src={p.logo} name={p.brand} className="h-24 w-24 rotate-6 rounded-[1.6rem] border-[4px] border-black shadow-[4px_4px_0_#000]" />}
+                />
+            )}
+            {applying ? (
+                <div className="px-5 pb-6 pt-4 sm:px-8">
+                    <Progress at={step === 'why' ? steps : details.at + 1} of={steps} onBack={back} />
+                    <div className="mt-4 flex items-center gap-3 pr-12">
+                        <BrandLogo src={p.logo} name={p.brand} className="h-11 w-11 rounded-xl" />
+                        <p className="min-w-0 truncate text-[14px] font-semibold text-gray-600 dark:text-zinc-400">{words.title}</p>
+                    </div>
+                    {step === 'details' ? (
+                        <>
+                            <h2 className="mb-4 mt-3 font-heading text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em]">{details.ids.some(id => id.startsWith('college')) && !details.ids.some(id => !id.startsWith('college')) ? t('Your college') : t('A bit about you')}</h2>
+                            <DetailsForm form={details} />
+                            {details.at === 0 && <p className="mt-4 text-[13px] text-gray-600 dark:text-zinc-400">{t('Saved for next time, so you only do this once.')}</p>}
+                        </>
+                    ) : (
+                        <div className="mt-4 space-y-5">
+                            <Words autoFocus label={t('Why you?')} hint={why.trim() && short ? t('A little more: {n} letters to go.', { n: short }) : t('Two or three lines is plenty.')} value={why} onChange={setWhy} />
+                            {p.ask && <Words label={p.ask} value={answer} onChange={setAnswer} />}
+                            <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Our team reads this with your student profile and contact details to choose.')}</p>
+                            {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+                        </div>
+                    )}
                 </div>
             ) : (
                 <div className="space-y-7 px-5 pb-7 pt-12 sm:px-8">

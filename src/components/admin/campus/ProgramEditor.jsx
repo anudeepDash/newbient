@@ -8,7 +8,8 @@ import SheetHero, { Part } from '../../../app/campus/SheetHero';
 import { BrandLogo } from '../../../app/campus/parts';
 import { t } from '../../../i18n';
 import { missingFromProgram, readProgram } from '../../../lib/campus';
-import { FOLLOWERS, NEEDS, PROFILE_FIELDS, labelOf } from '../../../lib/campusProfile';
+import { DetailRows } from '../../../app/campus/DetailsForm';
+import { FOLLOWERS, NEEDS, labelOf } from '../../../lib/campusProfile';
 import { PROGRAM_KINDS, WORK_PLACES, kindOf, programWords } from '../../../lib/campusRoles';
 import { campusApi } from '../../../lib/showsApi';
 import { cn } from '../../../lib/utils';
@@ -44,7 +45,7 @@ const ProgramPhone = ({ form, part, onPart }) => {
         return (
             <Phone key="ask" part={part} onPart={onPart} parts={parts} footer={<AppButton size="lg" className="w-full">Send my application</AppButton>}>
                 <div className="space-y-6 px-5 pb-6 pt-12">
-                    <Part title="A few details"><div className="space-y-4">{PROFILE_FIELDS.filter(x => !x.need || f.needs.includes(x.id)).map(x => <Box key={x.id} label={x.need ? x.label : `${x.label} (optional)`} />)}</div></Part>
+                    {f.needs.length > 0 && <Part title="A bit about you"><DetailRows ids={f.needs} /><p className="mt-3 text-[13px] text-gray-600 dark:text-zinc-400">In short steps, and only what their profile doesn’t have yet.</p></Part>}
                     <Part title="Why you?"><Box label="" tall /></Part>
                     {f.ask && <Part title={f.ask}><Box label="" tall /></Part>}
                 </div>
@@ -128,7 +129,7 @@ const ProgramEditor = ({ program, campus, onClose }) => {
                 <Grow aria-label="About" value={form.about} maxLength={800} onChange={set('about')} />
             </Block>
             <Block id="ask" title="The application" hint="Students fill each detail in once, and it’s saved for next time">
-                <Ask label="Details they must give" hint="Clubs, past work and YouTube are always asked, never required"><Chips many label="Details they must give" value={form.needs} onChange={set('needs')} options={NEEDS.map(value => ({ value, label: labelOf(value) }))} /></Ask>
+                <Ask label="Details they must give" hint="Fewer is faster to apply. Clubs, past work and YouTube are optional for them"><Chips many label="Details they must give" value={form.needs} onChange={set('needs')} options={NEEDS.map(value => ({ value, label: labelOf(value) }))} /></Ask>
                 <Ask label="Instagram followers you hope for" hint="Shown to students. Anyone can still apply"><Chips label="Instagram followers you hope for" value={form.followers} onChange={set('followers')} options={[{ value: '', label: 'Any number' }, ...FOLLOWERS.filter(x => x.from).map(x => ({ value: x.id, label: x.from }))]} /></Ask>
                 <Extra label="Ask them a question" open={Boolean(form.ask)}><Ask label="Your question" optional><input aria-label="Your question" className={fieldCls} value={form.ask} onChange={set('ask')} maxLength={160} placeholder="What would you do first?" /></Ask></Extra>
             </Block>
