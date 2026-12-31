@@ -8,7 +8,6 @@
  *   POST …&action=email-check  { code }             right code: verified straight away
  *   POST …&action=id-send      { …details, photo }  an ID photo, checked by the team
  *   POST …&action=leave                             removes your student details
- *   POST …&action=alerts       { on }               news from Campus, on or off
  *   POST …&action=task-send    { id, text | link | photo }
  *   POST …&action=price        { id }               the student code for one show
  *   POST …&action=ambassador-apply { id, why, answer, instagram }   to be a brand's ambassador
@@ -36,7 +35,6 @@ import { FieldValue, getDb, istDate, nowIso } from './db.js';
 import { deletePrivate, readPrivate, savePrivate } from './media.js';
 import { addPoints, readPoints } from './nbPoints.js';
 import { isNear } from '../../src/lib/cityGeo.js';
-import { CAMPUS_BADGES } from '../../src/lib/campusBadges.js';
 import { ID_KEEP_DAYS, PROOFS, collegeEmail, collegeKey, emailDomain, missingFromProgram, missingFromTask, programOpen, programOver, readProgram, readStudent, readTask, studentPriceOn, verifiedUntil } from '../../src/lib/campus.js';
 
 // The same people who can open WhatsApp and outreach: they see ID photos.
@@ -74,7 +72,7 @@ const statusOf = (s, today) => (!s ? 'none' : s.status === 'verified' && s.until
 
 const publicStudent = (s, today) => (s ? {
     status: statusOf(s, today), name: s.name, college: s.college, course: s.course, city: s.city, gradYear: s.gradYear,
-    until: s.until || null, reason: s.status === 'again' ? s.reason || '' : '', alerts: s.alerts !== false,
+    until: s.until || null, reason: s.status === 'again' ? s.reason || '' : '',
 } : { status: 'none' });
 
 const requireStudent = async (db, uid, today) => {
@@ -139,9 +137,6 @@ const emailSend = async (db, body, uid, { today, now, mail }) => {
 /* The day they were first verified. verifiedAt moves each year, when they verify again. */
 const sinceOf = (s) => s?.since || s?.verifiedAt || null;
 
-/* Their own switch, and what they've been told, outlive verifying again. */
-const kept = (s) => ({ ...(s?.alerts === false ? { alerts: false } : {}), ...(s?.news ? { news: s.news } : {}) });
-
 const verified = (details, today, extra) => ({
     ...details, collegeKey: collegeKey(details.college), status: 'verified', reason: '', hasId: false, idFile: null,
     verifiedAt: nowIso(), until: verifiedUntil(today, details.gradYear), ...extra,
@@ -162,7 +157,7 @@ const emailCheck = async (db, body, uid, { today, now, removeFile }) => {
             return { error: ['CODE_WRONG', 'That’s not the code. Check the email and try again.'] };
         }
         if (used?.uid && used.uid !== uid && used.until >= today) return { error: ['EMAIL_USED', 'That college email is already on another Newbi account.'] };
-        const s = verified(sentTo.details, today, { uid, method: 'email', askedAt: nowIso(), since: sinceOf(before) || nowIso(), ...kept(before) });
+        const s = verified(sentTo.details, today, { uid, method: 'email', askedAt: nowIso(), since: sinceOf(before) || nowIso() });
         tx.set(ref, s);
         tx.set(mailRef, { uid, until: s.until, sends: used?.sends || [] });
         tx.set(codeRef, { sends: sentTo.sends || [] });
@@ -196,7 +191,7 @@ const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) 
     const photo = await readPhoto(body.photo);
     const idFile = `campus-ids/${uid}/${randomUUID()}.jpg`;
     await saveFile(idFile, photo, 'image/jpeg');
-    const s = { ...details, uid, collegeKey: collegeKey(details.college), status: 'pending', method: 'id', reason: '', hasId: true, idFile, askedAt: nowIso(), until: null, since: sinceOf(before), ...kept(before) };
+    const s = { ...details, uid, collegeKey: collegeKey(details.college), status: 'pending', method: 'id', reason: '', hasId: true, idFile, askedAt: nowIso(), until: null, since: sinceOf(before) };
     try {
         await db.runTransaction(async (tx) => {
             const now = (await tx.get(ref)).data();
@@ -210,7 +205,7 @@ const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) 
     return { student: publicStudent(s, today) };
 };
 
-export const ringTeam = async (db, title, message) => {
+const ringTeam = async (db, title, message) => {
     const admins = await db.collection('admins').get();
     await Promise.all(admins.docs.map(d => d.data()).filter(a => a.uid && CAMPUS_ROLES.includes(a.role)).map(a => db.collection('notifications').add({
         userId: a.uid, type: 'info', title, message, content: message, link: '/admin/campus', image: '', isRead: false, createdAt: nowIso(),
@@ -326,18 +321,6 @@ const certificate = async (db, uid, { today, query }) => {
     if (!p || a?.status !== 'picked') throw new CampusError('NOT_FOUND', 'There’s no certificate here.', 404);
     if (!programOver(p, today)) throw new CampusError('NOT_YET', 'Your certificate is ready when the programme ends.', 409);
     return { certificate: { id, brand: p.brand, logo: p.logo, starts: p.starts, ends: p.ends, name: a.name, college: a.college, done: a.done || 0 } };
-};
-
-/* Their switch for Campus news (campusNews.js). Answers to what they sent themselves always come. */
-const alerts = async (db, body, uid, { today }) => {
-    const ref = db.collection(STUDENTS).doc(uid);
-    return db.runTransaction(async (tx) => {
-        const s = (await tx.get(ref)).data();
-        if (!isVerified(s, today)) throw new CampusError('NOT_VERIFIED', 'Verify your college first.', 403);
-        const on = body.on === true;
-        tx.update(ref, { alerts: on });
-        return { student: publicStudent({ ...s, alerts: on }, today) };
-    });
 };
 
 // ── the Campus tab ──────────────────────────────────────────────────────────
@@ -525,7 +508,7 @@ const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
             if (!p || (live && (p.status !== 'live' || programOver(p, today)))) throw new CampusError('OVER', 'That ambassador programme isn’t running, so nobody would see this task.', 409);
         }
         fresh = live && old?.status !== 'live';
-        const row = { ...t, status: live ? 'live' : 'draft', liveAt: live ? (fresh ? nowIso() : old?.liveAt || old?.updatedAt || nowIso()) : null, taken: old?.taken || 0, done: old?.done || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
+        const row = { ...t, status: live ? 'live' : 'draft', taken: old?.taken || 0, done: old?.done || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
         tx.set(ref, row);
         return row;
     });
@@ -540,12 +523,6 @@ const adminTaskClose = async (db, body, { staffEmail }) => {
     if (!(await ref.get()).exists) throw new CampusError('NOT_FOUND', 'That task isn’t here any more.', 404);
     await ref.update({ status: 'closed', updatedAt: nowIso(), updatedBy: staffEmail });
     return { task: { id: ref.id, ...(await ref.get()).data() } };
-};
-
-/* The badge this approval just earned them, by name, if any. */
-const taskBadge = async (db, uid) => {
-    const done = (await db.collection(ENTRIES).where('uid', '==', uid).get()).docs.filter(d => d.data().status === 'done').length;
-    return CAMPUS_BADGES.find(b => b.set === 'tasks' && b.metric({ stats: { done } }).target === done)?.name || '';
 };
 
 /* Approving adds the points in the same step, once. The points are what the task said when the student sent it. */
@@ -568,8 +545,7 @@ const adminEntry = async (db, body, { staffEmail, tell }) => {
         if (balance) addPoints(tx, db, entry.uid, balance, { key: `campus_${entry.task}`, delta: entry.points, source: 'campus-task', reason: entry.title });
         return entry;
     });
-    const badge = ok ? await taskBadge(db, e.uid).catch(() => '') : '';
-    await tell(ok ? 'campus-task-done' : 'campus-task-again', e.uid, { title: e.title, points: e.points, note, badge }).catch(err => console.warn('[campus] not told:', err.message));
+    await tell(ok ? 'campus-task-done' : 'campus-task-again', e.uid, { title: e.title, points: e.points, note }).catch(err => console.warn('[campus] not told:', err.message));
     return { id: ref.id };
 };
 
@@ -596,7 +572,7 @@ const adminProgramSave = async (db, body, { today, staffEmail }) => {
         if (old && programOver(old, today) && old.status !== 'draft') throw new CampusError('OVER', 'It has ended, and its certificates are out.', 409);
         if (old?.status === 'live' && !live) throw new CampusError('ALREADY', 'It’s already live.', 409);
         if (p.places && p.places < (old?.picked || 0)) throw new CampusError('VALIDATION', `You’ve already picked ${old.picked}.`);
-        const row = { ...p, status: live ? 'live' : 'draft', liveAt: live ? (old?.status === 'live' ? old.liveAt || old.updatedAt : nowIso()) : null, picked: old?.picked || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
+        const row = { ...p, status: live ? 'live' : 'draft', picked: old?.picked || 0, createdAt: old?.createdAt || nowIso(), createdBy: old?.createdBy || staffEmail, updatedAt: nowIso(), updatedBy: staffEmail };
         tx.set(ref, row);
         return row;
     });
@@ -666,7 +642,7 @@ const adminDomains = async (db, body, { staffEmail }) => {
 };
 
 const GETS = { me, home, certificate };
-const POSTS = { alerts, 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
+const POSTS = { 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
 const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact };
 
 const defaults = {

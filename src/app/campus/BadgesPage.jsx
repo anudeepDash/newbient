@@ -14,13 +14,12 @@ import { useAppStore } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { TrophyCase } from '../creator/badges/BadgesTab';
-import { BadgeTile } from '../creator/badges/BadgeParts';
+import { BadgeSheet, BadgeTile } from '../creator/badges/BadgeParts';
 import { appPath } from '../host';
 import AppNotFound from '../pages/AppNotFound';
 import { BackButton } from '../pages/ExpandedCard';
 import PageHeader, { PageBody } from '../pages/PageHeader';
 import { EmptyState } from '../pages/parts';
-import { CampusBadgeSheet } from './BadgeSheets';
 import { useCampusOn } from './launch';
 import { useCampus } from './useCampus';
 import { useCampusBadges } from './useCampusBadges';
@@ -74,7 +73,7 @@ const BadgesPage = () => {
                                 </section>
                             );
                         })}
-                        <CampusBadgeSheet badge={open} onClose={() => setOpen(null)} actionFor={actionFor} />
+                        <BadgeSheet badge={open} onClose={() => setOpen(null)} actionFor={actionFor} keepGoing="Keep showing up." />
                     </div>
                 ) : failed ? <EmptyState icon={Award} title={t('We couldn’t load your badges')} message={failed} action={<Button variant="secondary" to={appPath('/campus')}>{t('Back to Campus')}</Button>} />
                     : <div className="h-96 animate-pulse rounded-[2rem] bg-black/[0.05] dark:bg-white/[0.05]" />}

@@ -329,23 +329,4 @@ describe('Campus', () => {
         expect(db.store.get(`campus_programs/${id}`).picked).toBe(0);
         expect(db.store.has(`campus_ambassadors/${id}_aman`)).toBe(false);
     });
-
-    it('turns Campus news off and on, and keeps the choice when they verify again', async () => {
-        expect((await call('alerts', 'riya', { on: false })).code).toBe(403);
-        await byEmail();
-        expect((await call('me', 'riya')).data.student.alerts).toBe(true);
-        expect((await call('alerts', 'riya', { on: false })).data.student.alerts).toBe(false);
-        now = Date.parse('2028-01-02T06:00:00Z');
-        await byEmail();
-        expect((await call('me', 'riya')).data.student).toMatchObject({ status: 'verified', alerts: false });
-    });
-
-    it('names the badge a finished task earns', async () => {
-        await byEmail();
-        const { id } = await newTask();
-        await call('task-send', 'riya', { id, text: 'I tried it with friends.' });
-        await call('admin-entry', 'boss', { id: `${id}_riya`, ok: true });
-        expect(told.at(-1)).toMatchObject({ event: 'campus-task-done', badge: 'First Submission' });
-        expect(db.store.get(`campus_tasks/${id}`).liveAt).toBeTruthy();
-    });
 });

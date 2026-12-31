@@ -6,8 +6,6 @@ import { isNear } from '../../lib/cityGeo';
  */
 
 const DAY_MS = 86400000;
-/* Today in India, as the server counts days. */
-export const todayIST = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 export const daysTo = (day, today) => (day ? Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS) : null);
 
 /* Still something for the student to do: not sent (or sent back), and with a place left. */
@@ -48,26 +46,6 @@ export const campusMoves = ({ tasks = [], lead = null, isCreator = false }) => {
     const rest = openTasks(tasks).filter(x => !(lead?.kind === 'task' && lead.task.id === x.id)).slice(0, 8);
     const always = [!isCreator && 'creator', 'share', 'fest'].filter(Boolean);
     return [...rest.map(task => ({ key: task.id, kind: 'task', task })), ...always.slice(0, Math.max(2, 5 - rest.length)).map(kind => ({ key: kind, kind }))];
-};
-
-/*
- * Campus on Home, for a verified student: the little that matters there, the rest stays in
- * Campus. `lead` only when it can't wait: something sent back, or closing within two days.
- * `moves` are for Home's "Your move": tasks (their brand's first), then a brand to apply to.
- */
-export const campusOnHome = ({ tasks = [], programs = [], brands = [], today }) => {
-    const top = campusLead({ tasks, brands, today });
-    const closing = programs.filter(p => p.open && !p.mine && daysTo(p.closes, today) <= 1).sort((a, b) => a.closes.localeCompare(b.closes))[0];
-    const lead = top?.kind === 'task' && ['again', 'ending'].includes(top.why) ? top : closing ? { kind: 'program', program: closing } : top?.kind === 'certificate' ? top : null;
-    const open = openTasks(tasks).filter(x => !(lead?.kind === 'task' && lead.task.id === x.id));
-    const next = programs.filter(p => p.open && !p.mine && !(lead?.kind === 'program' && lead.program.id === p.id)).sort((a, b) => a.closes.localeCompare(b.closes))[0];
-    return {
-        lead,
-        moves: [
-            ...[...open].sort((a, b) => Boolean(b.ambassadors) - Boolean(a.ambassadors)).slice(0, 2).map(task => ({ key: `campus:${task.id}`, kind: 'campusTask', rank: 4.2, title: task.title, points: task.points, extra: task.extra, day: task.ends, path: `/campus?task=${task.id}`, due: null })),
-            ...(next ? [{ key: `campus:${next.id}`, kind: 'campusBrand', rank: 4.4, title: next.brand, gets: next.gets, day: next.closes, path: `/campus?brand=${next.id}`, due: null }] : []),
-        ],
-    };
 };
 
 /*

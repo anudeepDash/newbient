@@ -7,8 +7,6 @@ import Users from '../../icons/users';
 import MapPin from '../../icons/map-pin';
 import Smile from '../../icons/smile';
 import RefreshCw from '../../icons/refresh-cw';
-import ClipboardCheck from '../../icons/clipboard-check';
-import Megaphone from '../../icons/megaphone';
 import { cn } from '../../lib/utils';
 import { appPath } from '../host';
 import { dayText } from './homeRows';
@@ -28,13 +26,9 @@ const LOOK = {
     payout: { icon: HandCoins, box: 'bg-neon-green text-black', accent: '#FFFFFF' },
     travellers: { icon: Users, box: 'bg-[#6fdcff] text-black', accent: '#FFFFFF' },
     city: { icon: MapPin, box: 'bg-[#b9a6ff] text-black', accent: '#FFFFFF' },
-    // From Campus, for a verified student.
-    campusTask: { icon: ClipboardCheck, box: 'bg-[#ffd83d] text-black', accent: '#FFFFFF' },
-    campusBrand: { icon: Megaphone, box: 'bg-[#6fdcff] text-black', accent: '#FFFFFF' },
     about: { icon: Smile, box: 'bg-[#b9a6ff] text-black', accent: '#FFFFFF' },
 };
 
-const niceDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
 const wordsFor = (t, m) => {
@@ -46,8 +40,6 @@ const wordsFor = (t, m) => {
         case 'post': return { big: m.count === 1 ? t('1 task to send') : t('{n} tasks to send', { n: m.count }), small: line(m.title, by), cta: t('Send it') };
         case 'payout': return { big: t('Get paid'), small: t('Tell us where to send your money for {title}', { title: m.title }), cta: t('Add details') };
         case 'travellers': return { big: t('Who’s coming?'), small: line(m.title, by), cta: t('Add travellers') };
-        case 'campusTask': return { big: m.title, small: line(m.points > 0 ? t('+{n} NB points', { n: m.points }) : m.extra, t('ends {date}', { date: niceDay(m.day) })), cta: t('Do it') };
-        case 'campusBrand': return { big: t('Be {brand}’s ambassador', { brand: m.title }), small: line(m.gets, t('apply by {date}', { date: niceDay(m.day) })), cta: t('See it') };
         case 'about': return { big: t('One quick tap'), small: t('Your gender helps us match campaigns. You can choose not to say.'), cta: t('Answer') };
         default: return { big: t('Where are you based?'), small: t('So the shows here are near you.'), cta: t('Add city') };
     }
@@ -71,8 +63,8 @@ const YourMove = ({ moves, onCity }) => {
                     const body = (
                         <>
                             <Icon size={64} variant="sticker" accent={accent} className="pointer-events-none absolute -bottom-2.5 -right-1.5 -rotate-6" />
-                            <span className="line-clamp-3 font-heading text-[19px] font-extrabold leading-[1.1] tracking-[-0.03em]">{big}</span>
-                            <span className="mb-3 mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-black/75">{small}</span>
+                            <span className="block font-heading text-[19px] font-extrabold leading-[1.1] tracking-[-0.03em]">{big}</span>
+                            <span className="mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-black/75">{small}</span>
                             <span className="mt-auto flex h-8 items-center self-start rounded-full bg-black px-3.5 text-[13px] font-bold text-white">{cta}</span>
                         </>
                     );

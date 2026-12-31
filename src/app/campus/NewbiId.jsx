@@ -18,8 +18,8 @@ import { BrandPatch, niceDay } from './parts';
 import { useCampusBadges } from './useCampusBadges';
 
 /*
- * Your Newbi ID: a pass on your phone. On the page it's a button with your
- * photo; tapping it opens the ID out of that photo to fill the screen: a neon
+ * Your Newbi ID: a pass on your phone. On the page it's only your photo beside the hello,
+ * tilted, with a tick; tapping it opens the ID out of that spot to fill the screen: a neon
  * block that says you're a verified student, your photo across its edge, then your name,
  * college and the date it lasts to. The words behind the photo keep moving, so a screenshot
  * gives itself away. For people who ask for less motion it just appears.
@@ -134,7 +134,7 @@ const FullScreen = ({ s, brands, from, onClose }) => {
     );
 };
 
-/* The button under the hello, with your photo on it. */
+/* The button beside the hello. */
 const IdButton = ({ s, brands }) => {
     const t = useT();
     const [from, setFrom] = useState(null);
@@ -147,9 +147,12 @@ const IdButton = ({ s, brands }) => {
     useEffect(() => { if (asked) { open(); setParams({}, { replace: true }); } }, [asked, open, setParams]);
     return (
         <>
-            <button ref={button} type="button" onClick={open} style={{ WebkitTapHighlightColor: 'transparent' }} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-black pl-2 pr-5 font-heading text-[16px] font-bold text-white transition-transform duration-200 active:scale-[0.96] dark:bg-white dark:text-black">
-                <span className={cn(FRAME, 'nb-id-hello h-10 w-10 rounded-[0.8rem] text-[20px]')}><Picture name={s.name} width={160} /></span>
-                {t('Show my ID')}
+            <button ref={button} type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="mr-2 flex shrink-0 flex-col items-center gap-2 transition-transform duration-200 active:scale-[0.94]">
+                <span className="nb-id-hello relative block">
+                    <span className={cn(FRAME, 'h-[60px] w-[60px] rounded-[1.1rem] border-[3px] text-[30px] shadow-[3px_3px_0_#39FF14] lg:h-[72px] lg:w-[72px] lg:text-[36px]')}><Picture name={s.name} width={160} /></span>
+                    <BadgeCheck size={24} variant="sticker" className="absolute -bottom-2 -right-2" />
+                </span>
+                <span className="text-[12px] font-bold leading-none">{t('My ID')}</span>
             </button>
             {createPortal(<AnimatePresence>{from && <FullScreen s={s} brands={brands} from={from} onClose={close} />}</AnimatePresence>, document.body)}
         </>
