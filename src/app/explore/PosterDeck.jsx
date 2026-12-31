@@ -25,9 +25,11 @@ import { KIND_ONE } from './exploreParts';
  * On desktop the words sit beside the deck with a numbered list of what's in
  * it.
  *
- * Each card is the app's standard Card (components/app/Card), from item.card,
- * so a show looks the same here as on Home. The deck is as tall as its tallest
- * card.
+ * Each card is the app's standard Card (components/app/Card) in its short form,
+ * from item.card, so a show looks the same here as on Home. The deck stays short on
+ * purpose: the filters and the first posters under it must show without scrolling,
+ * or people take the deck for the whole page (owner, 2026-12-31). On phones it has
+ * dots only, since a swipe does the arrows' job.
  *
  * How it moves is in src/index.css (.nb-deck…): a card's place in the stack is
  * CSS variables set here from its depth, and the drag adds two more straight
@@ -45,10 +47,10 @@ const FLING_SPEED = 0.3; // px per ms
 // Where a card sits by how deep it is: each one back is a little smaller and shows a strip above the one in front.
 const POSES = [
     { y: '0px', s: 1 },
-    { y: 'calc(-3.5% - 14px)', s: 0.93 },
-    { y: 'calc(-7% - 26px)', s: 0.86 },
+    { y: 'calc(-3.5% - 8px)', s: 0.93 },
+    { y: 'calc(-7% - 14px)', s: 0.86 },
 ];
-const BURIED = { y: 'calc(-9% - 30px)', s: 0.82 };
+const BURIED = { y: 'calc(-9% - 16px)', s: 0.82 };
 
 const pose = ({ depth, gone, entering }) => {
     const off = (gone?.dir && gone) || entering;
@@ -77,7 +79,7 @@ const DeckCard = React.forwardRef(({ item, depth, gone, entering, hint, handlers
         >
             <div className={cn('nb-deck-tilt relative', top && hint && 'nb-deck-nudge')}>
                 {/* The app's own card, the same as on Home and Creator. Solid here, so the cards behind don't show through it. */}
-                <Card wholeImage {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />
+                <Card wholeImage compact {...item.card} className="nb-deck-face shadow-[0_26px_50px_-28px_rgba(0,0,0,0.7)]" />
                 {/* The front card catches the light under a mouse; the ones behind sit in its shadow. */}
                 <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 rounded-[1.75rem]', front ? 'nb-deck-glare' : 'bg-black/30')} />
             </div>
@@ -267,14 +269,18 @@ const PosterDeck = ({ items, header, index = true }) => {
         if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
     };
 
-    const controls = count > 1 && (
-        <>
-            <RoundButton icon={ChevronLeft} label={t('Previous')} onClick={back} />
+    const dots = (
             <div className="flex items-center gap-1.5" aria-hidden="true">
                 {items.map((item, i) => (
                     <span key={item.key} className={cn('h-1.5 rounded-full transition-all duration-300', i === at ? 'w-7 bg-emerald-600 dark:bg-neon-green' : 'w-1.5 bg-black/20 dark:bg-white/25')} />
                 ))}
             </div>
+    );
+    const controls = (
+        <>
+            <RoundButton icon={ChevronLeft} label={t('Previous')} onClick={back} />
+            {/* Beside the numbered list, the dots would say the same thing twice. */}
+            {!index && dots}
             <RoundButton icon={ChevronRight} label={t('Next')} onClick={next} />
         </>
     );
@@ -290,12 +296,15 @@ const PosterDeck = ({ items, header, index = true }) => {
             className="relative -mx-4 overflow-x-clip px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
         >
             <Glow color={current?.ambientColor} />
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-16">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-center lg:gap-16">
                 {/* The words; on desktop also what's in the deck, by number. */}
                 <div className="relative z-20">
-                    {header}
+                    <div className="lg:flex lg:max-w-xl lg:items-end lg:justify-between lg:gap-6">
+                        <div className="min-w-0">{header}</div>
+                        {count > 1 && <div className="hidden shrink-0 items-center gap-3 lg:flex">{controls}</div>}
+                    </div>
                     {index && count > 1 && (
-                        <ol className="mt-9 hidden max-w-xl lg:block">
+                        <ol className="mt-6 hidden max-w-xl lg:block">
                             {items.map((item, i) => (
                                 <li key={item.key} className="border-t border-black/[0.07] last:border-b dark:border-white/[0.08]">
                                     <button
@@ -303,23 +312,22 @@ const PosterDeck = ({ items, header, index = true }) => {
                                         onClick={() => { if (!busy.current) { setHint(false); setActive(i); } }}
                                         aria-current={i === at ? 'true' : undefined}
                                         className={cn(
-                                            'group flex w-full items-baseline gap-4 py-3 text-left transition-colors',
+                                            'group flex w-full items-baseline gap-4 py-2 text-left transition-colors',
                                             i === at ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                                         )}
                                     >
                                         <span className={cn('font-mono text-[11px] font-bold tracking-[0.12em]', i === at && 'text-emerald-700 dark:text-neon-green')}>{two(i + 1)}</span>
-                                        <span className={cn('min-w-0 flex-1 truncate font-heading text-[19px] font-extrabold tracking-[-0.02em] transition-transform duration-300', i === at && 'translate-x-1.5')}>{item.title}</span>
+                                        <span className={cn('min-w-0 flex-1 truncate font-heading text-[17px] font-extrabold tracking-[-0.02em] transition-transform duration-300', i === at && 'translate-x-1.5')}>{item.title}</span>
                                         <span className="shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.12em]">{item.when ? format(item.when, 'EEE d MMM') : t(KIND_ONE[item.kind] || 'Open')}</span>
                                     </button>
                                 </li>
                             ))}
                         </ol>
                     )}
-                    {count > 1 && <div className="mt-7 hidden items-center gap-4 lg:flex">{controls}</div>}
                 </div>
 
                 {/* The deck; the room above it is for the strips of the cards behind. */}
-                <div className={cn('relative mt-5 lg:mt-0', count > 2 ? 'pt-8' : count > 1 && 'pt-5')}>
+                <div className={cn('relative mt-3 lg:mt-0', count > 2 ? 'pt-5' : count > 1 && 'pt-3')}>
                     <div className="nb-deck relative z-10 mx-auto w-full max-w-[26rem]">
                         {items.map((item, i) => (
                             <DeckCard
@@ -334,7 +342,7 @@ const PosterDeck = ({ items, header, index = true }) => {
                             />
                         ))}
                     </div>
-                    {count > 1 && <div className="mt-5 flex items-center justify-center gap-4 lg:hidden">{controls}</div>}
+                    {count > 1 && <div className="relative mt-3.5 flex items-center justify-center lg:hidden">{dots}<button type="button" onClick={next} className="sr-only">{t('Next')}</button></div>}
                 </div>
             </div>
         </section>

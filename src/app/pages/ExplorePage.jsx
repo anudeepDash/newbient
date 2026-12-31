@@ -213,7 +213,7 @@ const ExplorePage = () => {
     // The headline: what's on, with your city as the word you tap to change it.
     const header = (
         <header>
-            <h1 className="font-heading text-[34px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[40px] lg:text-[52px]">
+            <h1 className="font-heading text-[27px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[36px] lg:text-[48px]">
                 {cityOn ? t('What’s on near') : t('What’s on')}{' '}
                 <button
                     type="button"
@@ -228,7 +228,7 @@ const ExplorePage = () => {
             </h1>
             {cityOn && local.length > 0 && !nearby.length
                 ? <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
-                : !filtering && <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Find shows around you, from comedy to club nights.')}</p>}
+                : !filtering && <p className="mt-1.5 text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[15px] lg:mt-3">{t('Find shows around you, comedy to club nights.')}</p>}
         </header>
     );
 
