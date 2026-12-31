@@ -58,7 +58,7 @@ import { APP_ORIGIN } from '../../app/host';
  */
 
 const toast = (msg, tone = 'success') => useStore.getState().addToast(msg, tone);
-const EMPTY = { title: '', type: '', description: '', image: '', artists: [], date: '', endDate: '', time: '', gates: '', venue: '', city: '', national: false, mapUrl: '', priceFrom: '', priceTo: '', free: false, age: '', ticketUrl: '', platform: '', code: '', codeNote: '', pinned: false, promoted: false, soldOut: false, info: {}, know: '', address: '', endTime: '', ticketTypes: [], detailsAt: null, student: {} };
+const EMPTY = { title: '', type: '', description: '', image: '', artists: [], date: '', endDate: '', time: '', gates: '', venue: '', city: '', national: false, mapUrl: '', priceFrom: '', priceTo: '', free: false, age: '', ticketUrl: '', platform: '', code: '', codeNote: '', pinned: false, promoted: false, campus: false, soldOut: false, info: {}, know: '', address: '', endTime: '', ticketTypes: [], detailsAt: null, student: {} };
 const toForm = (s = {}) => ({ ...EMPTY, ...Object.fromEntries(Object.entries(s).filter(([k, v]) => k in EMPTY && v !== null && v !== undefined)), info: s.info || {}, know: (s.know || []).join('\n'), artists: artistsOf(s).map(artistRow) });
 const shareLinkOf = (s, from) => `${APP_ORIGIN}${goPath(s.go, from)}`;
 const niceDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
@@ -215,6 +215,7 @@ const ShowSheet = ({ open, show, onClose, onSaved }) => {
                     <div>
                         <Tick checked={form.pinned} onChange={pinned => set({ pinned })} label="Feature it" hint="Up front in the cards on Explore" />
                         <Tick checked={form.promoted} onChange={promoted => set({ promoted })} label="Paid placement" hint="First on Explore, always marked “Promoted”" />
+                        <Tick checked={form.campus} onChange={campus => set({ campus })} label="Show on Campus" hint="For shows students would go to. One with a student price is there anyway" />
                         <Tick checked={form.soldOut} onChange={soldOut => set({ soldOut })} label="Sold out" />
                     </div>
                 </div>

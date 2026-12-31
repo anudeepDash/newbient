@@ -30,7 +30,7 @@ import { useT } from '../../i18n';
  */
 
 /* A little smaller on phones, where the lead shares the first screen with the week. */
-const LeadButton = ({ className, ...rest }) => <Button {...rest} className={cn('max-sm:h-10 max-sm:px-4 max-sm:text-[13.5px]', className)} />;
+export const LeadButton = ({ className, ...rest }) => <Button {...rest} className={cn('max-sm:h-10 max-sm:px-4 max-sm:text-[13.5px]', className)} />;
 
 /*
  * The poster's colour carrying on out of its edge into the words, as one even wash that
@@ -48,8 +48,9 @@ const Wash = ({ hsl }) => {
     );
 };
 
-/* corner: a small action beside the label, phones only. quiet: no row of buttons on phones. */
-const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, children }) => {
+/* The lead's panel; Campus uses it too (campus/CampusLead).
+ * corner: a small action beside the label, phones only. quiet: no row of buttons on phones. */
+export const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, children }) => {
     const src = image || brandThumb(title);
     const glow = useGlowColor(src, color);
     return (

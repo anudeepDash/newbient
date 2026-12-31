@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import art from '../../assets/campus/campus.webp';
 import { cn } from '../../lib/utils';
 import BrandLayers, { BRAND_GLASS } from '../../components/app/BrandLayers';
@@ -21,36 +21,66 @@ export const CampusPanel = ({ children, className, artClass, as: Tag = 'section'
     </Tag>
 );
 
-/* A brand's logo, whole, on white so any logo reads in light and dark. */
-export const BrandLogo = ({ src, name = '', className }) => (
-    <span className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 ring-1 ring-black/10', className)}>
-        <img src={sizedImage(src, 160)} alt={name} className="h-full w-full object-contain" />
+/*
+ * Brands send every kind of logo. A square one (an app icon) fills its space edge to edge;
+ * a wide wordmark, or a tall one, is shown whole on white with room around it.
+ */
+const Logo = ({ src, name = '', pad }) => {
+    const [square, setSquare] = useState(false);
+    return (
+        <img
+            src={sizedImage(src, 320)}
+            alt={name}
+            onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setSquare(Boolean(w && h) && w / h > 0.88 && w / h < 1.14); }}
+            className={cn('h-full w-full', square ? 'object-cover' : cn('object-contain', pad))}
+        />
+    );
+};
+
+/* A brand's logo as a tile, for cards and sheets. */
+export const BrandLogo = ({ src, name, className }) => (
+    <span className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-black/10', className)}>
+        <Logo src={src} name={name} pad="p-[12%]" />
+    </span>
+);
+
+/* A scalloped edge, as on a sewn patch: `n` bumps round a 100-wide box. */
+const scallop = (r, n = 14, bump = 4.5) => {
+    const at = (a, d) => `${(50 + Math.cos(a) * d).toFixed(2)} ${(50 + Math.sin(a) * d).toFixed(2)}`;
+    const step = (Math.PI * 2) / n;
+    return `M${at(0, r - bump)}${Array.from({ length: n }, (_, i) => `Q${at((i + 0.5) * step, r + bump)} ${at((i + 1) * step, r - bump)}`).join('')}Z`;
+};
+const EDGE = scallop(45);
+
+/*
+ * The patch an ambassador wears for a brand: a neon seal cut out like a sticker, the
+ * brand's logo filling the middle. Give it a size with className (h-9 w-9 and up).
+ */
+export const BrandPatch = ({ src, label, className }) => (
+    <span title={label} className={cn('relative inline-block shrink-0 drop-shadow-[2px_2px_0_rgba(0,0,0,0.9)] dark:drop-shadow-[2px_2px_0_rgba(255,255,255,0.35)]', className)}>
+        <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
+            <path d={EDGE} fill="#fff" stroke="#fff" strokeWidth="11" strokeLinejoin="round" />
+            <path d={EDGE} fill="#39FF14" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
+        </svg>
+        <span className="absolute inset-[17%] overflow-hidden rounded-full bg-white shadow-[0_0_0_max(1.5px,0.06em)_#000]"><Logo src={src} name={label} pad="p-[8%]" /></span>
     </span>
 );
 
 /*
- * A name with the badge an ambassador wears beside it: one logo for each brand
- * they're with now. The badge stays on the line of the last word.
+ * The small version, for beside a name: the logo itself as a sticker, as wide as the logo
+ * is, so a wordmark stays readable at the size of a line of text.
  */
-export const NameWithBadges = ({ name, brands, label }) => {
-    const on = brands.filter(b => !b.over);
-    if (!on.length) return name;
-    const words = name.split(/\s+/);
-    const last = words.pop();
+const BrandSticker = ({ src, label, className }) => {
+    const [wide, setWide] = useState(false);
     return (
-        <>
-            {words.length > 0 && `${words.join(' ')} `}
-            <span className={cn(last.length <= 12 && on.length <= 2 && 'whitespace-nowrap')}>
-                {last}
-                {on.map(b => (
-                    <span key={b.id} title={label(b)} className="ml-2 inline-flex align-[-0.28em]">
-                        <BrandLogo src={b.logo} name={label(b)} className="h-[1.35em] w-[1.35em] rounded-full p-[0.18em] ring-2 ring-emerald-500 dark:ring-neon-green" />
-                    </span>
-                ))}
-            </span>
-        </>
+        <span title={label} className={cn('inline-flex h-[1.02em] items-center overflow-hidden rounded-[0.26em] border-[2.5px] border-black bg-white align-[-0.16em] shadow-[2px_2px_0_#000,0_0_0_1.5px_#fff] dark:shadow-[0_0_0_2px_#fff,3px_3px_0_1px_#39FF14]', className)}>
+            <img src={sizedImage(src, 320)} alt={label} onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setWide(Boolean(h) && w / h >= 1.14); }} className={cn('h-full w-auto max-w-[3em] object-contain', wide ? 'px-[0.2em] py-[0.1em]' : 'min-w-[0.85em]')} />
+        </span>
     );
 };
+export const BrandStickers = ({ brands, label }) => brands.filter(b => !b.over).slice(0, 3).map((b, i) => (
+    <BrandSticker key={b.id} src={b.logo} label={label(b)} className={cn('my-1 ml-1.5 mr-1.5', i % 2 ? '-rotate-3' : 'rotate-3')} />
+));
 
 /* A labelled field with suggestions, matching TextInput. */
 export const SuggestField = ({ label, error, hint, id, ...props }) => (

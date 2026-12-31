@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
 import { handleNbAction } from '../api/_lib/nbPoints.js';
-import { liveListings, fullListing } from '../api/_lib/showListings.js';
+import { liveListings, fullListing, readListing } from '../api/_lib/showListings.js';
 import { collegeEmail, collegeKey, gradYears, readStudentPrice, verifiedUntil } from '../src/lib/campus.js';
 
 const NOW = Date.parse('2026-12-31T06:00:00Z');
@@ -191,6 +191,16 @@ describe('Campus', () => {
         expect(db.store.get('campus_prices/ns').taken).toBe(1);
         expect((await call('price', 'aman', { id: 'ns' })).data.code).toBe('FULL');
         expect(readStudentPrice({ price: 499 })).toBe(null);
+    });
+
+    it('says which shows are for Campus, only when the team said so', async () => {
+        const show = { title: 'Open Mic', status: 'live', date: '2099-02-13', city: 'Delhi' };
+        db.store.set('show_listings/yes', { ...show, campus: true });
+        db.store.set('show_listings/no', show);
+        const live = await liveListings(db, '2026-12-31');
+        expect(Object.fromEntries(live.map(l => [l.id, l.campus]))).toEqual({ yes: true, no: undefined });
+        expect(readListing({ campus: 'yes' }).campus).toBe(false);
+        expect(readListing({ campus: true }).campus).toBe(true);
     });
 
     it('takes email endings only a college could own', async () => {
