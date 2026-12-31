@@ -279,9 +279,10 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
         if (!isCronRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
         const depth = Math.max(0, parseInt(req.headers['x-mail-chain'] || '0', 10) || 0);
-        // x-mail-tick: the frequent tick (.github/workflows/mail-tick.yml), so task reminders go near their time. It
-        // drains the queues like a staff screen's kick; the campaign sweeps keep to once an hour.
-        const result = await runWorker(req, { depth, cron: !req.headers['x-mail-chain'] && !req.headers['x-mail-tick'] });
+        // ?tick=1: the frequent tick (every 15 minutes, vercel.json), so task reminders and Campus news go near their
+        // time. It drains the queues like a staff screen's kick; the campaign sweeps keep to once an hour.
+        const tick = Boolean(req.query?.tick || req.headers['x-mail-tick']);
+        const result = await runWorker(req, { depth, cron: !req.headers['x-mail-chain'] && !tick });
         console.log('[MAIL] worker', JSON.stringify(result));
         return res.status(200).json({ success: true, ...result });
     }

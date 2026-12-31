@@ -147,9 +147,9 @@ const IdButton = ({ s, brands }) => {
     useEffect(() => { if (asked) { open(); setParams({}, { replace: true }); } }, [asked, open, setParams]);
     return (
         <>
-            <button ref={button} type="button" onClick={open} style={{ WebkitTapHighlightColor: 'transparent' }} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-black pl-2 pr-5 font-heading text-[16px] font-bold text-white transition-transform duration-200 active:scale-[0.96] dark:bg-white dark:text-black">
+            <button ref={button} type="button" onClick={open} aria-label={t('Show my Newbi ID')} style={{ WebkitTapHighlightColor: 'transparent' }} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-black pl-2 pr-5 font-heading text-[16px] font-bold text-white transition-transform duration-200 active:scale-[0.96] dark:bg-white dark:text-black">
                 <span className={cn(FRAME, 'nb-id-hello h-10 w-10 rounded-[0.8rem] text-[20px]')}><Picture name={s.name} width={160} /></span>
-                {t('Show my ID')}
+                {t('My ID')}
             </button>
             {createPortal(<AnimatePresence>{from && <FullScreen s={s} brands={brands} from={from} onClose={close} />}</AnimatePresence>, document.body)}
         </>

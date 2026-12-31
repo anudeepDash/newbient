@@ -28,6 +28,7 @@ import AppNotFound from '../pages/AppNotFound';
 import PageHeader, { PageBody } from '../pages/PageHeader';
 import Sticker from '../../components/brand/Sticker';
 import { EmptyState, GLASS, SectionHeader } from '../pages/parts';
+import art from '../../assets/campus/campus.webp';
 import { CampusBadgeUnlock } from './BadgeSheets';
 import { useConfirm } from './ConfirmSheet';
 import AlertsRow from './AlertsRow';
@@ -37,7 +38,7 @@ import CampusMoves from './CampusMoves';
 import { campusLead, campusMoves, studentShows, todayIST } from './campusRows';
 import NewbiId from './NewbiId';
 import { useCampusOn } from './launch';
-import { BrandLogo, BrandStickers, CampusPanel, niceDay } from './parts';
+import { BrandLogo, BrandChip, CampusPanel, niceDay } from './parts';
 import { PriceCard } from './PriceCard';
 import ProgramSheet from './ProgramSheet';
 import TaskSheet from './TaskSheet';
@@ -265,6 +266,8 @@ const Open = ({ student, brands, items, showsReady, city }) => {
             {settled && home && <Soon home={home} />}
             <AlertsRow student={student} />
             <button type="button" onClick={leave} disabled={leaving} className="h-11 text-[14px] font-semibold text-gray-600 underline underline-offset-4 disabled:opacity-50 dark:text-zinc-400">{t('Remove my student details')}</button>
+            {/* The campus, faded into the foot of the page. */}
+            <img src={art} alt="" width={720} height={602} loading="lazy" className="pointer-events-none mx-auto !mt-0 w-[86%] max-w-[520px] select-none opacity-[0.16] [mask-image:linear-gradient(to_bottom,#000_45%,transparent_96%)] dark:opacity-[0.2]" />
             <TaskSheet task={mine.tasks.find(x => x.id === params.get('task')) || null} onClose={closeSheet} />
             {confirmSheet}
             <CampusBadgeUnlock uid={uid ? `campus:${uid}` : null} badges={badges} ready={badgesReady && !params.toString()} />
@@ -293,17 +296,14 @@ const CampusPage = () => {
         <PageBody>
             {verified ? (
                 // As on Home: hello, with the streak and points. The ID is the photo beside it, a tap away.
-                <header className="space-y-4">
-                    <CampusPanel as="div" className="pt-12 sm:pt-10" artClass="right-2 top-0 w-[158px] sm:right-8 sm:w-[300px] lg:right-12 lg:w-[350px]">
-                        <div className="sm:min-h-[180px] sm:max-w-[56%] lg:min-h-[210px]">
-                            <h1 className="max-w-[calc(100%-8.75rem)] break-words font-heading text-[34px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:max-w-none sm:text-[46px] lg:text-[60px]">{t('Hey,')} <Sticker subtle>{`${student.name.split(/\s+/)[0]}.`}</Sticker></h1>
-                            <p className="mt-2 max-w-[calc(100%-8.75rem)] text-[14px] font-semibold leading-snug text-gray-700 dark:text-zinc-300 sm:max-w-none sm:text-[17px]">{student.college}</p>
-                            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-                                <NewbiId s={student} brands={brands} />
-                                {brands.some(b => !b.over) && <span className="font-heading text-[34px] leading-none"><BrandStickers brands={brands} label={(b) => t('Ambassador for {brand}', { brand: b.brand })} /></span>}
-                            </div>
+                <header className="space-y-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="break-words font-heading text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[46px] lg:text-[60px]">{t('Hey,')} <Sticker subtle>{`${student.name.split(/\s+/)[0]}.`}</Sticker></h1>
+                            <p className="mt-1.5 text-[15px] font-semibold leading-snug text-gray-700 dark:text-zinc-300 sm:text-[17px]">{student.college}</p>
                         </div>
-                    </CampusPanel>
+                        <div className="flex min-w-0 items-center gap-2.5"><NewbiId s={student} brands={brands} /><BrandChip brands={brands} /></div>
+                    </div>
                     <StreakStrip compact />
                 </header>
             ) : <PageHeader title={t('College,')} highlight={t('but better.')} />}

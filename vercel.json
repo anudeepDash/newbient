@@ -20,6 +20,10 @@
             "schedule": "30 3 * * *"
         },
         {
+            "path": "/api/mail?tick=1",
+            "schedule": "*/15 * * * *"
+        },
+        {
             "path": "/api/cron/refresh-instagram",
             "schedule": "0 4 * * *"
         }

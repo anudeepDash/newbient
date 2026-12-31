@@ -111,17 +111,20 @@ export async function prerender({ root = process.cwd(), log = console.log } = {}
 
 export function landingPrerender() {
     let isSsr = false;
+    // Only true once the files are written: after a failed build there's nothing to prerender, and trying hid the real error.
+    let written = false;
     return {
         name: 'landing-prerender',
         apply: 'build',
         configResolved(config) {
             isSsr = Boolean(config.build.ssr);
         },
+        writeBundle() { written = true; },
         closeBundle: {
             sequential: true,
             order: 'post',
             async handler() {
-                if (isSsr || process.env[INNER]) return;
+                if (isSsr || !written || process.env[INNER]) return;
                 console.log('\nPrerendering the landing pages…');
                 await prerender();
             },
