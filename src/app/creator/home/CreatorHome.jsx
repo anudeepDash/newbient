@@ -64,7 +64,8 @@ const CreatorHeader = ({ creator, profile, badges, todo }) => {
             title={todo === 1 ? t('1 task to') : todo > 1 ? t('{n} tasks to', { n: todo }) : t('pick your')}
             word={todo ? t('send.') : t('next one.')}
             to={todo ? appPath('/creator/deliverables') : undefined}
-            className="gap-6"
+            airy
+            className="gap-8 pb-2 pt-2 lg:pb-0 lg:pt-0"
         >
             {/* Phones: your handle on the left, badges out at the right edge. */}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:justify-end lg:gap-x-8">
