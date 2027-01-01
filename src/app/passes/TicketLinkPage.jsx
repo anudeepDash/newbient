@@ -4,6 +4,7 @@ import { passesGet } from '../../lib/passesApi';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { PageBody } from '../pages/PageHeader';
 import PassView from './PassView';
+import { passIsDone } from './passState';
 import { AddToHomeHint, PassMissing, PassSkeleton } from './PassPage';
 import { warmOfflineCache } from './offline';
 import { useT } from '../../i18n';
@@ -38,7 +39,7 @@ const TicketLinkPage = () => {
             {pass ? (
                 <>
                     <PassView pass={pass} token={token} />
-                    <AddToHomeHint />
+                    {!passIsDone(pass) && <AddToHomeHint />}
                 </>
             ) : error ? <PassMissing message={error} /> : <PassSkeleton />}
         </PageBody>

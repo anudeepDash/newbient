@@ -14,6 +14,7 @@ import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { appPath } from '../host';
 import { PageBody } from '../pages/PageHeader';
 import PassView from './PassView';
+import { passIsDone } from './passState';
 import TripBooking from '../tickets/TripBooking';
 import { canHintAddToHome, warmOfflineCache } from './offline';
 import { useT } from '../../i18n';
@@ -149,7 +150,7 @@ const PassPage = ({ overlay = false }) => {
                 <>
                     {tripPanel && <div className="mx-auto mb-5 max-w-md">{tripPanel}</div>}
                     <PassView pass={pass} offline={fromCache && typeof navigator !== 'undefined' && navigator.onLine === false} />
-                    <AddToHomeHint />
+                    {!passIsDone(pass) && <AddToHomeHint />}
                 </>
             ) : error ? <PassMissing message={error} /> : <PassSkeleton />}
         </PageBody>

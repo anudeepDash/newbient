@@ -1,14 +1,16 @@
 import React from 'react';
+import { format } from 'date-fns';
 import CircleCheck from '../../icons/circle-check';
 import Ban from '../../icons/ban';
+import TicketX from '../../icons/ticket-x';
 import Hourglass from '../../icons/hourglass';
 import RefreshCw from '../../icons/refresh-cw';
-import CalendarDays from '../../icons/calendar-days';
 import Navigation from '../../icons/navigation';
-import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
+import { PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { ExternalTicketButton, PassQr, entryLine, passWhen, venueLine, whenUnbroken } from './passParts';
+import { nextPassDay, passIsOver, passIsUsed } from './passState';
 import { useT } from '../../i18n';
 import { sizedImage } from '../../lib/image';
 
@@ -31,15 +33,22 @@ const notched = (edge) => {
 };
 const PIECE = 'relative overflow-hidden bg-white dark:bg-[#12151d]';
 
-/* A labelled detail on the ticket: small caps label over a bold value. */
+/* A labelled detail on the ticket: a quiet label over its value. */
+const LABEL = 'text-[13px] text-gray-600 dark:text-zinc-400';
 const Detail = ({ label, children, className }) => {
     if (!isPresent(children)) return null;
     return (
         <div className={cn('min-w-0', className)}>
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{label}</p>
+            <p className={LABEL}>{label}</p>
             <div className="mt-0.5 break-words text-[15px] font-bold leading-snug text-gray-900 dark:text-white">{children}</div>
         </div>
     );
+};
+
+// "Sat 19 Dec, 7:42 PM" for when it was scanned, or null.
+const clock = (at) => {
+    const d = at ? new Date(at) : null;
+    return d && !Number.isNaN(d.getTime()) ? format(d, 'EEE d MMM, h:mm a') : null;
 };
 
 /* bare: no outer frame or width cap, for inside a sheet (which supplies them). */
@@ -51,13 +60,18 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     const venue = venueLine(event);
     const map = /^https:\/\//i.test(String(event.mapUrl || '')) ? event.mapUrl : null;
     const revoked = pass.status === 'revoked';
-    const checkedIn = pass.status === 'checked_in';
+    const checkedIn = passIsUsed(pass);
+    const over = passIsOver(pass);
     const pending = pass.status === 'pending';
     // An old code of a pass that was given a new QR (another day of the show), opened by someone else.
     const replaced = pass.replaced === true;
     // Its pass for another day was sent by mistake and cancelled: no QR, a clear "not valid".
     const voided = isPresent(pass.voided);
     const showQr = pass.qr !== false && pass.mode !== 'rsvp' && !revoked && !pending && !replaced && !voided;
+    // Once it has been scanned, or the show is over, its QR code is not drawn at all.
+    const qrOff = showQr && (checkedIn || over);
+    const nextDay = checkedIn ? nextPassDay(pass) : null;
+    const usedAt = checkedIn ? clock(pass.checkedInAt) : null;
     // An RSVP or a confirmation: their place is confirmed, with no QR code to scan.
     const confirmation = ['confirmation', 'guestlist'].includes(pass.mode) && pass.qr === false && !pass.externalTicket;
     const onList = pass.mode === 'rsvp' || (confirmation && pass.mode === 'guestlist');
@@ -69,7 +83,9 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     // A Ghumi Ghumi India trip booked through ticket sales.
     const trip = pass.source === 'order' && pass.event?.trip === true;
     const kindLabel = trip ? t('Trip booking') : onList ? t('Guestlist') : confirmation ? t('Confirmation') : t(SOURCE_LABEL[pass.source] || 'Pass');
-    const KindIcon = CARD_TYPES[pass.source === 'campaign' ? 'campaign' : pass.source === 'order' || pass.source === 'sheet' ? 'event' : 'guestlist'].icon;
+    // One quiet line under the name. A plain "Ticket" says nothing new, so it only shows with its day.
+    const entryLabel = isPresent(pass.entryLabel) && !replaced && !voided ? pass.entryLabel : null;
+    const kindLine = entryLabel ? `${kindLabel} · ${entryLabel}` : kindLabel === t('Ticket') ? null : kindLabel;
     const firstName = isPresent(pass.holderName) ? String(pass.holderName).split(/\s+/)[0] : '';
 
     return (
@@ -80,21 +96,17 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
         >
             {/* ── The ticket ── */}
             <div className={cn(PIECE, 'rounded-t-[1.75rem] rounded-b-xl')} style={notched('bottom')}>
-                <PosterGlow image={event.image} color={event.ambientColor} height="80%" strength={0.8} />
+                {!over && !revoked && <PosterGlow image={event.image} color={event.ambientColor} height="80%" strength={0.8} />}
                 {isPresent(event.image) ? (
-                    <div className="relative aspect-video w-full overflow-hidden" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 60%, transparent)', maskImage: 'linear-gradient(to bottom, #000 60%, transparent)' }}>
-                        <img src={sizedImage(event.image, 960)} alt="" className="h-full w-full object-cover" decoding="async" />
+                    <div className="relative aspect-video w-full overflow-hidden" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent)', maskImage: 'linear-gradient(to bottom, #000 78%, transparent)' }}>
+                        <img src={sizedImage(event.image, 960)} alt="" className={cn('h-full w-full object-cover', (over || revoked) && 'opacity-60 grayscale')} decoding="async" />
                     </div>
-                ) : <div className="h-14" aria-hidden="true" />}
-                <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2">
-                    <GlassChip icon={KindIcon} label={kindLabel} />
-                    {isPresent(pass.entryLabel) && !replaced && !voided && <GlassChip icon={CalendarDays} label={pass.entryLabel} />}
-                    {checkedIn && <GlassChip icon={CircleCheck} label={t('Checked in')} tone="accent" />}
-                </div>
+                ) : <div className="h-6" aria-hidden="true" />}
 
-                <div className={cn('relative space-y-4 px-5 pb-6', isPresent(event.image) && '-mt-8')}>
+                <div className={cn('relative space-y-4 px-5 pb-6', isPresent(event.image) && '-mt-3')}>
                     <div className="space-y-1">
                         <h1 className="font-heading text-[24px] font-black leading-[1.1] tracking-[-0.02em]">{title}</h1>
+                        {kindLine && <p className="text-[14px] text-gray-600 dark:text-zinc-400">{kindLine}</p>}
                         {isPresent(pass.campaignTitle) && pass.campaignTitle !== title && (
                             <p className="text-[14px] text-gray-600 dark:text-zinc-400">{pass.campaignTitle}</p>
                         )}
@@ -158,17 +170,26 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                     <p className="flex justify-center gap-2 py-3 text-[15px] font-semibold text-amber-800 dark:text-amber-300">
                         <Hourglass size={17} className="icon-first-line" /> <span>{t('Waiting for approval. We’ll send your pass as soon as you’re in.')}</span>
                     </p>
+                ) : qrOff ? (
+                    <div className="flex items-start gap-3 py-1">
+                        {checkedIn
+                            ? <CircleCheck size={22} className="mt-0.5 shrink-0 text-emerald-700 dark:text-neon-green" />
+                            : <TicketX size={22} className="mt-0.5 shrink-0 text-gray-600 dark:text-zinc-400" />}
+                        <div className="min-w-0">
+                            <p className="font-heading text-[17px] font-black leading-tight">
+                                {checkedIn ? (usedAt ? t('Checked in, {when}', { when: usedAt }) : t('Checked in')) : trip ? t('This trip is over') : t('This show is over')}
+                            </p>
+                            <p className="mt-1 text-[13px] text-gray-600 dark:text-zinc-400">
+                                {nextDay ? t('You’re in for today. Your QR code comes back on {day}.', { day: nextDay })
+                                    : checkedIn ? t('Already used, so the QR code is off.')
+                                        : t('The QR code is off now.')}
+                            </p>
+                        </div>
+                    </div>
                 ) : showQr ? (
-                    <div className="relative">
-                        <PassQr value={pass.ref} size={208} dimmed={checkedIn} />
-                        {checkedIn && (
-                            <span className="absolute inset-x-0 top-0 flex h-[232px] items-center justify-center">
-                                <span className="flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-[15px] font-black text-white shadow-lg">
-                                    <CircleCheck size={18} /> {t('Checked in')}
-                                </span>
-                            </span>
-                        )}
-                        {!checkedIn && <p className="mt-3 text-center text-[13px] text-gray-600 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>}
+                    <div>
+                        <PassQr value={pass.ref} size={208} />
+                        <p className="mt-3 text-center text-[13px] text-gray-600 dark:text-zinc-400">{trip ? t('Show this at the pickup point. Turn your brightness up.') : t('Show this at the gate. Turn your brightness up.')}</p>
                     </div>
                 ) : confirmed ? (
                     <div className="flex items-start gap-3">
@@ -179,7 +200,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                                     ? (firstName ? t('You’re on the list, {name}', { name: firstName }) : t('You’re on the list'))
                                     : (firstName ? t('You’re confirmed, {name}', { name: firstName }) : t('You’re confirmed'))}
                             </p>
-                            <p className="text-[13px] text-gray-600 dark:text-zinc-400">{checkedIn ? t('Checked in. Enjoy the night.') : t('No QR code needed. Show this if anyone asks at entry.')}</p>
+                            <p className="text-[13px] text-gray-600 dark:text-zinc-400">{checkedIn ? t('Checked in. Enjoy the night.') : over ? t('This show is over.') : t('No QR code needed. Show this if anyone asks at entry.')}</p>
                         </div>
                     </div>
                 ) : null}
@@ -189,11 +210,11 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                 {!revoked && !replaced && !voided && (
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{t('Admit')}</p>
+                            <p className={LABEL}>{t('Admit')}</p>
                             <p className="font-heading text-[22px] font-black leading-none">{qty}</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-600 dark:text-zinc-400">{showQr ? t('Pass code') : t('Reference')}</p>
+                            <p className={LABEL}>{showQr && !qrOff ? t('Pass code') : t('Reference')}</p>
                             <p className="font-mono text-[18px] font-black tracking-[0.2em]">{pass.ref}</p>
                         </div>
                     </div>

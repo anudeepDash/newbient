@@ -253,8 +253,12 @@ const samplePasses = (name) => [
     },
 ];
 
-/* Passes reached only by address: /app/p/SMPLVOID01 and /app/p/SMPLREPL01. */
+/* Passes reached only by address: /app/p/SMPLOVER01, /app/p/SMPLVOID01 and /app/p/SMPLREPL01. */
 const extraPasses = (name) => [
+    {
+        ref: 'SMPLOVER01', source: 'order', status: 'issued', qty: 2, tier: '2× Fanpit Season Pass', entryLabel: 'Day 2', holderName: name,
+        event: { title: 'Arena Weekender (sample)', date: iso(-14), lastDate: iso(-13), time: '16:00', venue: 'GMR Arena', city: 'Hyderabad', image: POSTERS.arena },
+    },
     {
         ref: 'SMPLVOID01', source: 'order', status: 'issued', qty: 1, voided: 'Sunday 21 Dec', holderName: name,
         event: { title: 'Arena Weekender (sample)', date: iso(13), venue: 'GMR Arena', city: 'Hyderabad', image: POSTERS.arena },
