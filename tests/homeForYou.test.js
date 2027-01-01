@@ -206,6 +206,16 @@ describe('what Home leads with', () => {
         expect(leadFor({ ranked: mixed, now }).pool.map(r => r.item.key)).toEqual(['ours1', 'other1', 'other2']);
     });
 
+    it('goes through every featured show in the lead, ours or a pinned concert first', () => {
+        const items = [show('plain', { image: 'x' }), ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => show(`pin${n}`, { image: 'x', featured: true })), show('bare', { ours: true }), show('trip', { kind: 'trips', image: 'x', ours: true })].map(i => ({ ...i, to: '/x' }));
+        const { spotlight, ranked } = showShelves({ items, city: 'Bengaluru', now: NOW });
+        const { kind, pool } = leadFor({ ranked, spotlight, now });
+        expect(kind).toBe('show');
+        expect(new Set(pool.map(r => r.item.key))).toEqual(new Set(items.slice(1).map(i => i.key)));
+        expect(pool).toHaveLength(10);
+        expect(leadFor({ ranked, spotlight: spotlight.slice(0, 1), now }).pool[0]).toBe(ranked[0]);
+    });
+
     it('lays out seven days: yours, what’s due, and how many are on, a festival on each of its days', () => {
         const week = weekDays({ tickets: [ticket(2)], campaigns: [task('post', at(3)), task('wait', at(4))], items: [show('a', { when: at(0), until: at(1) }), show('b', { when: at(1) }), show('c', { when: at(9) })], now });
         expect(week).toHaveLength(7);
