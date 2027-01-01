@@ -9,6 +9,8 @@ import { adminUrl } from '../app/host';
  * Resolves to { ok: true, data } or { ok: false, status, code, error, field }.
  */
 export async function callPoc(action, body = {}) {
+    // Dev server only: made-up clients for the stand-in account (src/dev/sampleClient.js).
+    if (import.meta.env.DEV && action.startsWith('client-') && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/sampleClient.js')).answer(action, body);
     try {
         // After a reload the session comes back a moment after the page: wait for it,
         // or the first call goes out signed out.

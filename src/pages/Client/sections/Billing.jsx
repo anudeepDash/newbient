@@ -59,7 +59,8 @@ const Billing = ({ view, reload }) => {
 
     if (!view.invoices.length && !view.documents.length) return <Empty icon="billing" title="Nothing here yet">Invoices, proposals and contracts will show here.</Empty>;
     return (
-        <div className="space-y-8">
+        <div className={`grid items-start gap-8 ${past.length && (toPay.length || toAnswer.length) ? 'lg:grid-cols-2' : ''}`}>
+            {(toPay.length > 0 || toAnswer.length > 0) && <div className="space-y-8">
             {toPay.length > 0 && (
                 <section>
                     <Heading>To pay</Heading>
@@ -96,6 +97,7 @@ const Billing = ({ view, reload }) => {
                     </Card>
                 </section>
             )}
+            </div>}
             {past.length > 0 && (
                 <section>
                     <Heading>Done</Heading>

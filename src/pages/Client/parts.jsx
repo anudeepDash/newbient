@@ -5,7 +5,6 @@ import Link2 from '../../icons/link-2';
 import Play from '../../icons/play';
 import { cn } from '../../lib/utils';
 import { sizedImage } from '../../lib/image';
-import { useAccent } from '../../components/admin/theme';
 import { Tile } from './icons';
 import { latestVersion } from '../../lib/clientDashboard';
 
@@ -19,6 +18,15 @@ export const day = (v) => {
     const d = parse(v);
     if (!d) return '';
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+};
+const short = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+/** "5 Dec", never the year: for a chart's axis. */
+export const dayMonth = (v) => { const d = parse(v); return d ? short(d) : ''; };
+/** "30 Nov to 29 Dec 2026": the year once, and only when it isn't this one. */
+export const period = (from, to) => {
+    const [a, z] = [parse(from), parse(to)];
+    if (!a || !z || a.getFullYear() !== z.getFullYear()) return [day(from), day(to)].filter(Boolean).join(' to ');
+    return from === to ? day(to) : `${short(a)} to ${day(to)}`;
 };
 export const dayTime = (v) => {
     const d = parse(v);
@@ -37,46 +45,25 @@ export const SectionTitle = ({ title, hint, action }) => (
 );
 
 /**
- * One number per day as thin bars. One series, so no legend: the title names it.
- * Tap or hover a day to read it; each bar also reads its day and number aloud.
- *   data: [{ date, value }], format: (n) => text
+ * Cards in a line. On phones they swipe sideways, snapping, with the next one showing at the edge;
+ * from `sm` up they are the grid in `className`. `inCard`: inside a card's own padding. `item`: a card's width on phones.
  */
-export const DayBars = ({ data, format = number, label }) => {
-    const a = useAccent();
-    const [at, setAt] = useState(null);
-    if (!data?.length) return null;
-    const max = Math.max(...data.map(d => d.value), 1);
-    const shown = at === null ? null : data[at];
+export const Swipe = ({ label, className, item = 'max-sm:[&>*]:w-[82%]', inCard, children }) => {
+    const many = React.Children.toArray(children).length > 1;
     return (
-        <div>
-            <p className="mb-2 h-5 text-[13px] text-gray-500 dark:text-zinc-400" aria-live="polite">
-                {shown
-                    ? <><span className="font-bold tabular-nums text-gray-900 dark:text-white">{format(shown.value)}</span> on {day(shown.date)}</>
-                    : <>Best day: <span className="font-semibold tabular-nums text-gray-900 dark:text-white">{format(max)}</span></>}
-            </p>
-            <div className="flex h-36 items-stretch border-b border-black/10 dark:border-white/10" role="group" aria-label={label} onMouseLeave={() => setAt(null)}>
-                {data.map((d, i) => (
-                    <button
-                        key={d.date}
-                        type="button"
-                        aria-label={`${day(d.date)}: ${format(d.value)}`}
-                        onMouseEnter={() => setAt(i)}
-                        onFocus={() => setAt(i)}
-                        onBlur={() => setAt(null)}
-                        onClick={() => setAt(i)}
-                        className="flex min-w-0 flex-1 items-end justify-center px-px focus:outline-none"
-                    >
-                        <span
-                            className={cn('w-full max-w-[22px] rounded-t transition-opacity', a.dot, at !== null && at !== i && 'opacity-40')}
-                            style={{ height: d.value > 0 ? `max(3px, ${(d.value / max) * 100}%)` : 0 }}
-                        />
-                    </button>
-                ))}
-            </div>
-            <div className="mt-1.5 flex justify-between text-[12px] text-gray-500 dark:text-zinc-400">
-                <span>{day(data[0].date)}</span>
-                {data.length > 1 && <span>{day(data[data.length - 1].date)}</span>}
-            </div>
+        <div
+            role="group"
+            aria-label={label}
+            tabIndex={many ? 0 : undefined}
+            className={cn(
+                'outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40',
+                many && 'max-sm:-my-3 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:py-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start',
+                many && (inCard ? 'max-sm:-mx-5 max-sm:scroll-px-5 max-sm:px-5' : 'max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4'),
+                many && item,
+                className,
+            )}
+        >
+            {children}
         </div>
     );
 };

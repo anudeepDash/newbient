@@ -52,12 +52,12 @@ const Logo = ({ client, size = 'h-9 w-9' }) => (client?.logo
     : <span className={cn('flex shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold', accent('green').chip, size)}>{(client?.name || 'N').charAt(0).toUpperCase()}</span>);
 
 const Shell = ({ email, onSignOut, client, items, children }) => (
-    <div className="relative isolate min-h-dvh bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white">
+    <div className="relative isolate min-h-dvh bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white print:bg-white">
         {/* The app's soft colour wash (src/app/AppLayout.jsx). */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 dark:hidden" style={{ background: 'radial-gradient(60% 40% at 100% 0%, rgba(57,255,20,0.22), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.14), transparent 70%)' }} />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 dark:hidden print:hidden" style={{ background: 'radial-gradient(60% 40% at 100% 0%, rgba(57,255,20,0.22), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.14), transparent 70%)' }} />
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 hidden dark:block" style={{ background: 'radial-gradient(60% 40% at 100% 0%, rgba(57,255,20,0.14), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.08), transparent 70%)' }} />
         <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#f4f4f1]/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.05] dark:bg-[#050608]/80">
-            <div className="relative mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:h-[4.5rem] lg:px-8">
+            <div className="relative mx-auto flex h-14 max-w-[84rem] items-center gap-3 px-4 lg:h-[4.5rem] lg:px-8">
                 <Link to="/client" aria-label="Your dashboards"><NewbiLogo className="h-6 w-auto" /></Link>
                 {client && <><span className="h-5 w-px bg-black/10 dark:bg-white/15" /><span className="flex min-w-0 items-center gap-2"><Logo client={client} size="h-7 w-7 !text-[13px]" /><span className="truncate text-[14px] font-bold lg:max-w-44">{client.name}</span></span></>}
                 {items && <TopMenu items={items} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />}
@@ -66,7 +66,7 @@ const Shell = ({ email, onSignOut, client, items, children }) => (
                 )}
             </div>
         </header>
-        <main className="mx-auto max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] pt-5 lg:pb-16 lg:pt-10">{children}</main>
+        <main className={cn('mx-auto px-4 pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', items ? 'max-w-[84rem] pb-[calc(env(safe-area-inset-bottom)+6.5rem)] lg:px-8' : 'max-w-3xl pb-10')}>{children}</main>
         {items && <BottomMenu items={items} />}
     </div>
 );
@@ -88,9 +88,9 @@ const Dashboard = ({ view, base, section, act, reload, setCreative }) => {
     const tabs = place && place.id !== 'billing' && place.sections.length > 1 ? place.sections : [];
     return (
             <AccentContext.Provider value={tone}>
-                <div className="mx-auto max-w-3xl">
+                <div>
                     {tabs.length > 0 && (
-                        <div className="mb-6 flex gap-6 border-b border-black/[0.08] dark:border-white/[0.09]">
+                        <div className="print-hidden mb-7 flex gap-6 border-b border-black/[0.08] dark:border-white/[0.09]">
                             {tabs.map(s => (
                                 <Link key={s} to={`${base}/${s}`} replace aria-current={s === section ? 'page' : undefined} className={cn('-mb-px flex h-11 items-center gap-1.5 border-b-2 text-[15px] font-bold transition-colors', s === section ? 'border-gray-900 dark:border-white' : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white')}>
                                     {CLIENT_SECTIONS[s].label}
@@ -152,7 +152,7 @@ const ClientDashboard = ({ preview = false }) => {
     if (preview) {
         const base = `/admin/clients/${id}/view`;
         return (
-            <div className="mx-auto max-w-6xl px-4 pb-10 pt-5 font-heading text-gray-900 dark:text-white sm:px-6">
+            <div className="mx-auto max-w-[84rem] px-4 pb-10 pt-5 font-heading text-gray-900 dark:text-white sm:px-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                     <Link to={`/admin/clients/${id}`} className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white"><ChevronLeft size={16} /> Back to {name || 'the client'}</Link>
                     <p className="text-[13px] text-gray-500 dark:text-zinc-400">What the client sees. Nothing can be approved or paid here.</p>

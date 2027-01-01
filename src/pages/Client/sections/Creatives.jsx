@@ -8,11 +8,11 @@ import { cn } from '../../../lib/utils';
 import { copyToClipboard } from '../../../lib/clipboard';
 import { useStore } from '../../../lib/store';
 import Sheet from '../../../components/admin/Sheet';
-import { Badge, Button, SegmentedTabs } from '../../../components/admin/ui';
+import { Badge, Button, Card, SegmentedTabs } from '../../../components/admin/ui';
 import { Spinner } from '../../../components/admin/campaigns/parts';
 import { areaCls, formatBytes } from '../../../components/admin/uploads/UploadKit';
 import { CREATIVE_STATUSES, latestVersion } from '../../../lib/clientDashboard';
-import { CreativeThumb, Empty, Heading, day, dayTime, downloadFile } from '../parts';
+import { CreativeThumb, Empty, Heading, Swipe, day, dayTime, downloadFile } from '../parts';
 
 /** One creative: look, download, comment, and approve or ask for changes. */
 const CreativeSheet = ({ creative: c, me, onClose, act, onChange }) => {
@@ -102,8 +102,7 @@ const CreativeSheet = ({ creative: c, me, onClose, act, onChange }) => {
     );
 };
 
-const PAGE = 9;
-const GROUPS = [['review', 'To approve'], ['changes', 'We’re changing these'], ['approved', 'Approved']];
+const PAGE = 10;
 
 const Creatives = ({ view, act, setCreative }) => {
     const [params, setParams] = useSearchParams();
@@ -111,6 +110,8 @@ const Creatives = ({ view, act, setCreative }) => {
     const [all, setAll] = useState(false);
     const current = view.creatives.find(c => c.id === params.get('open'));
     const files = view.creatives.filter(c => c.status === 'approved' && latestVersion(c)?.kind !== 'link');
+    const waiting = view.creatives.filter(c => c.status === 'review');
+    const rest = ['changes', 'approved'].flatMap(s => view.creatives.filter(c => c.status === s));
     const saveAll = async () => {
         setSaving(true);
         for (const c of files) await downloadFile(latestVersion(c), c.title);
@@ -119,26 +120,41 @@ const Creatives = ({ view, act, setCreative }) => {
     const show = (id) => setParams(id ? { open: id } : {}, { replace: true });
     if (!view.creatives.length) return <Empty icon="creatives" title="Nothing here yet">Graphics and videos we make for you will show here.</Empty>;
     return (
-        <div className="space-y-8">
-            {GROUPS.map(([status, title]) => {
-                const list = view.creatives.filter(c => c.status === status);
-                if (!list.length) return null;
-                const shown = status === 'approved' && !all ? list.slice(0, PAGE) : list;
-                return (
-                    <section key={status}>
-                        <Heading action={status === 'approved' && files.length > 1 && <Button size="sm" onClick={saveAll} disabled={saving} className="h-11">{saving ? <Spinner /> : <Download size={15} />} Download all</Button>}>{title}</Heading>
-                        <div className={cn('grid gap-3', status === 'review' ? 'grid-cols-2' : 'grid-cols-3')}>
-                            {shown.map(c => (
-                                <button key={c.id} type="button" onClick={() => show(c.id)} className="min-w-0 text-left">
-                                    <CreativeThumb creative={c} className="aspect-square w-full rounded-2xl" />
-                                    <span className="mt-2 block truncate text-[14px] font-semibold">{c.title}</span>
-                                </button>
-                            ))}
-                        </div>
-                        {shown.length < list.length && <Button onClick={() => setAll(true)} className="mt-4 h-12 w-full">Show all {list.length}</Button>}
-                    </section>
-                );
-            })}
+        <div className="space-y-10">
+            {waiting.length > 0 && (
+                <section>
+                    <Heading>{view.me.approve ? 'Waiting for your approval' : 'Waiting for approval'}</Heading>
+                    <Swipe label="Waiting for approval" item="max-sm:[&>*]:w-[88%]" className={cn('sm:grid sm:gap-4', waiting.length > 1 && 'lg:grid-cols-2')}>
+                        {waiting.map(c => (
+                            <Card key={c.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:gap-6 sm:p-5">
+                                <button type="button" onClick={() => show(c.id)} aria-label={`Open ${c.title}`} className="shrink-0"><CreativeThumb creative={c} width={960} className="aspect-square w-full rounded-2xl sm:aspect-[4/5] sm:w-44" /></button>
+                                <div className="flex min-w-0 flex-1 flex-col">
+                                    <p className="break-words text-[18px] font-extrabold leading-snug tracking-[-0.02em] sm:text-[20px]">{c.title}</p>
+                                    <p className="mt-0.5 text-[14px] text-gray-500 dark:text-zinc-400">{[c.group, latestVersion(c)?.n > 1 ? `version ${latestVersion(c).n}` : ''].filter(Boolean).join(' · ')}</p>
+                                    {c.due && <p className="mt-2 text-[14px] font-semibold text-amber-800 dark:text-amber-300">Needed by {day(c.due)}</p>}
+                                    {c.caption && <p className="mt-3 line-clamp-3 whitespace-pre-line text-[15px] text-gray-600 dark:text-zinc-300">{c.caption}</p>}
+                                    <div className="mt-auto pt-4"><Button className="max-sm:w-full" variant={view.me.approve && !view.me.preview ? 'primary' : 'secondary'} onClick={() => show(c.id)}>{view.me.approve && !view.me.preview ? 'Look and approve' : 'Take a look'}</Button></div>
+                                </div>
+                            </Card>
+                        ))}
+                    </Swipe>
+                </section>
+            )}
+            {rest.length > 0 && (
+                <section>
+                    <Heading action={files.length > 1 && <Button size="sm" onClick={saveAll} disabled={saving} className="h-11">{saving ? <Spinner /> : <Download size={15} />} Download all approved</Button>}>{waiting.length ? 'Everything else' : 'Made for you'}</Heading>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-4">
+                        {(all ? rest : rest.slice(0, PAGE)).map(c => (
+                            <button key={c.id} type="button" onClick={() => show(c.id)} className="min-w-0 text-left">
+                                <CreativeThumb creative={c} className="aspect-[4/5] w-full rounded-2xl" />
+                                <span className="mt-2.5 block truncate text-[15px] font-bold">{c.title}</span>
+                                <Badge tone={CREATIVE_STATUSES[c.status].tone} className="mt-1">{c.status === 'changes' ? 'We’re changing it' : CREATIVE_STATUSES[c.status].label}</Badge>
+                            </button>
+                        ))}
+                    </div>
+                    {!all && rest.length > PAGE && <Button onClick={() => setAll(true)} className="mt-5 h-12 w-full">Show all {rest.length}</Button>}
+                </section>
+            )}
             {current && <CreativeSheet key={`${current.id}-${current.versions.length}`} creative={current} me={view.me} act={act} onChange={setCreative} onClose={() => show('')} />}
         </div>
     );

@@ -11,13 +11,16 @@
  *       work: [{ id, title, status, due, note }], drives: [{ id, title, url, note }]
  *       settlements: [{ id, date, amount, reference, note }] (ticket money paid over to them)
  *   client_workspaces/{id}/creatives/{id}   graphics and videos with versions, approval and comments
- *   client_workspaces/{id}/reports/{id}     ad reports
+ *   client_workspaces/{id}/reports/{id}     ad reports (adReports.js)
  *   client_workspaces/{id}/messages/{id}    the conversation with the team
  *
  * Browsers never read or write these (firestore.rules has no rule for them, so they
  * are denied): every call goes through the server, which checks the person each time.
  */
 import { computeAvailability, isIssuedOrder, isTrip, orderItems, SOLD_STATUSES } from './ticketing.js';
+import { round2, rupees } from './adReports.js';
+
+export * from './adReports.js';
 
 export const CLIENT_MAX_PEOPLE = 20;
 
@@ -113,211 +116,6 @@ export const driveFolderId = (url) => {
     }
 };
 
-/* ── Numbers in words ── */
-
-export const rupees = (n) => {
-    const v = Number(n) || 0;
-    return `₹${v.toLocaleString('en-IN', { maximumFractionDigits: Math.abs(v) < 100 && !Number.isInteger(v) ? 2 : 0 })}`;
-};
-/** 1,24,000 → "1.24 lakh"; small numbers stay exact. */
-export const countWords = (n) => {
-    const v = Number(n) || 0;
-    const short = (x) => x.toLocaleString('en-IN', { maximumFractionDigits: x < 10 ? 2 : 1 });
-    if (v >= 1e7) return `${short(v / 1e7)} crore`;
-    if (v >= 1e5) return `${short(v / 1e5)} lakh`;
-    return Math.round(v).toLocaleString('en-IN');
-};
-
-/* ── Ad reports ── */
-
-export const AD_PLATFORMS = { meta: 'Instagram & Facebook', google: 'Google', youtube: 'YouTube', snapchat: 'Snapchat', linkedin: 'LinkedIn', other: 'Ads' };
-const NUMBERS = ['spend', 'impressions', 'reach', 'clicks', 'results', 'value'];
-const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-export const MAX_AD_ROWS = 1000;
-
-export const cleanAdRows = (rows) => (Array.isArray(rows) ? rows : []).slice(0, MAX_AD_ROWS).map(r => {
-    const out = {
-        date: /^\d{4}-\d{2}-\d{2}$/.test(String(r?.date || '')) ? r.date : '',
-        campaign: String(r?.campaign || '').trim().slice(0, 160),
-    };
-    NUMBERS.forEach(k => { out[k] = Math.max(0, round2(r?.[k])); });
-    return out;
-}).filter(r => NUMBERS.some(k => r[k] > 0));
-
-/**
- * A report's totals. Reach is people, so it can't be added up across days or
- * campaigns (the same person would count twice): it is only known when the team
- * typed it in or the report is a single row. `value` is the sales the ads brought.
- */
-export const adTotals = (report) => {
-    const rows = report?.rows || [];
-    const sum = (k) => round2(rows.reduce((a, r) => a + (Number(r[k]) || 0), 0));
-    const t = { spend: sum('spend'), impressions: sum('impressions'), clicks: sum('clicks'), results: sum('results'), value: sum('value') };
-    t.reach = Number(report?.reach) > 0 ? Number(report.reach) : (rows.length === 1 ? Number(rows[0].reach) || 0 : 0);
-    t.costPerClick = t.clicks > 0 ? round2(t.spend / t.clicks) : null;
-    t.costPerResult = t.results > 0 ? round2(t.spend / t.results) : null;
-    t.returnPerRupee = t.value > 0 && t.spend > 0 ? round2(t.value / t.spend) : null;
-    return t;
-};
-
-const groupRows = (rows, key) => {
-    const map = new Map();
-    (rows || []).forEach(r => {
-        const id = r[key];
-        if (!id) return;
-        const cur = map.get(id) || { [key]: id, spend: 0, impressions: 0, clicks: 0, results: 0, value: 0 };
-        ['spend', 'impressions', 'clicks', 'results', 'value'].forEach(k => { cur[k] = round2(cur[k] + (Number(r[k]) || 0)); });
-        map.set(id, cur);
-    });
-    return [...map.values()];
-};
-export const adsByDay = (report) => groupRows(report?.rows, 'date').sort((a, b) => a.date.localeCompare(b.date));
-export const adsByCampaign = (report) => groupRows(report?.rows, 'campaign').sort((a, b) => b.spend - a.spend);
-
-export const resultWord = (report, n = 2) => {
-    const w = String(report?.resultLabel || 'results').trim().toLowerCase() || 'results';
-    return Number(n) === 1 ? w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : w;
-};
-
-/**
- * What happened, as short sentences anyone can follow. `previous` is the report before it on the same platform.
- * `brief` leaves out what the big numbers already say: only what came back, and how it compares.
- */
-export const explainAds = (report, previous = null, { brief = false } = {}) => {
-    const t = adTotals(report);
-    let out = [];
-    if (t.spend) out.push(`We spent ${rupees(t.spend)} on ads.`);
-    if (t.impressions) {
-        out.push(t.reach
-            ? `About ${countWords(t.reach)} people saw them, ${round2(t.impressions / t.reach).toLocaleString('en-IN', { maximumFractionDigits: 1 })} times each on average.`
-            : `They were shown ${countWords(t.impressions)} times.`);
-    }
-    if (t.clicks) {
-        const oneIn = t.impressions > t.clicks ? ` That is 1 in every ${Math.round(t.impressions / t.clicks).toLocaleString('en-IN')} times an ad was shown.` : '';
-        out.push(`${countWords(t.clicks)} ${t.clicks === 1 ? 'click' : 'clicks'}, at ${rupees(t.costPerClick)} each.${oneIn}`);
-    }
-    if (t.results) out.push(`${countWords(t.results)} ${resultWord(report, t.results)}, at ${rupees(t.costPerResult)} each.`);
-    if (brief) out = [];
-    if (t.returnPerRupee) out.push(`The ads brought in ${rupees(t.value)} in sales: ${rupees(t.returnPerRupee)} for every ₹1 spent.`);
-    // Only like for like: the same platform counting the same kind of result.
-    if (previous && resultWord(previous) === resultWord(report)) {
-        const before = adTotals(previous);
-        const metric = t.costPerResult && before.costPerResult ? ['costPerResult', resultWord(report, 1)] : (!t.results && !before.results && t.costPerClick && before.costPerClick ? ['costPerClick', 'click'] : null);
-        if (metric) {
-            const change = Math.round(((t[metric[0]] - before[metric[0]]) / before[metric[0]]) * 100);
-            if (change <= -3) out.push(`Each ${metric[1]} cost ${Math.abs(change)}% less than in the last report.`);
-            else if (change >= 3) out.push(`Each ${metric[1]} cost ${change}% more than in the last report.`);
-            else out.push(`Each ${metric[1]} cost about the same as in the last report.`);
-        }
-    }
-    return out;
-};
-
-/** The report before this one on the same platform (reports sorted newest first or not). */
-export const previousReport = (reports, report) => (reports || [])
-    .filter(r => r.id !== report?.id && r.platform === report?.platform && String(r.to || '') < String(report?.to || ''))
-    .sort((a, b) => String(b.to).localeCompare(String(a.to)))[0] || null;
-
-/* Reading an export from Meta Ads Manager or Google Ads. */
-const AD_COLUMNS = [
-    ['campaign', /^(campaign( name)?|ad ?set name|ad name)$/],
-    ['date', /^(day|date|reporting starts)$/],
-    ['end', /^reporting ends$/],
-    ['spend', /^(amount spent.*|spend|cost|total spent?)$/],
-    ['impressions', /^(impressions|impr\.?|views)$/],
-    ['reach', /^(reach|accounts cent(er|re) accounts reached|unique users)$/],
-    ['clicks', /^(link clicks|clicks|clicks \(all\)|interactions)$/],
-    ['results', /^(results|conversions|purchases|leads|website purchases)$/],
-    ['value', /^(purchases? conversion value|website purchases conversion value|conv\. value|conversion value|revenue|total conversion value)$/],
-    ['resultType', /^(result (type|indicator))$/],
-];
-const cellNumber = (v) => {
-    const n = Number(String(v ?? '').replace(/[₹,\s]|INR|Rs\.?/gi, ''));
-    return Number.isFinite(n) ? n : 0;
-};
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const pad = (n) => String(n).padStart(2, '0');
-const validDay = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${pad(m)}-${pad(d)}` : '');
-export const cellDate = (v) => {
-    const s = String(v ?? '').trim();
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) return validDay(m[1], Number(m[2]), Number(m[3]));
-    m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); // day first, unless that can't be a date
-    if (m) return Number(m[2]) > 12 ? validDay(m[3], Number(m[1]), Number(m[2])) : validDay(m[3], Number(m[2]), Number(m[1]));
-    m = s.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i);
-    if (m) return validDay(m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, Number(m[1]));
-    m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i);
-    if (m) return validDay(m[3], MONTHS.indexOf(m[1].toLowerCase()) + 1, Number(m[2]));
-    // Excel keeps dates as a day count.
-    if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Math.round((Math.floor(Number(s)) - 25569) * 86400000)).toISOString().slice(0, 10);
-    return '';
-};
-
-/** An export's text from its table on: Google puts title lines first, which would hide what separates the columns. */
-export const adsTableText = (text) => {
-    const lines = String(text ?? '').replace(/^\uFEFF/, '').split(/\r\n?|\n/);
-    const columns = (l) => Math.max(...['\t', ',', ';'].map(s => l.split(s).length));
-    const head = lines.slice(0, 15).findIndex(l => columns(l) >= 3);
-    return lines.slice(Math.max(0, head)).join('\n');
-};
-
-/**
- * A table from an ads export → { rows, from, to, reach, columns } or { error }.
- * Heading rows above the table (Google adds two) and "Total" rows are skipped;
- * a total row's reach is kept, as it is the only true one.
- */
-export const readAdsTable = (table) => {
-    const rows = (table || []).map(r => r.map(c => String(c ?? '').replace(/^\uFEFF/, '').trim()));
-    const mapOf = (row) => {
-        const map = {};
-        row.forEach((cell, i) => {
-            const name = cell.toLowerCase();
-            const hit = AD_COLUMNS.find(([, re]) => re.test(name));
-            if (!hit) return;
-            // The more exact column wins when an export has both.
-            const better = name === 'link clicks' || name === 'results' || name === 'campaign name' || name === 'campaign' || name === 'day';
-            if (map[hit[0]] === undefined || better) map[hit[0]] = i;
-        });
-        return map;
-    };
-    let head = -1;
-    let map = {};
-    rows.slice(0, 15).forEach((row, i) => {
-        const m = mapOf(row);
-        if (Object.keys(m).length > Object.keys(map).length) { map = m; head = i; }
-    });
-    if (head < 0 || (map.spend === undefined && map.impressions === undefined)) {
-        return { error: 'We couldn’t find the columns. Export a report with the campaign name, amount spent and impressions.' };
-    }
-    const at = (row, k) => (map[k] === undefined ? '' : row[map[k]] ?? '');
-    let totalReach = 0;
-    let from = '';
-    let to = '';
-    let resultType = '';
-    const out = [];
-    rows.slice(head + 1).forEach(row => {
-        const name = at(row, 'campaign');
-        const isTotal = row.some(c => /^total\s*(:|$|[-–])/i.test(c)) || (map.campaign !== undefined && !name);
-        if (isTotal) { totalReach = Math.max(totalReach, cellNumber(at(row, 'reach'))); return; }
-        const start = cellDate(at(row, 'date'));
-        const end = cellDate(at(row, 'end')) || start;
-        if (start && (!from || start < from)) from = start;
-        if (end && end > to) to = end;
-        resultType = resultType || at(row, 'resultType');
-        out.push({
-            // A row that covers several days isn't one day of the chart.
-            date: start && start === end ? start : '',
-            campaign: name,
-            spend: cellNumber(at(row, 'spend')), impressions: cellNumber(at(row, 'impressions')), reach: cellNumber(at(row, 'reach')),
-            clicks: cellNumber(at(row, 'clicks')), results: cellNumber(at(row, 'results')), value: cellNumber(at(row, 'value')),
-        });
-    });
-    const clean = cleanAdRows(out);
-    if (!clean.length) return { error: 'The file has no numbers in it.' };
-    if (out.length > MAX_AD_ROWS) return { error: `The file has more than ${MAX_AD_ROWS.toLocaleString('en-IN')} rows. Export it by campaign and day, or for fewer days.` };
-    return { rows: clean, from, to, reach: totalReach, resultType, columns: Object.keys(map) };
-};
-
 /* ── Ticket sales ── */
 
 const istDay = (v) => {
@@ -398,6 +196,25 @@ const MENU = [
 export const clientMenu = (sections) => MENU
     .map(m => ({ ...m, sections: (sections || []).filter(s => m.sections.includes(s)) }))
     .filter(m => m.sections.length);
+
+/* ── What happened lately ── */
+
+/** The newest things on the dashboard: [{ id, kind, title, hint, at, section, open }], newest first. */
+export const clientUpdates = (view, max = 6) => {
+    const out = [];
+    const add = (kind, id, title, hint, at, section, open = '') => { if (at) out.push({ id: `${kind}-${id}`, kind, title, hint, at: String(at), section, open }); };
+    (view?.reports || []).forEach(r => add('ads', r.id, 'New ads report', r.title, r.createdAt, 'ads', `report=${r.id}`));
+    (view?.creatives || []).forEach(c => {
+        const n = latestVersion(c)?.n || 1;
+        const title = c.status === 'approved' ? 'Creative approved' : c.status === 'changes' ? 'You asked for changes' : n > 1 ? `Version ${n} added` : 'New creative';
+        add('creatives', c.id, title, c.title, c.updatedAt, 'creatives', `open=${c.id}`);
+    });
+    (view?.invoices || []).forEach(i => add('billing', i.id, `Invoice ${i.number}`, i.due > 0 ? `${rupees(i.due)} to pay` : 'Paid', i.issued, 'invoices'));
+    (view?.documents || []).forEach(d => add(d.kind === 'agreement' ? 'sign' : 'proposal', d.id, d.kind === 'agreement' ? 'Contract' : 'Proposal', d.title, d.date, 'documents'));
+    const last = [...(view?.messages || [])].reverse().find(m => m.from === 'team');
+    if (last) add('chat', last.id, 'Message from Newbi', last.text, last.at, 'messages');
+    return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, max);
+};
 
 /* ── What needs the client ── */
 
