@@ -22,7 +22,7 @@ import { useT } from '../../i18n';
  *
  * The player shows by itself (owner, 2026-12-31) but only as it comes on screen, and
  * in a frame without lasting storage where the browser has one (credentialless), so
- * Spotify can't leave cookies behind. Someone who chose "Essential only", or whose
+ * Spotify can't leave cookies behind. Someone who turned it off in Cookie settings, or whose
  * browser says no to tracking, gets it on a tap instead.
  */
 
@@ -88,7 +88,7 @@ const ArtistSheet = ({ artist, open, onClose }) => {
 const SpotifyCard = ({ artist, onAbout, asked, onAsk, className }) => {
     const t = useT();
     const consent = useConsent();
-    const show = asked || !consent || consent.media;
+    const show = asked || !consent || consent.music;
     const more = Boolean(artist.bio || artist.instagram);
     return (
         <li className={cn('flex flex-col', className)}>

@@ -15,7 +15,7 @@ import './index.css'
 import './styles/glass-menu.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import ConsentBanner from './components/consent/ConsentBanner.jsx'
+import CookieSettings from './components/consent/CookieSettings.jsx'
 
 import { reloadForNewChunks } from './lib/chunkReload'
 
@@ -33,7 +33,7 @@ createRoot(document.getElementById('root')).render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-    <ConsentBanner />
+    <CookieSettings />
   </>
 )
 

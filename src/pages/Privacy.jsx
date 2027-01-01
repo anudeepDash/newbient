@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '31 December 2026';
+const UPDATED = '1 January 2027';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -195,7 +195,7 @@ const sections = [
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event, show and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
-                    ['Spotify', 'The music player on some event, show and campaign pages. An artist’s player loads when it comes on screen, and Spotify then sees your IP address, as any site you load something from does. We load it without lasting storage where your browser allows that, so it can’t keep cookies there. If you chose “Essential only”, it waits for your tap. Artist photos elsewhere come from Spotify through our servers.'],
+                    ['Spotify', 'The music player on some event, show and campaign pages. An artist’s player loads when it comes on screen, and Spotify then sees your IP address, as any site you load something from does. We load it without lasting storage where your browser allows that, so it can’t keep cookies there. If you turned it off in “Cookie settings”, it waits for your tap. Artist photos elsewhere come from Spotify through our servers.'],
                 ]} />
                 <P>
                     Some of these providers store data outside India. We use providers with recognised security practices, and we
@@ -288,7 +288,7 @@ const sections = [
         title: 'Cookies and storage on your device',
         body: (
             <>
-                <P>The first time you visit, we ask what you’re happy with. Saying no is as easy as saying yes, and nothing optional loads until you choose.</P>
+                <P>We don’t show a cookie pop-up. Videos that set their own cookies stay off unless you turn them on in “Cookie settings” or tap one to play it, and you can turn Spotify’s player off there too.</P>
                 <H3>Essential (always on)</H3>
                 <P>These make the site work, so they don’t need your consent:</P>
                 <UL items={[
@@ -296,14 +296,14 @@ const sections = [
                     'Your theme choice, shared across newbi.live so the site and the app agree.',
                     'The city you picked on Explore, and when you said “not now” to the weekend note.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
-                    'Your cookie choice itself, so we don’t ask again on every page (kept for 6 months).',
+                    'Your cookie choice itself, if you make one (kept for 6 months).',
                     'A copy of the public list of shows, for a day, so the app opens faster.',
                     'Offline copies of your passes, so they open at the gate without signal, and drafts of forms you haven’t finished.',
                 ]} />
-                <H3>Optional (only with your OK)</H3>
+                <H3>Optional (you decide)</H3>
                 <UL items={[
-                    'Embedded videos: videos from YouTube, Vimeo and Instagram on some pages. These services set their own cookies; without your OK you see a cover image instead. Teaser videos on event and campaign pages always wait for your tap.',
-                    'Spotify’s music player on some event, show and campaign pages: shown when it comes on screen, without lasting storage where your browser allows that, or on a tap if you chose “Essential only”.',
+                    'Embedded videos: videos from YouTube, Vimeo and Instagram on some pages. These services set their own cookies; until you turn them on you see a cover image instead. Teaser videos on event and campaign pages always wait for your tap.',
+                    'Spotify’s music player on some event, show and campaign pages: shown when it comes on screen, without lasting storage where your browser allows that, or only on a tap if you turned it off in “Cookie settings”.',
                 ]} />
                 <P>
                     If your browser sends a Global Privacy Control signal, we treat it as a no to everything optional. You can change
