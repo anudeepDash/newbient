@@ -135,8 +135,8 @@ export const proposalWhatsAppText = (p, link) => {
 
 /**
  * The email's subject, heading and message. The proposal template
- * (api/_lib/mail/templates/proposal.js) adds the document card, the facts
- * (client, valid until, value) and the button, so the message stays short.
+ * (api/_lib/mail/templates/proposal.js) adds the card (client, project, valid until), the value
+ * and the button, so the message stays short.
  */
 export const proposalEmail = (p) => {
     const n = proposalNote(p);
