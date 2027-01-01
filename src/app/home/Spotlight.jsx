@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CalendarDays from '../../icons/calendar-days';
 import MapPin from '../../icons/map-pin';
@@ -24,8 +24,8 @@ import { useT } from '../../i18n';
 /*
  * The one big thing at the top of Home: whatever matters most to you right now
  * (homeRows.leadFor decides). A ticket for today or tomorrow, with its QR one tap
- * away; else a task that's due or came back; else the show that fits you best, with
- * "Another one" to look through the next few. On phones it's kept short, so the week shows under it. The poster is never covered: words
+ * away; else a task that's due or came back; else everything featured, one after
+ * another, with "Another one" to go on by hand. On phones it's kept short, so the week shows under it. The poster is never covered: words
  * and buttons sit under it on phones and beside it on bigger screens.
  */
 
@@ -49,12 +49,13 @@ const Wash = ({ hsl }) => {
 };
 
 /* The lead's panel; Campus uses it too (campus/CampusLead).
- * corner: a small action beside the label, phones only. quiet: no row of buttons on phones. */
-export const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, children }) => {
+ * corner: a small action beside the label, phones only. quiet: no row of buttons on phones.
+ * steady: room kept for two lines of title and every line under it, so one show after another is the same height. */
+export const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, why, corner, quiet = false, steady = false, children }) => {
     const src = image || brandThumb(title);
     const glow = useGlowColor(src, color);
     return (
-        <section aria-label={eyebrow} className={cn('rounded-[2rem] max-sm:backdrop-blur-none', BRAND_GLASS)}>
+        <section aria-label={eyebrow} className={cn(steady && 'h-full', 'rounded-[2rem] max-sm:backdrop-blur-none', BRAND_GLASS)}>
             <BrandLayers mark="small" from="bottom" glow={!glow} />
             {glow && <Wash hsl={glow} />}
             <div className="relative lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch">
@@ -70,19 +71,19 @@ export const Frame = ({ image, color, title, eyebrow, tone, to, state, lines, wh
                         className={cn('h-full w-full', isBrandThumb(src) ? 'object-contain' : 'object-cover')}
                     />
                 </Link>
-                <div className="flex flex-col justify-center gap-2 px-4 pb-4 pt-2 sm:gap-3 sm:p-7 sm:pt-4 lg:p-9">
+                <div className={cn('flex flex-col gap-2 px-4 pb-4 pt-2 sm:gap-3 sm:p-7 sm:pt-4 lg:justify-center lg:p-9', steady ? 'min-h-[10.25rem] sm:min-h-[19.5rem]' : 'justify-center')}>
                     <div className="flex min-h-[26px] items-center justify-between gap-3">
                     <p className={cn('rounded-full px-2.5 py-1 text-[11.5px] font-bold leading-none sm:px-3 sm:py-1.5 sm:text-[12px]', tone === 'warn' ? 'bg-amber-400 text-black' : 'bg-neon-green text-black')}>{eyebrow}</p>
                     {corner && <span className="sm:hidden">{corner}</span>}
                     </div>
                     <Link to={to} state={state} className="block">
-                        <h2 className="line-clamp-2 font-heading text-[21px] font-extrabold leading-[1.12] sm:line-clamp-3 sm:leading-[1.08] tracking-[-0.035em] sm:text-[32px] lg:text-[38px]">{title}</h2>
+                        <h2 className={cn('line-clamp-2 font-heading text-[21px] font-extrabold leading-[1.12] sm:leading-[1.08] tracking-[-0.035em] sm:text-[32px] lg:text-[38px]', !steady && 'sm:line-clamp-3')}>{title}</h2>
                     </Link>
-                    <div className="space-y-1 sm:space-y-1.5">
+                    <div className={cn('space-y-1 sm:space-y-1.5', steady && '[&_p]:truncate')}>
                         {/* Phones: when and where on one line. */}
                         <p className="truncate text-[14px] font-semibold text-gray-700 dark:text-zinc-300 sm:hidden">{lines.map(l => l?.text).filter(Boolean).join(' · ')}</p>
                         {lines.filter(l => l?.text).map(({ icon: Icon, text }) => (
-                            <p key={text} className="hidden gap-2 text-[15px] font-semibold sm:flex leading-snug text-gray-700 dark:text-zinc-300"><Icon size={16} className="icon-first-line text-emerald-600 dark:text-neon-green" /><span className="min-w-0">{text}</span></p>
+                            <p key={text} className="hidden gap-2 text-[15px] font-semibold sm:flex leading-snug text-gray-700 dark:text-zinc-300"><Icon size={16} className="icon-first-line text-emerald-600 dark:text-neon-green" /><span className={cn('min-w-0', steady && 'truncate')}>{text}</span></p>
                         ))}
                         {why && <p className="text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[14px]">{why}</p>}
                     </div>
@@ -132,11 +133,8 @@ const TaskLead = ({ row }) => {
     );
 };
 
-const ShowLead = ({ pool, near }) => {
+const ShowSlide = ({ ranked, near, another }) => {
     const t = useT();
-    const [at, setAt] = useState(0);
-    const another = () => setAt(n => n + 1);
-    const ranked = pool[at % pool.length];
     const { item, reason } = ranked;
     const why = reasonText(t, ranked);
     const where = item.city || item.heldIn;
@@ -148,11 +146,58 @@ const ShowLead = ({ pool, near }) => {
             why={[why, item.priceLabel].filter(Boolean).join(' · ')}
             // On a phone the card itself opens the show, so it needs no row of buttons.
             quiet
-            corner={pool.length > 1 && <button type="button" onClick={another} className="-my-2 flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-gray-700 dark:text-zinc-200"><Shuffle size={15} /> {t('Another one')}</button>}
+            steady={Boolean(another)}
+            corner={another && <button type="button" data-another onClick={another} className="-my-2 flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-gray-700 dark:text-zinc-200"><Shuffle size={15} /> {t('Another one')}</button>}
         >
             <LeadButton to={item.to} state={item.linkState}>{item.kind === 'trips' ? t('See the trip') : t('See show')}</LeadButton>
-            {pool.length > 1 && <LeadButton variant="secondary" icon={Shuffle} onClick={another}>{t('Another one')}</LeadButton>}
+            {another && <LeadButton variant="secondary" icon={Shuffle} data-another onClick={another}>{t('Another one')}</LeadButton>}
         </Frame>
+    );
+};
+
+/*
+ * The shows, a new one every 2 seconds (owner, 2027-01-02), cross-fading. It waits while
+ * someone is on it (a mouse over it, the keyboard in it, a few seconds after a touch), while
+ * it's off screen or a sheet is open, and never moves for people who ask for reduced motion.
+ * Only the one showing, the one leaving and the next are on the page, so the next poster is
+ * already loaded when its turn comes.
+ */
+const ROTATE_MS = 2000;
+const TOUCH_HOLD_MS = 6000;
+const ShowLead = ({ pool, near }) => {
+    const [{ at, prev }, setTurn] = useState({ at: 0, prev: null });
+    const root = useRef(null);
+    const heldUntil = useRef(0);
+    const count = pool.length;
+    const next = useCallback(() => setTurn(turn => ({ at: (turn.at + 1) % count, prev: turn.at })), [count]);
+    useEffect(() => {
+        if (count < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+        const mouse = window.matchMedia?.('(hover: hover)').matches;
+        const id = setInterval(() => {
+            const el = root.current;
+            if (!el || document.hidden || Date.now() < heldUntil.current || (mouse && el.matches(':hover')) || el.querySelector(':focus-visible')) return;
+            const box = el.getBoundingClientRect();
+            if (box.bottom < 120 || box.top > window.innerHeight - 120 || document.querySelector('[role="dialog"]')) return;
+            next();
+        }, ROTATE_MS);
+        return () => clearInterval(id);
+    }, [count, at, next]);
+    const now = at % count;
+    const another = (e) => {
+        next();
+        // With the keyboard, stay on the button: it's the next slide's now.
+        if (e.detail === 0) setTimeout(() => [...(root.current?.querySelectorAll('[data-on] [data-another]') || [])].find(b => b.offsetParent)?.focus(), 60);
+    };
+    const shown = [...new Set([now, prev === null ? now : prev % count, (now + 1) % count])].sort((a, b) => a - b);
+    return (
+        <div ref={root} className="grid" onPointerDownCapture={(e) => { if (e.pointerType !== 'mouse') heldUntil.current = Date.now() + TOUCH_HOLD_MS; }}>
+            {shown.map(i => (
+                <div key={pool[i].item.key} data-on={i === now ? '' : undefined} inert={i !== now}
+                    className={cn('min-w-0 transition-[opacity,visibility] duration-500 ease-out [grid-area:1/1] motion-reduce:transition-none', i === now ? 'opacity-100' : 'invisible opacity-0')}>
+                    <ShowSlide ranked={pool[i]} near={near} another={count > 1 ? another : null} />
+                </div>
+            ))}
+        </div>
     );
 };
 

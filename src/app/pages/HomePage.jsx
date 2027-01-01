@@ -52,14 +52,15 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  * Home is about you. Top to bottom:
  *   a line of greeting with the daily streak and points beside it
  *   the lead: one big thing, whatever matters most now (home/Spotlight): a ticket for
- *   today or tomorrow, else a task that's due, else the show that fits you best
+ *   today or tomorrow, else a task that's due, else every featured show, a new one every 2 seconds
  *   Your move (home/YourMove): money left to pay, tasks, details still needed, each one tap
  *   this week, day by day (home/WeekStrip)
  *   the rest of what's yours: your tickets and shows you're going to, and the campaigns
  *   waiting on us (home/Yours)
  *   creators: open campaigns, best fit first (niche, city, new)
  *   Featured: our own shows and trips, ones the team pinned, and paid placements, which say
- *   so; only when there are at least two, or the one joins the rows around it
+ *   so; only when something else leads (they rotate in the lead otherwise), and with at least
+ *   two, or the one joins the rows around it
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
  *   one line of text: that Home learns from what you open (once, home/LearnNote), else the
  *   weekend note on WhatsApp, until it's on
@@ -112,7 +113,7 @@ const HomePage = () => {
     const going = useMemo(() => items.filter(i => goingIds.some(id => i.key === `listing:${id}`)), [items, goingIds]);
     const taste = useMemo(() => tasteFrom({ picks, passes, going, learned }), [picks, passes, going, learned]);
     const tickets = useMemo(() => ticketRows({ passes, going }), [passes, going]);
-    const { ranked, featured, comingUp, week } = useMemo(() => {
+    const { ranked, featured, spotlight, comingUp: nextUp, week } = useMemo(() => {
         // What you're already going to is under Your tickets.
         const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
         const left = items.filter(i => !have.has(i.title.toLowerCase()));
@@ -151,8 +152,12 @@ const HomePage = () => {
     const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);
     // A student's own things can lead, so a show waits until Campus has answered.
     const settled = itemsLoaded && (picksReady || !authUser) && (!isStudent || Boolean(campusHome || campusError));
-    const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, campus: campus?.lead, ranked }), [tickets, myCampaigns, campus, ranked]);
-    const forYou = (lead?.kind === 'show' ? ranked.filter(r => !lead.pool.includes(r)) : ranked).slice(0, RAIL_MAX);
+    const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, campus: campus?.lead, ranked, spotlight }), [tickets, myCampaigns, campus, ranked, spotlight]);
+    // What the lead goes through isn't repeated below it.
+    const led = new Set(lead?.kind === 'show' ? lead.pool.map(r => r.item) : []);
+    const comingUp = nextUp.filter(i => !led.has(i));
+    const featuredRow = featured.filter(i => !led.has(i));
+    const forYou = ranked.filter(r => !led.has(r.item)).slice(0, RAIL_MAX);
     const otherTickets = lead?.kind === 'ticket' ? tickets.filter(r => r.key !== lead.row.key) : tickets;
     // What's waiting on you is in Your move; the campaigns list keeps the ones waiting on us.
     const otherCampaigns = myCampaigns.filter(r => r.turn === 'wait' || r.turn === 'applied');
@@ -252,7 +257,7 @@ const HomePage = () => {
 
             {isCreator && campaignsSection}
 
-            {settled && cards(t('Featured'), featured, appPath('/explore'))}
+            {settled && cards(t('Featured'), featuredRow, appPath('/explore'))}
             <div className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
                 {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}

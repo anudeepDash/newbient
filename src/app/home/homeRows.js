@@ -67,10 +67,10 @@ export const passDayLine = (event = {}, days = null, t = x => x) => {
 /*
  * The one thing Home leads with (home/Spotlight): a ticket for today or tomorrow that
  * hasn't been used, else a task sent back or due within two days, else the same from
- * Campus for a student, else the best shows
- * for you, a few to look through. Null with nothing to show.
+ * Campus for a student, else everything featured (`spotlight`, from showShelves), one after
+ * another; with fewer than two, the best shows for you. Null with nothing to show.
  */
-export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = [], now = new Date() }) => {
+export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = [], spotlight = [], now = new Date() }) => {
     const ticket = tickets.find(r => r.pass?.status === 'issued' && r.days !== null && r.days <= 1);
     if (ticket) return { kind: 'ticket', row: ticket };
     const inDays = d => Math.round((startOf(d) - startOf(now)) / 86400000);
@@ -79,6 +79,7 @@ export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = 
     if (task) return { kind: 'task', row: task };
     // A student's own: sent back, or closing in the next two days (campus/campusRows.campusOnHome).
     if (campus) return { kind: 'campus', lead: campus };
+    if (spotlight.length > 1) return { kind: 'show', pool: spotlight.map(item => ranked.find(r => r.item === item) || { item, reason: null }) };
     if (!ranked.length) return null;
     // Enough left over for the row below, or the lead is just the one. "Another one" goes through shows
     // sold elsewhere: the rest of ours stay in sight, at the front of the row below.
@@ -137,6 +138,8 @@ export const dayText = (date) => (date ? format(date, 'EEE d MMM') : null);
  *             first of all; then concerts and festivals by fit, then the rest
  *   featured  the other featured ones (ours, pinned, and paid placements, which say so).
  *             Only with two or more: a row of one looks broken, so it joins the others
+ *   spotlight every featured one, for the lead to go through (owner: "all featured should rotate
+ *             here"), our own or pinned concert first. While it leads, the row isn't shown
  *   comingUp  what's left near you, with room kept for our own that concerts pushed down
  */
 export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.now() }) => {
@@ -146,6 +149,9 @@ export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.
     const first = pickFeatured(canLead.filter(i => i.ours), 1)[0] || pickFeatured(canLead.filter(i => !i.ours && nearby(i)), 1)[0] || null;
     const row = pickFeatured(marked.filter(i => i !== first), max);
     const featured = row.length > 1 ? row : [];
+    const order = pickFeatured(marked, Infinity);
+    // pickFeatured leaves out ones with no picture; the lead has Newbi artwork for those.
+    const spotlight = [...new Set([first, ...order, ...marked].filter(Boolean))];
     const others = items.filter(i => i !== first && !featured.includes(i));
     const ranked = [
         ...(first ? rankForYou([first], { taste, city, now }) : []),
@@ -156,5 +162,5 @@ export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.
     const kept = rest.filter(i => i.ours && !isConcert(i)).slice(0, 2);
     const fill = rest.filter(i => !kept.includes(i));
     const comingUp = concertsFirst([...concertsFirst([...fill.filter(i => i.ours), ...fill.filter(i => !i.ours)]).slice(0, 4 - kept.length), ...kept]);
-    return { ranked, featured, comingUp };
+    return { ranked, featured, spotlight, comingUp };
 };
