@@ -54,7 +54,7 @@ const ApplyPage = () => {
     }, [id]);
     // Again once they're signed in: it then says whether they've applied.
     useEffect(() => { if (on && authReady) load(); }, [on, authReady, uid, load]);
-    useEffect(() => { if (p && (p.mine || !p.open)) clearNext(); }, [p]);
+    useEffect(() => { if (p && (p.mine || !p.open)) clearNext(id); }, [p, id]);
 
     const status = student?.status;
     const canApply = Boolean(p && p.open && !p.mine);
@@ -62,7 +62,7 @@ const ApplyPage = () => {
         if (!canApply) return;
         const here = `${location.pathname}?apply=1`;
         if (!uid) { requestSignIn({ type: 'sign-in', returnTo: here }); return; }
-        if (status === 'verified') { clearNext(); setApplying(true); return; }
+        if (status === 'verified') { clearNext(id); setApplying(true); return; }
         saveNext({ id, title: programWords(p).title, closes: p.closes });
         if (status && status !== 'pending') navigate(appPath('/campus/verify'));
     }, [canApply, uid, status, id, p, location.pathname, navigate, requestSignIn]);

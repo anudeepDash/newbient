@@ -10,12 +10,13 @@ import { useT } from '../../i18n';
 import ClaimCard, { useClaimMove, useRailStart } from '../rewards/ClaimCard';
 import { shareLink } from '../community/communityParts';
 import { appPath, landingUrl } from '../host';
+import { saveNextTask } from './nextProgram';
 import { niceDay } from './parts';
 
 /*
  * Things to do on Campus, as the bright cards Home uses for "Your move": today's check-in
  * (rewards/ClaimCard) and open tasks first, then a few that are always there (campusRows.campusMoves).
- * `locked` is for someone not verified yet: what a task's button says, and it leads to verifying.
+ * `locked` is for someone not verified yet: what a task's button says, and it leads to verifying, then back to that task.
  */
 const LOOK = {
     creator: { icon: Zap, box: 'bg-neon-green' },
@@ -43,7 +44,7 @@ const CampusMoves = ({ moves, locked = '' }) => {
                     const w = m.task ? {
                         big: m.task.title,
                         small: again ? t('Sent back. See what to fix.') : [m.task.points > 0 ? t('+{n} NB points', { n: m.task.points }) : m.task.extra, t('ends {date}', { date: niceDay(m.task.ends) })].filter(Boolean).join(' · '),
-                        cta: locked || (again ? t('Fix it') : t('Do it')), to: locked ? '/campus/verify' : `/campus?task=${m.task.id}`,
+                        cta: locked || (again ? t('Fix it') : t('Do it')), to: locked ? '/campus/verify' : `/campus?task=${m.task.id}`, onClick: locked ? () => saveNextTask(m.task) : undefined,
                     } : words[m.kind];
                     const body = (
                         <>
@@ -57,7 +58,7 @@ const CampusMoves = ({ moves, locked = '' }) => {
                     const tap = { WebkitTapHighlightColor: 'transparent' };
                     return (
                         <li key={m.key} className="flex w-[66%] max-w-[250px] shrink-0 snap-start lg:w-auto lg:min-w-[210px] lg:flex-1">
-                            {w.to ? <Link to={appPath(w.to)} style={tap} className={cls}>{body}</Link> : <button type="button" onClick={w.onClick} style={tap} className={cls}>{body}</button>}
+                            {w.to ? <Link to={appPath(w.to)} onClick={w.onClick} style={tap} className={cls}>{body}</Link> : <button type="button" onClick={w.onClick} style={tap} className={cls}>{body}</button>}
                         </li>
                     );
                 })}
