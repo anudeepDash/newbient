@@ -15,6 +15,8 @@ import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
 import NotificationsSheet from './NotificationsSheet';
+import PointsChip from './rewards/PointsChip';
+import PointsSheet from './rewards/PointsSheet';
 import SignInSheet from './auth/SignInSheet';
 import NewYear from './newyear/NewYear';
 import { canPlayOn } from './newyear/season';
@@ -28,7 +30,7 @@ import { useT } from '../i18n';
 /*
  * The app shell (app.newbi.live, or /app on localhost).
  *
- * Phones and tablets: a top bar (logo, admin for staff, notification bell)
+ * Phones and tablets: a top bar (logo, streak and points, admin for staff, notification bell)
  * and a floating glass pill of tabs, both clear of the notch and home bar;
  * only the active tab shows its label.
  * Desktop (lg+): one top bar like the landing site's, with the tabs in the
@@ -121,6 +123,7 @@ const AppLayout = () => {
 
     const tabs = useMemo(() => visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), [isCreator, isCampus]);
     const activeModule = moduleForPath(path);
+    const onTabPage = canPlayOn(path, tabs.map(({ module }) => module.path));
     // A campaign (and its brief), guestlist, giveaway, form, show (ticket), feedback, payout details or event payment page has its own bottom bar; the tab pill steps aside there on phones.
     const ownBottomBar = /^\/(c|community\/g|community\/giveaways|forms|tickets|shows|s|f|pay|pay\/c|pay\/t)\/[^/]+\/?$/.test(path) || /^\/c\/[^/]+\/brief\/?$/.test(path);
 
@@ -133,8 +136,8 @@ const AppLayout = () => {
 
             {/* ── Top bar ── */}
             <header className="fixed inset-x-0 top-0 z-40 border-b border-black/[0.05] bg-[#f4f4f1]/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.05] dark:bg-[#050608]/80">
-                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between pl-4 pr-1.5 sm:px-4 lg:h-[4.5rem] lg:px-8">
-                    <a href={landingUrl('/')} aria-label={t('Go to newbi.live')} className="flex h-11 items-center lg:w-48"><Logo className="h-7 lg:h-8" /></a>
+                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between pl-4 pr-1.5 sm:px-4 lg:gap-4 lg:h-[4.5rem] lg:px-8">
+                    <a href={landingUrl('/')} aria-label={t('Go to newbi.live')} className="flex h-11 items-center lg:flex-1"><Logo className="h-7 lg:h-8" /></a>
                     {/* Desktop: the tabs live in the top bar. */}
                     <nav aria-label={t('App sections')} className="hidden items-center gap-1 rounded-full bg-black/[0.04] p-1 ring-1 ring-inset ring-black/[0.04] dark:bg-white/[0.05] dark:ring-white/[0.06] lg:flex">
                         {tabs.map(({ module, label }) => {
@@ -163,16 +166,17 @@ const AppLayout = () => {
                             );
                         })}
                     </nav>
-                    <div className="flex items-center lg:w-48 lg:justify-end">
+                    <div className="flex items-center lg:flex-1 lg:justify-end">
+                        <PointsChip className="mr-1.5" note={onTabPage} />
                         {isStaff && (
                             // Staff only: into the admin (admin.newbi.live in production).
                             <Link
                                 to="/admin"
                                 aria-label={t('Open admin')}
-                                className="mr-1 flex h-9 items-center gap-2 rounded-full bg-white/70 pl-1 pr-3.5 font-heading text-[13px] font-bold text-gray-900 ring-1 ring-inset ring-black/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors hover:bg-white dark:bg-white/[0.08] dark:text-white dark:ring-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:bg-white/[0.12]"
+                                className="mr-1 flex h-9 items-center gap-2 rounded-full bg-white/70 px-1 font-heading text-[13px] font-bold text-gray-900 ring-1 ring-inset ring-black/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors hover:bg-white dark:bg-white/[0.08] dark:text-white dark:ring-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:bg-white/[0.12]"
                             >
                                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neon-green text-black"><LayoutDashboard size={14} strokeWidth={2.4} /></span>
-                                {t('Admin')}
+                                <span className="hidden pr-2.5 sm:max-lg:inline">{t('Admin')}</span>
                             </Link>
                         )}
                         <button
@@ -183,7 +187,7 @@ const AppLayout = () => {
                         >
                             {isDark ? <Sun size={19} /> : <Moon size={19} />}
                         </button>
-                        <NewYear auto={canPlayOn(path, tabs.map(({ module }) => module.path))} />
+                        <NewYear auto={onTabPage} />
                         <BellButton count={unreadCount} onClick={() => setBellOpen(true)} />
                     </div>
                 </div>
@@ -255,6 +259,7 @@ const AppLayout = () => {
             </nav>
 
             <NotificationsSheet open={bellOpen} onClose={() => setBellOpen(false)} />
+            <PointsSheet />
             <SignInSheet />
             <WeekendWish />
         </div>

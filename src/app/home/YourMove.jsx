@@ -13,11 +13,13 @@ import { cn } from '../../lib/utils';
 import { appPath } from '../host';
 import { dayText } from './homeRows';
 import { useT } from '../../i18n';
+import ClaimCard, { useClaimMove, useRailStart } from '../rewards/ClaimCard';
 
 /*
  * "Your move": everything waiting on you, as a short row of bright cards, each with the
  * one tap that sorts it (homeRows.movesFor decides what's in it, most pressing first).
- * Money left to pay, a task to send or redo, details someone needs from you. It's gone
+ * Money left to pay, a task to send or redo, details someone needs from you, and today's
+ * check-in (rewards/ClaimCard), after whatever has a deadline or money in it. It's gone
  * when there's nothing to do. The name is on purpose: never "needs attention".
  */
 
@@ -56,16 +58,23 @@ const wordsFor = (t, m) => {
 const YourMove = ({ moves, onCity }) => {
     const t = useT();
     const from = useLocation();
-    if (!moves.length) return null;
-    const one = moves.length === 1;
+    const claim = useClaimMove();
+    const pressing = moves.filter(m => m.rank < 4).length;
+    const cards = claim.show ? [...moves.slice(0, pressing), { key: 'claim', kind: 'claim' }, ...moves.slice(pressing)] : moves;
+    const rail = useRailStart(cards.map(m => m.key).join());
+    if (!cards.length) return null;
+    const total = moves.length + (claim.waiting ? 1 : 0);
+    const one = cards.length === 1;
+    const size = one ? 'w-full sm:w-[22rem]' : 'w-[66%] max-w-[270px]';
     return (
         <section aria-label={t('Your move')} className="space-y-3">
             <h2 className="flex items-center gap-2.5 font-heading text-[22px] font-extrabold tracking-[-0.03em] lg:text-[28px]">
                 {t('Your move')}
-                {!one && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gray-950 px-1.5 text-[13px] font-bold tracking-normal text-white dark:bg-white dark:text-black">{moves.length}</span>}
+                {total > 1 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gray-950 px-1.5 text-[13px] font-bold tracking-normal text-white dark:bg-white dark:text-black">{total}</span>}
             </h2>
-            <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                {moves.map((m) => {
+            <ul {...rail} className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                {cards.map((m) => {
+                    if (m.kind === 'claim') return <li key={m.key} className={cn('flex shrink-0 snap-start', size)}><ClaimCard move={claim} className="min-h-[136px]" /></li>;
                     const { icon: Icon, box, accent } = LOOK[m.kind];
                     const { big, small, cta } = wordsFor(t, m);
                     const body = (
@@ -79,7 +88,7 @@ const YourMove = ({ moves, onCity }) => {
                     const cls = cn('relative flex min-h-[136px] w-full flex-col overflow-hidden rounded-[1.5rem] p-4 text-left transition-transform duration-200 active:scale-[0.97]', box);
                     const tap = { WebkitTapHighlightColor: 'transparent' };
                     return (
-                        <li key={m.key} className={cn('flex shrink-0 snap-start', one ? 'w-full sm:w-[22rem]' : 'w-[66%] max-w-[270px]')}>
+                        <li key={m.key} className={cn('flex shrink-0 snap-start', size)}>
                             {m.kind === 'city'
                                 ? <button type="button" onClick={onCity} style={tap} className={cls}>{body}</button>
                                 : <Link to={appPath(m.path)} state={m.sheet ? { backgroundLocation: from } : undefined} style={tap} className={cls}>{body}</Link>}

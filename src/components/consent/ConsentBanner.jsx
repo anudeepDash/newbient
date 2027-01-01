@@ -81,7 +81,7 @@ export default function ConsentBanner() {
     const gpc = sendsGlobalPrivacyControl();
 
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-5">
+        <div data-takes-turn className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-5">
             <section
                 ref={panelRef}
                 tabIndex={-1}

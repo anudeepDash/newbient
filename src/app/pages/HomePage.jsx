@@ -14,7 +14,6 @@ import { missingFields } from '../profile/requirements';
 import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import AccountBanner from '../auth/AccountBanner';
 import JoinPaths from './JoinPaths';
-import StreakStrip from '../rewards/StreakCard';
 import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { campaignCard, feedCard, isNewCampaign } from '../cards';
@@ -211,15 +210,12 @@ const HomePage = () => {
             <AccountBanner />
 
             {authUser ? (
-                // One line of hello, with the streak and points beside it: what's below is the point of the page.
-                <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="min-w-0">
-                        <h1 className="font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[46px]">
-                            {greet.hello}{greet.name ? <>, <Sticker subtle>{`${greet.name}.`}</Sticker></> : '.'}
-                        </h1>
-                        <p className="mt-1.5 text-[15px] text-gray-600 dark:text-zinc-400 lg:text-[17px]">{greet.line}</p>
-                    </div>
-                    <StreakStrip compact />
+                // One line of hello: what's below is the point of the page. Streak and points are in the top bar.
+                <header>
+                    <h1 className="font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[46px]">
+                        {greet.hello}{greet.name ? <>, <Sticker subtle>{`${greet.name}.`}</Sticker></> : '.'}
+                    </h1>
+                    <p className="mt-1.5 text-[15px] text-gray-600 dark:text-zinc-400 lg:text-[17px]">{greet.line}</p>
                 </header>
             ) : (
                 <HeroPanel

@@ -7,13 +7,14 @@ import Share2 from '../../icons/share-2';
 import Zap from '../../icons/zap';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
+import ClaimCard, { useClaimMove, useRailStart } from '../rewards/ClaimCard';
 import { shareLink } from '../community/communityParts';
 import { appPath, landingUrl } from '../host';
 import { niceDay } from './parts';
 
 /*
- * Things to do on Campus, as the bright cards Home uses for "Your move": open tasks
- * first, then a few that are always there (campusRows.campusMoves).
+ * Things to do on Campus, as the bright cards Home uses for "Your move": today's check-in
+ * (rewards/ClaimCard) and open tasks first, then a few that are always there (campusRows.campusMoves).
  */
 const LOOK = {
     creator: { icon: Zap, box: 'bg-neon-green' },
@@ -23,6 +24,8 @@ const LOOK = {
 
 const CampusMoves = ({ moves }) => {
     const t = useT();
+    const claim = useClaimMove();
+    const rail = useRailStart([claim.show, ...moves.map(m => m.key)].join());
     const words = {
         creator: { big: t('Post for brands'), small: t('Passes, products and paid work for posting about shows.'), cta: t('Become a creator'), to: '/creator' },
         share: { big: t('Bring your class'), small: t('Send Campus to your group.'), cta: t('Share it'), onClick: () => shareLink({ title: t('Newbi Campus'), text: t('Student prices on shows, and tasks that earn points:'), url: landingUrl('/campus') }) },
@@ -31,7 +34,8 @@ const CampusMoves = ({ moves }) => {
     return (
         <section aria-label={t('Your move')} className="space-y-3">
             <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.03em] lg:text-[28px]">{t('Your move')}</h2>
-            <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+            <ul {...rail} className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+                {claim.show && <li className="flex w-[66%] max-w-[250px] shrink-0 snap-start lg:w-auto lg:min-w-[210px] lg:flex-1"><ClaimCard move={claim} className="min-h-[148px]" /></li>}
                 {moves.map((m) => {
                     const again = m.task?.mine?.status === 'again';
                     const look = m.task ? { icon: again ? RefreshCw : ClipboardCheck, box: again ? 'bg-[#ffb21f]' : 'bg-[#ffd83d]' } : LOOK[m.kind];

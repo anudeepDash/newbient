@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { format } from 'date-fns';
 import Coins from '../../icons/coins';
 import Flame from '../../icons/flame';
@@ -6,15 +6,56 @@ import Gift from '../../icons/gift';
 import Zap from '../../icons/zap';
 import Sparkles from '../../icons/sparkles';
 import ShieldCheck from '../../icons/shield-check';
+import Check from '../../icons/check';
 import { Sheet } from '../../components/app';
+import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
-import { DAILY_POINTS, WEEK_BONUS, streakState } from './useNbPoints';
+import { closePoints, DAILY_POINTS, STREAK_WEEK, streakState, todayWorth, useNbPoints, usePointsOpen, WEEK_BONUS, weekDone } from './useNbPoints';
 
 /*
- * NB points, explained: your balance and best streak, how to earn, what the
- * points will buy (partner-brand vouchers, coming soon), the rules, and your
- * last few earnings. Read-only: nothing here spends or claims.
+ * NB points, opened from the top bar on any page: this week's streak with today's claim,
+ * your balance, how to earn, what the points will buy (partner-brand vouchers, coming
+ * soon), your last few earnings and the rules.
  */
+
+/* The streak: the same orange as its card in Your move, with the week as seven days to tick off. */
+const Week = ({ points, s }) => {
+    const t = useT();
+    const [error, setError] = useState('');
+    const done = weekDone(s);
+    const best = Number(points.streak?.best) || 0;
+    const claim = async () => {
+        setError('');
+        const res = await points.claim();
+        if (!res.ok) setError(res.error);
+    };
+    return (
+        <div className="rounded-[1.75rem] bg-[#ff8f4a] p-5 text-black">
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="font-heading text-[28px] font-extrabold leading-none tracking-[-0.035em]">{s.current ? t('{count}-day streak', { count: s.current }) : t('Start a streak')}</p>
+                    <p className="mt-1.5 text-[14px] font-semibold text-black/75">{best > 1 ? t('Your best is {best} days', { best }) : t('Check in once a day')}</p>
+                </div>
+                <Flame size={56} variant="sticker" accent="#FFFFFF" className="-mr-1 -mt-2 shrink-0 rotate-6" />
+            </div>
+            <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label={t('{done} of {total} days this week', { done, total: STREAK_WEEK })}>
+                {Array.from({ length: STREAK_WEEK }, (_, i) => {
+                    const filled = i < done;
+                    const today = !s.claimedToday && i === done;
+                    return (
+                        <li key={i} className={cn('mx-auto flex aspect-square w-full max-w-[44px] items-center justify-center rounded-full font-heading text-[15px] font-extrabold', filled ? 'bg-black text-white' : today ? 'bg-white ring-2 ring-black' : 'bg-black/[0.12]')}>
+                            {filled ? <Check size={17} strokeWidth={3} /> : i === STREAK_WEEK - 1 ? <Gift size={18} /> : i + 1}
+                        </li>
+                    );
+                })}
+            </ol>
+            {s.claimedToday
+                ? <p role="status" className="mt-4 flex items-center gap-2 text-[15px] font-bold"><Check size={18} strokeWidth={3} className="shrink-0" />{t('Claimed today. Come back tomorrow.')}</p>
+                : <button type="button" onClick={claim} disabled={points.claiming} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-black font-heading text-[16px] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60">{points.claiming ? t('Claiming…') : t('Claim +{points}', { points: todayWorth(s) })}</button>}
+            {error && <p role="alert" className="mt-2 text-[14px] font-bold">{error}</p>}
+        </div>
+    );
+};
 
 /* The icon and the points line up with the title, so they stay put when the line under it wraps. */
 const Row = ({ icon: Icon, title, text, value }) => (
@@ -30,22 +71,21 @@ const Row = ({ icon: Icon, title, text, value }) => (
 
 const Label = ({ children }) => <p className="pt-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-gray-600 dark:text-zinc-400">{children}</p>;
 
-const PointsSheet = ({ open, onClose, points }) => {
+const PointsSheet = () => {
     const t = useT();
+    const open = usePointsOpen();
+    const points = useNbPoints();
     const s = streakState(points.streak);
-    const best = Number(points.streak?.best) || 0;
     return (
-        <Sheet open={open} onClose={onClose} title={t('NB points')}>
+        <Sheet open={open && points.signedIn} onClose={closePoints} title={t('NB points')}>
             <div className="space-y-5">
-                <div className="flex items-center gap-4 rounded-3xl bg-[#0b0d12] p-5 text-white dark:bg-white/[0.06] dark:ring-1 dark:ring-inset dark:ring-white/[0.1]">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center"><Coins size={46} variant="sticker" accent="#FACC15" /></span>
-                    <div className="min-w-0 flex-1">
-                        <p className="font-heading text-[30px] font-black leading-none tabular-nums">{points.balance.toLocaleString('en-IN')}</p>
-                        <p className="mt-1 text-[13px] text-zinc-400">
-                            {t('Streak: {current} days', { current: s.current })}{best > 1 ? ` · ${t('Best: {best}', { best })}` : ''}
-                        </p>
-                    </div>
-                </div>
+                <Week points={points} s={s} />
+
+                <p className="flex items-center gap-3">
+                    <Coins size={44} variant="sticker" accent="#FACC15" className="shrink-0" />
+                    <span className="font-heading text-[30px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{points.balance.toLocaleString('en-IN')}</span>
+                    <span className="text-[15px] font-semibold text-gray-600 dark:text-zinc-400">{t('NB points')}</span>
+                </p>
 
                 <div>
                     <Label>{t('How to earn')}</Label>

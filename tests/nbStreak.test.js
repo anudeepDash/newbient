@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { FakeFirestore, fakeReq, fakeRes } from './helpers/fakeFirestore.js';
 import { setDbForTests } from '../api/_lib/db.js';
 import { handleNbAction, nextStreak, dayBefore, mergeNbPoints, DAILY_POINTS, WEEK_BONUS } from '../api/_lib/nbPoints.js';
+import { noteClaimed, noteDue, noteShown } from '../src/app/rewards/noteTiming.js';
 
 let db;
 // 9 PM IST on a day: '2026-12-08' → 15:30 UTC.
@@ -100,5 +101,27 @@ describe('merging accounts', () => {
         expect(kept.streak).toMatchObject({ current: 2, lastDay: '2026-12-08' });
         expect(db.dump('nb_balances').b).toBeUndefined();
         expect(Object.values(db.dump('nb_ledger')).every(l => l.uid === 'a')).toBe(true);
+    });
+});
+
+describe('the once-a-day streak note', () => {
+    const storage = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+    it('shows once a day, for each account', () => {
+        const s = storage();
+        expect(noteDue(s, 'u1', '2027-01-01')).toBe(true);
+        noteShown(s, 'u1', '2027-01-01');
+        expect(noteDue(s, 'u1', '2027-01-01')).toBe(false);
+        expect(noteDue(s, 'u2', '2027-01-01')).toBe(true);
+        expect(noteDue(s, 'u1', '2027-01-02')).toBe(true);
+    });
+
+    it('goes weekly after three ignored days, and daily again after a claim', () => {
+        const s = storage();
+        ['2027-01-01', '2027-01-02', '2027-01-03'].forEach(d => noteShown(s, 'u1', d));
+        expect(noteDue(s, 'u1', '2027-01-04')).toBe(false);
+        expect(noteDue(s, 'u1', '2027-01-10')).toBe(true);
+        noteClaimed(s, 'u1');
+        expect(noteDue(s, 'u1', '2027-01-04')).toBe(true);
     });
 });

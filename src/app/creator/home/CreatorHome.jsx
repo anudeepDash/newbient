@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { isScrollLocked } from '../../../hooks/useBodyScrollLock';
 import BadgeCheck from '../../../icons/badge-check';
-import Coins from '../../../icons/coins';
+import ChevronRight from '../../../icons/chevron-right';
 import Megaphone from '../../../icons/megaphone';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
@@ -31,43 +31,29 @@ import BadgesTab from '../badges/BadgesTab';
 import BadgeMedal from '../badges/BadgeMedal';
 import BadgeUnlock from '../badges/BadgeUnlock';
 import { byRarity } from '../../../lib/creator/achievements';
-import PointsSheet from '../../rewards/PointsSheet';
 import { useBadges } from '../badges/useBadges';
 import { useConnectReady } from '../useInstagramConnect';
 import { sizedImage } from '../../../lib/image';
-import { useNbPoints } from '../../rewards/useNbPoints';
 
 /*
  * /creator: creator home. Openings, Deliverables, Referrals, Badges and
  * Profile are sub-pages (/creator, /creator/deliverables, …); the shell's own tab bar is
  * the only bottom bar. Reads only creators/{uid}; referrals come from the
- * server. Points are the NB balance (nb_balances, rewards/useNbPoints) plus
- * welcome points not yet moved into it (site_settings creatorWelcomePoints).
+ * server. Points are in the app's top bar (rewards/PointsChip).
  */
 
 const SECTIONS = ['', 'deliverables', 'referrals', 'badges', 'profile'];
 
-const TILE = 'flex h-[60px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-2.5 text-left transition-colors lg:flex-none lg:pr-4';
-const PLAIN = 'bg-white/75 ring-1 ring-inset ring-black/[0.05] hover:bg-white dark:bg-white/[0.05] dark:ring-white/[0.08] dark:hover:bg-white/[0.08]';
-
-const TileText = ({ value, label }) => (
-    <span className="min-w-0">
-        <span className="block font-heading text-[20px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{value}</span>
-        <span className="mt-1 block truncate text-[13px] font-medium text-gray-600 dark:text-zinc-400">{label}</span>
-    </span>
-);
-
 /*
- * The hello, set like Home's: no box, big type, then your points (opens how they work) and your
- * rarest badges. Everything else is counted on the tabs, so it isn't repeated here.
+ * The hello, set like Home's: no box, big type, then your rarest badges. Points are in the top
+ * bar and everything else is counted on the tabs, so neither is repeated here.
  */
-const CreatorHeader = ({ creator, profile, points, pointsTotal, badges, todo }) => {
+const CreatorHeader = ({ creator, profile, badges, todo }) => {
     const handle = handleOf(creator.instagram);
     const followers = compactCount(creator.instagramFollowers);
     const photo = creatorPhoto(creator, profile);
     const name = creator.name || creator.displayName || profile?.name;
     const t = useT();
-    const [pointsOpen, setPointsOpen] = useState(false);
     const { hello } = greetingFor({ signedIn: true });
     const firstName = (name || '').trim().split(/\s+/)[0];
     const approved = creator.profileStatus === 'approved';
@@ -101,21 +87,14 @@ const CreatorHeader = ({ creator, profile, points, pointsTotal, badges, todo }) 
                     )}
                 </div>
             </div>
-            <div className="flex gap-2.5">
-                <button type="button" onClick={() => setPointsOpen(true)} className={cn(TILE, PLAIN)}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neon-green text-black" aria-hidden="true"><Coins size={18} /></span>
-                    <TileText value={pointsTotal.toLocaleString('en-IN')} label={t('Points')} />
-                </button>
-                {earned.length > 0 && (
-                    <Link to={appPath('/creator/badges')} className={cn(TILE, PLAIN)}>
-                        <span className="flex shrink-0 -space-x-3" aria-hidden="true">
-                            {earned.slice(0, 3).map((b, i) => <span key={b.id} className={cn('relative', i === 2 && 'max-[359px]:hidden')} style={{ zIndex: 3 - i }}><BadgeMedal badge={b} size={36} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" /></span>)}
-                        </span>
-                        <TileText value={earned.length} label={earned.length === 1 ? t('Badge') : t('Badges')} />
-                    </Link>
-                )}
-            </div>
-            <PointsSheet open={pointsOpen} onClose={() => setPointsOpen(false)} points={points} />
+            {earned.length > 0 && (
+                <Link to={appPath('/creator/badges')} className="group flex min-h-11 items-center gap-3 self-start rounded-2xl lg:self-auto">
+                    <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                        {earned.slice(0, 5).map((b, i) => <span key={b.id} className={cn('relative', i === 4 && 'max-[359px]:hidden')} style={{ zIndex: 5 - i }}><BadgeMedal badge={b} size={42} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" /></span>)}
+                    </span>
+                    <span className="flex items-center gap-1 text-[15px] font-bold underline-offset-4 group-hover:underline">{earned.length === 1 ? t('1 badge') : t('{n} badges', { n: earned.length })}<ChevronRight size={16} className="text-gray-400" /></span>
+                </Link>
+            )}
         </header>
     );
 };
@@ -240,10 +219,6 @@ const CreatorHome = () => {
         return () => { clearTimeout(timer); observer?.disconnect(); };
     }, [ready, section]);
 
-    // One points number everywhere: the NB balance, plus welcome points the next check-in moves in.
-    const nb = useNbPoints();
-    const welcomeWaiting = creator?.profileStatus === 'approved' && !nb.welcomeGranted ? (settings?.welcomePoints || 0) : 0;
-    const pointsTotal = nb.balance + welcomeWaiting;
     const todo = useMemo(() => mine.filter(m => m.shortlisted).reduce((n, m) => n + m.progress.todo, 0), [mine]);
 
     // Old dashboard links: ?campaignId=… opens that campaign.
@@ -275,7 +250,7 @@ const CreatorHome = () => {
                 <BecomeCreator />
             ) : (
                 <>
-                    <CreatorHeader creator={creator} profile={profile} points={nb} pointsTotal={pointsTotal} badges={badges} todo={todo} />
+                    <CreatorHeader creator={creator} profile={profile} badges={badges} todo={todo} />
                     <StatusNotice creator={creator} settings={settings} />
                     <GenderPrompt creator={creator} />
                     <MyOutreachCampaigns />
