@@ -4,6 +4,7 @@
  *
  *   on       a show from Claude's list goes live without a person, but only when
  *            isSure() says its ticket page agrees with it. The rest wait in "To check".
+ *   unchecked  with on: also shows whose ticket page we couldn't read at all.
  *   keyHash  lets the weekly list send itself (scripts/send-show-list.mjs). The key
  *            is shown once, in the admin, and can do one thing: add a list of shows.
  */
@@ -16,12 +17,12 @@ const hash = (key) => crypto.createHash('sha256').update(String(key)).digest('he
 const read = async (db) => (await ref(db).get()).data() || {};
 
 /* What the admin sees: never the key or its hash. */
-const shown = (d) => ({ on: d.on === true, connected: Boolean(d.keyHash), connectedAt: d.keyAt || null, last: d.last || null });
+const shown = (d) => ({ on: d.on === true, unchecked: d.unchecked === true, connected: Boolean(d.keyHash), connectedAt: d.keyAt || null, last: d.last || null });
 export const readAuto = async (db) => shown(await read(db));
-export const autoIsOn = async (db) => (await read(db)).on === true;
 
-export const saveAuto = async (db, { on }, staffEmail) => {
-    await ref(db).set({ on: on === true, changedBy: staffEmail, changedAt: nowIso() }, { merge: true });
+export const saveAuto = async (db, { on, unchecked }, staffEmail) => {
+    const change = Object.fromEntries(Object.entries({ on, unchecked }).filter(([, v]) => typeof v === 'boolean'));
+    await ref(db).set({ ...change, changedBy: staffEmail, changedAt: nowIso() }, { merge: true });
     return { auto: await readAuto(db) };
 };
 
@@ -71,6 +72,11 @@ export const isSure = (l, { found, show = {}, sessions = [] } = {}) => Boolean(f
     && sessions.some(s => s.date === l.date)
     && show.venue && sameName(l.venue, show.venue)
     && (show.priceFrom > 0 || show.free === true));
+
+/* Complete, but its page couldn't be read (BookMyShow refuses us): only what the list says to go by. */
+const isComplete = (l) => l.check === 'unread' && !l.flags?.length && l.link !== 'broken' && !l.soldOut && !missingToPublish(l).length;
+/* auto: what readAuto gives. read: what the ticket page said. */
+export const goesLive = (auto, l, read) => auto.on && (isSure(l, read) || (auto.unchecked && isComplete(l)));
 
 /* What changes on a show that goes live this way. */
 export const goneLive = () => { const now = nowIso(); return { status: 'live', link: 'ok', checkedAt: now, autoAt: now }; };

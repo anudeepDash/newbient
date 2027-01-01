@@ -29,7 +29,7 @@ import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from 
 import { savePicture } from './media.js';
 import { readStudentPrice, studentPriceOn } from '../../src/lib/campus.js';
 import { fillFromSaved, listSaved, loadSaved, rememberArtists, removeSaved, saveArtist } from './savedArtists.js';
-import { autoIsOn, dropKey, goneLive, isSure, keyWorks, makeKey, noteRun, readAuto, saveAuto } from './showAuto.js';
+import { dropKey, goesLive, goneLive, keyWorks, makeKey, noteRun, readAuto, saveAuto } from './showAuto.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
 const LISTINGS = 'show_listings';
@@ -353,8 +353,8 @@ export const compareWithPage = (l, page) => {
     return { ...withDetails({ ...l, ...filled }, read), ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
 };
 
-/* A draft from a list, never edited by a person (that clears check), whose ticket page now agrees. */
-const canGoLive = (was, next, read) => was.status === 'draft' && was.source === 'claude' && Boolean(was.check) && isSure(next, read);
+/* A draft from a list, never edited by a person (that clears check), whose ticket page now agrees (or can't be read, when that's allowed). */
+const canGoLive = (auto, was, next, read) => was.status === 'draft' && was.source === 'claude' && Boolean(was.check) && goesLive(auto, next, read);
 
 /*
  * A show that's already here, from a list whose ticket pages were read on the
@@ -377,7 +377,7 @@ const refreshListing = async (db, ref, page, { staffEmail, banner, sent, auto })
         if (!l) return null;
         const seen = !page ? l : l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
         const next = { ...withSaved(linked(filled(seen)), saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
-        if (auto && canGoLive(l, next, read)) Object.assign(next, goneLive());
+        if (canGoLive(auto, l, next, read)) Object.assign(next, goneLive());
         tx.set(ref, next);
         return { id: ref.id, ...next };
     });
@@ -392,7 +392,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
     const list = sent.map(x => x.l);
     if (!list.length) throw new ShowError('VALIDATION', 'There’s nothing to add.');
     const today = istDate();
-    const auto = await autoIsOn(db);
+    const auto = await readAuto(db);
     const added = [];
     const updated = [];
     const wentLive = [];
@@ -426,7 +426,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
         const now = nowIso();
         const ref = db.collection(LISTINGS).doc();
         const show = { ...l, link: l.link || 'ok', dedupe: dedupeKey(l), status: 'draft', source: 'claude', checkedAt: null, go: makeCode(), going: 0, taps: 0, createdAt: now, createdBy: staffEmail, updatedAt: now, updatedBy: staffEmail };
-        if (auto && isSure(show, readPage(pages[i], l.ticketUrl))) Object.assign(show, goneLive());
+        if (goesLive(auto, show, readPage(pages[i], l.ticketUrl))) Object.assign(show, goneLive());
         await ref.set(show);
         added.push({ id: ref.id, ...show });
         if (show.status === 'live') wentLive.push(added.at(-1));
@@ -446,7 +446,7 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
 /* Looks at the ticket pages of a few drafts again: for ones we couldn't read before, or after a page changed. */
 const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
     const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(id => str(id, 60)).filter(Boolean))].slice(0, 10);
-    const auto = await autoIsOn(db);
+    const auto = await readAuto(db);
     const shows = await Promise.all(ids.map(async (id) => {
         const ref = db.collection(LISTINGS).doc(id);
         const first = (await ref.get()).data();
@@ -463,7 +463,7 @@ const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = c
             // Not getting through this time doesn't undo what an earlier look found.
             if (seen.check === 'unread' && l.check) return { id, ...l };
             const next = { ...seen, image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
-            if (auto && canGoLive(l, next, readPage(page, l.ticketUrl))) Object.assign(next, goneLive());
+            if (canGoLive(auto, l, next, readPage(page, l.ticketUrl))) Object.assign(next, goneLive());
             tx.set(ref, next);
             return { id, ...next };
         });

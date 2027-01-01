@@ -58,6 +58,7 @@ const AutoShowsSheet = ({ open, auto, onClose, onChange }) => {
                     <section className="space-y-3">
                         <Toggle label="Publish sure matches" hint="No one has to press Publish" checked={auto.on} onChange={on => send('admin-auto', { on })} />
                         <p className="text-[13px] text-gray-500">A show goes live when its own ticket page has the same name, day and venue, and a price. Anything else waits in “To check”, and so do sold-out shows. This covers lists from Claude, pasted or sent.</p>
+                        {auto.on && <Toggle label="Publish ones we couldn’t check too" hint="For sites like BookMyShow that don’t let us read their pages. Nobody compares the date, venue or price, so a mistake in the list goes live" checked={auto.unchecked} onChange={unchecked => send('admin-auto', { unchecked })} />}
                     </section>
                     <section className="space-y-3">
                         <h3 className="text-[15px] font-bold">Weekly list</h3>

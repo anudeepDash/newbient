@@ -22,8 +22,13 @@ const stop = (why) => { console.error(why); process.exit(1); };
 const [what] = process.argv.slice(2);
 if (!what) stop('Usage: node scripts/send-show-list.mjs list.json');
 if (what === '--connect') {
-    const key = execFileSync('pbpaste', { encoding: 'utf8' }).trim();
-    if (!/^nbl_[\w-]{43}$/.test(key)) stop('The clipboard has no Newbi key. In Listed shows → Automatic, press “Make a key”, copy it, and run this again.');
+    const copied = () => execFileSync('pbpaste', { encoding: 'utf8' }).trim();
+    const isKey = (v) => /^nbl_[\w-]{43}$/.test(v);
+    let key = copied();
+    // Copying this command replaces a key copied before it, so wait for the key instead of giving up.
+    if (!isKey(key)) console.log('Waiting for the key. In Listed shows → Automatic, press “Make a key”, then its copy button.');
+    for (let i = 0; i < 590 && !isKey(key); i += 1) { await new Promise(r => setTimeout(r, 1000)); key = copied(); }
+    if (!isKey(key)) stop('No key was copied in 10 minutes. Run this again when you’re ready.');
     fs.writeFileSync(KEY_FILE, key, { mode: 0o600 });
     fs.chmodSync(KEY_FILE, 0o600);
     console.log('Connected. This computer can now send lists of shows to Newbi.');

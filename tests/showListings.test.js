@@ -308,6 +308,14 @@ describe('Shows sold on other apps', () => {
         expect(await status([entry('price')], PAGE({ offers: [] }))).toBe('draft');
         expect(await status([entry('sold')], PAGE({ offers: [{ price: 799, availability: 'SoldOut' }] }))).toBe('draft');
         expect(await status([entry('unread')], '<html></html>')).toBe('draft');
+        // Pages we can't read, only when that's allowed too, and never with something missing.
+        expect((await admin('admin-auto', { unchecked: true })).auto).toMatchObject({ on: true, unchecked: true });
+        expect(await status([entry('unread2')], '<html></html>')).toBe('live');
+        expect(await status([entry('unread3', { priceFrom: null })], '<html></html>')).toBe('draft');
+        expect(await status([entry('day2', { date: '2099-02-16' })])).toBe('draft');
+        await admin('admin-auto', { on: false });
+        expect(await status([entry('unread4')], '<html></html>')).toBe('draft');
+        expect((await admin('admin-auto', { on: true, unchecked: false })).auto).toMatchObject({ on: true, unchecked: false });
         // A waiting draft goes live once its page agrees, unless a person has edited or hidden it.
         const draft = (t) => [...db.store].find(([k, v]) => k.startsWith('show_listings/') && v.title === t);
         const again = (id) => call(db, { action: 'admin-check', body: { ids: [id] }, user: team, staff: true, reader: async () => ({ status: 200, html: PAGE() }), banner: async () => '' });
