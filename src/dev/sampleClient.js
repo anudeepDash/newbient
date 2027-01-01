@@ -51,7 +51,7 @@ const build = () => {
             { id: 'w3', title: 'January ads plan', status: 'next', due: day(12), note: '' }, { id: 'w4', title: 'Launch poster', status: 'done', due: '', note: '' }, { id: 'w5', title: 'Store shoot', status: 'done', due: '', note: '' },
         ],
         tickets: [
-            { id: 'e1', title: 'Rooftop Sessions', date: day(16), venue: 'Sample Terrace, Bengaluru', image: art('Rooftop', '#f97316', '#be185d'), capacity: 1200, sold, waiting: 4, free: 30, bookings: 340, revenue: sold * 899, checkedIn: 0, soldToday: 21, days: sales, tiers: [{ name: 'General', price: 799, sold: sold - 120, capacity: 1000, revenue: (sold - 120) * 799, checkedIn: 0 }, { name: 'Front row', price: 1999, sold: 120, capacity: 200, revenue: 120 * 1999, checkedIn: 0 }] },
+            { id: 'e1', title: 'Rooftop Sessions', date: day(16), venue: 'Sample Terrace, Bengaluru', image: art('Rooftop', '#f97316', '#be185d', [1600, 900]), capacity: 1200, sold, waiting: 4, free: 30, bookings: 340, revenue: sold * 899, checkedIn: 0, soldToday: 21, days: sales, tiers: [{ name: 'General', price: 799, sold: sold - 120, capacity: 1000, revenue: (sold - 120) * 799, checkedIn: 0 }, { name: 'Front row', price: 1999, sold: 120, capacity: 200, revenue: 120 * 1999, checkedIn: 0 }] },
             { id: 'e2', title: 'Open Mic', date: day(-40), venue: 'Sample Cafe', image: '', capacity: null, sold: 86, waiting: 0, free: 0, bookings: 60, revenue: 17200, checkedIn: 71, soldToday: 0, days: [], tiers: [{ name: 'Entry', price: 200, sold: 86, capacity: null, revenue: 17200, checkedIn: 71 }] },
         ],
         settlements: [{ id: 's1', date: day(-20), amount: 17200, reference: 'SAMPLE-1', note: '' }],
@@ -109,6 +109,10 @@ export const answer = (action, body) => {
         const saved = { breakdowns: {}, extras: {}, files: [], ...r, title: r.title || `${AD_PLATFORMS[r.platform]} ads`, id: r.id || `r${Date.now()}`, createdAt: r.createdAt || iso(0) };
         v.reports = [saved, ...v.reports].sort((a, b) => b.to.localeCompare(a.to));
         return ok({ report: saved });
+    }
+    if (action === 'client-admin-creative' && body.op === 'add') {
+        v.creatives = [...body.files.map((f, i) => creative(`n${Date.now()}${i}`, f.title || f.name || 'New creative', 'review', '#1f2937', '#10b981', 0, { group: body.group, caption: body.caption, due: body.due })), ...v.creatives];
+        return ok({ emailed: body.tell });
     }
     return no('This is a sample client, so this is switched off here.');
 };

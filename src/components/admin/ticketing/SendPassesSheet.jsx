@@ -6,10 +6,11 @@ import Send from '../../../icons/send';
 import Upload from '../../../icons/upload';
 import Trash2 from '../../../icons/trash-2';
 import AlertTriangle from '../../../icons/alert-triangle';
+import { useJobFinished, usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import ThemedSelect from '../ThemedSelect';
 import { Button, Badge, SegmentedTabs } from '../ui';
-import { Field, fieldCls } from '../uploads/UploadKit';
+import { Field, fieldCls, JobProgress } from '../uploads/UploadKit';
 import { Spinner } from '../campaigns/parts';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -81,7 +82,8 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     const [sheets, setSheets] = useState([]);
     const [reading, setReading] = useState(false);
     const [provider, setProvider] = useState('District');
-    const [progress, setProgress] = useState(null); // { done, total, label }
+    const key = `order-passes:${event?.id}`;
+    const { job, run } = usePanelJob({ open, key });
     const [results, setResults] = useState(null);
     const [again, setAgain] = useState(() => new Set());
     const [againSearch, setAgainSearch] = useState('');
@@ -98,9 +100,19 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     };
     useEffect(() => {
         if (!open || !event?.id) return;
-        setState(null); setResults(null); setProgress(null); setSheets([]); setMode('qr');
+        setState(null); setResults(null); setSheets([]); setMode('qr');
         load();
     }, [open, event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Who has what changed, whether it was sent from here or from before this was closed.
+    useJobFinished(key, () => { if (open) load(); });
+    const send = (title, work, say) => run({
+        title,
+        work,
+        retry: false,
+        say: (out) => ({ text: say(out), problem: out.failed.length > 0 }),
+        onDone: (out) => { setResults(out); addToast(say(out), out.failed.length ? 'warning' : 'success'); },
+        onError: (err) => addToast(err.message, 'error', { title: 'Sending stopped' }),
+    });
 
     const passByRef = useMemo(() => new Map((state?.passes || []).map(p => [p.ref, p])), [state]);
     const hasQr = (s) => { const p = passByRef.get(s.ref); return Boolean(p?.segment && p.qr && !p.partner); };
@@ -117,23 +129,21 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     const qrTargets = segments.filter(s => pickedTypes.has(s.tierId) && !covered(s));
     const qrTickets = qrTargets.reduce((n, s) => n + s.count, 0);
 
-    const sendQr = async () => {
+    const sendQrWork = async ({ count }) => {
         const refs = qrTargets.map(s => s.ref);
         const out = { sent: 0, skipped: 0, failed: [] };
-        setProgress({ done: 0, total: refs.length, label: 'Sending QR passes' });
+        count(0, refs.length, 'Sending QR passes:');
         for (let i = 0; i < refs.length; i += BATCH) {
             const r = await passesPost('order-passes-qr', { eventId: event.id, refs: refs.slice(i, i + BATCH) }, { timeoutMs: 60000 });
             if (!r.ok) { out.failed.push(...refs.slice(i, i + BATCH).map(ref => ({ ref, error: r.error }))); continue; }
             r.data.results.forEach((x) => {
                 if (x.outcome === 'failed') out.failed.push(x); else if (x.outcome === 'skipped') out.skipped += 1; else out.sent += 1;
             });
-            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: 'Sending QR passes' });
+            count(Math.min(refs.length, i + BATCH), refs.length, 'Sending QR passes:');
         }
-        setProgress(null);
-        setResults(out);
-        addToast(`${out.sent} QR ${out.sent === 1 ? 'pass' : 'passes'} sent${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
-        load();
+        return out;
     };
+    const sendQr = () => send(`Passes for ${event.title}`, sendQrWork, (out) => `${out.sent} QR ${out.sent === 1 ? 'pass' : 'passes'} sent${out.failed.length ? `, ${out.failed.length} failed` : ''}.`);
 
     // ── send again: people who already have a QR pass or a partner ticket ──
     const sentSegments = segments.filter(covered);
@@ -142,23 +152,21 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     const againList = aq ? sentSegments.filter(s => [s.order?.customerName, s.order?.customerEmail, s.order?.customerPhone, s.ref, s.tierName].some(v => String(v || '').toLowerCase().includes(aq))) : sentSegments;
     const toggleAgain = (ref) => setAgain(set => { const n = new Set(set); if (n.has(ref)) n.delete(ref); else n.add(ref); return n; });
 
-    const sendAgain = async () => {
+    const sendAgainWork = async ({ count }) => {
         const refs = [...again];
         const out = { sent: 0, skipped: 0, failed: [] };
-        setProgress({ done: 0, total: refs.length, label: 'Sending tickets again' });
+        count(0, refs.length, 'Sending tickets again:');
         for (let i = 0; i < refs.length; i += BATCH) {
             const r = await passesPost('order-passes-resend', { eventId: event.id, refs: refs.slice(i, i + BATCH) }, { timeoutMs: 90000 });
             if (!r.ok) { out.failed.push(...refs.slice(i, i + BATCH).map(ref => ({ ref, error: r.error }))); continue; }
             r.data.results.forEach((x) => {
                 if (x.outcome === 'failed') out.failed.push(x); else if (x.outcome === 'skipped') out.skipped += 1; else out.sent += 1;
             });
-            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: 'Sending tickets again' });
+            count(Math.min(refs.length, i + BATCH), refs.length, 'Sending tickets again:');
         }
-        setProgress(null);
-        setResults(out);
-        addToast(`Sent again to ${out.sent} ${out.sent === 1 ? 'buyer' : 'buyers'}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
-        load();
+        return out;
     };
+    const sendAgain = () => send(`Tickets again for ${event.title}`, sendAgainWork, (out) => `Sent again to ${out.sent} ${out.sent === 1 ? 'buyer' : 'buyers'}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`);
     const confirmAgain = () => ask({
         title: `Send ${again.size} ${again.size === 1 ? 'ticket' : 'tickets'} again?`,
         body: 'Each person gets the same ticket they already have (the QR pass, or the partner’s PDF) again, by email, WhatsApp and in the app. Nothing new is issued.',
@@ -214,11 +222,11 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
         return out.save();
     };
 
-    const sendSheets = async () => {
+    const sendSheetsWork = async ({ count }) => {
         const give = plan.give;
         const out = { sent: 0, skipped: 0, failed: [] };
         const ready = [];
-        setProgress({ done: 0, total: give.length, label: 'Preparing each buyer’s PDF' });
+        count(0, give.length, 'Preparing each buyer’s PDF:');
         let done = 0;
         await runLimited(give, PARALLEL, async (g) => {
             const s = g.segment;
@@ -232,25 +240,23 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
                 out.failed.push({ ref: s.ref, error: err.message || 'Upload failed' });
             }
             done += 1;
-            setProgress({ done, total: give.length, label: 'Preparing each buyer’s PDF' });
+            count(done, give.length, 'Preparing each buyer’s PDF:');
         });
-        setProgress({ done: 0, total: ready.length, label: 'Sending by email and WhatsApp' });
+        count(0, ready.length, 'Sending by email and WhatsApp:');
         for (let i = 0; i < ready.length; i += BATCH) {
             const r = await passesPost('order-passes-sheet', { eventId: event.id, rows: ready.slice(i, i + BATCH) }, { timeoutMs: 90000 });
             if (!r.ok) { out.failed.push(...ready.slice(i, i + BATCH).map(x => ({ ref: x.ref, error: r.error }))); continue; }
             r.data.results.forEach((x) => {
                 if (x.outcome === 'failed') out.failed.push(x); else if (x.outcome === 'skipped') out.skipped += 1; else out.sent += 1;
             });
-            setProgress({ done: Math.min(ready.length, i + BATCH), total: ready.length, label: 'Sending by email and WhatsApp' });
+            count(Math.min(ready.length, i + BATCH), ready.length, 'Sending by email and WhatsApp:');
         }
-        setProgress(null);
-        setResults(out);
-        addToast(`Tickets sent to ${out.sent} ${out.sent === 1 ? 'buyer' : 'buyers'}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
-        load();
+        return out;
     };
+    const sendSheets = () => send(`Tickets for ${event.title}`, sendSheetsWork, (out) => `Tickets sent to ${out.sent} ${out.sent === 1 ? 'buyer' : 'buyers'}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`);
 
     const nameOf = (s) => s.order?.customerName || s.order?.customerEmail || s.ref;
-    const busy = Boolean(progress);
+    const busy = Boolean(job);
     const confirmQr = () => ask({
         title: `Send ${qrTargets.length} QR ${qrTargets.length === 1 ? 'pass' : 'passes'}?`,
         body: `${qrTickets} ${qrTickets === 1 ? 'ticket' : 'tickets'} for ${new Set(qrTargets.map(s => s.orderId)).size} buyers, one pass per ticket type, by email, WhatsApp and in the app. A confirmation they already have becomes that QR pass.`,
@@ -266,14 +272,8 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
 
     const footer = (
         <div className="flex w-full flex-wrap items-center gap-2">
-            {progress ? (
-                <div className="mr-auto min-w-[200px] flex-1">
-                    <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-300">{progress.label} · {progress.done}/{progress.total}</p>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
-                        <div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
-                    </div>
-                </div>
-            ) : <span className="mr-auto" />}
+            {job ? <div className="w-full"><JobProgress job={job} /></div>
+                : <span className="mr-auto" />}
             {mode === 'again'
                 ? <Button variant="accent" className="h-11" onClick={confirmAgain} disabled={!state || busy || !again.size}>{busy ? <Spinner /> : <RotateCw size={14} />} {again.size ? `Send ${again.size} again` : 'Send again'}</Button>
                 : mode === 'qr'
@@ -286,7 +286,7 @@ const SendPassesSheet = ({ open, onClose, event, orders = [] }) => {
     const partnerHave = segments.filter(hasPartner).length;
 
     return (
-        <Sheet open={open} onClose={busy ? () => {} : onClose} title="Send passes" subtitle={event ? `${event.title} · ${segments.length} ${segments.length === 1 ? 'ticket type bought' : 'ticket types bought'} across ${new Set(segments.map(s => s.orderId)).size} paid orders` : ''} footer={footer} size="lg">
+        <Sheet open={open} onClose={onClose} title="Send passes" subtitle={event ? `${event.title} · ${segments.length} ${segments.length === 1 ? 'ticket type bought' : 'ticket types bought'} across ${new Set(segments.map(s => s.orderId)).size} paid orders` : ''} footer={footer} size="lg">
             {!state && !loadError && <div className="flex justify-center py-16"><Spinner /></div>}
             {loadError && <p className="rounded-2xl bg-red-500/[0.06] p-4 text-[14px] text-red-700 dark:text-red-300">{loadError}</p>}
             {state && (

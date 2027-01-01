@@ -46,6 +46,7 @@ import { copyToClipboard } from '../../lib/clipboard';
 import { REFUSES_US, SHOW_TYPES, goPath, lastDay, missingToPublish, platformOf } from '../../lib/showListings';
 import { showsApi } from '../../lib/showsApi';
 import { useStore } from '../../lib/store';
+import { useJobFinished } from '../../lib/backgroundJobs';
 import { APP_ORIGIN } from '../../app/host';
 
 /*
@@ -335,6 +336,9 @@ const ShowListings = () => {
         if (res.data.shows.some(s => s.status === 'draft' || s.flags?.length)) setFilter('check');
     }, []);
     useEffect(() => { load(); }, [load]);
+    // A list still being added when you left and came back: this page hasn't got its shows yet.
+    const tookImport = useRef(false);
+    useJobFinished('import-shows', () => { if (!tookImport.current) load(); tookImport.current = false; });
     const replace = (next) => setRows(list => ((list || []).some(r => r.id === next.id) ? list.map(r => (r.id === next.id ? next : r)) : [next, ...(list || [])]));
     const status = async (s, to) => {
         const res = await showsApi('admin-status', { id: s.id, status: to });
@@ -576,7 +580,7 @@ const ShowListings = () => {
                 )}
             </div>
             <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); loadSavedArtists(); if (!s.artistsAt) fillPages([s]); }} />
-            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} autoOn={auto?.on === true} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter(list.some(s => s.status === 'draft') ? 'check' : 'live'); fillPages(list); }} />
+            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} autoOn={auto?.on === true} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { tookImport.current = true; list.forEach(replace); if (isNew) setFilter(list.some(s => s.status === 'draft') ? 'check' : 'live'); fillPages(list); }} />
             <SongsCheckSheet open={songs} onClose={() => { setSongs(false); loadSavedArtists(); }} shows={current} onSaved={replace} />
             <AutoShowsSheet open={autoOpen} auto={auto} onClose={() => setAutoOpen(false)} onChange={setAuto} />
             <SavedArtistsSheet open={artists} onClose={() => setArtists(false)} onShows={list => list.forEach(replace)} />

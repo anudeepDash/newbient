@@ -264,3 +264,11 @@ export const UploadProgress = ({ percent, step }) => (
         </div>
     </div>
 );
+
+/** A panel's running job (usePanelJob), with the word that it can be closed. */
+export const JobProgress = ({ job }) => (
+    <div className="space-y-2" role="status">
+        <UploadProgress percent={job.percent} step={job.step} />
+        <p className="text-[13px] text-gray-500 dark:text-zinc-400">You can close this. It carries on in the corner.</p>
+    </div>
+);

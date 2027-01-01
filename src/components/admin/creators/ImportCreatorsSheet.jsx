@@ -11,9 +11,10 @@ import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
 import { downloadCsv } from '../../../lib/xlsx';
 import GoogleSheetsButton from '../GoogleSheetsButton';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import { Button, Badge, SegmentedTabs, StatTile } from '../ui';
-import { Choice, Toggle, UploadProgress } from '../uploads/UploadKit';
+import { Choice, Toggle, JobProgress } from '../uploads/UploadKit';
 import { analyseImport, importPayload, IMPORT_TEMPLATE_HEADERS, IMPORT_TEMPLATE_SAMPLE } from './creatorData';
 
 /*
@@ -41,20 +42,18 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
     const [sendWelcome, setSendWelcome] = useState(false);
     const [tab, setTab] = useState('ready');
     const [dragging, setDragging] = useState(false);
-    const [running, setRunning] = useState(false);
-    const [progress, setProgress] = useState({ done: 0, total: 0 });
+    const { job, run } = usePanelJob({ open, key: 'import-creators' });
+    const running = Boolean(job);
     const [result, setResult] = useState(null); // { imported, failed: [{line, name, error}] }
 
     const reset = () => {
         setFileName('');
         setAnalysis(null);
         setTab('ready');
-        setProgress({ done: 0, total: 0 });
         setResult(null);
     };
 
     const close = () => {
-        if (running) return;
         reset();
         onClose?.();
     };
@@ -88,10 +87,8 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
     const duplicates = skipped.filter(r => r.duplicate).length;
     const shownRows = tab === 'ready' ? ready : skipped;
 
-    const runImport = async () => {
-        if (running || !ready.length) return;
-        setRunning(true);
-        setProgress({ done: 0, total: ready.length });
+    const importRows = async ({ count }) => {
+        count(0, ready.length, 'Imported');
         const { addCreator } = useStore.getState();
         const failed = [];
         let imported = 0;
@@ -106,12 +103,27 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
                 } catch (err) {
                     failed.push({ line: row.line, name: row.data.name, error: err?.message || 'Failed' });
                 }
-                setProgress(p => ({ ...p, done: p.done + 1 }));
+                count(imported + failed.length, ready.length, 'Imported');
             }
         };
         await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ready.length) }, worker));
         failed.sort((a, b) => a.line - b.line);
-        setRunning(false);
+        return { imported, failed };
+    };
+    const runImport = () => {
+        if (running || !ready.length) return;
+        run({
+            title: `Importing ${ready.length} creator${ready.length === 1 ? '' : 's'}`,
+            work: importRows,
+            retry: false,
+            say: ({ imported, failed }) => (failed.length
+                ? { problem: true, text: `Imported ${imported} of ${imported + failed.length}. ${failed.slice(0, 3).map(f => `Row ${f.line}, ${f.name}: ${f.error}`).join('. ')}${failed.length > 3 ? `. And ${failed.length - 3} more: import the same file again to see them` : ''}.` }
+                : `Imported ${imported} creator${imported === 1 ? '' : 's'}.`),
+            onDone: showResult,
+            onError: (err) => addToast(err.message, 'error', { title: 'Import stopped' }),
+        });
+    };
+    const showResult = ({ imported, failed }) => {
         setResult({ imported, failed });
         if (imported) addToast(failed.length ? `${failed.length} couldn't be imported. See the reasons in the list.` : `Imported ${imported} creator${imported === 1 ? '' : 's'}.`, failed.length ? 'warning' : 'success',
             failed.length ? { title: `Imported ${imported} of ${imported + failed.length}` } : undefined);
@@ -135,9 +147,9 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
         </div>
     ) : (
         <div className="space-y-3">
-            {running && <UploadProgress percent={progress.total ? (progress.done / progress.total) * 100 : 0} step={`Importing ${progress.done} of ${progress.total}…`} />}
+            {running && <JobProgress job={job} />}
             <div className="flex gap-2">
-                <Button variant="ghost" onClick={close} disabled={running} className="h-12">Cancel</Button>
+                <Button variant="ghost" onClick={close} className="h-12">{running ? 'Close' : 'Cancel'}</Button>
                 <Button variant="primary" onClick={runImport} disabled={running || !ready.length} className="h-12 flex-1">
                     {running ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
                     {running ? 'Importing…' : ready.length ? `Import ${ready.length} creator${ready.length === 1 ? '' : 's'}` : 'Nothing to import yet'}

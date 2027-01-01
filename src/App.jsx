@@ -84,6 +84,7 @@ const AdminGuard = lazy(() => import('./components/AdminGuard'));
 const FinanceGuard = lazy(() => import('./components/FinanceGuard'));
 const MaintenanceGuard = lazy(() => import('./components/MaintenanceGuard'));
 import NewbiToast from './components/ui/NewbiToast';
+import JobsTray from './components/ui/JobsTray';
 import { ConfirmHost } from './components/ui/askConfirm';
 
 import { safeLocalStorage } from './lib/storage';
@@ -446,6 +447,7 @@ function AppContent() {
         <Suspense fallback={null}><AuthOverlay /></Suspense>
       )}
       <NewbiToast />
+      <JobsTray />
       <ConfirmHost />
     </>
   );

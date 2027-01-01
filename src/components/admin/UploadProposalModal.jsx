@@ -7,10 +7,11 @@ import { generateNextProposalNumber, embedProposalNumberInPdf } from '../../lib/
 import { guessFields, nameFromFileName, isPdfFile } from '../../lib/pdfInspect';
 import { todayKey } from '../../lib/invoicing';
 import { appendAttachmentsPage, removeLastPages, attachmentsKey, linkableAttachments, APPENDIX_VERSION } from '../../lib/pdfAttachmentsPage';
+import { usePanelJob } from '../../lib/backgroundJobs';
 import Sheet from './Sheet';
 import { Button } from './ui';
 import {
-    Choice, DocumentDrop, Field, Section, SignatureField, Toggle, UploadProgress,
+    Choice, DocumentDrop, Field, JobProgress, Section, SignatureField, Toggle,
     areaCls, fieldCls, formatBytes, useDocumentIntake,
 } from './uploads/UploadKit';
 import { AttachmentsList } from './proposals/builder/CommonSections';
@@ -34,9 +35,13 @@ const plusDays = (days) => {
     return todayKey(d);
 };
 
+// Numbers of proposals still uploading in the background: taken, though not in the list yet.
+const uploading = new Map(); // number → { id, proposalNumber, createdAt }
+const withUploading = (proposals) => [...(proposals || []), ...uploading.values()];
+
 const emptyForm = () => ({
     clientName: '', clientEmail: '', campaignName: '', dealValue: '',
-    proposalNumber: generateNextProposalNumber(useStore.getState().proposals),
+    proposalNumber: generateNextProposalNumber(withUploading(useStore.getState().proposals)),
     validUntil: plusDays(30), selectedLogo: 'entertainment', status: 'Draft',
     showSignatures: true, showSeal: true, ourSignature: null, coverDescription: '', attachments: [],
 });
@@ -70,7 +75,7 @@ const loadPng = async (path) => {
 const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSuccess }) => {
     const [form, setForm] = useState(emptyForm);
     const [auto, setAuto] = useState({});
-    const [saving, setSaving] = useState(null); // { percent, step }
+    const { job, run } = usePanelJob({ open: isOpen, key: editingProposal?.id ? `proposal:${editingProposal.id}` : '' });
     const [error, setError] = useState('');
 
     // A new proposal gets the next code automatically (after the most recent one), kept up to date
@@ -79,7 +84,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
     const [numberEdited, setNumberEdited] = useState(false);
     useEffect(() => {
         if (!isOpen || editingProposal || numberEdited) return;
-        setForm(f => ({ ...f, proposalNumber: generateNextProposalNumber(proposals) }));
+        setForm(f => ({ ...f, proposalNumber: generateNextProposalNumber(withUploading(proposals)) }));
     }, [isOpen, editingProposal, numberEdited, proposals]);
 
     const set = (patch) => {
@@ -110,12 +115,11 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
         setForm(editingProposal ? fromProposal(editingProposal) : emptyForm());
         setNumberEdited(false);
         setAuto({});
-        setSaving(null);
         setError('');
         intake.clear();
     }, [isOpen, editingProposal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const submit = async (e) => {
+    const submit = (e) => {
         e.preventDefault();
         setError('');
         if (!intake.file && !existing) return setError('Add the proposal file first.');
@@ -124,17 +128,17 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
 
         const { uploadProposalFile, addProposal, updateProposal, addToast, proposals } = useStore.getState();
         const typed = form.proposalNumber.trim().toUpperCase();
-        if (typed && (proposals || []).some(p => p.id !== editingProposal?.id && String(p.proposalNumber || '').trim().toUpperCase() === typed)) {
+        if (typed && withUploading(proposals).some(p => p.id !== editingProposal?.id && String(p.proposalNumber || '').trim().toUpperCase() === typed)) {
             return setError(`${typed} is already used by another proposal. Leave the number as suggested, or pick another.`);
         }
-        const number = form.proposalNumber.trim() || generateNextProposalNumber(proposals);
+        const number = form.proposalNumber.trim() || generateNextProposalNumber(withUploading(proposals));
         const stamp = { ourSignature: form.ourSignature, senderName: 'Newbi Entertainment & Marketing LLP' };
         const attachments = form.attachments || [];
 
         // Stamp the number, then add the attachments page (if anything is attached) at the end.
-        const preparePdf = async (bytes) => {
+        const preparePdf = async (bytes, report) => {
             let out = bytes;
-            setSaving({ percent: 5, step: 'Stamping the proposal number' });
+            report(5, 'Stamping the proposal number');
             try {
                 out = await embedProposalNumberInPdf(out, number, stamp);
             } catch (stampErr) {
@@ -142,7 +146,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
             }
             let pagesAdded = 0;
             if (linkableAttachments(attachments).length) {
-                setSaving({ percent: 10, step: 'Adding the attachments page' });
+                report(10, 'Adding the attachments page');
                 try {
                     const [logo, footerLogo] = await Promise.all([loadPng('/brand/email/n-mark-light.png'), loadPng('/brand/newbi-logo-email-light.png')]);
                     const result = await appendAttachmentsPage(out, attachments, { proposalNumber: number, logo, footerLogo });
@@ -155,7 +159,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
             return { bytes: out, pagesAdded };
         };
 
-        try {
+        const work = async ({ report }) => {
             let fileUrl = editingProposal?.fileUrl || '';
             let fileName = editingProposal?.fileName || '';
             let fileSize = editingProposal?.fileSize || '';
@@ -163,7 +167,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
             let appendixPages = editingProposal?.appendixPages || 0;
 
             const upload = async (blob, label) => {
-                const result = await uploadProposalFile(blob, (p) => setSaving({ percent: 15 + p * 0.8, step: label }));
+                const result = await uploadProposalFile(blob, (p) => report(15 + p * 0.8, label));
                 if (!result?.url) throw new Error("Couldn't upload the file.");
                 return result;
             };
@@ -173,7 +177,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                 appendixPages = 0;
                 if (isPdfFile(intake.file)) {
                     try {
-                        const prepared = await preparePdf(await intake.file.arrayBuffer());
+                        const prepared = await preparePdf(await intake.file.arrayBuffer(), report);
                         toUpload = new File([prepared.bytes], intake.file.name, { type: 'application/pdf' });
                         appendixPages = prepared.pagesAdded;
                     } catch (prepErr) {
@@ -194,11 +198,11 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                 // Number, signature or attachments changed on a saved PDF (or its attachments page
                 // is an older design): take off the old page, then restamp and add a fresh one.
                 try {
-                    setSaving({ percent: 3, step: 'Updating the PDF' });
+                    report(3, 'Updating the PDF');
                     const resp = await fetch(editingProposal.fileUrl);
                     if (resp.ok) {
                         const original = await removeLastPages(await resp.arrayBuffer(), appendixPages);
-                        const prepared = await preparePdf(original);
+                        const prepared = await preparePdf(original, report);
                         const result = await upload(new File([prepared.bytes], fileName || 'proposal.pdf', { type: 'application/pdf' }), 'Uploading the updated PDF');
                         fileUrl = result.url;
                         appendixPages = prepared.pagesAdded;
@@ -208,7 +212,7 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                 }
             }
 
-            setSaving({ percent: 98, step: 'Saving' });
+            report(98, 'Saving');
             const value = form.dealValue === '' ? '' : String(form.dealValue).trim();
             const data = {
                 clientName: form.clientName.trim(),
@@ -237,39 +241,46 @@ const UploadProposalModal = ({ isOpen, onClose, editingProposal = null, onSucces
                 updatedAt: new Date().toISOString(),
             };
 
-            let id = editingProposal?.id;
-            if (id) {
-                await updateProposal(id, data);
-                addToast('Proposal updated.', 'success');
-            } else {
-                id = await addProposal(data);
-                addToast('Share the link from its details.', 'success', { title: 'Proposal added' });
-            }
-            onSuccess?.(id);
-            onClose();
-        } catch (err) {
-            console.error('Error saving uploaded proposal:', err);
-            setError(err.message || "Couldn't save the proposal. Please try again.");
-        } finally {
-            setSaving(null);
-        }
+            const id = editingProposal?.id;
+            if (id) await updateProposal(id, data);
+            const saved = id || await addProposal(data);
+            uploading.delete(number);
+            return saved;
+        };
+
+        uploading.set(number, { id: editingProposal?.id, proposalNumber: number, createdAt: new Date().toISOString() });
+        return run({
+            title: `Proposal for ${form.clientName.trim()}`,
+            work,
+            say: () => (editingProposal ? 'Updated.' : 'Added. Share the link from its details.'),
+            onDone: (id) => {
+                if (editingProposal) addToast('Proposal updated.', 'success');
+                else addToast('Share the link from its details.', 'success', { title: 'Proposal added' });
+                onSuccess?.(id);
+                onClose();
+            },
+            onError: (err) => {
+                uploading.delete(number);
+                setError(err.message || "Couldn't save the proposal. Please try again.");
+            },
+        });
     };
 
-    const busy = Boolean(saving);
+    const busy = Boolean(job);
 
     return (
         <Sheet
             open={isOpen}
-            onClose={busy ? () => {} : onClose}
+            onClose={onClose}
             size="lg"
             title={editingProposal ? 'Edit uploaded proposal' : 'Add a proposal PDF'}
             subtitle="The client gets a link to read it and accept online, and you see when they open it"
             footer={(
                 <div className="space-y-3">
-                    {busy && <UploadProgress percent={saving.percent} step={saving.step} />}
+                    {busy && <JobProgress job={job} />}
                     {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
-                        <Button variant="ghost" onClick={onClose} disabled={busy} className="h-12">Cancel</Button>
+                        <Button variant="ghost" onClick={onClose} className="h-12">{busy ? 'Close' : 'Cancel'}</Button>
                         <Button variant="primary" type="submit" form="upload-proposal-form" disabled={busy || intake.reading} className="h-12 flex-1">
                             {busy ? 'Saving…' : editingProposal ? 'Save changes' : 'Add proposal'}
                         </Button>

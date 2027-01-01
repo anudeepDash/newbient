@@ -5,10 +5,11 @@ import AlertTriangle from '../../../icons/alert-triangle';
 import { useStore } from '../../../lib/store';
 import { sendTemplateEmail } from '../../../lib/mailApi';
 import { previewEmailHtml } from '../../../lib/emailTemplates';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import RichEditor from '../RichEditor';
 import EmailPreviewIframe from '../../ui/EmailPreviewIframe';
-import { Field, fieldCls } from '../uploads/UploadKit';
+import { Field, JobProgress, fieldCls } from '../uploads/UploadKit';
 import { Button, SegmentedTabs } from '../ui';
 
 /* Email one or many creators. Each creator gets their own copy, addressed by name. */
@@ -16,8 +17,8 @@ import { Button, SegmentedTabs } from '../ui';
 const BulkEmailModal = ({ recipients, onClose }) => {
     const [subject, setSubject] = useState('Partnership update from Newbi Entertainment');
     const [body, setBody] = useState('');
-    const [isSending, setIsSending] = useState(false);
-    const [progress, setProgress] = useState({ current: 0, total: 0 });
+    const { job, run } = usePanelJob();
+    const isSending = Boolean(job);
     const [tab, setTab] = useState('write');
     const [showAll, setShowAll] = useState(false);
     const [problem, setProblem] = useState('');
@@ -33,9 +34,7 @@ const BulkEmailModal = ({ recipients, onClose }) => {
         messageHtml: hasBody ? body : '<p style="color:#9ca3af">Your message will appear here.</p>',
     }) : ''), [tab, subject, body, hasBody, withEmail[0]?.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const close = (sent) => { if (!isSending) onClose(sent); };
-
-    const handleSend = async () => {
+    const handleSend = () => {
         setProblem('');
         if (!subject.trim() || !hasBody) {
             setTab('write');
@@ -43,21 +42,32 @@ const BulkEmailModal = ({ recipients, onClose }) => {
             useStore.getState().addToast('Add a subject and a message.', 'warning');
             return;
         }
-        setIsSending(true);
-        setProgress({ current: 0, total: withEmail.length });
-        let sent = 0;
-        let failed = 0;
-        for (let i = 0; i < withEmail.length; i++) {
-            const c = withEmail[i];
-            setProgress({ current: i + 1, total: withEmail.length });
-            try {
-                await sendTemplateEmail({ template: 'creator-message', to: c.email, data: { name: c.name || 'Creator', subject, messageHtml: body } });
-                sent++;
-            } catch {
-                failed++;
-            }
-        }
-        setIsSending(false);
+        run({
+            title: `Email: ${subject.trim()}`,
+            work: async ({ count }) => {
+                let sent = 0;
+                const missed = [];
+                for (const [i, c] of withEmail.entries()) {
+                    count(i, withEmail.length, 'Sent');
+                    try {
+                        await sendTemplateEmail({ template: 'creator-message', to: c.email, data: { name: c.name || 'Creator', subject, messageHtml: body } });
+                        sent++;
+                    } catch {
+                        missed.push(c.name || c.email);
+                    }
+                }
+                return { sent, missed };
+            },
+            say: ({ sent, missed }) => (missed.length
+                ? { problem: true, text: `Sent ${sent} of ${sent + missed.length}. Not sent to ${missed.slice(0, 5).join(', ')}${missed.length > 5 ? ` and ${missed.length - 5} more` : ''}.` }
+                : `Sent to ${sent} creator${sent === 1 ? '' : 's'}.`),
+            onDone: ({ sent, missed }) => finished(sent, missed.length),
+            onError: (err) => setProblem(err.message),
+            retry: false,
+        });
+    };
+
+    const finished = (sent, failed) => {
         useStore.getState().addToast(
             !failed ? `Email sent to ${sent} creator${sent === 1 ? '' : 's'}.`
                 : sent ? `${failed} couldn't be sent. Try those again.`
@@ -75,12 +85,11 @@ const BulkEmailModal = ({ recipients, onClose }) => {
 
     const names = withEmail.map(c => c.name || c.email);
     const shown = showAll ? names : names.slice(0, 6);
-    const pct = progress.total ? Math.round((progress.current / progress.total) * 100) : 0;
 
     return (
         <Sheet
             open
-            onClose={() => close(false)}
+            onClose={() => onClose(false)}
             size="xl"
             title={`Email ${withEmail.length} creator${withEmail.length === 1 ? '' : 's'}`}
             subtitle="Each creator gets their own email from creators@newbi.live."
@@ -88,16 +97,9 @@ const BulkEmailModal = ({ recipients, onClose }) => {
             footer={(
                 <div className="space-y-3">
                     {problem && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{problem}</p>}
-                    {isSending && (
-                        <div className="space-y-1.5" role="status">
-                            <p className="text-[13px] font-semibold text-gray-600 dark:text-zinc-300">Sending {progress.current} of {progress.total}…</p>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
-                                <div className="h-full rounded-full bg-emerald-500 transition-all dark:bg-neon-green" style={{ width: `${pct}%` }} />
-                            </div>
-                        </div>
-                    )}
+                    {job && <JobProgress job={job} />}
                     <div className="flex gap-2">
-                        <Button variant="ghost" onClick={() => close(false)} disabled={isSending} className="h-12">Cancel</Button>
+                        <Button variant="ghost" onClick={() => onClose(false)} className="h-12">{isSending ? 'Close' : 'Cancel'}</Button>
                         <Button variant="primary" onClick={handleSend} disabled={isSending || withEmail.length === 0} className="h-12 flex-1">
                             <Send size={15} /> {isSending ? 'Sending…' : `Send to ${withEmail.length}`}
                         </Button>

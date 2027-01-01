@@ -6,9 +6,10 @@ import Ban from '../../../icons/ban';
 import CalendarPlus from '../../../icons/calendar-plus';
 import Download from '../../../icons/download';
 import { downloadCsv } from '../../../lib/xlsx';
+import { useJobFinished, usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import { Badge, Button, SearchInput, SegmentedTabs } from '../ui';
-import { Field, fieldCls } from '../uploads/UploadKit';
+import { Field, fieldCls, JobProgress } from '../uploads/UploadKit';
 import { Spinner } from '../campaigns/parts';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
@@ -49,8 +50,7 @@ const defaultVoidMessage = (day, eventName) => `The ${day || 'extra-day'} pass w
  * Day 2, but everyone was sent one). Everyone without a season pass starts ticked; the gate then refuses
  * their pass, and they're told by email, push, in-app and WhatsApp (event_changed, when it's live).
  */
-const CancelDayPanel = ({ rows, scope, title, onDone, ask, busy, setProgress }) => {
-    const addToast = useStore(s => s.addToast);
+const CancelDayPanel = ({ rows, scope, title, ask, busy, send: start }) => {
     const sent = useMemo(() => rows.filter(r => r.label && !r.voided && r.status !== 'revoked'), [rows]);
     const voided = useMemo(() => rows.filter(r => r.voided), [rows]);
     const day = useMemo(() => {
@@ -81,32 +81,37 @@ const CancelDayPanel = ({ rows, scope, title, onDone, ask, busy, setProgress }) 
     const setGroup = (g, on) => setPicked(set => { const n = new Set(set); g.rows.forEach(r => (on ? n.add(r.ref) : n.delete(r.ref))); return n; });
     const toggle = (ref, on) => setPicked(set => { const n = new Set(set); if (on) n.add(ref); else n.delete(ref); return n; });
 
-    const call = async (refs, { undo = false } = {}) => {
-        const out = { done: 0, failed: [], skipped: [], noWhatsApp: [], rows: [] };
-        const verb = undo ? 'Restoring passes' : 'Cancelling passes';
-        setProgress({ done: 0, total: refs.length, label: verb });
-        for (let i = 0; i < refs.length; i += BATCH) {
-            const part = refs.slice(i, i + BATCH);
-            const r = await passesPost('reentry-void', { ...scope, refs: part, label: day, message: message.trim(), send: tell, undo }, { timeoutMs: 120000 });
-            if (!r.ok) out.failed.push(...part.map(ref => ({ ref, error: r.error })));
-            else {
-                r.data.results.forEach((x) => {
-                    const row = rows.find(y => y.ref === x.ref);
-                    if (x.outcome === 'failed') out.failed.push(x);
-                    else if (x.outcome === 'skipped') out.skipped.push(x);
-                    else {
-                        out.done += 1;
-                        out.rows.push({ ...row, channels: x.channels });
-                        if (!undo && row?.phone && x.channels?.whatsapp !== 'sent') out.noWhatsApp.push(row);
-                    }
-                });
+    const call = (refs, { undo = false } = {}) => {
+        const work = async ({ count }) => {
+            const out = { done: 0, failed: [], skipped: [], noWhatsApp: [], rows: [] };
+            const verb = undo ? 'Restoring passes' : 'Cancelling passes';
+            count(0, refs.length, `${verb}:`);
+            for (let i = 0; i < refs.length; i += BATCH) {
+                const part = refs.slice(i, i + BATCH);
+                const r = await passesPost('reentry-void', { ...scope, refs: part, label: day, message: message.trim(), send: tell, undo }, { timeoutMs: 120000 });
+                if (!r.ok) out.failed.push(...part.map(ref => ({ ref, error: r.error })));
+                else {
+                    r.data.results.forEach((x) => {
+                        const row = rows.find(y => y.ref === x.ref);
+                        if (x.outcome === 'failed') out.failed.push(x);
+                        else if (x.outcome === 'skipped') out.skipped.push(x);
+                        else {
+                            out.done += 1;
+                            out.rows.push({ ...row, channels: x.channels });
+                            if (!undo && row?.phone && x.channels?.whatsapp !== 'sent') out.noWhatsApp.push(row);
+                        }
+                    });
+                }
+                count(Math.min(refs.length, i + BATCH), refs.length, `${verb}:`);
             }
-            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: verb });
-        }
-        setProgress(null);
-        setResults({ ...out, undo });
-        addToast(undo ? `${plural(out.done, 'pass', 'passes')} valid again.` : `${plural(out.done, 'pass', 'passes')} cancelled for ${day}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
-        onDone();
+            return { ...out, undo };
+        };
+        start({
+            title: undo ? `Restoring ${day} passes` : `Cancelling ${day} passes`,
+            work,
+            text: (out) => (undo ? `${plural(out.done, 'pass', 'passes')} valid again.` : `${plural(out.done, 'pass', 'passes')} cancelled for ${day}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`),
+            onDone: setResults,
+        });
     };
 
     const confirm = () => ask({
@@ -233,7 +238,8 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     const [search, setSearch] = useState('');
     const [picked, setPicked] = useState(() => new Set());
     const [showAll, setShowAll] = useState(false);
-    const [progress, setProgress] = useState(null);
+    const key = `reentry:${campaignId || eventId}`;
+    const { job, run: runJob } = usePanelJob({ open, key });
     const [results, setResults] = useState(null);
     const [tab, setTab] = useState('again');
     const scope = campaignId ? { campaignId } : { eventId };
@@ -246,10 +252,19 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     };
     useEffect(() => {
         if (!open || !(eventId || campaignId)) return;
-        setRows(null); setResults(null); setProgress(null); setSearch(''); setFilter('all'); setShowAll(false);
+        setRows(null); setResults(null); setSearch(''); setFilter('all'); setShowAll(false);
         // Once passes went out for another day, the likely next step is correcting them.
         load().then(r => setTab(r.ok && (r.data.passes || []).some(p => p.label || p.voided) ? 'cancel' : 'again'));
     }, [open, eventId, campaignId]); // eslint-disable-line react-hooks/exhaustive-deps
+    useJobFinished(key, () => { if (open) load(); });
+    const start = ({ title: name, work, text, onDone }) => runJob({
+        title: name,
+        work,
+        retry: false,
+        say: (out) => ({ text: text(out), problem: out.failed.length > 0 }),
+        onDone: (out) => { onDone(out); addToast(text(out), out.failed.length ? 'warning' : 'success'); },
+        onError: (err) => addToast(err.message, 'error', { title: 'This stopped early' }),
+    });
 
     const usable = useMemo(() => (rows || []).filter(r => !r.blocked), [rows]);
     // Everyone who can be let in again starts ticked.
@@ -276,34 +291,39 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     const toggle = (ref, on) => setPicked(set => { const n = new Set(set); if (on) n.add(ref); else n.delete(ref); return n; });
     const pickShown = (on) => setPicked(set => { const n = new Set(set); shownUsable.forEach(r => (on ? n.add(r.ref) : n.delete(r.ref))); return n; });
 
-    const run = async () => {
+    const run = () => {
         const refs = targets.map(r => r.ref);
         const fresh = how === 'fresh';
         const out = { done: 0, sent: 0, skipped: [], failed: [], sheets: 0 };
         const verb = fresh ? 'Sending new QR codes' : 'Restarting passes';
         setResults(null);
-        setProgress({ done: 0, total: refs.length, label: verb });
-        for (let i = 0; i < refs.length; i += BATCH) {
-            const part = refs.slice(i, i + BATCH);
-            const r = await passesPost('reentry', { ...scope, refs: part, fresh, send, label: label.trim() }, { timeoutMs: 120000 });
-            if (!r.ok) out.failed.push(...part.map(ref => ({ ref, error: r.error })));
-            else {
-                r.data.results.forEach((x) => {
-                    if (x.outcome === 'failed') out.failed.push(x);
-                    else if (x.outcome === 'skipped') out.skipped.push(x);
-                    else {
-                        out.done += 1;
-                        if (x.channels) out.sent += 1;
-                        if (fresh && rows.find(row => row.ref === x.ref)?.source === 'sheet') out.sheets += 1;
-                    }
-                });
+        const work = async ({ count }) => {
+            count(0, refs.length, `${verb}:`);
+            for (let i = 0; i < refs.length; i += BATCH) {
+                const part = refs.slice(i, i + BATCH);
+                const r = await passesPost('reentry', { ...scope, refs: part, fresh, send, label: label.trim() }, { timeoutMs: 120000 });
+                if (!r.ok) out.failed.push(...part.map(ref => ({ ref, error: r.error })));
+                else {
+                    r.data.results.forEach((x) => {
+                        if (x.outcome === 'failed') out.failed.push(x);
+                        else if (x.outcome === 'skipped') out.skipped.push(x);
+                        else {
+                            out.done += 1;
+                            if (x.channels) out.sent += 1;
+                            if (fresh && rows.find(row => row.ref === x.ref)?.source === 'sheet') out.sheets += 1;
+                        }
+                    });
+                }
+                count(Math.min(refs.length, i + BATCH), refs.length, `${verb}:`);
             }
-            setProgress({ done: Math.min(refs.length, i + BATCH), total: refs.length, label: verb });
-        }
-        setProgress(null);
-        setResults({ ...out, fresh });
-        addToast(`${out.done} ${out.done === 1 ? 'pass' : 'passes'} ${fresh ? 'given a new QR code' : 'restarted'}${out.sent ? `, ${out.sent} sent` : ''}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`, out.failed.length ? 'warning' : 'success');
-        load();
+            return { ...out, fresh };
+        };
+        start({
+            title: fresh ? 'New QR codes' : 'Restarting passes',
+            work,
+            text: () => `${out.done} ${out.done === 1 ? 'pass' : 'passes'} ${fresh ? 'given a new QR code' : 'restarted'}${out.sent ? `, ${out.sent} sent` : ''}${out.failed.length ? `, ${out.failed.length} failed` : ''}.`,
+            onDone: setResults,
+        });
     };
 
     const confirm = () => {
@@ -329,17 +349,11 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
         });
     };
 
-    const busy = Boolean(progress);
+    const busy = Boolean(job);
     const footer = (
         <div className="flex w-full flex-wrap items-center gap-2">
-            {progress ? (
-                <div className="mr-auto min-w-[200px] flex-1">
-                    <p className="text-[12px] font-semibold text-gray-600 dark:text-zinc-300">{progress.label} · {progress.done}/{progress.total}</p>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
-                        <div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
-                    </div>
-                </div>
-            ) : <span className="mr-auto text-[12px] text-gray-500">{targets.length ? `${plural(targets.length, 'pass', 'passes')} · ${plural(people, 'person', 'people')}` : ''}</span>}
+            {job ? <div className="w-full"><JobProgress job={job} /></div>
+                : <span className="mr-auto text-[12px] text-gray-500">{targets.length ? `${plural(targets.length, 'pass', 'passes')} · ${plural(people, 'person', 'people')}` : ''}</span>}
             <Button variant="accent" className="h-11" onClick={confirm} disabled={!rows || busy || !targets.length}>
                 {busy ? <Spinner /> : how === 'fresh' ? <QrCode size={14} /> : <RotateCcw size={14} />}
                 {' '}{how === 'fresh' ? `Send ${targets.length || ''} new QR ${targets.length === 1 ? 'code' : 'codes'}` : `Restart ${targets.length || ''} ${targets.length === 1 ? 'pass' : 'passes'}`}
@@ -350,10 +364,10 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
     return (
         <Sheet
             open={open}
-            onClose={busy ? () => {} : onClose}
+            onClose={onClose}
             title="Passes for another day"
             subtitle={rows ? `${title ? `${title} · ` : ''}${plural(rows.length, 'pass', 'passes')}, ${checkedIn} checked in` : title}
-            footer={tab === 'again' ? footer : (progress ? footer : null)}
+            footer={tab === 'again' ? footer : (job ? footer : null)}
             size="lg"
         >
             {!rows && !loadError && <div className="flex justify-center py-16"><Spinner /></div>}
@@ -364,7 +378,7 @@ const ReentrySheet = ({ open, onClose, eventId, campaignId, title }) => {
                 </div>
             )}
             {rows && tab === 'cancel' && (
-                <CancelDayPanel rows={rows} scope={scope} title={title} onDone={load} ask={ask} busy={busy} setProgress={setProgress} />
+                <CancelDayPanel rows={rows} scope={scope} title={title} ask={ask} busy={busy} send={start} />
             )}
             {rows && tab === 'again' && (
                 <div className="space-y-5">

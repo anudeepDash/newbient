@@ -7,11 +7,12 @@ import ImageIcon from '../../../icons/image';
 import X from '../../../icons/x';
 import { useStore } from '../../../lib/store';
 import { uploadMedia } from '../../../lib/media';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import { CREATIVE_STATUSES, creativeKind, httpsLink, latestVersion } from '../../../lib/clientDashboard';
 import Sheet from '../Sheet';
 import { Badge, Button, Card, EmptyState, SegmentedTabs } from '../ui';
 import { Spinner } from '../campaigns/parts';
-import { Field, Toggle, UploadProgress, areaCls, fieldCls, formatBytes } from '../uploads/UploadKit';
+import { Field, JobProgress, Toggle, areaCls, fieldCls, formatBytes } from '../uploads/UploadKit';
 import { useConfirm } from '../ticketing/kit';
 import { CreativeThumb, day, dayTime } from '../../../pages/Client/parts';
 
@@ -56,74 +57,85 @@ const FilesInput = ({ value, onChange, multiple }) => {
     );
 };
 
-const useSender = (call) => {
-    const [progress, setProgress] = useState(null);
-    const send = async (value, body) => {
-        setProgress({ percent: 0, step: 'Getting ready' });
-        try {
-            const files = [];
-            for (let i = 0; i < value.files.length; i += 1) {
-                const step = value.files.length > 1 ? `Uploading ${i + 1} of ${value.files.length}` : 'Uploading';
-                files.push(await uploadCreative(value.files[i], (percent) => setProgress({ percent, step })));
-            }
-            if (!files.length) files.push({ url: value.link.trim(), link: true, name: '' });
-            setProgress({ percent: 100, step: 'Saving' });
-            return await call('client-admin-creative', body(files));
-        } catch (err) {
-            useStore.getState().addToast(err.message, 'error', { title: 'Upload failed' });
-            return null;
-        } finally {
-            setProgress(null);
-        }
+/** Uploads what was chosen, then saves it. Goes on in the corner tray once the sheet is closed. */
+const useSender = (call, clientId, key = '') => {
+    const { job, run } = usePanelJob({ key });
+    const send = ({ title, value, body, say, onDone }) => {
+        const files = []; // kept between tries, so trying again only uploads what's missing
+        run({
+            title, say, onDone, scope: `client:${clientId}`,
+            work: async (j) => {
+                const total = value.files.length;
+                for (let i = files.length; i < total; i += 1) {
+                    const step = total > 1 ? `Uploading ${i + 1} of ${total}` : 'Uploading';
+                    files.push(await uploadCreative(value.files[i], (percent) => j.report(((i + percent / 100) / total) * 100, step)));
+                }
+                j.report(100, 'Saving');
+                const data = await call('client-admin-creative', body(total ? files : [{ url: value.link.trim(), link: true, name: '' }]));
+                if (!data) throw new NotSaved('It wasn’t saved.');
+                return data;
+            },
+            // call() already said why it wasn't saved.
+            onError: (err) => { if (!(err instanceof NotSaved)) useStore.getState().addToast(err.message, 'error', { title: 'Upload failed' }); },
+        });
     };
-    return [progress, send];
+    return [job, send];
 };
+class NotSaved extends Error {}
 const ready = (v) => v.files.length > 0 || Boolean(httpsLink(v.link));
+const mailed = (data) => (data?.emailed == null ? '' : data.emailed ? 'The client was emailed.' : 'Saved, but no email went out. Check who can approve under People.');
 const told = (data) => {
-    if (data?.emailed != null) useStore.getState().addToast(data.emailed ? 'The client was emailed.' : 'Saved, but no email went out. Check who can approve under People.', data.emailed ? 'success' : 'info');
+    if (mailed(data)) useStore.getState().addToast(mailed(data), data.emailed ? 'success' : 'info');
 };
 
-const AddSheet = ({ groups, call, onClose, onDone }) => {
+const AddSheet = ({ clientId, groups, call, onClose }) => {
     const [value, setValue] = useState({ files: [], link: '' });
     const [form, setForm] = useState({ title: '', group: '', caption: '', due: '' });
     const [tell, setTell] = useState(true);
-    const [progress, send] = useSender(call);
+    const [job, send] = useSender(call, clientId);
     const single = value.files.length <= 1;
     const field = (k, cls = fieldCls) => ({ className: cls, value: form[k], onChange: (e) => setForm(f => ({ ...f, [k]: e.target.value })) });
-    const save = async () => {
-        const data = await send(value, (files) => ({ op: 'add', group: form.group, caption: form.caption, due: form.due, tell, files: files.map(f => ({ ...f, title: single ? form.title : '' })) }));
-        if (data) { told(data); onDone(); onClose(); }
-    };
+    const save = () => send({
+        value,
+        title: value.files.length > 1 ? `Adding ${value.files.length} creatives` : `Adding ${form.title.trim() || value.files[0]?.name || 'a creative'}`,
+        body: (files) => ({ op: 'add', group: form.group, caption: form.caption, due: form.due, tell, files: files.map(f => ({ ...f, title: single ? form.title : '' })) }),
+        say: (data) => mailed(data) || 'Added.',
+        onDone: (data) => { told(data); onClose(); },
+    });
     return (
-        <Sheet open onClose={progress ? () => {} : onClose} title="Add creatives" subtitle="The client approves each one" footer={progress ? <UploadProgress {...progress} /> : <div className="space-y-3"><Toggle label="Email the client" hint="One email, even for many files" checked={tell} onChange={setTell} /><Button variant="primary" onClick={save} disabled={!ready(value)} className="h-12 w-full">{value.files.length > 1 ? `Add ${value.files.length} creatives` : 'Add'}</Button></div>}>
-            <div className="space-y-4">
+        <Sheet open onClose={onClose} title="Add creatives" subtitle="The client approves each one" footer={job ? <JobProgress job={job} /> : <div className="space-y-3"><Toggle label="Email the client" hint="One email, even for many files" checked={tell} onChange={setTell} /><Button variant="primary" onClick={save} disabled={!ready(value)} className="h-12 w-full">{value.files.length > 1 ? `Add ${value.files.length} creatives` : 'Add'}</Button></div>}>
+            {/* What's being added is settled once it starts uploading. */}
+            <fieldset disabled={Boolean(job)} className={`min-w-0 space-y-4 ${job ? 'pointer-events-none opacity-60' : ''}`}>
                 <FilesInput value={value} onChange={setValue} multiple />
                 {single && <Field label="Title" optional hint="Without one we use the file’s name"><input maxLength={160} {...field('title')} /></Field>}
                 <Field label="Group" optional hint="Keeps related ones together, like “Launch posts”"><SuggestInput maxLength={80} options={groups} {...field('group')} /></Field>
                 <Field label="Caption" optional><textarea rows={3} {...field('caption', areaCls)} /></Field>
                 <Field label="Needed by" optional><ThemedDate type="date" {...field('due')} /></Field>
-            </div>
+            </fieldset>
         </Sheet>
     );
 };
 
-const DetailSheet = ({ creative: c, call, onClose, onDone, ask }) => {
+const DetailSheet = ({ clientId, creative: c, call, onClose, onDone, ask }) => {
     const [value, setValue] = useState({ files: [], link: '' });
     const [text, setText] = useState('');
     const [form, setForm] = useState({ title: c.title, group: c.group, caption: c.caption, due: c.due });
     const [tell, setTell] = useState(true);
     const [busy, setBusy] = useState('');
-    const [progress, send] = useSender(call);
+    const [job, send] = useSender(call, clientId, `creative:${c.id}`);
     const v = latestVersion(c);
     const dirty = ['title', 'group', 'caption', 'due'].some(k => form[k] !== c[k]);
     const field = (k, cls = fieldCls) => ({ className: cls, value: form[k], onChange: (e) => setForm(f => ({ ...f, [k]: e.target.value })) });
-    const version = async () => {
-        const data = await send(value, (files) => ({ op: 'version', creativeId: c.id, tell, file: files[0] }));
-        if (data) { told(data); setValue({ files: [], link: '' }); onDone(); }
-    };
+    const version = () => send({
+        value,
+        title: `New version of ${c.title}`,
+        body: (files) => ({ op: 'version', creativeId: c.id, tell, file: files[0] }),
+        say: (data) => mailed(data) || 'Added.',
+        onDone: (data) => { told(data); setValue({ files: [], link: '' }); },
+    });
     const run = async (key, action, body) => { setBusy(key); const data = await call(action, { creativeId: c.id, ...body }); setBusy(''); if (data) { setText(''); onDone(); } };
     return (
-        <Sheet open onClose={progress ? () => {} : onClose} title={c.title} subtitle={`Version ${v.n} · added ${day(v.at)}`} size="lg">
+        <Sheet open onClose={onClose} title={c.title} subtitle={`Version ${v.n} · added ${day(v.at)}`} size="lg">
             <div className="space-y-6">
                 <a href={v.url} target="_blank" rel="noopener noreferrer" className="block"><CreativeThumb creative={c} contain width={960} className="h-56 w-full rounded-xl" /></a>
                 <div className="flex flex-wrap items-center gap-2"><Badge tone={CREATIVE_STATUSES[c.status].tone}>{CREATIVE_STATUSES[c.status].team}</Badge>{c.decidedAt && <span className="text-[13px] text-gray-500">{c.decidedBy}, {dayTime(c.decidedAt)}</span>}</div>
@@ -137,8 +149,8 @@ const DetailSheet = ({ creative: c, call, onClose, onDone, ask }) => {
                 <section className="space-y-3 border-t border-black/[0.06] pt-5 dark:border-white/[0.07]">
                     <h3 className="text-[15px] font-bold">New version</h3>
                     <p className="text-[13px] text-gray-500 dark:text-zinc-400">It goes back to the client for approval. Older versions stay visible.</p>
-                    <FilesInput value={value} onChange={setValue} />
-                    {progress ? <UploadProgress {...progress} /> : ready(value) && <><Toggle label="Email the client" checked={tell} onChange={setTell} /><Button variant="primary" onClick={version} className="h-12 w-full">Add version {v.n + 1}</Button></>}
+                    {!job && <FilesInput value={value} onChange={setValue} />}
+                    {job ? <JobProgress job={job} /> : ready(value) && <><Toggle label="Email the client" checked={tell} onChange={setTell} /><Button variant="primary" onClick={version} className="h-12 w-full">Add version {v.n + 1}</Button></>}
                 </section>
                 <section className="space-y-3 border-t border-black/[0.06] pt-5 dark:border-white/[0.07]">
                     <h3 className="text-[15px] font-bold">Details</h3>
@@ -156,7 +168,7 @@ const DetailSheet = ({ creative: c, call, onClose, onDone, ask }) => {
     );
 };
 
-const CreativesPanel = ({ creatives, call, reload }) => {
+const CreativesPanel = ({ clientId, creatives, call, reload }) => {
     const [filter, setFilter] = useState('all');
     const [adding, setAdding] = useState(false);
     const [openId, setOpenId] = useState('');
@@ -186,8 +198,8 @@ const CreativesPanel = ({ creatives, call, reload }) => {
                     </div>
                 </>
             )}
-            {adding && <AddSheet groups={[...new Set(creatives.map(c => c.group).filter(Boolean))]} call={call} onClose={() => setAdding(false)} onDone={reload} />}
-            {current && <DetailSheet key={`${current.id}-${current.versions.length}-${current.updatedAt}`} creative={current} call={call} onClose={() => setOpenId('')} onDone={reload} ask={ask} />}
+            {adding && <AddSheet clientId={clientId} groups={[...new Set(creatives.map(c => c.group).filter(Boolean))]} call={call} onClose={() => setAdding(false)} />}
+            {current && <DetailSheet key={`${current.id}-${current.versions.length}-${current.updatedAt}`} clientId={clientId} creative={current} call={call} onClose={() => setOpenId('')} onDone={reload} ask={ask} />}
             {confirmSheet}
         </div>
     );

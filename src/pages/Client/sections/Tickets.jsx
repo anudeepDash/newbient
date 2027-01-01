@@ -17,8 +17,8 @@ const Tickets = ({ view }) => {
     return (
         <div className="space-y-6">
             {view.tickets.length > 1 && <Select label="Event" value={e.id} onChange={setId} options={view.tickets.map(x => ({ value: x.id, label: `${x.title}${x.date ? ` · ${day(x.date)}` : ''}` }))} className="w-full sm:w-80" />}
-            <Card className="flex flex-col gap-6 p-5 sm:flex-row sm:p-7">
-                {e.image && <img src={sizedImage(e.image, 480)} alt="" className="h-52 w-full shrink-0 rounded-2xl object-cover sm:h-60 sm:w-48" />}
+            <Card className="flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:gap-8">
+                {e.image && <img src={sizedImage(e.image, 960)} alt="" className="aspect-video w-full shrink-0 self-start rounded-2xl object-cover lg:w-[28rem]" />}
                 <div className="flex min-w-0 flex-1 flex-col">
                     <p className="text-[14px] font-semibold text-gray-500 dark:text-zinc-400">{[day(e.date), e.venue].filter(Boolean).join(' · ')}</p>
                     <h1 className="mt-0.5 break-words text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">{e.title}</h1>

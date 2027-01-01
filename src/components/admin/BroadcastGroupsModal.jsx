@@ -9,11 +9,12 @@ import MessageCircle from '../../icons/message-circle';
 import ExternalLink from '../../icons/external-link';
 import Monitor from '../../icons/monitor';
 import Smartphone from '../../icons/smartphone';
+import { usePanelJob } from '../../lib/backgroundJobs';
 import Sheet from './Sheet';
 import { Button, SegmentedTabs } from './ui';
 import RichEditor from './RichEditor';
 import EmailPreviewIframe from '../ui/EmailPreviewIframe';
-import { Field, Toggle, fieldCls } from './uploads/UploadKit';
+import { Field, JobProgress, Toggle, fieldCls } from './uploads/UploadKit';
 
 const normalizeCity = (cityStr = '') => {
     const raw = String(cityStr || '').trim().toLowerCase();
@@ -78,8 +79,8 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
     const [customMessage, setCustomMessage] = useState('');
     const [tab, setTab] = useState('write');
     const [device, setDevice] = useState('desktop');
-    const [isSending, setIsSending] = useState(false);
-    const [progress, setProgress] = useState({ current: 0, total: 0 });
+    const { job, run } = usePanelJob({ key: 'broadcast-groups' });
+    const isSending = Boolean(job);
     const [sendStats, setSendStats] = useState(null);
     const [problem, setProblem] = useState('');
 
@@ -125,10 +126,8 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
             return;
         }
 
-        setIsSending(true);
-        setProgress({ current: 0, total: targetRecipients.length });
-
-        try {
+        const queueAll = async ({ report }) => {
+            report(50, `Queueing ${targetRecipients.length} ${targetRecipients.length === 1 ? 'email' : 'emails'}`);
             const recipientsPayload = targetRecipients.map(c => ({
                 email: c.email.trim().toLowerCase(),
                 name: c.name || c.displayName || 'Creator',
@@ -147,21 +146,27 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
             const failed = result?.failed ?? result?.failedCount ?? 0;
             if (result && (result.success || sent > 0)) {
                 const sentCount = result.success && !sent ? targetRecipients.length : sent;
-                setSendStats({ sent: sentCount, failed });
+                return { sent: sentCount, failed };
+            }
+            throw new Error(result?.error || 'Email dispatch failed.');
+        };
+        run({
+            title: 'WhatsApp group invites',
+            work: queueAll,
+            retry: false,
+            say: ({ sent, failed }) => ({ problem: failed > 0, text: `Queued for ${sent} creator${sent === 1 ? '' : 's'}.${failed ? ` ${failed} couldn't be queued.` : ''}` }),
+            onDone: ({ sent, failed }) => {
+                setSendStats({ sent, failed });
                 useStore.getState().addToast('Our server sends it in the background.', failed ? 'warning' : 'success', {
-                    title: `Broadcast queued for ${sentCount} creator${sentCount === 1 ? '' : 's'}`,
+                    title: `Broadcast queued for ${sent} creator${sent === 1 ? '' : 's'}`,
                     hint: failed ? `${failed} couldn't be queued.` : null,
                 });
-            } else {
-                throw new Error(result?.error || 'Email dispatch failed.');
-            }
-        } catch (err) {
-            console.error('Broadcast error:', err);
-            setProblem("Couldn't send the broadcast. Please try again.");
-            useStore.getState().addToast('Check your connection and try again.', 'error', { title: "Couldn't send the broadcast" });
-        } finally {
-            setIsSending(false);
-        }
+            },
+            onError: () => {
+                setProblem("Couldn't send the broadcast. Please try again.");
+                useStore.getState().addToast('Check your connection and try again.', 'error', { title: "Couldn't send the broadcast" });
+            },
+        });
     };
 
     const previewHtml = useMemo(() => {
@@ -179,7 +184,6 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
         }
     }, [emailCity, activeCityGroup, message, activeGroups]);
 
-    const pct = progress.total ? Math.round((progress.current / progress.total) * 100) : 0;
     const n = targetRecipients.length;
 
     const cityChip = (value, label, count) => {
@@ -214,9 +218,9 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
                 </p>
             )}
             <div className="flex gap-2">
-                <Button variant="ghost" onClick={onClose} disabled={isSending} className="h-12">Cancel</Button>
+                <Button variant="ghost" onClick={onClose} className="h-12">{isSending ? 'Close' : 'Cancel'}</Button>
                 <Button variant="primary" onClick={handleSend} disabled={isSending || n === 0} className="h-12 flex-1">
-                    <Send size={15} /> {isSending ? `Sending ${progress.current} of ${progress.total}…` : `Send to ${n}`}
+                    <Send size={15} /> {isSending ? 'Sending…' : `Send to ${n}`}
                 </Button>
             </div>
         </div>
@@ -225,7 +229,7 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
     return (
         <Sheet
             open
-            onClose={isSending ? () => {} : onClose}
+            onClose={onClose}
             size="xl"
             title="Email creators about WhatsApp groups"
             subtitle="Invite creators to join their city's WhatsApp community."
@@ -244,13 +248,7 @@ const BroadcastGroupsModal = ({ onClose, preselectedCity = 'All' }) => {
                     </p>
                 </div>
             ) : isSending ? (
-                <div className="space-y-4 py-12 text-center">
-                    <p className="text-[15px] font-bold">Sending {progress.current} of {progress.total}</p>
-                    <div className="mx-auto h-2 max-w-md overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-300 dark:bg-neon-green" style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="text-[13px] text-gray-500">Keep this open until it finishes.</p>
-                </div>
+                <div className="mx-auto max-w-md py-12"><JobProgress job={job} /></div>
             ) : (
                 <>
                     <SegmentedTabs value={tab} onChange={setTab} className="w-full [&>button]:flex-1 [&>button]:justify-center" items={[
