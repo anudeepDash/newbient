@@ -3,7 +3,6 @@ import { GhumiMark } from '../../components/app/GhumiBrand';
 import Ticket from '../../icons/ticket';
 import ListChecks from '../../icons/list-checks';
 import Gift from '../../icons/gift';
-import { GlassChip, MetaPill } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { t as tNow } from '../../i18n';
 
@@ -34,8 +33,5 @@ export const PosterFallback = ({ kind, className }) => {
  */
 export const withCard = (item, card) => {
     if (!item.promoted && !item.ours && !item.featured) return { ...item, card };
-    const label = item.promoted ? tNow('Promoted') : tNow('Featured');
-    // A "Women only" or "Men only" trip already fills the pill row: beside its logo instead, or the dates get cut off.
-    if (item.onlyGender && card.brand) return { ...item, card: { ...card, eyebrow: null, brand: <>{card.brand}<MetaPill label={label} tone="accent" /></> } };
-    return { ...item, card: { ...card, badges: <>{card.badges}<GlassChip label={label} tone="accent" /></> } };
+    return { ...item, card: { ...card, mark: item.promoted ? { label: tNow('Promoted') } : { label: tNow('Featured'), tone: 'accent' } } };
 };

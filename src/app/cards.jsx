@@ -1,14 +1,5 @@
 import React from 'react';
 import { format } from 'date-fns';
-import MapPin from '../icons/map-pin';
-import Users from '../icons/users';
-import Flame from '../icons/flame';
-import Award from '../icons/award';
-import FileText from '../icons/file-text';
-import CalendarDays from '../icons/calendar-days';
-import Clock from '../icons/clock';
-import CircleCheck from '../icons/circle-check';
-import Sparkles from '../icons/sparkles';
 import { GlassChip } from '../components/app';
 import { getCampaignSpotsInfo } from '../lib/utils';
 import { isPresent } from '../lib/present';
@@ -17,6 +8,7 @@ import { appPath } from './host';
 import { TicketReadyBadge } from './creator/YourTicket';
 import { t } from '../i18n';
 import { gigPath } from '../lib/gigLink';
+import { clock } from './tickets/eventDetails';
 
 /*
  * Card props for the app's data, so every list renders the same Card.
@@ -72,29 +64,29 @@ export function campaignCard(c, { applied = false, from = null, progress = null,
         title: c.title,
         eyebrow: c.brand,
         eyebrowLogo: c.brandLogo || null,
-        description: c.description,
-        chips: [{ icon: MapPin, label: shortCityLabel(c.targetCity) }],
+        chips: [{ label: shortCityLabel(c.targetCity) }],
         // "Ticket ready" (Phase 5) shows ahead of the status; it renders nothing without a ticket.
         // Spots left is a meta pill, so it isn't repeated here.
         badges: (
             <>
                 <TicketReadyBadge campaignId={c.id} />
                 {progress?.requiredDone
-                    ? <GlassChip icon={CircleCheck} label={t('Completed')} tone="accent" />
+                    ? <GlassChip label={t('Completed')} tone="accent" />
                     : status
                         ? <GlassChip label={status} tone="accent" />
                         : applied
-                            ? <GlassChip icon={CircleCheck} label={t('Applied')} tone="accent" />
-                            : isNew ? <GlassChip icon={Sparkles} label={t('New · open to you')} tone="accent" /> : null}
+                            ? <GlassChip label={t('Applied')} tone="accent" />
+                            : isNew ? <GlassChip label={t('New · open to you')} tone="accent" /> : null}
             </>
         ),
+        // Spots and the follower minimum are for deciding to apply; once you have, they're noise.
         meta: [
-            { icon: Flame, label: spots.hasSpots ? (spots.spotsLeft === 1 ? t('{count} spot left', { count: spots.spotsLeft }) : t('{count} spots left', { count: spots.spotsLeft })) : null, tone: fewLeft ? 'warn' : 'default' },
+            { label: spots.hasSpots && !applied ? (spots.spotsLeft === 1 ? t('{count} spot left', { count: spots.spotsLeft }) : t('{count} spots left', { count: spots.spotsLeft })) : null, tone: fewLeft ? 'warn' : 'default' },
         ],
         stats: [
-            { label: t('Reward'), value: c.reward, icon: Award, tone: 'accent' },
-            { label: t('Tasks'), value: tasks || null, icon: FileText },
-            { label: t('Followers'), value: followers ? `${followers}+` : null, icon: Users },
+            { label: t('Reward'), value: c.reward, tone: 'accent' },
+            { label: t('Tasks'), value: tasks ? (tasks === 1 ? t('1 task') : t('{count} tasks', { count: tasks })) : null },
+            { label: t('Followers'), value: followers && !applied ? t('{count}+ followers', { count: followers }) : null },
         ],
         progress: progress && progress.total ? Math.round((progress.approved / progress.total) * 100) : null,
         cta: { label: applied ? t('Open campaign') : t('View brief') },
@@ -105,6 +97,9 @@ export function campaignCard(c, { applied = false, from = null, progress = null,
 
 const FEED_CTA = { guestlist: 'Get on the list', gig: 'View gig', giveaway: 'Enter giveaway', form: 'Open form' };
 
+/* What it is, where a show's price would be. */
+const FEED_KIND = { guestlist: 'Guestlist', giveaway: 'Giveaway', form: 'Form' };
+
 /* from: the current location, so the guestlist, giveaway or form opens as a sheet over the list. */
 export function feedCard(item, { from = null } = {}) {
     // A gig opens its own page (/gig/:id); gigs aren't listed, but an event card can point at one.
@@ -114,11 +109,10 @@ export function feedCard(item, { from = null } = {}) {
         image: item.image,
         ambientColor: item.ambientColor,
         title: item.title,
-        description: item.description,
-        chips: [{ icon: MapPin, label: item.city }],
+        chips: [{ label: [item.venue, item.city].filter(isPresent).join(', ') }],
         badges: item.label ? <GlassChip label={item.label} tone="accent" /> : null,
-        meta: [{ icon: CalendarDays, label: dateLabel(item.date) }],
-        stats: [{ label: t('Venue'), value: item.venue, icon: MapPin }],
+        meta: [{ label: dateLabel(item.date) }],
+        stats: [{ label: t('Entry'), value: FEED_KIND[item.type] ? t(FEED_KIND[item.type]) : null, tone: 'accent' }],
         cta: { label: t(FEED_CTA[item.type] || 'Open') },
         to,
         linkState: from && to && item.type !== 'gig' ? { backgroundLocation: from } : undefined,
@@ -140,10 +134,9 @@ export function showCard(e, { from = null } = {}) {
             image: e.image || null,
             ambientColor: e.ambientColor,
             title: e.title,
-            eyebrow: t('Giveaway'),
-            chips: [{ icon: MapPin, label: e.city }],
-            meta: [{ icon: CalendarDays, label: day && !Number.isNaN(day.getTime()) ? t('Closes {date}', { date: dateLabel(day) }) : null }],
-            stats: [{ label: t('Entry'), value: t('Free'), tone: 'accent' }],
+            chips: [{ label: e.city }],
+            meta: [{ label: day && !Number.isNaN(day.getTime()) ? t('Closes {date}', { date: dateLabel(day) }) : null }],
+            stats: [{ label: t('Entry'), value: t('Giveaway'), tone: 'accent' }],
             cta: { label: t('Enter giveaway') },
             to: appPath(`/community/giveaways/${encodeURIComponent(e.giveawaySlug)}`),
             linkState: from ? { backgroundLocation: from } : undefined,
@@ -154,15 +147,13 @@ export function showCard(e, { from = null } = {}) {
         image: e.image || null,
         ambientColor: e.ambientColor,
         title: e.title,
-        eyebrow: e.category || null,
-        chips: [{ icon: MapPin, label: e.city }],
+        chips: [{ label: [e.venue, e.city].filter(isPresent).join(', ') }],
         meta: [
-            { icon: CalendarDays, label: day && !Number.isNaN(day.getTime()) ? dateLabel(day) : null },
-            { icon: Clock, label: isPresent(e.time) ? e.time : null },
+            { label: day && !Number.isNaN(day.getTime()) ? dateLabel(day) : null },
+            { label: isPresent(e.time) ? clock(e.time) : null },
         ],
         stats: [
             { label: e.ticketed ? t('Tickets') : t('Entry'), value: e.ticketed ? (e.price ? t('From ₹{price}', { price: Number(e.price).toLocaleString('en-IN') }) : t('On sale')) : e.guestlist ? t('Guestlist') : null, tone: 'accent' },
-            { label: t('Venue'), value: e.venue },
         ],
         cta: e.ticketed || e.guestlist ? { label: e.ticketed ? t('Get tickets') : t('Get on the list') } : false,
         to: e.ticketed ? appPath(`/tickets/${encodeURIComponent(e.id)}`)

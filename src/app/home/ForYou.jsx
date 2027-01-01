@@ -19,9 +19,7 @@ const INTENT = 'home-picks';
 
 /* A line saying why a card is here, inside it. */
 export const Why = ({ children }) => (
-    <p className="mt-1 flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-emerald-700 dark:text-neon-green">
-        <Sparkles size={14} className="mt-[2px] shrink-0" /><span className="min-w-0">{children}</span>
-    </p>
+    <p className="mt-0.5 text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{children}</p>
 );
 
 /* Why a show was picked, in a few words; null when nothing about you put it there. */
