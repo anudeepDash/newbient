@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import ConsentBanner from '../components/consent/ConsentBanner';
+import CookieSettings from '../components/consent/CookieSettings';
 // Self-hosted fonts: no request ever goes to Google's font servers.
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -42,8 +42,8 @@ const app = (
         <BrowserRouter>
             <LandingApp />
         </BrowserRouter>
-        {/* The consent banner renders nothing until mounted, so hydration is unaffected. */}
-        <ConsentBanner />
+        {/* Cookie settings render nothing until opened, so hydration is unaffected. */}
+        <CookieSettings />
     </StrictMode>
 );
 

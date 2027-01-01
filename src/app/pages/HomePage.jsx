@@ -32,7 +32,7 @@ import { useTripBookings } from '../home/useTripBookings';
 import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
-import LearnBanner from '../home/LearnBanner';
+import LearnNote from '../home/LearnNote';
 import CampusBanner from '../campus/CampusBanner';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
@@ -59,7 +59,8 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   waiting on us (home/Yours)
  *   creators: open campaigns, best fit first (niche, city, new)
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
- *   the weekend note on WhatsApp, one line of text, until it's on
+ *   one line of text: that Home learns from what you open (once, home/LearnNote), else the
+ *   weekend note on WhatsApp, until it's on
  *   Featured: shows sold elsewhere that the team pinned, and paid placements, which say so
  *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
  * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
@@ -257,7 +258,7 @@ const HomePage = () => {
 
             <div className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
-                {authUser && <WeekendCard city={near.city} />}
+                {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}
             </div>
             {settled && cards(t('Featured'), featured, appPath('/explore'))}
             {settled && comingUp.length > 0 && (
@@ -293,7 +294,6 @@ const HomePage = () => {
                 </section>
             )}
 
-            <LearnBanner />
             <CompleteProfileSheet
                 open={completeOpen}
                 onClose={() => setCompleteOpen(false)}
