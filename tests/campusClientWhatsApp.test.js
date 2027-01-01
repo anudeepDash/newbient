@@ -47,7 +47,7 @@ const fits = (m) => {
 
 describe('the templates', () => {
     it('pass Meta’s checks and have their picture', () => {
-        expect(OURS).toHaveLength(15);
+        expect(OURS).toHaveLength(13);
         for (const t of OURS) {
             expect(problemsWith(t), t.name).toEqual([]);
             expect(fs.existsSync(t.header.image), t.header.image).toBe(true);
