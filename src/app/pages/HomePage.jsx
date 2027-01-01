@@ -4,6 +4,7 @@ import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
 import Megaphone from '../../icons/megaphone';
 import Headline from './Headline';
+import ChevronRight from '../../icons/chevron-right';
 import { greetingFor } from './greeting';
 import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -169,6 +170,7 @@ const HomePage = () => {
     const next = tickets.find(r => r.pass?.status === 'issued')?.pass;
     const greet = greetingFor({
         name: firstName,
+        city: near.city || profile?.city || '',
         signedIn: Boolean(authUser),
         // The lead already says it, so the greeting doesn't say it again.
         nextPass: lead?.kind !== 'ticket' && next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
@@ -209,13 +211,18 @@ const HomePage = () => {
             <AccountBanner />
 
             {authUser ? (
-                // Hello, then the one thing worth saying. Streak and points are in the top bar.
-                <Headline
-                    before={greet.name ? `${greet.hello}, ${greet.name}.` : `${greet.hello}.`}
-                    title={greet.title}
-                    word={greet.word}
-                    to={greet.about === 'pass' ? appPath(`/p/${next.ref}`) : greet.about === 'tasks' ? appPath('/creator/deliverables') : appPath('/explore')}
-                />
+                // Hello for the hour and a line for the day, then anything coming up. Streak and points are in the top bar.
+                <div>
+                    <Headline quiet before={greet.name ? `${greet.hello}, ${greet.name}.` : `${greet.hello}.`} title={greet.title} word={greet.word} to={appPath('/explore')} />
+                    {greet.note && (
+                        <Link
+                            to={greet.note.about === 'pass' ? appPath(`/p/${next.ref}`) : appPath('/creator/deliverables')}
+                            className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-gray-700 underline-offset-4 hover:underline dark:text-zinc-300 lg:text-[17px]"
+                        >
+                            {greet.note.text}<ChevronRight size={16} className="shrink-0 text-gray-400" />
+                        </Link>
+                    )}
+                </div>
             ) : (
                 <HeroPanel
                     eyebrow={format(new Date(), 'EEEE, d MMMM')}

@@ -12,6 +12,7 @@ import { cn } from '../../lib/utils';
  * sticker ("Rooftop Sessions is in 5 days."). Tapping that word takes you to it.
  *
  *   before, face  the grey line, and a photo set inside it ({ photo, name })
+ *   quiet         the grey line a step smaller on phones, so a hello and a name fit on one line
  *   title, word   the second line, and the words of it that are the sticker
  *   to / onWord   where the word leads, or what it opens (Explore's city)
  *   children      what belongs under it, on the right on desktop
@@ -30,13 +31,13 @@ const LONG = 26;
 
 const WORD = 'nb-head-word inline-block max-w-full text-left transition-transform duration-200 active:scale-[0.97]';
 
-const Headline = ({ before, face, title, word, to, onWord, wordLabel, children, className }) => {
+const Headline = ({ before, face, quiet, title, word, to, onWord, wordLabel, children, className }) => {
     const cls = cn(WORD, title && 'ml-[0.07em]');
     const sticker = isPresent(word) && <Sticker subtle>{word}</Sticker>;
     return (
         <header className={cn('flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8', className)}>
             <h1 className={cn('min-w-0 break-words', TITLE)}>
-                {isPresent(before) && <span className={cn('nb-head-line text-gray-500 dark:text-zinc-400', String(before).length > LONG ? 'mb-[0.2em] line-clamp-2 text-[0.6em] leading-[1.15] tracking-[-0.03em]' : 'block')}>{face && <Face {...face} />}{before}</span>}{' '}
+                {isPresent(before) && <span className={cn('nb-head-line text-gray-500 dark:text-zinc-400', String(before).length > LONG ? 'mb-[0.2em] line-clamp-2 text-[0.6em] leading-[1.15] tracking-[-0.03em]' : 'block', quiet && 'max-sm:mb-[0.15em] max-sm:text-[0.7em] max-sm:tracking-[-0.03em]')}>{face && <Face {...face} />}{before}</span>}{' '}
                 <span className="nb-head-line nb-head-line-2 block text-balance">
                     {title}{title && ' '}
                     {sticker && (onWord ? (
