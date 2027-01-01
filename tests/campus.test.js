@@ -318,6 +318,24 @@ describe('Campus', () => {
         expect(mapOf({ collegeMap: 'https://maps.app.goo.gl/abc', collegeAddress: 'x' })).toBe('https://maps.app.goo.gl/abc');
     });
 
+    it('lets anyone look through what is open before verifying, and no more than that', async () => {
+        const { id } = await newProgram({ city: 'Chennai' });
+        await call('admin-program-save', 'boss', { program });
+        await newTask();
+        await newTask({ program: id, kind: 'brand', by: 'Fizz Co.' });
+        const seen = (await call('open', null, null, 'GET')).data;
+        expect(seen.programs).toMatchObject([{ id, brand: 'Fizz Co.', open: true, mine: null }]);
+        expect(seen.programs[0]).not.toHaveProperty('createdBy');
+        // Only the task for every student, and only its outline.
+        expect(seen.tasks).toHaveLength(1);
+        expect(Object.keys(seen.tasks[0]).sort()).toEqual(['by', 'city', 'ends', 'extra', 'id', 'points', 'title']);
+        expect(seen).not.toHaveProperty('prices');
+        expect((await call('open', 'riya', null, 'GET')).data.programs).toHaveLength(1);
+        expect((await call('home', null, null, 'GET')).code).toBe(401);
+        await call('admin-program-end', 'boss', { id });
+        expect((await call('open', null, null, 'GET')).data.programs).toEqual([]);
+    });
+
     it('shows a live programme to anyone with its link, never a draft, and nothing about who applied', async () => {
         await byEmail();
         const { id } = await newProgram({ city: 'Chennai' });

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
 import ClipboardCheck from '../../icons/clipboard-check';
 import BadgePercent from '../../icons/badge-percent';
@@ -39,7 +39,7 @@ import BadgesStrip from './BadgesStrip';
 import CampusLead from './CampusLead';
 import { DetailsRow, DetailsSheet } from './DetailsForm';
 import CampusMoves from './CampusMoves';
-import { campusLead, campusMoves, studentShows, todayIST } from './campusRows';
+import { campusLead, campusMoves, openHere, studentShows, todayIST } from './campusRows';
 import NewbiId from './NewbiId';
 import { clearNext, readNext } from './nextProgram';
 import { useCampusOn } from './launch';
@@ -47,12 +47,13 @@ import { BrandLogo, BrandChip, CampusPanel, niceDay } from './parts';
 import { PriceCard } from './PriceCard';
 import ProgramSheet from './ProgramSheet';
 import TaskSheet from './TaskSheet';
-import { setStudent, useCampus, useCampusHome } from './useCampus';
+import { setStudent, useCampus, useCampusHome, useCampusOpen } from './useCampus';
 import { useCampusBadges } from './useCampusBadges';
 
 /*
- * /campus. Before verifying: what it is, and two doors (I'm a student, I want to
- * reach students). While an ID is checked, or sent back: where it stands.
+ * /campus. Before verifying: what it is and the way in (while an ID is checked, or sent back:
+ * where it stands), then what's really open, for anyone to look through: programmes, tasks,
+ * shows for students. Verifying is asked for only when they apply or start a task.
  * Verified, top to bottom, in the order it matters (campusRows.js decides):
  *   hello, with the streak, points and your Newbi ID a tap away (NewbiId.jsx)
  *   the lead, one big thing, when there is one · Your move · your badges
@@ -85,30 +86,27 @@ const Doors = ({ student }) => {
         ended: { icon: Hourglass, title: t('Time to verify again'), body: t('We check once a year that you’re still in college.'), action: t('Verify again') },
     }[student?.status];
     return (
-        <>
-            <CampusPanel className="pt-24 sm:pt-8" artClass="left-1/2 top-0 w-[230px] -translate-x-1/2 sm:left-auto sm:right-8 sm:w-[300px] sm:translate-x-0 lg:right-14 lg:w-[380px]">
-                <div className="space-y-3 pt-24 sm:max-w-[52%] sm:py-6 lg:py-12">
-                    {says ? (
-                        <>
-                            <h2 className="flex items-start gap-3 font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] lg:text-[32px]"><says.icon size={28} variant="sticker" className="mt-0.5 shrink-0" />{says.title}</h2>
-                            <p className="text-[15px] text-gray-700 dark:text-zinc-300 lg:text-[17px]">{says.body}</p>
-                            {says.action && <Button to={appPath('/campus/verify')}>{says.action}</Button>}
-                        </>
-                    ) : (
-                        <>
-                            <h2 className="font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] lg:text-[34px]">{t('Verify once. Campus opens.')}</h2>
-                            <ul className="space-y-2 text-[15px] text-gray-700 dark:text-zinc-300 lg:text-[17px]">
-                                <li className="flex gap-2.5"><BadgePercent size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Student prices, agreed with the organisers')}</li>
-                                <li className="flex gap-2.5"><Coins size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Tasks that earn you NB points')}</li>
-                                <li className="flex gap-2.5"><HeartHandshake size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Be a brand’s ambassador at your college')}</li>
-                            </ul>
-                            <Button size="lg" to={appPath('/campus/verify')}>{t('Verify my college')}</Button>
-                        </>
-                    )}
-                </div>
-            </CampusPanel>
-            <Row to={appPath('/campus/reach')} icon={Megaphone} title={t('I want to reach students')} body={t('For brands, organisers and college fests.')} />
-        </>
+        <CampusPanel className="pt-24 sm:pt-8" artClass="left-1/2 top-0 w-[230px] -translate-x-1/2 sm:left-auto sm:right-8 sm:w-[300px] sm:translate-x-0 lg:right-14 lg:w-[380px]">
+            <div className="space-y-3 pt-24 sm:max-w-[52%] sm:py-6 lg:py-12">
+                {says ? (
+                    <>
+                        <h2 className="flex items-start gap-3 font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] lg:text-[32px]"><says.icon size={28} variant="sticker" className="mt-0.5 shrink-0" />{says.title}</h2>
+                        <p className="text-[15px] text-gray-700 dark:text-zinc-300 lg:text-[17px]">{says.body}</p>
+                        {says.action && <Button to={appPath('/campus/verify')}>{says.action}</Button>}
+                    </>
+                ) : (
+                    <>
+                        <h2 className="font-heading text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] lg:text-[34px]">{t('Verify once. Campus opens.')}</h2>
+                        <ul className="space-y-2 text-[15px] text-gray-700 dark:text-zinc-300 lg:text-[17px]">
+                            <li className="flex gap-2.5"><BadgePercent size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Student prices, agreed with the organisers')}</li>
+                            <li className="flex gap-2.5"><Coins size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Tasks that earn you NB points')}</li>
+                            <li className="flex gap-2.5"><HeartHandshake size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-neon-green" />{t('Be a brand’s ambassador at your college')}</li>
+                        </ul>
+                        <Button size="lg" to={appPath('/campus/verify')}>{t('Verify my college')}</Button>
+                    </>
+                )}
+            </div>
+        </CampusPanel>
     );
 };
 
@@ -140,17 +138,17 @@ const SentTasks = ({ tasks }) => {
 
 const ASKED = { sent: ['You’ve applied', 'default'], picked: ['You’re in', 'accent'], no: ['Not this time', 'default'] };
 
-const Program = ({ p }) => {
+const Program = ({ p, to }) => {
     const t = useT();
     const [label, tone] = ASKED[p.mine?.status] || [];
     return (
-        <Link to={appPath(`/campus?brand=${p.id}`)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
+        <Link to={to || appPath(`/campus?brand=${p.id}`)} className={cn('flex w-full flex-col gap-3 rounded-[1.75rem] p-4 transition-transform active:scale-[0.99] sm:p-5', GLASS)}>
             <span className="flex items-center gap-3">
                 <BrandLogo src={p.logo} className="h-14 w-14" />
                 <span className="min-w-0">
                     <span className="block break-words font-heading text-[18px] font-extrabold leading-[1.2] tracking-[-0.02em]">{kindOf(p) === 'ambassador' ? p.brand : p.role}</span>
                     {kindOf(p) !== 'ambassador' && <span className="block truncate text-[14px] font-semibold">{p.brand}</span>}
-                    <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{t('{from} to {to}', { from: niceDay(p.starts), to: niceDay(p.ends) })}</span>
+                    <span className="block text-[14px] text-gray-600 dark:text-zinc-400">{[to && p.city, t('{from} to {to}', { from: niceDay(p.starts), to: niceDay(p.ends) })].filter(Boolean).join(' · ')}</span>
                 </span>
             </span>
             <span className="text-[15px] font-bold text-emerald-700 dark:text-neon-green">{p.gets}</span>
@@ -164,6 +162,20 @@ const Program = ({ p }) => {
             </span>
         </Link>
     );
+};
+
+/* Programmes by kind: brand ambassadors, internships, event work. `toPage` opens each one's own page, which anyone can read. */
+const Programs = ({ programs, toPage }) => {
+    const t = useT();
+    return Object.entries(PROGRAM_KINDS).map(([kind, { group }]) => {
+        const list = programs.filter(p => kindOf(p) === kind);
+        return list.length > 0 && (
+            <section key={kind} className="space-y-3">
+                <SectionHeader title={t(group)} />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(p => <Program key={p.id} p={p} to={toPage ? appPath(`/campus/apply/${p.id}`) : undefined} />)}</div>
+            </section>
+        );
+    });
 };
 
 /* Programmes that have ended. Theirs to keep, so it shows even once college is over. */
@@ -266,15 +278,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
                     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">{prices.map(p => <PriceCard key={p.id} p={p} />)}</div>
                 </section>
             )}
-            {Object.entries(PROGRAM_KINDS).map(([kind, { group }]) => {
-                const list = programs.filter(p => kindOf(p) === kind);
-                return list.length > 0 && (
-                    <section key={kind} className="space-y-3">
-                        <SectionHeader title={t(group)} />
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(p => <Program key={p.id} p={p} />)}</div>
-                    </section>
-                );
-            })}
+            <Programs programs={programs} />
             {settled && <StudentShows items={otherShows} />}
             <SentTasks tasks={sent} />
             <Certificates brands={brands} />
@@ -293,6 +297,26 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     );
 };
 
+/* Not verified yet: the way in, then everything that's open, to look through first. */
+const Before = ({ student, brands, shows, showsReady, city }) => {
+    const t = useT();
+    const { open, error, reload } = useCampusOpen();
+    const isCreator = useCapability('creator');
+    const here = openHere({ ...open, city });
+    const moves = campusMoves({ tasks: here.tasks, isCreator }).filter(m => m.kind !== 'fest');
+    return (
+        <>
+            <Doors student={student} />
+            {!open ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : <Programs programs={here.programs} toPage />}
+            <CampusMoves moves={moves} locked={student?.status === 'pending' ? t('After your ID check') : t('Verify to do it')} />
+            <Certificates brands={brands} />
+            {showsReady && <StudentShows items={shows} />}
+            {open && showsReady && <Soon home={{ ...here, prices: shows.filter(s => s.studentPrice) }} />}
+            <Row to={appPath('/campus/reach')} icon={Megaphone} title={t('I want to reach students')} body={t('For brands, organisers and college fests.')} />
+        </>
+    );
+};
+
 const CampusPage = () => {
     const t = useT();
     useDynamicMeta({ page: 'campus' });
@@ -304,11 +328,14 @@ const CampusPage = () => {
     const location = useStableLocation();
     const { items, loaded: showsReady } = useHomeItems(location);
     const { picks } = usePicks();
-    const isCreator = useCapability('creator');
+    const [params] = useSearchParams();
     const { city } = useNearCity(student?.city || picks?.city || '');
     const shows = useMemo(() => studentShows({ items, city }), [items, city]);
     if (!on) return authReady ? <AppNotFound /> : null;
     const verified = student?.status === 'verified';
+    // A programme's link from someone else's Campus: its own page, which they can read.
+    const brand = params.get('brand');
+    if (brand && !verified && authReady && (!uid || student)) return <Navigate to={appPath(`/campus/apply/${encodeURIComponent(brand)}`)} replace />;
     return (
         <PageBody>
             {verified ? (
@@ -318,7 +345,7 @@ const CampusPage = () => {
                 </Headline>
             ) : <PageHeader title={t('College,')} highlight={t('but better.')} />}
             {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} items={items} showsReady={showsReady} city={city} />
-                : <><Doors student={student} /><CampusMoves moves={campusMoves({ isCreator }).filter(m => m.kind !== 'fest')} /><Certificates brands={brands} />{showsReady && <StudentShows items={shows} />}</>}
+                : <Before student={student} brands={brands} shows={shows} showsReady={showsReady} city={city} />}
         </PageBody>
     );
 };

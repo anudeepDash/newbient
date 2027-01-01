@@ -9,9 +9,10 @@ import { campusApi } from '../../lib/showsApi';
  *
  *   useCampus()      → { student, brands, colleges, error, reload }: student is null until read;
  *                      brands are the ones you're, or were, an ambassador for
+ *   useCampusOpen()  → { open: { programs, tasks }, error, reload }: what anyone sees before verifying
  *   useCampusHome()  → { home: { tasks, prices, programs }, error, reload }: verified students only
  */
-const EMPTY = { uid: null, student: null, brands: [], colleges: [], error: '', home: null, homeError: '' };
+const EMPTY = { uid: null, student: null, brands: [], colleges: [], error: '', home: null, homeError: '', open: null, openError: '' };
 const useStore = create(() => EMPTY);
 
 export const setStudent = (student) => useStore.setState({ student, error: '', ...(student.status === 'none' ? { brands: [] } : {}), ...(student.status === 'verified' ? {} : { home: null }) });
@@ -59,6 +60,21 @@ export const useCampusHome = (wanted = true) => {
     useEffect(() => { forAccount(uid); if (on && !useStore.getState().home) loadHome(uid); }, [uid, on]);
     const mine = s.uid === uid ? s : EMPTY;
     return { home: mine.home, error: mine.homeError, reload: () => uid && loadHome(uid) };
+};
+
+const loadOpen = (uid) => once('open', uid, async () => {
+    const r = await campusApi('open', null, { method: 'GET' });
+    if (still(uid)) useStore.setState(r.ok ? { open: { programs: r.data.programs || [], tasks: r.data.tasks || [] }, openError: '' } : { openError: r.error });
+});
+
+export const useCampusOpen = (wanted = true) => {
+    const ready = useAppStore(s => s.authReady);
+    const uid = useAppStore(s => s.authUser?.uid) || null;
+    const s = useStore();
+    const on = Boolean(ready && wanted);
+    useEffect(() => { forAccount(uid); if (on) loadOpen(uid); }, [uid, on]);
+    const mine = s.uid === uid ? s : EMPTY;
+    return { open: mine.open, error: mine.openError, reload: () => loadOpen(uid) };
 };
 
 /* Stepping down closes that brand's tasks too, so the list is read again. */

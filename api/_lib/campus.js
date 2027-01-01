@@ -373,6 +373,29 @@ const alerts = async (db, body, uid, { today }) => {
     });
 };
 
+/*
+ * What anyone sees on Campus before they verify, signed in or not: every programme taking
+ * applications, and the tasks open to all students. A task here is only its outline; what to do
+ * and the link are for verified students, and student prices stay with them too.
+ */
+const openToAll = async (db, uid, { today }) => {
+    const [programs, tasks, asked] = await Promise.all([
+        db.collection(PROGRAMS).where('status', '==', 'live').limit(100).get(),
+        db.collection(TASKS).where('status', '==', 'live').limit(200).get(),
+        uid ? db.collection(PEOPLE).where('uid', '==', uid).limit(100).get() : { docs: [] },
+    ]);
+    const asks = new Map(asked.docs.map(d => [d.data().program, d.data()]));
+    return {
+        programs: programs.docs.filter(d => programOpen(d.data(), today))
+            .sort((a, b) => a.data().closes.localeCompare(b.data().closes))
+            .map(d => publicProgram(d.id, d.data(), asks.get(d.id), today)),
+        tasks: tasks.docs.map(d => ({ id: d.id, ...d.data() }))
+            .filter(t => t.ends >= today && !t.program && !(t.places && (t.taken || 0) >= t.places))
+            .sort((a, b) => a.ends.localeCompare(b.ends))
+            .map(t => ({ id: t.id, title: t.title, by: t.by || '', points: t.points || 0, extra: t.extra || '', ends: t.ends, city: t.city || '' })),
+    };
+};
+
 // ── the Campus tab ──────────────────────────────────────────────────────────
 
 const publicTask = (id, t, entry) => ({
@@ -709,6 +732,8 @@ const adminDomains = async (db, body, { staffEmail }) => {
     return { domains };
 };
 
+// Read by anyone, signed in or not.
+const OPEN = { program: publicPage, open: openToAll };
 const GETS = { me, home, certificate };
 const POSTS = { alerts, profile: saveProfile, 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
 const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact, 'admin-program-people': adminProgramPeople };
@@ -725,11 +750,11 @@ export const handleCampus = async (req, res, { db = getDb(), verify, roleOf, now
     res.setHeader('Cache-Control', 'private, no-store');
     try {
         const user = await (verify || (await import('./auth.js')).verifyToken)(req);
-        const open = req.method === 'GET' && action === 'program';
+        const open = req.method === 'GET' && Object.hasOwn(OPEN, action);
         if (!user && !open) throw new CampusError('SIGN_IN', 'Sign in first.', 401);
         const ctx = { ...defaults, ...swap, query: req.query || {}, now, today: istDate(new Date(now)), staffEmail: user?.email || user?.uid || '' };
         const done = (body) => res.status(200).json({ success: true, ...body });
-        if (open) return done(await publicPage(db, user?.uid || '', ctx));
+        if (open) return done(await OPEN[action](db, user?.uid || '', ctx));
         if (req.method === 'GET' && Object.hasOwn(GETS, action)) return done(await GETS[action](db, user.uid, ctx));
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
         const body = req.body && typeof req.body === 'object' ? req.body : {};
