@@ -307,7 +307,9 @@ const sections = [
                     'Spotify’s music player on some event, show and campaign pages: shown when it comes on screen, without lasting storage where your browser allows that, or only on a tap if you turned it off in “Cookie settings”.',
                 ]} />
                 <P>
-                    If your browser sends a Global Privacy Control signal, we treat it as a no to everything optional. You can change
+                    If your browser sends a Global Privacy Control signal, we treat it as a no to embedded videos and to what
+                    Home learns. Spotify’s player then loads by itself only if your browser can load it without lasting
+                    storage, or if you turned it on in “Cookie settings”. You can change
                     your choice any time from “Cookie settings” at the bottom of every page and on your profile in the app. Push
                     notifications are only turned on when you tap “Turn on” and your browser asks you. We don’t use advertising
                     cookies, and clearing your browser data removes all of the above.

@@ -89,7 +89,7 @@ export default function CookieSettings() {
                 </h2>
                 {gpc && (
                     <p className="mt-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[12px] text-emerald-800 dark:bg-neon-green/10 dark:text-neon-green">
-                        {t('Your browser sends Global Privacy Control, so everything optional stays off.')}
+                        {t('Your browser sends Global Privacy Control, so embedded videos stay off.')}
                     </p>
                 )}
                 <ul className="mt-1 divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -100,11 +100,11 @@ export default function CookieSettings() {
                         <Switch checked={draft.media} disabled={gpc} label={t('Embedded videos')} onChange={(v) => setDraft(d => ({ ...d, media: v }))} />
                     </Row>
                     <Row title={t('Spotify player')} hint={t('Shows on artist cards. Off, it waits for your tap.')}>
-                        <Switch checked={draft.music && !gpc} disabled={gpc} label={t('Spotify player')} onChange={(v) => setDraft(d => ({ ...d, music: v }))} />
+                        <Switch checked={draft.music} label={t('Spotify player')} onChange={(v) => setDraft(d => ({ ...d, music: v }))} />
                     </Row>
                 </ul>
                 <div className="mt-2 flex gap-2">
-                    <button type="button" className={outline} onClick={() => choose(gpc ? {} : draft)}>{t('Save choices')}</button>
+                    <button type="button" className={outline} onClick={() => choose(gpc ? { music: draft.music } : draft)}>{t('Save choices')}</button>
                     <button type="button" className={solid} disabled={gpc} onClick={() => choose({ media: true, music: true })}>{t('Allow all')}</button>
                 </div>
                 <p className="mt-2 text-[11px] text-gray-500 dark:text-zinc-500">

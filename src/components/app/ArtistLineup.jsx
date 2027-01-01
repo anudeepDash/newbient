@@ -22,8 +22,8 @@ import { useT } from '../../i18n';
  *
  * The player shows by itself (owner, 2026-12-31) but only as it comes on screen, and
  * in a frame without lasting storage where the browser has one (credentialless), so
- * Spotify can't leave cookies behind. Someone who turned it off in Cookie settings, or whose
- * browser says no to tracking, gets it on a tap instead.
+ * Spotify can't leave cookies behind. Someone who turned it off in Cookie settings gets it
+ * on a tap instead, as does a browser that says no to tracking but has no such frame.
  */
 
 const Photo = ({ artist, className, px = 160 }) => {
