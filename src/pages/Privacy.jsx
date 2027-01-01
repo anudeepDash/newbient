@@ -59,7 +59,7 @@ const sections = [
                     'If you verify with your student ID, a photo of it. It’s private: only our team can open it, and it’s deleted as soon as they’ve checked it.',
                     'What you send for a student task (a photo, a link or a few words), and which student prices you took.',
                     'Which Campus news we’ve already told you about, so we don’t repeat it, and whether you’ve switched it off on the Campus page.',
-                    'Details you add for applications, if you choose to: your WhatsApp number, year of study, Instagram name and roughly how many followers you have, LinkedIn and YouTube links, your college’s address, map link and Instagram, the clubs you’re in and what you’ve done before. They’re saved with your student details so you don’t type them again. You can change or remove them on the Campus page.',
+                    'Details you add for applications, if you choose to: your WhatsApp number, year of study, Instagram name and roughly how many followers you have, LinkedIn and YouTube links, your college’s address, map link and Instagram, the clubs you’re in and what you’ve done before. They’re saved with your student details so you don’t type them again. You can change or remove them on the Campus page. If you add a WhatsApp number, answers about your Campus tasks and applications go there.',
                     'If you apply to be a brand’s ambassador, an intern or event crew: what you write and whether you were picked. Our team reads it with your student details and contact details to choose, and may keep them in a private list while choosing. Your certificate shows your name, your college, the brand, your role and the dates.',
                 ]} />
                 <H3>Creators</H3>
@@ -72,7 +72,7 @@ const sections = [
                 ]} />
                 <H3>Client dashboards</H3>
                 <UL items={[
-                    'If you work with us as a client: the name and email of each person given access to your dashboard, when they last opened it, and what they approve, comment or write to us there.',
+                    'If you work with us as a client: the name, email and, if you agreed to updates there, WhatsApp number of each person given access to your dashboard, when they last opened it, and what they approve, comment or write to us there.',
                 ]} />
                 <H3>Giveaways, gigs, forms and messages</H3>
                 <UL items={[
@@ -129,12 +129,12 @@ const sections = [
             <>
                 <P>
                     We send WhatsApp messages from our business number through Meta’s WhatsApp Business Platform:
-                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
+                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, answers about your student verification, Campus tasks and applications, updates on a client dashboard you were given access to, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
                     group invites, reminders, deliverable requests, payout details requests, payouts and a feedback request after the campaign). Meta processes these messages under its own terms
                     and policies.
                 </P>
                 <UL items={[
-                    'Reply STOP (or tap “Stop updates”) to stop campaign updates and the weekend note on WhatsApp. Reply START to turn them back on.',
+                    'Reply STOP (or tap “Stop updates”) to stop campaign updates, the weekend note, Campus messages and client dashboard updates on WhatsApp. Reply START to turn them back on.',
                     'Every marketing email has an unsubscribe link. Ticket, pass and account emails still reach you because they’re part of the service.',
                     'Push notifications only arrive on devices where you allowed them, and you can turn them off in your browser or phone settings.',
                 ]} />

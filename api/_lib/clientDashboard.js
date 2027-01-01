@@ -17,7 +17,7 @@
  *   client-admin-create    { name, type }
  *   client-admin-save      { id, patch, tell }
  *   client-admin-delete    { id }
- *   client-admin-people    { id, op: add | update | remove, email, name, approve, billing }
+ *   client-admin-people    { id, op: add | update | remove, email, name, phone, approve, billing }
  *   client-admin-creative  { id, op: add | version | edit | delete, … }
  *   client-admin-report    { id, op: save | delete, report, tell }
  * client-view, client-comment and client-message also work for the team (a preview, and their replies).
@@ -29,6 +29,8 @@
 import crypto from 'node:crypto';
 import { getDb, nowIso, SITE_URL } from './db.js';
 import { sendTransactional } from './mail/send.js';
+import { textClient } from './clientWhatsApp.js';
+import { toE164 } from './whatsapp.js';
 import { staffRoleOf } from './mailing.js';
 import { invoiceDue } from './sharedDocs.js';
 import { loadCreators, loadAppRecords, reviewPosts } from './campaignPocs.js';
@@ -305,13 +307,15 @@ const inviteMail = (w, person) => ({
     contact: { name: str(w.contact?.name, 80), phone: str(w.contact?.phone, 20) },
 });
 
-/** Emails the client's people. → how many went out. `only`: 'approve' or 'billing' people. */
+/** Emails the client's people, and messages those with a number on WhatsApp. → how many emails went out. `only`: 'approve' or 'billing' people. */
 const tellClient = async (deps, w, data, { only = null, section = '', key }) => {
     if (w.status === 'paused') return 0;
     const people = (w.people || []).filter(p => !only || p[only] !== false);
+    const texted = deps.text?.(w, people, data, { section });
     const sent = await Promise.all(people.map(p => deps.mail(p.email, { client: w.name, logo: httpsLink(w.logo), name: str(p.name, 80), url: dashboardUrl(w.id, section), ...data }, {
         idempotencyKey: `client_${w.id}_${key}_${p.email}`, ref: { collection: COLLECTION, id: w.id },
     }).catch(err => { console.warn('[client-dashboard] email:', err.message); return null; })));
+    await texted;
     return sent.filter(r => r?.ok).length;
 };
 
@@ -529,7 +533,7 @@ const adminSave = async ({ db, body, caller, now, deps }) => {
         const added = updates.invoiceIds.filter(id => !(w.invoiceIds || []).includes(id));
         const invoices = await getMany(db, 'invoices', added);
         const owed = invoices.reduce((sum, i) => sum + Math.max(0, invoiceDue(i)), 0);
-        if (invoices.length) emailed = await tellClient(deps, next, { kind: 'invoice', items: invoices.map(i => i.invoiceNumber || i.id), invoices: invoices.map(invoiceMail), dueTotal: owed > 0 ? rupees(owed) : '' }, { only: 'billing', section: 'invoices', key: `inv_${added.join('-').slice(0, 120)}` });
+        if (invoices.length) emailed = await tellClient(deps, next, { kind: 'invoice', due: invoices.reduce((sum, i) => sum + invoiceDue(i), 0), items: invoices.map(i => i.invoiceNumber || i.id), invoices: invoices.map(invoiceMail), dueTotal: owed > 0 ? rupees(owed) : '' }, { only: 'billing', section: 'invoices', key: `inv_${added.join('-').slice(0, 120)}` });
     }
     return { client: adminView(next, caller), emailed };
 };
@@ -556,6 +560,8 @@ const adminPeople = async ({ db, body, caller, now, deps }) => {
     if (!['add', 'update', 'remove'].includes(op)) throw bad('Unknown change.');
     if (!isPocEmail(email)) throw bad('Enter a valid email address.', 'email');
     if (op === 'add' && await staffRoleOf({ uid: `client-check:${email}`, email }, db)) throw bad('This person is on the Newbi team, so they can already open it.', 'email');
+    const phone = body.phone === undefined ? undefined : toE164(str(body.phone, 30)) || '';
+    if (phone === '' && str(body.phone, 30)) throw bad('Enter a valid WhatsApp number, or leave it empty.', 'phone');
     const ref = refOf(db, body.id);
     const { w, added } = await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
@@ -568,6 +574,7 @@ const adminPeople = async ({ db, body, caller, now, deps }) => {
         const entry = {
             ...(known || { email, addedAt: now, addedBy: caller.email }),
             name: body.name === undefined ? (known?.name || '') : str(body.name, 80),
+            phone: phone === undefined ? (known?.phone || '') : phone,
             approve: body.approve === undefined ? known?.approve !== false : body.approve === true,
             billing: body.billing === undefined ? known?.billing !== false : body.billing === true,
         };
@@ -672,7 +679,7 @@ const HANDLERS = {
     'client-admin-delete': adminDelete, 'client-admin-people': adminPeople, 'client-admin-creative': adminCreative, 'client-admin-report': adminReport,
 };
 
-const DEFAULT_DEPS = { mail: (to, data, opts) => sendTransactional('client-dashboard', to, data, opts) };
+const DEFAULT_DEPS = { mail: (to, data, opts) => sendTransactional('client-dashboard', to, data, opts), text: textClient };
 
 export const handleClientAction = async (action, req, res, { decodedToken, db = getDb(), deps = DEFAULT_DEPS }) => {
     try {

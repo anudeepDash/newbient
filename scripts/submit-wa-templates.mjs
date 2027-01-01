@@ -20,10 +20,17 @@ import fs from 'node:fs';
 
 const APP = 'https://app.newbi.live';
 const MEMBER_FOOTER = 'Newbi · app.newbi.live';
+const CAMPUS_FOOTER = 'Newbi Campus · app.newbi.live';
+const CLIENT_FOOTER = 'Newbi · newbi.live';
 const TRIP_FOOTER = 'Ghumi Ghumi India · on Newbi';
 
 const pass = (example) => ({ type: 'URL', text: 'Open pass', url: `${APP}/p/{{1}}`, example: [`${APP}/p/${example}`] });
 const list = (text, example) => ({ type: 'URL', text, url: `${APP}/community/g/{{1}}`, example: [`${APP}/community/g/${example}`] });
+
+const campus = (text = 'Open Campus') => ({ type: 'URL', text, url: `${APP}/campus` });
+const campusTask = (text) => ({ type: 'URL', text, url: `${APP}/campus?task={{1}}`, example: [`${APP}/campus?task=sample-task`] });
+// {{1}} is the dashboard's id, and the page on it where there is one ("w1/invoices").
+const dashboard = (text, page = '') => ({ type: 'URL', text, url: 'https://www.newbi.live/client/{{1}}', example: [`https://www.newbi.live/client/sample-client${page}`] });
 
 export const TEMPLATES = [
     {
@@ -461,6 +468,137 @@ export const TEMPLATES = [
         samples: ['Riya', 'Newbi Live Night', 'Sat, 19 Dec · 8:00 PM', 'The Grand Hall, Pune', '2× General Admission', 'NB-7K2QXM'],
         header: { image: 'public/og/wa-ticket-booking-sample.png' },
         buttons: [{ type: 'URL', text: 'View ticket', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
+    },
+    /*
+     * Newbi Campus: answers to something a student sent us (api/_lib/campus.js, EVENTS in api/_lib/notify.js), so
+     * Utility. Each switches on by itself once Meta approves it. The two at the end are only ever sent by hand.
+     */
+    {
+        name: 'campus_verified',
+        body: "🎓 *You're verified, {{1}}*\n\n*College:* {{2}}\n*Valid until:* {{3}}\n\nYour student status on Newbi is confirmed. Your Newbi ID and student tasks are in the Campus tab.",
+        samples: ['Riya', 'North City College', '31 Dec 2027'],
+        header: { image: 'public/og/wa-campus-verified-v1.jpg' },
+        buttons: [campus()],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_id_again',
+        body: "🪪 *About your student verification, {{1}}*\n\n*Note from the team:* {{2}}\n\nOpen Campus to verify again. Reply here if you need help.",
+        samples: ['Riya', 'The college name is cut off in the photo. Please send one that shows the whole card.'],
+        header: { image: 'public/og/wa-campus-change-v1.jpg' },
+        buttons: [campus('Verify again')],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_task_approved',
+        body: "✅ *Your task is approved, {{1}}*\n\n*Task:* {{2}}\n*Result:* {{3}}\n\nThere's nothing else to do for this one. Your tasks and badges are in the Campus tab.",
+        samples: ['Riya', 'Share your college fest dates', '50 NB points added'],
+        header: { image: 'public/og/wa-campus-task-v1.jpg' },
+        buttons: [campus()],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_task_changes',
+        body: "✏️ *Your task needs one fix, {{1}}*\n\n*Task:* {{2}}\n*What to fix:* {{3}}\n\nOpen the task to send it again. Reply here if you have a question.",
+        samples: ['Riya', 'Share your college fest dates', 'The link doesn’t open. Please paste the full address.'],
+        header: { image: 'public/og/wa-campus-change-v1.jpg' },
+        buttons: [campusTask('Open my task')],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        // Ambassadors, interns and event crew alike: {{2}} is the role in words (src/lib/campusRoles.js).
+        name: 'campus_selected',
+        body: "🙌 *You're selected, {{1}}*\n\n*Role:* {{2}}\n*Until:* {{3}}\n*Note from the team:* {{4}}\n\nThe role is now on your Newbi ID, and its tasks show up in the Campus tab. Reply here if you can't take it up.",
+        samples: ['Riya', 'Design intern at Newbi', '31 Mar 2027', 'Your first task is in Campus.'],
+        header: { image: 'public/og/wa-campus-picked-v1.jpg' },
+        buttons: [campus()],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_role_ended',
+        body: "📋 *A change to your role, {{1}}*\n\n*Role:* {{2}}\n*Status:* Ended\n*Reason:* {{3}}\n\nIt's no longer on your Newbi ID. Your student account isn't affected. Reply here if you think this is a mistake.",
+        samples: ['Riya', 'Design intern at Newbi', 'You told us you can’t continue this term.'],
+        header: { image: 'public/og/wa-campus-v1.jpg' },
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_new_task',
+        body: "📌 *A task for your role, {{1}}*\n\n*From:* {{2}}\n*Task:* {{3}}\n*Last day:* {{4}}\n\nYou're getting this because you hold a role in this programme on Newbi Campus. Open the task for the steps, and send your proof from the same page.",
+        samples: ['Riya', 'Newbi', 'Put up the fest poster on your notice board', '20 Jan 2027'],
+        header: { image: 'public/og/wa-campus-new-task-v1.jpg' },
+        buttons: [campusTask('Open my task')],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        name: 'campus_certificate_ready',
+        body: "📜 *Your certificate is ready, {{1}}*\n\n*Role:* {{2}}\n*Finished on:* {{3}}\n\nThank you for your work. Open it to save it as a PDF or a picture.",
+        samples: ['Riya', 'Design intern at Newbi', '31 Mar 2027'],
+        header: { image: 'public/og/wa-campus-certificate-v1.jpg' },
+        buttons: [{ type: 'URL', text: 'Open certificate', url: `${APP}/campus/certificate/{{1}}`, example: [`${APP}/campus/certificate/sample-programme`] }],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        // By hand only (WhatsApp → Templates → Use): a "no" otherwise stays in the app, without a push.
+        name: 'campus_not_selected',
+        body: "🙏 *About your application, {{1}}*\n\n*Applied for:* {{2}}\n*Status:* Not selected this time\n\nThe places went to other applicants. Your student account and your other applications aren't affected. Thank you for applying.",
+        samples: ['Riya', 'Design intern at Newbi'],
+        header: { image: 'public/og/wa-campus-v1.jpg' },
+        buttons: [campus()],
+        footer: CAMPUS_FOOTER,
+    },
+    {
+        // By hand only, and only to students who asked for news on WhatsApp. Marketing.
+        name: 'campus_news',
+        category: 'MARKETING',
+        body: "🎒 *New on Newbi Campus, {{1}}*\n\n*What's new:* {{2}}\n*Details:* {{3}}\n\nIt's in the Campus tab of the Newbi app. Tap *Stop updates* if you'd rather not get these.",
+        samples: ['Riya', 'Newbi is looking for a design intern', 'Work from home, apply by 15 Jan'],
+        header: { image: 'public/og/wa-campus-v1.jpg' },
+        buttons: [campus(), { type: 'QUICK_REPLY', text: 'Stop updates' }],
+        footer: CAMPUS_FOOTER,
+    },
+    /*
+     * Client dashboards (api/_lib/clientWhatsApp.js): beside the email, to the people on a dashboard whose WhatsApp
+     * number the team has added. About work the client ordered, so Utility. Each switches on once Meta approves it.
+     */
+    {
+        name: 'client_dashboard_ready',
+        body: "📊 *Your dashboard is ready, {{1}}*\n\n*Account:* {{2}}\n*Sign in with:* {{3}}\n\nThe work Newbi is doing for you is there, with anything that needs your answer at the top. Reply here if you weren't expecting this.",
+        samples: ['Priya', 'Sample Brand', 'priya@example.com'],
+        header: { image: 'public/og/wa-client-v1.jpg' },
+        buttons: [dashboard('Open dashboard')],
+        footer: CLIENT_FOOTER,
+    },
+    {
+        name: 'client_approval_needed',
+        body: "👀 *Ready for your approval, {{1}}*\n\n*Account:* {{2}}\n*To review:* {{3}}\n\nOpen your dashboard to approve it or ask for a change.",
+        samples: ['Priya', 'Sample Brand', 'Launch reel and 2 more'],
+        header: { image: 'public/og/wa-client-approval-v1.jpg' },
+        buttons: [dashboard('Review it', '/creatives')],
+        footer: CLIENT_FOOTER,
+    },
+    {
+        name: 'client_report_ready',
+        body: "📈 *Your ads report is in, {{1}}*\n\n*Account:* {{2}}\n*Report:* {{3}}\n*In short:* {{4}}\n\nThe full report is on your dashboard. Reply here if you have a question about it.",
+        samples: ['Priya', 'Sample Brand', 'Instagram ads, December', 'We spent ₹20,000 on ads.'],
+        header: { image: 'public/og/wa-client-report-v1.jpg' },
+        buttons: [dashboard('See the report', '/ads')],
+        footer: CLIENT_FOOTER,
+    },
+    {
+        name: 'client_message',
+        body: "💬 *A message from the Newbi team, {{1}}*\n\n*Account:* {{2}}\n*Message:* {{3}}\n\nAnswer on your dashboard, so everyone on your side can follow it.",
+        samples: ['Priya', 'Sample Brand', 'The venue is confirmed for 20 January. Can you send us your logo?'],
+        header: { image: 'public/og/wa-client-message-v1.jpg' },
+        buttons: [dashboard('Read and answer', '/messages')],
+        footer: CLIENT_FOOTER,
+    },
+    {
+        name: 'client_invoice_ready',
+        body: "🧾 *A new invoice from Newbi, {{1}}*\n\n*Account:* {{2}}\n*Invoice:* {{3}}\n*To pay:* ₹{{4}}\n\nYou can see it and pay online from your dashboard. Reply here if something doesn't look right.",
+        samples: ['Priya', 'Sample Brand', 'NB-INV-104', '45,000'],
+        header: { image: 'public/og/wa-client-invoice-v1.jpg' },
+        buttons: [dashboard('See the invoice', '/invoices')],
+        footer: CLIENT_FOOTER,
     },
 ];
 

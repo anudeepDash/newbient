@@ -38,6 +38,8 @@ import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from '
 import { FieldValue, getDb, istDate, nowIso } from './db.js';
 import { deletePrivate, readPrivate, savePrivate } from './media.js';
 import { addPoints, readPoints } from './nbPoints.js';
+import { saidStop } from './outreachThreads.js';
+import { toE164 } from './whatsapp.js';
 import { isNear } from '../../src/lib/cityGeo.js';
 import { CAMPUS_BADGES } from '../../src/lib/campusBadges.js';
 import { NEEDS, instagramName, labelOf, missingFrom, readProfile } from '../../src/lib/campusProfile.js';
@@ -562,7 +564,7 @@ const adminDecide = async (db, body, { today, staffEmail, removeFile, tell }) =>
     });
     // If the delete fails the file stays on the record, and the daily clean-up tries again.
     if (file) await removeFile(file).then(() => ref.set({ idFile: null, hasId: false }, { merge: true })).catch(e => console.error('[campus] ID photo not deleted:', e.message));
-    await tell(ok ? 'campus-verified' : 'campus-again', uid, { college: s.college, reason }).catch(e => console.warn('[campus] not told:', e.message));
+    await tell(ok ? 'campus-verified' : 'campus-again', uid, { college: s.college, reason, until: s.until || '' }).catch(e => console.warn('[campus] not told:', e.message));
     const { profile: _, ...shown } = publicStudent(s, today);
     return { uid, student: shown };
 };
@@ -588,7 +590,7 @@ const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
         return row;
     });
     // Its ambassadors hear about a new one; other tasks are found in the tab.
-    if (fresh && t.program) await tellAll(await pickedFor(db, t.program), a => tell('campus-ambassador-task', a.uid, { brand: t.by, title: t.title }));
+    if (fresh && t.program) await tellAll(await pickedFor(db, t.program), a => tell('campus-ambassador-task', a.uid, { brand: t.by, title: t.title, task: ref.id, ends: t.ends }));
     return { task: { id: ref.id, ...next } };
 };
 
@@ -627,7 +629,7 @@ const adminEntry = async (db, body, { staffEmail, tell }) => {
         return entry;
     });
     const badge = ok ? await taskBadge(db, e.uid).catch(() => '') : '';
-    await tell(ok ? 'campus-task-done' : 'campus-task-again', e.uid, { title: e.title, points: e.points, note, badge }).catch(err => console.warn('[campus] not told:', err.message));
+    await tell(ok ? 'campus-task-done' : 'campus-task-again', e.uid, { title: e.title, points: e.points, note, badge, task: e.task }).catch(err => console.warn('[campus] not told:', err.message));
     return { id: ref.id };
 };
 
@@ -674,7 +676,7 @@ const endProgram = async (db, id, { by, tell, today }) => {
         return { ...old, ...change };
     });
     const people = await pickedFor(db, id);
-    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', program: id }));
+    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', program: id, ends: p.ends }));
     return { program: { id, ...p }, told: people.length };
 };
 const adminProgramEnd = (db, body, { staffEmail, tell, today }) => endProgram(db, idOf(body.id), { by: staffEmail, tell, today });
@@ -699,7 +701,7 @@ const adminAmbassador = async (db, body, { today, staffEmail, tell }) => {
         if (change) tx.update(programRef, { picked: Math.max(0, (prog.picked || 0) + change) });
         return { a: next, was: old.status, p: prog };
     });
-    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', note }).catch(e => console.warn('[campus] not told:', e.message));
+    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', note, ends: p.ends }).catch(e => console.warn('[campus] not told:', e.message));
     return { ambassador: { id: ref.id, ...a } };
 };
 
@@ -738,9 +740,21 @@ const GETS = { me, home, certificate };
 const POSTS = { alerts, profile: saveProfile, 'email-send': emailSend, 'email-check': emailCheck, 'id-send': idSend, leave, 'task-send': taskSend, price, 'ambassador-apply': ambassadorApply, 'ambassador-leave': ambassadorLeave };
 const ADMIN = { 'admin-list': adminList, 'admin-id': adminId, 'admin-decide': adminDecide, 'admin-task-save': adminTaskSave, 'admin-task-close': adminTaskClose, 'admin-entry': adminEntry, 'admin-domains': adminDomains, 'admin-program-save': adminProgramSave, 'admin-program-end': adminProgramEnd, 'admin-ambassador': adminAmbassador, 'admin-contact': adminContact, 'admin-program-people': adminProgramPeople };
 
+/*
+ * One student, on every channel the event has. WhatsApp goes to the number on their student details (they typed
+ * it there as their WhatsApp number), else the account's, and never to one that replied STOP.
+ */
+export const tellStudent = async (event, uid, data, { db = getDb() } = {}) => {
+    const { notify, loadRecipient } = await import('./notify.js');
+    const own = toE164((await db.collection(STUDENTS).doc(uid).get()).data()?.profile?.whatsapp);
+    const phone = own || toE164((await loadRecipient(uid)).phone);
+    const stopped = await saidStop(db, phone);
+    return notify(event, uid, data, { ...(own ? { to: { phone: own } } : {}), ...(stopped ? { skip: ['whatsapp'] } : {}) });
+};
+
 const defaults = {
     mail: async (...a) => (await import('./mail/send.js')).sendTransactional(...a),
-    tell: async (...a) => (await import('./notify.js')).notify(...a),
+    tell: tellStudent,
     tellTeam: tellTeamDefault, tellWaiting: tellWaitingDefault,
     saveFile: savePrivate, readFile: readPrivate, removeFile: deletePrivate,
 };

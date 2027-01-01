@@ -25,6 +25,21 @@ const GROUPS = {
 
 // Ours that Meta doesn't have yet, so they can be sent for review from here when WhatsApp Manager won't open.
 const SUBMITTABLE = [
+    { name: 'campus_verified', title: 'Campus: you’re verified', note: 'Sent when you approve a student ID: the college and how long it lasts. Switches on by itself once Meta approves it.' },
+    { name: 'campus_id_again', title: 'Campus: about your student ID', note: 'Sent when you ask for the student ID again or take a verification off, with your note. Switches on by itself once Meta approves it.' },
+    { name: 'campus_task_approved', title: 'Campus: task approved', note: 'Sent when you approve a task, with the points and any new badge. Switches on by itself once Meta approves it.' },
+    { name: 'campus_task_changes', title: 'Campus: task needs a fix', note: 'Sent when you send a task back, with what to fix and a button to the task. Switches on by itself once Meta approves it.' },
+    { name: 'campus_selected', title: 'Campus: you’re selected', note: 'Sent when you pick someone as an ambassador, intern or event crew. Switches on by itself once Meta approves it.' },
+    { name: 'campus_role_ended', title: 'Campus: role ended', note: 'Sent when you take someone off a programme, with your reason. Switches on by itself once Meta approves it.' },
+    { name: 'campus_new_task', title: 'Campus: a new task from the brand', note: 'Sent to everyone picked for a programme when its task goes live. Switches on by itself once Meta approves it.' },
+    { name: 'campus_certificate_ready', title: 'Campus: certificate ready', note: 'Sent when a programme ends, with a button to the certificate. Switches on by itself once Meta approves it.' },
+    { name: 'client_dashboard_ready', title: 'Client: your dashboard is ready', note: 'Sent when you add someone to a client dashboard with their WhatsApp number. The email still goes. Switches on by itself once Meta approves it.' },
+    { name: 'client_approval_needed', title: 'Client: ready for approval', note: 'Sent with the email when you add creatives or a new version and choose to tell them. Switches on by itself once Meta approves it.' },
+    { name: 'client_report_ready', title: 'Client: ads report is in', note: 'Sent with the email when you add an ads report and choose to tell them. Switches on by itself once Meta approves it.' },
+    { name: 'client_message', title: 'Client: message from the team', note: 'Sent with the email when you write on a client’s dashboard. Switches on by itself once Meta approves it.' },
+    { name: 'client_invoice_ready', title: 'Client: new invoice', note: 'Sent to people who see money, when you share an invoice that still has something to pay. Switches on by itself once Meta approves it.' },
+    { name: 'campus_not_selected', title: 'Campus: not selected', note: 'Only ever sent by hand, with Use. The app already tells them, quietly.' },
+    { name: 'campus_news', title: 'Campus: news', note: 'Only ever sent by hand, and only to students who asked for it. Marketing category, with Stop updates.' },
     { name: 'ticket_qr_confirmed', title: 'QR ticket: “You’re going!”, with the ticket picture', note: 'The livelier QR ticket message: “Hi Riya, you’re going to …!”, the buyer’s ticket picture with its QR code on top, the details and View ticket. Used ahead of the plainer “booking confirmed” one. Switches on by itself once Meta approves it.' },
     { name: 'ticket_booking_qr', title: 'QR ticket: booking confirmed, with the ticket picture', note: 'The QR ticket message for every QR pass, worded as a booking confirmation so Meta keeps it as Utility: the buyer’s ticket picture with its QR code on top, then the event, date, venue, ticket and booking reference, with View ticket. Switches on by itself once Meta approves it.' },
     { name: 'pass_ready', title: 'QR ticket with the ticket picture', note: 'Every QR pass (ticket orders, guestlists, Send passes): the designed ticket picture with its QR code on top, then when, where, which ticket and the pass code, with Open pass. Replaces pass_confirmed by itself once Meta approves it.' },

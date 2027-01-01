@@ -6,7 +6,7 @@
  *
  *   client_workspaces/{id}
  *       name, type, sections, logo, intro, status ('active' | 'paused'), contact { name, phone, email }
- *       emails: [lowercased], people: [{ email, name, approve, billing, addedAt, addedBy }], seen: { key: ISO }
+ *       emails: [lowercased], people: [{ email, name, phone (WhatsApp, optional), approve, billing, addedAt, addedBy }], seen: { key: ISO }
  *       campaignIds, eventIds, invoiceIds, proposalIds, agreementIds: what is shared with them
  *       work: [{ id, title, status, due, note }], drives: [{ id, title, url, note }]
  *       settlements: [{ id, date, amount, reference, note }] (ticket money paid over to them)

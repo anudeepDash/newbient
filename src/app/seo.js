@@ -35,6 +35,8 @@ export const OG_IMAGES = {
     community: ogCard('community', 'Newbi Community: get on the list'),
     app: ogCard('app', 'newbi.app: every show, one app'),
     campus: ogCard('campus', 'Newbi Campus: bring the show to your campus'),
+    'campus-app': ogCard('campus-app', 'Newbi Campus: college, but better. Student prices, tasks and brand roles'),
+    'campus-apply': ogCard('campus-apply', 'Newbi Campus: work with a brand at your college'),
     contact: ogCard('contact', "Let's make some noise with Newbi"),
     docs: ogCard('docs', 'Newbi Entertainment & Marketing LLP'),
 };
@@ -43,7 +45,9 @@ export const OG_IMAGES = {
 // same sheet. Not link previews: they're only ever sent inside a WhatsApp message.
 export const WA_CARDS = Object.fromEntries(
     ['pass', 'ticket', 'approved', 'invite', 'shortlisted', 'shortlist', 'reminder', 'deliverables', 'changes', 'payout', 'feedback', 'city',
-        'signedup', 'onlist', 'request-change', 'declined', 'waitlist', 'tonight', 'changed', 'cancelled', 'scanned']
+        'signedup', 'onlist', 'request-change', 'declined', 'waitlist', 'tonight', 'changed', 'cancelled', 'scanned',
+        'campus', 'campus-verified', 'campus-change', 'campus-task', 'campus-new-task', 'campus-picked', 'campus-certificate',
+        'client', 'client-approval', 'client-report', 'client-message', 'client-invoice']
         .map((name) => [`wa-${name}`, ogCard(`wa-${name}`, `Newbi on WhatsApp: ${name}`)]),
 );
 
@@ -325,13 +329,13 @@ export const PAGES = {
         description: 'Open this pass on your phone and show the QR code at the entry.',
     },
     campus: {
-        site: 'app', path: '/campus', image: 'campus',
+        site: 'app', path: '/campus', image: 'campus-app',
         title: 'Campus: student prices and tasks',
         description: 'Verify your college once for student prices on shows and tasks that earn NB points. For brands, organisers and fests too.',
     },
     // One ambassador programme, internship or crew call, shared as a link (/campus/apply/:id).
     'campus-program': {
-        site: 'app', path: '/campus/apply/:id', image: 'campus',
+        site: 'app', path: '/campus/apply/:id', image: 'campus-apply',
         title: 'Apply on Newbi Campus',
         description: 'Open to college students. See what it pays and what you’ll do, and apply on Newbi.',
     },

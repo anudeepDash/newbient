@@ -114,6 +114,9 @@ const reentryInApp = (d) => ({ title: reentryTitle(d, 60), message: reentryBody(
 /* Campus programmes: "You're in: Design intern at Fizz", or for an ambassador "You're Fizz's ambassador". */
 const yoursIs = (d, cut = (v) => v) => { const w = programWords({ ...d, brand: cut(d.brand, 30), role: cut(d.role || '', 30) }); return w.tag === 'Ambassador' ? `You’re ${w.is}` : `You’re in: ${w.is}`; };
 const aRole = (d) => ({ Ambassador: 'an ambassador', Intern: 'an intern', Crew: 'on the crew' })[programWords(d).tag];
+const campusTaskButton = (d) => (d.task ? [{ index: 0, param: d.task }] : [{ index: 0, param: 'all' }]);
+// '2027-01-20' → '20 Jan 2027'.
+const plainDay = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 const thanksFor = (d) => { const w = programWords(d); return w.tag === 'Ambassador' ? `Thank you for being ${w.is}.` : `Thank you for your work: ${w.is}.`; };
 
 export const EVENTS = {
@@ -356,20 +359,25 @@ export const EVENTS = {
         push: (d) => ({ title: `Tomorrow: ${short(d.eventName || 'your show', 34)}`, body: `${join(clock12(d.time), d.venue) || 'See the details'}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
         inApp: (d) => ({ title: `Tomorrow: ${d.eventName || 'your show'}`, message: `${join(clock12(d.time), d.venue) || 'See the details'}. You asked us to remind you.`, type: 'ticket', link: `/shows/${d.showId}` }),
     },
-    // Newbi Campus (api/_lib/campus.js): in the app and as a push, no WhatsApp or email.
+    // Newbi Campus (api/_lib/campus.js): in the app, as a push and, once Meta approves each template, on WhatsApp. No email.
+    // campus-news and a "not this time" stay off WhatsApp: news is marketing, and a no is quieter in the app.
     'campus-verified': {
+        whatsapp: { mode: 'optional', template: () => 'campus_verified', build: (d) => ({ bodyParams: [firstName(d.name), short(d.college || 'Your college', 80), plainDay(d.until) || 'See Campus'] }) },
         push: () => ({ title: 'You’re verified', body: 'Your Campus tab is open.', link: '/campus', tag: 'campus' }),
         inApp: (d) => ({ title: 'You’re verified', message: `${d.college || 'Your college'} is confirmed. Your Campus tab is open.`, type: 'info', link: '/campus' }),
     },
     'campus-again': {
+        whatsapp: { mode: 'optional', template: () => 'campus_id_again', build: (d) => ({ bodyParams: [firstName(d.name), short(d.reason || 'See the note in Campus', 300)] }) },
         push: (d) => ({ title: 'About your student ID', body: short(d.reason, 120), link: '/campus', tag: 'campus' }),
         inApp: (d) => ({ title: 'About your student ID', message: d.reason, type: 'info', link: '/campus' }),
     },
     'campus-task-done': {
+        whatsapp: { mode: 'optional', template: () => 'campus_task_approved', build: (d) => ({ bodyParams: [firstName(d.name), short(d.title || 'Your task', 80), join(d.points ? `${d.points} NB points added` : '', d.badge ? `New badge: ${d.badge}` : '') || 'Approved'] }) },
         push: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', body: join(short(d.title, 90), d.badge ? `New badge: ${d.badge}` : ''), link: d.badge ? '/campus/badges' : '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: d.points ? `+${d.points} NB points` : 'Task approved', message: join(d.title, d.badge ? `New badge: ${d.badge}` : ''), type: 'info', link: d.badge ? '/campus/badges' : '/campus' }),
     },
     'campus-task-again': {
+        whatsapp: { mode: 'optional', template: () => 'campus_task_changes', build: (d) => ({ bodyParams: [firstName(d.name), short(d.title || 'Your task', 80), short(d.note || 'See the note in Campus', 300)], buttons: campusTaskButton(d) }) },
         push: (d) => ({ title: `Send it again: ${short(d.title, 30)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: `Send it again: ${d.title}`, message: d.note, type: 'info', link: '/campus' }),
     },
@@ -380,6 +388,7 @@ export const EVENTS = {
     },
     // Ambassadors, interns and event crew (words in src/lib/campusRoles.js).
     'campus-ambassador-yes': {
+        whatsapp: { mode: 'optional', template: () => 'campus_selected', build: (d) => ({ bodyParams: [firstName(d.name), short(programWords(d).is, 80), plainDay(d.ends) || 'See Campus', short(d.note || 'See what’s first in Campus.', 300)] }) },
         push: (d) => ({ title: yoursIs(d, short), body: 'See what’s first in Campus.', link: '/campus', tag: 'campus-ambassador' }),
         inApp: (d) => ({ title: yoursIs(d), message: d.note || 'Their logo is on your Campus ID, and their tasks show up in Campus.', type: 'info', link: '/campus' }),
     },
@@ -387,14 +396,17 @@ export const EVENTS = {
         inApp: (d) => ({ title: `${d.brand}: not this time`, message: d.note || 'The places went to others. New ones open in Campus.', type: 'info', link: '/campus' }),
     },
     'campus-ambassador-off': {
+        whatsapp: { mode: 'optional', template: () => 'campus_role_ended', build: (d) => ({ bodyParams: [firstName(d.name), short(programWords(d).is, 80), short(d.note || 'See the note in Campus', 300)] }) },
         push: (d) => ({ title: `${short(d.brand, 30)}: you’re no longer ${aRole(d)}`, body: short(d.note, 120), link: '/campus', tag: 'campus-ambassador' }),
         inApp: (d) => ({ title: `${d.brand}: you’re no longer ${aRole(d)}`, message: d.note, type: 'info', link: '/campus' }),
     },
     'campus-ambassador-task': {
+        whatsapp: { mode: 'optional', template: () => 'campus_new_task', build: (d) => ({ bodyParams: [firstName(d.name), short(d.brand, 60), short(d.title || 'New task', 80), plainDay(d.ends) || 'See the task'], buttons: campusTaskButton(d) }) },
         push: (d) => ({ title: `New from ${short(d.brand, 40)}`, body: short(d.title, 90), link: '/campus', tag: 'campus-task' }),
         inApp: (d) => ({ title: `New from ${d.brand}`, message: d.title, type: 'info', link: '/campus' }),
     },
     'campus-certificate': {
+        whatsapp: { mode: 'optional', template: () => 'campus_certificate_ready', build: (d) => ({ bodyParams: [firstName(d.name), short(programWords(d).is, 80), plainDay(d.ends) || 'See the certificate'], buttons: [{ index: 0, param: d.program }] }) },
         push: (d) => ({ title: 'Your certificate is ready', body: thanksFor(d), link: `/campus/certificate/${d.program}`, tag: 'campus-certificate' }),
         inApp: (d) => ({ title: 'Your certificate is ready', message: thanksFor(d), type: 'info', link: `/campus/certificate/${d.program}` }),
     },
