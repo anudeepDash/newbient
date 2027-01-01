@@ -6,7 +6,7 @@ import { firstName, isPresent } from '../layout.js';
  *           logo   their logo, at the top across from ours
  *           sections: [{ label, hint }], contact: { name, phone }         invite
  *           creatives: [{ title, image, version, group, caption, due }]         approval (the first six)
- *           report: { from, to, note, main: { value, label, cost }, days: [numbers], stats: [{ label, value }], more: [sentences] }   report
+ *           report: { from, to, note, main: { value, label, cost }, days: [numbers], stats: [{ label, value }], more: [sentences], files: [names] }   report
  *           invoices: [{ number, title, total, due, partPaid, dueDate, payOnline }], dueTotal }   invoice
  */
 const list = (items) => (Array.isArray(items) ? items : []).filter(Boolean);
@@ -75,6 +75,7 @@ const KINDS = {
                 ...list(r.more).map(p => ({ p })),
                 isPresent(r.note) ? { bubble: r.note, from: 'The Newbi team' } : null,
                 main ? null : { p: list(d.text).join(' ') },
+                list(r.files).length ? { title: 'To download', rows: list(r.files).map(name => [name, 'On your dashboard']) } : null,
             ],
             label: 'See the full report',
         };

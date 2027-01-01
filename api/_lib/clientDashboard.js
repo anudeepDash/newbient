@@ -40,7 +40,7 @@ import { contractState, contractTitle, contractParty, contractValue, CONTRACT_ST
 import { isTrip } from '../../src/lib/ticketing.js';
 import {
     cleanSections, CLIENT_MAX_PEOPLE, WORK_STATUSES, AD_PLATFORMS, clientType, CLIENT_TYPES, sectionsOf, latestVersion, creativeKind,
-    httpsLink, cleanAdRows, ticketSummary, explainAds, adTotals, adsByDay, resultWord, rupees, countWords, CLIENT_SECTIONS,
+    httpsLink, cleanAdRows, cleanBreakdowns, cleanExtras, hasAdNumbers, adGoals, ticketSummary, explainAds, adTotals, adsByDay, resultWord, rupees, countWords, CLIENT_SECTIONS,
 } from '../../src/lib/clientDashboard.js';
 
 export const CLIENT_ACTIONS = new Set([
@@ -208,7 +208,15 @@ const creativeView = (c) => ({
 
 const reportView = (r) => ({
     id: r.id, title: str(r.title, 160), platform: r.platform, from: r.from || '', to: r.to || '', resultLabel: str(r.resultLabel, 40),
-    reach: Number(r.reach) || 0, note: str(r.note, 3000), link: httpsLink(r.link), rows: r.rows || [], createdAt: r.createdAt || null,
+    reach: Number(r.reach) || 0, note: str(r.note, 3000), next: str(r.next, 3000), link: httpsLink(r.link), rows: r.rows || [], createdAt: r.createdAt || null,
+    breakdowns: r.breakdowns || {}, extras: r.extras || {},
+    files: (r.files || []).map(f => ({ id: str(f.id, 40), url: httpsLink(f.url), name: str(f.name, 160), type: str(f.type, 100), size: Number(f.size) || 0 })),
+});
+const MAX_REPORT_FILES = 5;
+const cleanReportFiles = (v) => (Array.isArray(v) ? v : []).slice(0, MAX_REPORT_FILES).map(f => {
+    const url = httpsLink(f?.url);
+    if (!url) throw bad('A report file didn’t upload. Remove it and add it again.', 'files');
+    return { id: idOk(f.id) ? String(f.id).slice(0, 40) : newId(), url, name: str(f.name, 160) || 'Report', type: str(f.type, 100), size: Math.max(0, Number(f.size) || 0) };
 });
 
 const newestFirst = (key) => (a, b) => String(b[key] || '').localeCompare(String(a[key] || ''));
@@ -289,12 +297,13 @@ const reportMail = (report) => {
     }[key] || null;
     const days = adsByDay(report).map(d => d[key] || 0);
     return {
-        from: report.from, to: report.to, note: str(report.note, 1200), main,
+        from: report.from, to: report.to, note: str(report.note, 1200), main, files: report.files.map(f => f.name),
         days: days.length <= MAIL_BARS ? days : [],
         stats: [
             { label: 'Spent', value: t.spend ? rupees(t.spend) : '' },
             { label: 'People reached', value: t.reach ? countWords(t.reach) : '' },
             { label: 'Times shown', value: t.impressions && key !== 'impressions' && !t.reach ? countWords(t.impressions) : '' },
+            ...adGoals(report).filter(g => g.kind !== 'link clicks').map(g => ({ label: g.kind.charAt(0).toUpperCase() + g.kind.slice(1), value: `${countWords(g.results)} (${rupees(g.cost)} each)` })),
             { label: 'Clicks', value: t.clicks && key !== 'clicks' ? countWords(t.clicks) : '' },
         ].filter(s => s.value),
         more: explainAds(report, null, { brief: true }),
@@ -648,21 +657,24 @@ const adminReport = async ({ db, body, caller, now, deps }) => {
         return {};
     }
     const rows = cleanAdRows(r.rows);
-    if (!rows.length) throw bad('Add the numbers first.', 'rows');
+    const files = cleanReportFiles(r.files);
+    // A finished report on its own is enough: the client downloads it.
+    if (!rows.length && !files.length) throw bad('Add the numbers or a report file first.', 'rows');
     const from = day(r.from);
     const to = day(r.to);
     if (!from || !to || from > to) throw bad('Choose the days this report covers.', 'from');
     const platform = Object.hasOwn(AD_PLATFORMS, r.platform) ? r.platform : 'other';
     const data = {
         title: str(r.title, 160) || `${AD_PLATFORMS[platform]} ads`, platform, from, to, rows, resultLabel: str(r.resultLabel, 40),
-        reach: Math.max(0, Math.round(Number(r.reach) || 0)), note: str(r.note, 3000), link: httpsLink(r.link), updatedAt: now,
+        reach: Math.max(0, Math.round(Number(r.reach) || 0)), note: str(r.note, 3000), next: str(r.next, 3000), link: httpsLink(r.link), updatedAt: now,
+        breakdowns: rows.length ? cleanBreakdowns(r.breakdowns) : {}, extras: rows.length ? cleanExtras(r.extras) : {}, files,
     };
     const rref = idOk(r.id) ? col.doc(String(r.id)) : col.doc();
     const old = await rref.get();
     if (idOk(r.id) && !old.exists) throw new ClientError(404, 'gone', 'This report was removed.');
     await rref.set({ ...data, createdAt: old.exists ? old.data().createdAt : now, createdBy: old.exists ? old.data().createdBy : caller.email });
     const report = reportView({ ...data, id: rref.id, createdAt: old.exists ? old.data().createdAt : now });
-    const emailed = body.tell ? await tellClient(deps, w, { kind: 'report', items: [data.title], text: explainAds(report), report: reportMail(report) }, { section: 'ads', key: `rep_${rref.id}_${now}` }) : null;
+    const emailed = body.tell ? await tellClient(deps, w, { kind: 'report', items: [data.title], text: hasAdNumbers(report) ? explainAds(report) : ['Your report is ready to read and download.'], report: reportMail(report) }, { section: 'ads', key: `rep_${rref.id}_${now}` }) : null;
     return { report, emailed };
 };
 

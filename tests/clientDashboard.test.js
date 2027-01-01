@@ -5,6 +5,7 @@ import { parseDelimited } from '../src/lib/outreach/importSheet.js';
 import clientMail from '../api/_lib/mail/templates/client-dashboard.js';
 import {
     CLIENT_SECTIONS, clientMenu, adsTableText, sectionsOf, readAdsTable, adTotals, explainAds, previousReport, ticketSummary, fillDays, clientTodos, driveFolderId, httpsLink, cellDate,
+    adGoals, campaignNames, compareAds, adFunnel, adHighlights, adHeadline, adSeries, clientUpdates,
 } from '../src/lib/clientDashboard.js';
 
 const T = (uid, email, extra = {}) => ({ uid, email, email_verified: true, ...extra });
@@ -295,6 +296,89 @@ describe('ads', () => {
         expect(cellDate('12/25/2026')).toBe('2026-12-25');
         expect(cellDate('Dec 5, 2026')).toBe('2026-12-05');
         expect(cellDate('hello')).toBe('');
+    });
+});
+
+describe('a full ad report', () => {
+    const META = [
+        ['Campaign name', 'Ad name', 'Age', 'Platform', 'Day', 'Reporting starts', 'Reporting ends', 'Results', 'Result indicator', 'Impressions', 'Amount spent (INR)', 'Link clicks', 'Website landing page views'],
+        ['Sale', 'Reel A', '25-34', 'instagram', '2026-12-01', '2026-12-01', '2026-12-02', '20', 'actions:offsite_conversion.fb_pixel_purchase', '4000', '400', '100', '60'],
+        ['Sale', 'Reel B', '18-24', 'audience_network', '2026-12-01', '2026-12-01', '2026-12-02', '10', 'actions:offsite_conversion.fb_pixel_purchase', '3000', '600', '50', '30'],
+        ['Sale', 'Reel A', '25-34', 'instagram', '2026-12-02', '2026-12-01', '2026-12-02', '10', 'actions:offsite_conversion.fb_pixel_purchase', '2000', '200', '50', '20'],
+    ];
+    it('adds up by day and campaign, and once more for each breakdown', () => {
+        const r = readAdsTable(META);
+        expect(r.rows).toHaveLength(2);
+        expect(adTotals(r)).toMatchObject({ spend: 1200, results: 40, clicks: 200 });
+        expect(r).toMatchObject({ resultLabel: 'purchases', from: '2026-12-01', to: '2026-12-02', extras: { landingViews: 110 } });
+        expect(r.breakdowns.ad.map(a => [a.name, a.spend, a.results])).toEqual([['Reel A', 600, 30], ['Reel B', 600, 10]].sort((a, b) => b[1] - a[1]));
+        expect(r.breakdowns.placement.map(p => p.name)).toEqual(['Instagram', 'Other apps']);
+        expect(adFunnel(r).map(s => s.value)).toEqual([9000, 200, 110, 40]);
+        expect(adHighlights(r)[0]).toMatchObject({ id: 'ad', title: 'Best ad: Reel A' });
+        expect(adHeadline(r)).toBe('Your ads were shown 9,000 times, and they brought 40 purchases.');
+    });
+    it('does not count subtotal rows twice', () => {
+        const all = ['Sale', 'All', 'All', 'All', '', '2026-12-01', '2026-12-02', '40', '', '9000', '1200', '200', '110'];
+        expect(adTotals(readAdsTable([META[0], all, ...META.slice(1)])).spend).toBe(1200);
+        // A row that is not the sum of the others is real money.
+        const real = ['Sale', 'Reel C', '', 'instagram', '2026-12-01', '2026-12-01', '2026-12-02', '1', '', '500', '90', '5', '2'];
+        expect(adTotals(readAdsTable([...META, real])).spend).toBe(1290);
+    });
+    it('refuses another currency, and says when results are of different kinds', () => {
+        expect(readAdsTable([['Campaign name', 'Amount spent (USD)', 'Impressions'], ['A', '10', '100']]).error).toContain('USD');
+        expect(readAdsTable([['Campaign', 'Currency code', 'Cost', 'Impr.'], ['A', 'AED', '10', '100']]).error).toContain('AED');
+        const two = readAdsTable([['Campaign name', 'Results', 'Result indicator', 'Amount spent (INR)', 'Impressions'], ['A', '5', 'actions:lead', '10', '100'], ['B', '900', 'reach', '10', '1000']]);
+        expect(two.mixed).toEqual(['leads', 'people reached']);
+        expect(two.resultLabel).toBe('');
+        // Leads and people reached are never added up.
+        expect(adTotals(two).results).toBe(0);
+        expect(adGoals(two).map(g => [g.kind, g.results, g.cost])).toEqual([['leads', 5, 2], ['people reached', 900, 0.01]]);
+        expect(explainAds(two)).toContain('5 leads, at ₹2 each.');
+    });
+    it('reads campaign names without the account’s shorthand', () => {
+        const names = campaignNames(['Brand | Sale - Video | SD: 03-12-2026', 'Brand | Leads', 'Brand | Sale - Video | SD: 07-12-2026', 'Agency | Sales | Brand']);
+        expect([...names.values()]).toEqual([{ name: 'Sale - Video', started: '2026-12-03' }, { name: 'Leads', started: '' }, { name: 'Sale - Video', started: '2026-12-07' }, { name: 'Agency, Sales, Brand', started: '' }]);
+        expect(campaignNames(['Diwali']).get('Diwali').name).toBe('Diwali');
+    });
+    it('takes the days from Google’s title lines', () => {
+        const text = 'Campaign report\n"December 1, 2026 - December 7, 2026"\nCampaign,Cost,Impr.,Conversions\nDiwali,500,1000,4\n';
+        expect(readAdsTable(parseDelimited(text))).toMatchObject({ from: '2026-12-01', to: '2026-12-07', google: true, resultLabel: 'conversions' });
+        expect(readAdsTable(parseDelimited(adsTableText(text))).rows).toHaveLength(1);
+    });
+    it('compares totals only over as many days', () => {
+        const make = (id, from, to, spend, results) => ({ id, platform: 'meta', from, to, rows: [{ spend, results, clicks: 0, impressions: 0 }] });
+        const week = make('b', '2026-12-08', '2026-12-14', 1000, 20);
+        expect(compareAds(week, make('a', '2026-12-01', '2026-12-07', 2000, 10))).toEqual({ spend: -50, results: 100, costPerResult: -75 });
+        expect(compareAds(week, make('a', '2026-11-01', '2026-11-30', 2000, 10))).toEqual({ costPerResult: -75 });
+        expect(compareAds(week, null)).toEqual({});
+    });
+    it('fills quiet days, and turns long reports into weeks', () => {
+        const rows = [{ date: '2026-12-02', spend: 5 }, { date: '2026-12-30', spend: 7 }];
+        const s = adSeries({ from: '2026-12-01', to: '2026-12-31', rows }, 'spend');
+        expect([s.unit, s.points.length, s.points[0].value]).toEqual(['day', 31, 0]);
+        const w = adSeries({ from: '2026-10-01', to: '2026-12-31', rows }, 'spend');
+        expect(w.unit).toBe('week');
+        expect(w.points.reduce((a, p) => a + p.value, 0)).toBe(12);
+        expect(w.points.at(-1).end).toBe('2026-12-31');
+    });
+    it('keeps the files, the breakdowns and the plan, and takes a report that is only a file', async () => {
+        const file = { url: 'https://x.test/report.pdf', name: 'December.pdf', type: 'application/pdf', size: 2000, by: 'x' };
+        const report = { ...readAdsTable(META), platform: 'meta', next: 'More of Reel A', files: [file] };
+        const saved = (await call('client-admin-report', { id: 'w1', op: 'save', report }, EDITOR)).body.report;
+        expect(saved).toMatchObject({ next: 'More of Reel A', files: [{ name: 'December.pdf', size: 2000 }], extras: { landingViews: 110 } });
+        const { view } = (await call('client-view', { id: 'w1' }, CLIENT)).body;
+        expect(view.reports[0].breakdowns.age).toHaveLength(2);
+        mails = [];
+        const only = await call('client-admin-report', { id: 'w1', op: 'save', tell: true, report: { platform: 'meta', from: '2026-12-01', to: '2026-12-31', files: [file] } }, EDITOR);
+        expect(only.statusCode).toBe(200);
+        const mail = JSON.stringify(clientMail(mails[0].data));
+        expect(mail).toContain('December.pdf');
+        expect(mail).not.toContain('undefined');
+        expect((await call('client-admin-report', { id: 'w1', op: 'save', report: { ...report, files: [{ url: 'javascript:alert(1)' }] } }, EDITOR)).statusCode).toBe(400);
+    });
+    it('lists what happened lately, newest first', () => {
+        const list = clientUpdates({ reports: [{ id: 'r', title: 'Dec ads', createdAt: '2026-12-20' }], creatives: [{ id: 'c', title: 'Poster', status: 'review', updatedAt: '2026-12-22', versions: [{ n: 2 }] }], messages: [{ id: 'm', from: 'client', text: 'x', at: '2026-12-25' }] });
+        expect(list.map(u => u.title)).toEqual(['Version 2 added', 'New ads report']);
     });
 });
 
