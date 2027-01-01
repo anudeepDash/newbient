@@ -43,6 +43,10 @@ import { PageBody } from './PageHeader';
 import Headline from './Headline';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
+import LayoutDashboard from '../../icons/layout-dashboard';
+import PartyPopper from '../../icons/party-popper';
+import { isAdminRole } from '../../constants/roles';
+import { newYearFor, replayNewYear } from '../newyear/season';
 import { isPresent } from '../../lib/present';
 import { usePublicFeed } from '../usePublicFeed';
 import { sizedImage } from '../../lib/image';
@@ -86,12 +90,16 @@ const ProfileDetails = () => {
 
     const whatsapp = usePublicFeed()?.contact?.whatsappCommunity;
     const shortcuts = [
+        // Staff: the way into the admin on phones, where the top bar doesn't carry it.
+        ...(isAdminRole(authUser?.role) ? [{ to: '/admin', icon: LayoutDashboard, label: 'Admin', hint: 'Run Newbi: sales, campaigns and people' }] : []),
         // Creator things first, community after.
         isCreator
             ? { to: appPath('/creator/profile'), icon: Zap, label: 'Creator profile', hint: 'Rates, bio and your Newbi ID' }
             : { to: appPath('/creator/apply'), icon: Zap, label: 'Become a Newbi creator', hint: 'Get your creator ID in 30 seconds' },
         { to: appPath('/explore'), icon: Compass, label: 'Explore', hint: 'Shows, guestlists and giveaways' },
         ...(isPresent(whatsapp) ? [{ href: whatsapp, external: true, icon: WhatsAppLogo, label: 'WhatsApp community', hint: 'First word on drops, guestlists and giveaways' }] : []),
+        // 1 to 7 January.
+        ...(newYearFor() ? [{ onClick: replayNewYear, icon: PartyPopper, label: 'New Year fireworks', hint: 'Play them again' }] : []),
         // The landing site is another page load (and another host in production), so a plain link.
         { href: landingUrl('/'), icon: Globe, label: 'newbi.live', hint: 'What we do, our work and contact' },
     ];
@@ -185,11 +193,11 @@ const ProfileDetails = () => {
 
                 <Panel label={t('Shortcuts')}>
                     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                        {shortcuts.map(({ to, href, external, icon: Icon, label, hint }) => {
-                            const Row = href ? 'a' : Link;
+                        {shortcuts.map(({ to, href, onClick, external, icon: Icon, label, hint }) => {
+                            const Row = href ? 'a' : onClick ? 'button' : Link;
                             return (
                             <li key={label}>
-                                <Row {...(href ? { href, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}) } : { to })} className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
+                                <Row {...(href ? { href, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}) } : onClick ? { type: 'button', onClick } : { to })} className={`flex w-full items-start text-left gap-3 px-4 py-3.5 transition-colors hover:bg-white dark:hover:bg-white/[0.08] ${ROW}`}>
                                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] text-gray-700 dark:bg-white/[0.08] dark:text-zinc-300"><Icon size={18} /></span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[15px] font-bold">{t(label)}</span>

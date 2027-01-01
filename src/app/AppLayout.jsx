@@ -30,7 +30,7 @@ import { useT } from '../i18n';
 /*
  * The app shell (app.newbi.live, or /app on localhost).
  *
- * Phones and tablets: a top bar (logo, streak and points, admin for staff, notification bell)
+ * Phones and tablets: a top bar (logo, streak, notification bell)
  * and a floating glass pill of tabs, both clear of the notch and home bar;
  * only the active tab shows its label.
  * Desktop (lg+): one top bar like the landing site's, with the tabs in the
@@ -42,6 +42,9 @@ const Logo = ({ className }) => (
     <NewbiLogo className={cn('w-auto', className)} />
 );
 
+// Every icon in the top bar looks the same: no pills, no fills.
+const BAR_ICON = 'relative h-11 w-11 items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-black/[0.04] active:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:active:bg-white/10';
+
 const BellButton = ({ count, onClick, className }) => {
     const t = useT();
     return (
@@ -49,11 +52,11 @@ const BellButton = ({ count, onClick, className }) => {
         type="button"
         onClick={onClick}
         aria-label={count ? t('Notifications, {count} unread', { count }) : t('Notifications')}
-        className={cn('relative flex h-11 w-11 items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-black/[0.04] active:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:active:bg-white/10', className)}
+        className={cn(BAR_ICON, 'flex', className)}
     >
         <Bell size={20} />
         {count > 0 && (
-            <span className="absolute right-1.5 top-1.5 min-w-[18px] rounded-full bg-neon-pink px-1 text-center text-[10px] font-black leading-[18px] text-black ring-2 ring-[#f4f4f1] dark:ring-[#050608]">
+            <span className="absolute right-0.5 top-1 min-w-[16px] rounded-full bg-neon-pink px-1 text-center text-[10px] font-black leading-[16px] text-black ring-2 ring-[#f4f4f1] dark:ring-[#050608]">
                 {count > 9 ? '9+' : count}
             </span>
         )}
@@ -167,27 +170,18 @@ const AppLayout = () => {
                         })}
                     </nav>
                     <div className="flex items-center lg:flex-1 lg:justify-end">
-                        <PointsChip className="mr-1.5" note={onTabPage} />
+                        {/* Phones: the streak and the bell, nothing else. Admin, the theme and the New Year
+                            replay are on You; desktop has room for the first two here as well. */}
+                        <PointsChip note={onTabPage} />
                         {isStaff && (
                             // Staff only: into the admin (admin.newbi.live in production).
-                            <Link
-                                to="/admin"
-                                aria-label={t('Open admin')}
-                                className="mr-1 flex h-9 items-center gap-2 rounded-full bg-white/70 px-1 font-heading text-[13px] font-bold text-gray-900 ring-1 ring-inset ring-black/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors hover:bg-white dark:bg-white/[0.08] dark:text-white dark:ring-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:bg-white/[0.12]"
-                            >
-                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neon-green text-black"><LayoutDashboard size={14} strokeWidth={2.4} /></span>
-                                <span className="hidden pr-2.5 sm:max-lg:inline">{t('Admin')}</span>
+                            <Link to="/admin" aria-label={t('Open admin')} title={t('Admin')} className={cn(BAR_ICON, 'hidden lg:flex')}>
+                                <LayoutDashboard size={19} />
                             </Link>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => toggleTheme()}
-                            aria-label={isDark ? t('Light mode') : t('Dark mode')}
-                            className="hidden h-11 w-11 items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-black/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.06] sm:flex"
-                        >
+                        <button type="button" onClick={() => toggleTheme()} aria-label={isDark ? t('Light mode') : t('Dark mode')} className={cn(BAR_ICON, 'hidden lg:flex')}>
                             {isDark ? <Sun size={19} /> : <Moon size={19} />}
                         </button>
-                        <NewYear auto={onTabPage} />
                         <BellButton count={unreadCount} onClick={() => setBellOpen(true)} />
                     </div>
                 </div>
@@ -262,6 +256,7 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
+            <NewYear auto={onTabPage} />
         </div>
     );
 };
