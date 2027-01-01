@@ -151,7 +151,7 @@ describe('guestlist email', () => {
     it('thanks them for completing the campaign and gives the name on the list', () => {
         const mail = render('campaign-ticket', { name: 'Riya Sharma', campaignTitle: 'Bacardi NH7 Hype', eventName: 'NH7 Weekender', qty: 3, guestlist: true });
         expect(mail.subject).toBe("You're on the guestlist for NH7 Weekender · Bacardi NH7 Hype");
-        expect(mail.text).toContain('thank you for completing the Bacardi NH7 Hype campaign');
+        expect(mail.text).toContain('Thank you for completing the Bacardi NH7 Hype campaign');
         expect(mail.text).toContain('Name on the list: Riya Sharma + 2');
         expect(mail.text).not.toContain('Pass code');
     });

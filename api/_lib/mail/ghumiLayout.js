@@ -120,10 +120,10 @@ ${hasCta ? pill(ctaHref, model.cta.label, { bg: C.lime, fg: C.ink, block: true }
 </td></tr>
 <tr><td class="g-foot" align="center" style="padding:8px 30px 34px;text-align:center">
 <p style="margin:0 0 14px;font-family:${FONT};font-size:20px;font-weight:800;letter-spacing:-0.6px;text-transform:lowercase;color:${C.cobalt}">let&rsquo;s roam together<span style="color:${C.bubblegum}">.</span></p>
-<p style="margin:0 0 16px;font-family:${BODY};font-size:13px;line-height:1.7;font-weight:600;color:${C.ink}"><a href="mailto:hello@ghumighumiindia.com" style="color:${C.ink};text-decoration:underline">hello@ghumighumiindia.com</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://instagram.com/ghumighumiindia" target="_blank" style="color:${C.ink};text-decoration:underline">@ghumighumiindia</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://ghumighumiindia.com" target="_blank" style="color:${C.ink};text-decoration:underline">ghumighumiindia.com</a></p>
+<p style="margin:0 0 16px;font-family:${BODY};font-size:13px;line-height:1.7;font-weight:600;color:${C.ink}"><a href="mailto:hello@ghumighumiindia.com" style="color:${C.ink};text-decoration:underline">hello@ghumighumiindia.com</a>&nbsp;&nbsp;· <a href="https://instagram.com/ghumighumiindia" target="_blank" style="color:${C.ink};text-decoration:underline">@ghumighumiindia</a>&nbsp;&nbsp;· <a href="https://ghumighumiindia.com" target="_blank" style="color:${C.ink};text-decoration:underline">ghumighumiindia.com</a></p>
 ${isPresent(model.reason) ? `<p style="margin:0 auto 10px;max-width:440px;font-family:${BODY};font-size:12px;line-height:1.6;color:${C.muted}">${esc(model.reason)}</p>` : ''}
 <p style="margin:0 auto 10px;max-width:440px;font-family:${BODY};font-size:12px;line-height:1.6;color:${C.muted}">Ghumi Ghumi India trips are booked and paid for through <a href="${esc(origin)}" target="_blank" style="color:${C.muted};font-weight:700">Newbi</a>.</p>
-<p style="margin:0;font-family:${BODY};font-size:12px;line-height:1.6;color:${C.muted}">${footLinks.map(([text, href]) => `<a href="${esc(href)}" target="_blank" style="color:${C.muted};text-decoration:underline">${esc(text)}</a>`).join('&nbsp;&nbsp;·&nbsp;&nbsp;')}&nbsp;&nbsp;·&nbsp;&nbsp;© ${year} Ghumi Ghumi India</p>
+<p style="margin:0;font-family:${BODY};font-size:12px;line-height:1.6;color:${C.muted}">${footLinks.map(([text, href]) => `<a href="${esc(href)}" target="_blank" style="color:${C.muted};text-decoration:underline">${esc(text)}</a>`).join('&nbsp;&nbsp;· ')}&nbsp;&nbsp;· © ${year} Ghumi Ghumi India</p>
 </td></tr>
 </table>
 </td></tr>

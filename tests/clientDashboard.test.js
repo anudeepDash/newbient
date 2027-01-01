@@ -338,7 +338,7 @@ describe('small rules', () => {
         const paid = JSON.stringify(clientMail({ kind: 'invoice', client: 'Brand', items: ['NB-1'], invoices: [{ number: 'NB-1', total: '₹500', due: '', payOnline: false }] }));
         expect(paid).toContain('Paid in full');
         expect(paid).toContain('See the invoice');
-        const days = (from, to) => clientMail({ kind: 'report', client: 'Brand', report: { from, to, main: { value: '4', label: 'clicks' } } }).blocks[0].card.label;
+        const days = (from, to) => clientMail({ kind: 'report', client: 'Brand', report: { from, to, main: { value: '4', label: 'clicks' } } }).blocks[0].figure.label;
         expect(days('2026-12-01', '2026-12-07')).toContain('1 to 7 Dec 2026');
         expect(days('2026-12-28', '2027-01-03')).toContain('28 Dec 2026 to 3 Jan 2027');
     });

@@ -1,4 +1,4 @@
-import { firstName } from '../layout.js';
+import { hi } from './shared.js';
 
 /** data: { name, dashboardUrl, cityGroupName, cityGroupUrl } */
 export default (data = {}) => ({
@@ -6,12 +6,14 @@ export default (data = {}) => ({
     kind: 'transactional',
     subject: 'Your Newbi creator profile is approved',
     preheader: 'You can apply to brand campaigns from today. Here is how it works.',
-    eyebrow: 'Creators',
-    title: `Welcome to Newbi Creators, ${firstName(data.name)}`,
+    client: 'Creators',
+    before: hi(data.name),
+    title: 'You’re a Newbi creator.',
+    word: 'creator',
     blocks: [
-        { p: "We've reviewed your profile and approved it. From now on, brand campaigns in your city show up on your creator dashboard, and you can apply to any of them." },
-        { title: 'How campaigns work', steps: [
-            ['Apply', 'Open a campaign, read the brief and send your application.'],
+        { panel: { art: 'top-approved', label: 'Your profile', big: 'Approved', line: 'Apply to campaigns from today' } },
+        { title: 'How campaigns work', numbered: true, lines: [
+            ['Apply', 'Brand campaigns in your city show up on your dashboard. Open one, read the brief and apply.'],
             ['Get shortlisted', 'We pick creators for each campaign with the brand. If you are picked, we tell you by email and in the app.'],
             ['Post and submit', 'Share your content, then submit the link in the campaign.'],
         ] },

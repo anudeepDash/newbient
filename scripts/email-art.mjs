@@ -10,15 +10,31 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { COLORS } from '../api/_lib/mail/posterLayout.js';
+import { ART, COLORS } from '../api/_lib/mail/posterLayout.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'public/brand/email');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 // A panel has a `picture`, or an `icon` from src/icons with its `accent`.
-const PANELS = {
-    'top-campus': { color: COLORS.yellow, picture: path.join(root, 'src/assets/campus/campus.webp'), word: 'CAMPUS' },
-};
+const PANELS = Object.fromEntries(Object.entries({
+    'top-campus': { picture: path.join(root, 'src/assets/campus/campus.webp'), word: 'CAMPUS' },
+    'top-ticket': { icon: 'ticket', accent: COLORS.pink, word: 'TICKET' },
+    'top-list': { icon: 'clipboard-check', accent: COLORS.yellow, word: 'GUESTLIST' },
+    'top-void': { icon: 'ticket-x', accent: COLORS.yellow, word: 'NOT VALID' },
+    'top-paid': { icon: 'receipt-indian-rupee', accent: COLORS.yellow, word: 'PAID' },
+    'top-payout': { icon: 'wallet', accent: COLORS.sky, word: 'PAYOUT' },
+    'top-creators': { icon: 'camera', accent: COLORS.yellow, word: 'CREATORS' },
+    'top-approved': { icon: 'badge-check', accent: COLORS.green, word: 'APPROVED' },
+    'top-changes': { icon: 'pencil', accent: COLORS.yellow, word: 'CHANGES' },
+    'top-key': { icon: 'key-round', accent: COLORS.yellow, word: 'ACCOUNT' },
+    'top-welcome': { icon: 'party-popper', accent: COLORS.pink, word: 'WELCOME' },
+    'top-gift': { icon: 'gift', accent: COLORS.yellow, word: 'GIVEAWAY' },
+    'top-group': { icon: 'messages-square', accent: COLORS.green, word: 'JOIN IN' },
+    'top-rate': { icon: 'star', accent: COLORS.pink, word: 'HOW WAS IT' },
+    'top-mail': { icon: 'mail-open', accent: COLORS.pink, word: 'HELLO AGAIN' },
+}).map(([name, p]) => [name, { ...p, color: COLORS[ART[name]] }]));
+// Names after the command draw only those.
+const only = process.argv.slice(2);
 
 const icons = [...new Set(Object.values(PANELS).map(p => p.icon).filter(Boolean))];
 const built = await build({
@@ -50,6 +66,7 @@ const shoot = (name, html, w, h) => {
 };
 
 for (const [name, p] of Object.entries(PANELS)) {
+    if (only.length && !only.includes(name)) continue;
     const rows = [0, 1].map(i => `<div style="white-space:nowrap;font-weight:900;font-size:54px;line-height:56px;letter-spacing:-2px;margin-left:${i ? -150 : -40}px">${`${p.word} `.repeat(8)}</div>`).join('');
     const art = p.picture
         ? `<img src="${pathToFileURL(p.picture).href}" style="position:absolute;left:50%;top:0;height:196px;transform:translateX(-50%)">`

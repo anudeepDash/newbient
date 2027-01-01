@@ -3,7 +3,7 @@ import { firstName, isPresent } from '../layout.js';
 /**
  * To a client's people, about their dashboard (api/_lib/clientDashboard.js).
  *   data: { kind: 'invite' | 'approval' | 'report' | 'message' | 'invoice', client, name, url, items: [titles], text,
- *           logo   their logo, on their card
+ *           logo   their logo, at the top across from ours
  *           sections: [{ label, hint }], contact: { name, phone }         invite
  *           creatives: [{ title, image, version, group, caption, due }]         approval (the first six)
  *           report: { from, to, note, main: { value, label, cost }, days: [numbers], stats: [{ label, value }], more: [sentences] }   report
@@ -31,7 +31,7 @@ const KINDS = {
         preheader: 'Follow the work, approve it and get updates in one place.',
         title: 'Your dashboard is ready.',
         blocks: [
-            { card: { name: d.client, logo: d.logo, big: 'Your work with Newbi', line: 'Client dashboard' } },
+            { figure: { label: 'Made for', big: d.client } },
             { p: 'Everything we’re doing for you, in one place. Anything waiting on you is at the top.' },
             { title: 'What’s inside', lines: list(d.sections).filter(s => s.label !== 'Messages').map(s => [s.label, s.hint]) },
             isPresent(d.contact?.name) ? { title: 'Who to ask', rows: [[d.contact.name, d.contact.phone || 'Your contact at Newbi']] } : null,
@@ -66,8 +66,8 @@ const KINDS = {
             title: 'Your ads report is in.',
             blocks: [
                 main ? {
-                    card: {
-                        name: d.client, logo: d.logo, label: when, big: `${main.value} ${main.label}`, line: main.cost ? `${main.cost} each` : '',
+                    figure: {
+                        label: when, big: `${main.value} ${main.label}`, line: main.cost ? `${main.cost} each` : '',
                         bars: r.days, barsNote: 'Day by day. The best day is green.',
                     },
                 } : null,
@@ -97,11 +97,11 @@ const KINDS = {
         return {
             subject: one ? `Invoice ${items[0]} from Newbi` : 'New invoices from Newbi',
             preheader: first?.due ? `${first.due} to pay${dayText(first.dueDate) ? ` by ${dayText(first.dueDate)}` : ''}.` : 'See what’s due and when.',
-            title: one ? 'Here’s your new invoice.' : `Here are ${items.length} new invoices.`,
+            title: one ? 'Your invoice is ready' : `${items.length} new invoices`,
             blocks: [
-                first ? { card: { name: d.client, logo: d.logo, label: first.due ? 'To pay' : 'Paid in full', big: first.due || first.total, line: first.due && dayText(first.dueDate) ? `by ${dayText(first.dueDate)}` : '' } } : null,
-                first ? { rows: [['Invoice', first.number], ['For', first.title], ['Invoice total', first.partPaid ? first.total : '']] } : null,
-                !first && invoices.length ? { card: { name: d.client, logo: d.logo, label: d.dueTotal ? 'To pay in all' : 'New', big: d.dueTotal || `${invoices.length} invoices` } } : null,
+                first ? { document: { kind: first.title || 'Invoice', name: `${first.number}.pdf`, meta: [!first.due ? 'Paid in full' : dayText(first.dueDate) ? `Due ${dayText(first.dueDate)}` : ''], url: d.url, label: 'Open invoice' } } : null,
+                first ? { rows: [['Billed to', d.client], ['Invoice total', first.partPaid ? first.total : '']], sum: first.due ? ['To pay', first.due] : ['Paid', first.total] } : null,
+                !first && invoices.length ? { figure: { label: d.dueTotal ? 'To pay in all' : 'New', big: d.dueTotal || `${invoices.length} invoices` } } : null,
                 !first ? { rows: (invoices.length ? invoices.slice(0, 8) : items.slice(0, 8).map(number => ({ number, due: 'See it on your dashboard' }))).map(i => [i.number, [i.due || 'Paid', i.due && dayText(i.dueDate) ? `by ${dayText(i.dueDate)}` : ''].filter(Boolean).join(' ')]) } : null,
             ],
             label: pay ? 'See and pay' : one ? 'See the invoice' : 'See the invoices',
@@ -115,8 +115,10 @@ export default (data = {}) => {
     return {
         sender: 'official',
         kind: 'transactional',
-        look: 'client',
-        client: ['approval', 'message'].includes(d.kind) ? d.client : '',
+        look: d.kind === 'invoice' ? 'paper' : 'client',
+        // The invite says the name big, so only their logo sits at the top.
+        client: d.kind === 'invite' ? '' : d.client,
+        logo: d.logo,
         before: isPresent(d.name) ? `Hi ${firstName(d.name)}.` : '',
         ...mail,
         cta: { label, url: d.url || '/client' },

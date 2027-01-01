@@ -1,4 +1,5 @@
-import { firstName, formatDate } from '../layout.js';
+import { formatDate } from '../layout.js';
+import { hi, top } from './shared.js';
 
 /**
  * The campaign's details for one creator, sent by the team from Outreach → Message → Email details
@@ -19,19 +20,21 @@ export default (data = {}) => {
         kind: 'transactional',
         subject: `Your campaign details: ${title}`,
         preheader: `What you'll post, by when${r ? ', and what you get' : ''}, for ${title}.`,
-        eyebrow: 'Campaign details',
-        title: `You're on ${title}`,
-        hero: data.image ? { url: data.image, alt: title } : null,
+        client: 'Creators',
+        before: hi(data.name),
+        title: 'Here’s your campaign.',
+        word: 'campaign',
         blocks: [
-            { p: `Hi ${firstName(data.name)}, this confirms your place in ${title}${data.brand ? ` with ${data.brand}` : ''}. Here are the details, so you have them in writing.` },
-            { quote: data.note },
-            { details: [['Campaign', title], ['Brand', data.brand], ['City', data.city]] },
-            ev ? { details: [['Event', ev.name], ['Date', ev.date ? formatDate(ev.date) : ''], ['Time', ev.time], ['Venue', ev.venue]], title: 'Event' } : null,
-            r ? { details: [['Reward', r.reward], ['Payout', r.payout], ['Passes', r.passes]], title: 'What you get' } : null,
+            { panel: { ...top(data.image, title, 'top-creators'), label: data.brand, big: title, line: data.city } },
+            { p: `This confirms your place in ${title}${data.brand ? ` with ${data.brand}` : ''}. Here are the details, so you have them in writing.` },
+            { bubble: data.note, from: 'The Newbi team' },
             tasks.length ? {
                 title: 'What to post',
-                steps: tasks.map(t => [t.title, [t.due ? `Due ${day(t.due)}.` : '', t.summary].filter(Boolean).join(' ') || 'Details in the app.']),
+                numbered: true,
+                lines: tasks.map(t => [t.title, [t.due ? `Due ${day(t.due)}.` : '', t.summary].filter(Boolean).join(' ') || 'Details in the app.']),
             } : null,
+            r ? { title: 'What you get', rows: [['Reward', r.reward], ['Payout', r.payout], ['Passes', r.passes]] } : null,
+            ev ? { title: 'The event', rows: [['Event', ev.name], ['Date', ev.date ? formatDate(ev.date) : ''], ['Time', ev.time], ['Venue', ev.venue]] } : null,
             data.groupLink ? { p: 'Briefs, dates and any changes are shared in the campaign WhatsApp group.' } : null,
             data.groupLink ? { button: { label: 'Join the WhatsApp group', url: data.groupLink } } : null,
             { note: 'Questions, or something here doesn’t match what you agreed? Reply to this email and the Newbi team will sort it out.' },

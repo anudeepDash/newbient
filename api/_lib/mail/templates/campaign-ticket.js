@@ -1,4 +1,5 @@
-import { firstName, formatDate } from '../layout.js';
+import { formatDate } from '../layout.js';
+import { hi, top } from './shared.js';
 
 /**
  * A ticket sent to a creator for their campaign (Newbi QR pass, a link from
@@ -24,16 +25,26 @@ const listName = (data) => {
     return `${String(data.name || '').trim() || 'Your name'}${extra ? ` + ${extra}` : ''}`;
 };
 
-const details = (data) => [
-    ['Event', data.eventName],
-    ['Date', data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) })],
-    ['Time', data.time],
+/* The bright block: the event, or the name to give when it's a guestlist place. */
+const ticket = (data, line) => ({
+    panel: {
+        ...top(data.image, data.eventName || data.campaignTitle, data.guestlist ? 'top-list' : 'top-ticket'),
+        ...(data.guestlist
+            ? { label: 'Name on the list', big: listName(data), line: data.eventName }
+            : { label: [data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) }), data.time].filter(Boolean).join(', '), big: data.eventName || data.campaignTitle || 'Your event', line }),
+        code: data.ref,
+        codeLabel: 'Pass code',
+    },
+});
+
+const facts = (data) => [
+    ['Date', data.guestlist ? data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) }) : ''],
+    ['Time', data.guestlist ? data.time : ''],
     ['Box office', data.boxOffice],
     ['Venue', data.venue],
     ['Entry', ENTRY[data.entry]?.label],
     ['Category', data.upgradedTo || data.tier],
-    data.guestlist ? ['Name on the list', listName(data)] : ['Tickets', Number(data.qty) > 1 ? data.qty : ''],
-    ['Pass code', data.ref],
+    ['Tickets', !data.guestlist && Number(data.qty) > 1 ? data.qty : ''],
 ];
 
 export default (data = {}) => {
@@ -44,15 +55,16 @@ export default (data = {}) => {
     const more = Number(data.qty) || 1;
     const shared = [
         Number(data.inPerson) > 0 && !noPass ? { p: `You already collected ${data.inPerson} ${Number(data.inPerson) === 1 ? 'pass' : 'passes'} in person. This QR pass is for ${more} more ${more === 1 ? 'person' : 'people'}.` } : null,
-        { details: details(data) },
+        { rows: facts(data) },
         entry,
-        { quote: data.note },
-        data.hasPdf ? { document: { kind: 'PDF', name: data.pdfFilename || 'ticket.pdf', meta: ['Attached to this email', data.eventName] } } : null,
+        { bubble: data.note, from: 'The Newbi team' },
+        data.hasPdf ? { file: { name: data.pdfFilename || 'ticket.pdf', line: 'Attached to this email' } } : null,
     ];
     const base = {
         sender: 'creators',
         kind: 'transactional',
-        hero: data.image ? { url: data.image, alt: data.eventName || data.campaignTitle || '' } : null,
+        client: 'Creators',
+        before: hi(data.name),
         cta: data.ticketUrl ? { label: data.guestlist ? 'View details' : data.confirmation ? 'View confirmation' : 'View ticket', url: data.ticketUrl } : null,
         reason: "You're getting this because you're part of a Newbi creator campaign.",
     };
@@ -63,13 +75,14 @@ export default (data = {}) => {
             ...base,
             subject: `Your ${day ? `${day} ` : ''}pass${data.eventName ? ` for ${data.eventName}` : ''}`,
             preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the entrance again.',
-            eyebrow: day || 'Another day',
-            title: `Your ${day ? `${day} ` : ''}pass is ready`,
+            title: `Your ${day ? `${day} ` : ''}pass is ready.`,
+            word: 'pass',
             blocks: [
+                ticket(data, day),
                 {
                     p: data.newCode
-                        ? `Hi ${firstName(data.name)}, here's a new pass${day ? ` for ${day}` : ''}${data.eventName ? ` of ${data.eventName}` : ''}. Show its QR code at the entrance to get in. Your earlier QR code no longer works, so use this one.`
-                        : `Hi ${firstName(data.name)}, your pass works again${day ? ` for ${day}` : ''}${data.eventName ? ` of ${data.eventName}` : ''}. Show the same QR code at the entrance to get in.`,
+                        ? `This is a new pass${day ? ` for ${day}` : ''}. Show its QR code at the entrance to get in. Your earlier QR code no longer works, so use this one.`
+                        : `Your pass works again${day ? ` for ${day}` : ''}. Show the same QR code at the entrance to get in.`,
                 },
                 ...shared,
             ],
@@ -80,10 +93,11 @@ export default (data = {}) => {
             ...base,
             subject: `You've been upgraded to ${data.upgradedTo}${data.eventName ? ` · ${data.eventName}` : ''}`,
             preheader: `Your ${what} is now ${data.upgradedTo}. All the details inside.`,
-            eyebrow: 'Upgrade',
-            title: `You've been upgraded to ${data.upgradedTo}`,
+            title: `You’re upgraded to ${data.upgradedTo}.`,
+            word: data.upgradedTo,
             blocks: [
-                { p: `Hi ${firstName(data.name)}, good news: your ${what}${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''} is now ${data.upgradedTo}${data.previousTier ? ` (was ${data.previousTier})` : ''}. ${noPass ? 'Nothing else to do' : 'Same pass and code, nothing else to do'}. Here are your details again.` },
+                ticket(data, `Now ${data.upgradedTo}`),
+                { p: `Your ${what}${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''} is now ${data.upgradedTo}${data.previousTier ? ` (was ${data.previousTier})` : ''}. ${noPass ? 'Nothing else to do' : 'Same pass and code, nothing else to do'}.` },
                 ...shared,
             ],
         };
@@ -93,10 +107,11 @@ export default (data = {}) => {
             ...base,
             subject: `You're on the guestlist${data.eventName ? ` for ${data.eventName}` : ''}${data.campaignTitle && data.campaignTitle !== data.eventName ? ` · ${data.campaignTitle}` : ''}`,
             preheader: `Thanks for completing the campaign. Your name is on the guestlist as ${listName(data)}.`,
-            eyebrow: 'Campaign guestlist',
-            title: "You're on the guestlist",
+            title: 'You’re on the guestlist.',
+            word: 'guestlist',
             blocks: [
-                { p: `Hi ${firstName(data.name)}, thank you for completing ${data.campaignTitle ? `the ${data.campaignTitle} campaign` : 'the campaign'}! As a thank-you, your name has been added to the guestlist${data.eventName ? ` for ${data.eventName}` : ''}.` },
+                ticket(data),
+                { p: `Thank you for completing ${data.campaignTitle ? `the ${data.campaignTitle} campaign` : 'the campaign'}! As a thank-you, your name has been added to the guestlist${data.eventName ? ` for ${data.eventName}` : ''}.` },
                 { p: "There's no ticket to download. You'll also find these details inside the campaign in the Newbi app." },
                 ...shared,
             ],
@@ -108,13 +123,14 @@ export default (data = {}) => {
             ? `You're confirmed${data.eventName ? ` for ${data.eventName}` : ''}${data.campaignTitle && data.campaignTitle !== data.eventName ? ` · ${data.campaignTitle}` : ''}`
             : `Your ticket${data.eventName ? ` for ${data.eventName}` : ''}${data.campaignTitle ? ` · ${data.campaignTitle}` : ''}`,
         preheader: data.hasPdf ? 'Your ticket is attached and in your campaign.' : `Your ${what} is ready in your campaign.`,
-        eyebrow: data.confirmation ? 'Campaign confirmation' : 'Campaign ticket',
-        title: data.confirmation ? "You're confirmed" : 'Your ticket is ready',
+        title: data.confirmation ? 'Your place is confirmed.' : 'Your ticket is ready.',
+        word: data.confirmation ? 'confirmed' : 'ticket',
         blocks: [
+            ticket(data, data.confirmation ? 'Confirmed' : data.hasPdf ? 'Attached to this email' : data.ticketUrl ? 'Open it with the button below' : ''),
             {
                 p: data.confirmation
-                    ? `Hi ${firstName(data.name)}, your place${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''} is confirmed. You'll find it inside the campaign in the Newbi app.`
-                    : `Hi ${firstName(data.name)}, here's your ticket${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''}. It's also inside the campaign in the Newbi app.`,
+                    ? `Your place${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''} is confirmed. You'll find it inside the campaign in the Newbi app.`
+                    : `This is for ${data.campaignTitle ? `the ${data.campaignTitle} campaign` : 'your campaign'}. It's also inside the campaign in the Newbi app.`,
             },
             ...shared,
         ],

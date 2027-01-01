@@ -36,6 +36,37 @@ describe('email layout', () => {
     });
 });
 
+describe('every email', () => {
+    const origin = 'https://www.newbi.live';
+
+    it('renders with nothing filled in, on the one design, with art that exists', async () => {
+        const { TEMPLATES } = await import('../api/_lib/mail/templates/index.js');
+        const { existsSync } = await import('node:fs');
+        for (const name of Object.keys(TEMPLATES)) {
+            const { html, text, subject } = render(name, {}, { origin });
+            expect(subject, name).toBeTruthy();
+            if (name !== 'campus-code') expect(html + text + subject, name).not.toMatch(/undefined|NaN|\[object/);
+            expect(html, name).toContain(name.startsWith('trip-') ? 'ghumi-logo-email' : 'newbi-logo-email');
+            [...html.matchAll(/https:\/\/www\.newbi\.live(\/brand\/[^"]+\.png)/g)].forEach(m => expect(existsSync(`public${m[1]}`), `${name} ${m[1]}`).toBe(true));
+        }
+    });
+
+    it('puts the QR code and its text code in the pass', () => {
+        const { html, text } = render('pass-confirmed', { name: 'Riya', eventName: '<b>Gig</b>', ref: 'NB-1' }, { origin });
+        expect(html).toContain('/api/qr?text=NB-1');
+        expect(html).not.toContain('<b>Gig');
+        expect(text).toContain('Pass code: NB-1');
+        expect(render('pass-confirmed', { mode: 'rsvp', ref: 'NB-1' }, { origin }).html).not.toContain('/api/qr');
+    });
+
+    it('adds up what was bought', () => {
+        const { text } = render('order-received', { items: [{ name: 'Gold', count: 2, price: 1999 }, { name: 'Child', count: 1, price: 0 }], totalAmount: 3998 }, { origin });
+        expect(text).toContain('Gold × 2: ₹3,998');
+        expect(text).toContain('Child: Free');
+        expect(text).toContain('Total: ₹3,998');
+    });
+});
+
 describe('creator group invite', () => {
     const base = { name: '{{first_name}}', city: 'Bengaluru', groupUrl: 'https://chat.whatsapp.com/abc' };
 

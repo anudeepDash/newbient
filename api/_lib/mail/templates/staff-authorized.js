@@ -4,18 +4,23 @@ const ROLE_LABELS = {
 };
 
 /** data: { role, adminUrl } */
-export default (data = {}) => ({
-    sender: 'security',
-    kind: 'transactional',
-    subject: 'You now have access to Newbi Admin',
-    preheader: `You've been given ${ROLE_LABELS[data.role] || data.role || 'staff'} access.`,
-    eyebrow: 'Staff access',
-    title: 'Your admin access is ready',
-    blocks: [
-        { p: 'You have been given access to the Newbi admin. Sign in with this email address to get started.' },
-        { details: [['Role', ROLE_LABELS[data.role] || data.role]] },
-        { note: "If you weren't expecting this, reply and let us know." },
-    ],
-    cta: { label: 'Open Newbi Admin', url: data.adminUrl || '/admin' },
-    reason: 'Security email from Newbi.',
-});
+export default (data = {}) => {
+    const role = ROLE_LABELS[data.role] || data.role || 'Staff';
+    return {
+        sender: 'security',
+        kind: 'transactional',
+        look: 'client',
+        client: 'Newbi Admin',
+        subject: 'You now have access to Newbi Admin',
+        preheader: `You've been given ${role} access.`,
+        before: 'You’re on the team.',
+        title: 'Your admin access is ready.',
+        blocks: [
+            { figure: { label: 'Your role', big: role } },
+            { p: 'Sign in with this email address to get started.' },
+            { note: 'If you weren’t expecting this, reply and let us know.' },
+        ],
+        cta: { label: 'Open Newbi Admin', url: data.adminUrl || '/admin' },
+        reason: 'Security email from Newbi.',
+    };
+};

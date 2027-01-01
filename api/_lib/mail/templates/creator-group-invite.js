@@ -1,4 +1,5 @@
-import { esc, firstName, isPresent, safeUrl } from '../layout.js';
+import { esc, isPresent, safeUrl } from '../layout.js';
+import { hi } from './shared.js';
 
 /**
  * An invite to a city's Newbi creator group on WhatsApp. Sent in bulk from the
@@ -19,14 +20,19 @@ export default (data = {}, ctx = {}) => {
         kind: 'marketing',
         subject: city ? `Your invite to the Newbi ${city} creator group` : 'Your invite to the Newbi creator group',
         preheader: `Paid brand campaigns, guestlist passes and meetups in ${where}, shared in the group first.`,
-        eyebrow: city ? `${city} creators` : 'Newbi Creators',
-        title: city ? `Join the ${city} creator group` : 'Join your city’s creator group',
+        client: 'Creators',
+        before: hi(data.name),
+        title: city ? `Join the ${city} creator group.` : 'Join your city’s creator group.',
+        word: 'group',
         blocks: [
-            { p: `Hi ${firstName(data.name, 'there')},` },
+            { panel: { art: 'top-group', label: 'Newbi creators in', big: city || 'Your city', line: 'On WhatsApp' } },
             isPresent(data.messageHtml) ? { html: data.messageHtml } : { p: isPresent(data.message) ? data.message : `Here’s your invite to the Newbi ${city ? `${city} ` : ''}creator group on WhatsApp.` },
-            { p: `We share paid brand campaigns, guestlist passes for shows and creator meetups in ${where} there first, and you can reach the Newbi team directly.` },
+            {
+                title: 'What gets shared there first',
+                lines: [['Paid brand campaigns', `For creators in ${where}.`], ['Guestlist passes', 'For shows near you.'], ['Creator meetups', 'And you can reach the Newbi team directly.']],
+            },
             { note: 'It’s free to join, and you can leave the group any time.' },
-            others.length ? { html: `<p style="margin:0">Not in ${esc(where)}? Join your city’s group instead: ${others.map(g => `<a href="${esc(g.url)}" target="_blank" style="color:#ffffff;font-weight:700;text-decoration:underline">${esc(g.city)}</a>`).join(' · ')}</p>` } : null,
+            others.length ? { html: `<p style="margin:0">Not in ${esc(where)}? Join your city’s group instead: ${others.map(g => `<a href="${esc(g.url)}" target="_blank">${esc(g.city)}</a>`).join(' · ')}</p>` } : null,
         ],
         cta: { label: city ? `Join the ${city} group` : 'Join the WhatsApp group', url: data.groupUrl },
         reason: `You're getting this because you're a Newbi creator${city ? ` in ${city}` : ''}.`,

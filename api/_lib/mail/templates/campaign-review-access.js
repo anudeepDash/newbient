@@ -9,12 +9,13 @@ export default (data = {}) => {
         sender: 'official',
         kind: 'transactional',
         look: 'client',
+        client: data.brand || '',
         subject: `You can now review “${title}” on Newbi`,
         preheader: 'Shortlist creators and approve their posts, from one link.',
         before: 'You’re in.',
         title: 'Pick your creators.',
         blocks: [
-            { card: { name: data.brand || 'Your brand', label: 'Campaign', big: title } },
+            { figure: { label: 'Campaign', big: title } },
             {
                 title: 'What you can do',
                 lines: [['Shortlist creators', 'See who applied and choose the ones you like.'], ['Approve posts', 'Watch their reels and posts, then approve them or ask for changes.']],

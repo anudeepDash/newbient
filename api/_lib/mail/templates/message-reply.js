@@ -5,12 +5,11 @@
 export default (data = {}) => ({
     sender: 'official',
     kind: 'transactional',
+    look: 'client',
     subject: data.subject || 'Re: your message to Newbi',
-    eyebrow: 'Reply',
     title: data.headerText || '',
     blocks: [
         { html: data.messageHtml },
     ],
-    signoff: false,
     reason: "You're getting this because you wrote to Newbi.",
 });
