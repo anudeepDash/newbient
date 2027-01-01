@@ -32,14 +32,16 @@ import { usePicks } from '../picks/usePicks';
 import { useShowListings } from '../shows/useShowListings';
 import { askNewbi } from '../explore/aiSearch';
 import { useVoiceSearch } from '../explore/useVoiceSearch';
-import { DATE_FILTERS, KINDS, PICKS, dateRange, daysWithItems, fromFeed, fromListing, fromShow, genresOf, inRange, isDayKey, matchesSearch, pickFeatured, usefulPicks } from '../explore/exploreItems';
+import { DATE_FILTERS, KINDS, PICKS, dateRange, daysWithItems, deckItems, fromFeed, fromListing, fromShow, genresOf, inRange, isDayKey, matchesSearch, usefulPicks } from '../explore/exploreItems';
 import { onePerTrip } from '../../lib/ticketing';
+import { concertsFirst } from '../../lib/showListings';
 
 /*
  * Explore: everything on at Newbi.
  * The top is the poster deck (explore/PosterDeck): the few to lead with, as a
  * stack you swipe through, with the headline beside it. Promoted first, then
- * pinned, then what's on sale.
+ * pinned, then what's on sale. Concerts and festivals come first in the deck and
+ * in every section; comedy, theatre, trips and the rest follow (owner, 2027-01-02).
  *
  * Under it, always, everything that's on, featured or not (explore/Listing):
  * at most three sections, and one line of filters once there are more than
@@ -144,8 +146,7 @@ const ExplorePage = () => {
         return { nearby: close, elsewhere: far, local: [...close, ...far] };
     }, [all, cityOn]);
     const byKind = useMemo(() => Object.fromEntries(KINDS.map(k => [k, local.filter(i => i.kind === k)])), [local]);
-    // The deck leads with what's near; other cities fill in only when there's little of that.
-    const featured = useMemo(() => (nearby.length > 2 ? pickFeatured(nearby, 6) : [...pickFeatured(nearby, 6), ...pickFeatured(elsewhere, 6)].slice(0, 6)), [nearby, elsewhere]);
+    const featured = useMemo(() => deckItems(nearby, elsewhere), [nearby, elsewhere]);
     // So little on that filters would be silly.
     const few = local.length <= 3;
 
@@ -198,9 +199,9 @@ const ExplorePage = () => {
     const inNearby = useMemo(() => new Set(nearby.map(i => i.key)), [nearby]);
     // The sections show what's near; with little of that, everything, near first.
     const base = nearby.length > 3 ? nearby : local;
-    const weekend = base.length > 8 ? base.filter(i => inRange(i, dateRange('weekend'))).slice(0, 10) : [];
+    const weekend = base.length > 8 ? concertsFirst(base.filter(i => inRange(i, dateRange('weekend')))).slice(0, 10) : [];
     const showWeekend = weekend.length > 2;
-    const rest = showWeekend ? base.filter(i => !weekend.includes(i)) : base;
+    const rest = concertsFirst(showWeekend ? base.filter(i => !weekend.includes(i)) : base);
     const otherCities = cities.filter(c => !cityOn || !isNear(c.name, cityOn));
     // What the date filter says, for the results line ("Sat 2 Jan", "This weekend").
     const dateLabel = dateKey === 'all' ? null
@@ -216,7 +217,7 @@ const ExplorePage = () => {
             <Headline before={cityOn ? t('What’s on near') : t('What’s on')} word={cityOn || t('everywhere')} onWord={() => setCityOpen(true)} wordLabel={t('Choose your city')} />
             {cityOn && local.length > 0 && !nearby.length
                 ? <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
-                : !filtering && <p className="mt-1.5 text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[15px] lg:mt-3">{t('Find shows around you, comedy to club nights.')}</p>}
+                : !filtering && <p className="mt-1.5 text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[15px] lg:mt-3">{t('Concerts, festivals and more around you.')}</p>}
         </div>
     );
 

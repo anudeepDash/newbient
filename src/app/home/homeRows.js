@@ -1,3 +1,7 @@
+import { isNear } from '../../lib/cityGeo';
+import { pickFeatured } from '../explore/exploreItems';
+import { concertsFirst, isConcert } from '../../lib/showListings';
+import { rankForHome, rankForYou } from '../../lib/taste';
 import { format } from 'date-fns';
 import { canSubmitTask } from '../../lib/creator/tasks';
 import { campaignStage } from '../cards';
@@ -78,8 +82,9 @@ export const leadFor = ({ tickets = [], campaigns = [], campus = null, ranked = 
     if (!ranked.length) return null;
     // Enough left over for the row below, or the lead is just the one. "Another one" goes through shows
     // sold elsewhere: the rest of ours stay in sight, at the front of the row below.
+    // Ones far away don't count: with little on near you, it all stays in sight.
     const [best, ...others] = ranked;
-    return { kind: 'show', pool: [best, ...(ranked.length > 5 ? others.filter(r => !r.item.ours).slice(0, 2) : [])] };
+    return { kind: 'show', pool: [best, ...(ranked.filter(r => r.here !== false).length > 5 ? others.filter(r => !r.item.ours).slice(0, 2) : [])] };
 };
 
 /* The next seven days: what you have on, what's due, and how many shows are on (`items`, already the ones near you). */
@@ -125,3 +130,31 @@ export const movesFor = ({ trips = [], campaigns = [], campus = [], lead = null,
 };
 
 export const dayText = (date) => (date ? format(date, 'EEE d MMM') : null);
+
+/*
+ * Which shows go where on Home, each once (owner, 2027-01-02).
+ *   ranked    what leads and "For you": our own concert, or else one the team pinned, goes
+ *             first of all; then concerts and festivals by fit, then the rest
+ *   featured  the other featured ones (ours, pinned, and paid placements, which say so).
+ *             Only with two or more: a row of one looks broken, so it joins the others
+ *   comingUp  what's left near you, with room kept for our own that concerts pushed down
+ */
+export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.now() }) => {
+    const nearby = i => !city || !i.city || isNear(i.city, city);
+    const marked = items.filter(i => i.to && (i.ours || i.featured || i.promoted));
+    const canLead = marked.filter(i => isConcert(i) && !i.promoted && i.onSale !== false);
+    const first = pickFeatured(canLead.filter(i => i.ours), 1)[0] || pickFeatured(canLead.filter(i => !i.ours && nearby(i)), 1)[0] || null;
+    const row = pickFeatured(marked.filter(i => i !== first), max);
+    const featured = row.length > 1 ? row : [];
+    const others = items.filter(i => i !== first && !featured.includes(i));
+    const ranked = [
+        ...(first ? rankForYou([first], { taste, city, now }) : []),
+        ...rankForHome(others.filter(i => i.to), { taste, city, max: max + 3, now }),
+    ].slice(0, max + 3);
+    const shown = new Set(ranked.map(r => r.item));
+    const rest = others.filter(i => !shown.has(i) && (i.ours || nearby(i)));
+    const kept = rest.filter(i => i.ours && !isConcert(i)).slice(0, 2);
+    const fill = rest.filter(i => !kept.includes(i));
+    const comingUp = concertsFirst([...concertsFirst([...fill.filter(i => i.ours), ...fill.filter(i => !i.ours)]).slice(0, 4 - kept.length), ...kept]);
+    return { ranked, featured, comingUp };
+};

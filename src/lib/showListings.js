@@ -45,5 +45,24 @@ const TYPE_WORDS = [['Comedy', /comed|stand-?up|open mic/i], ['Hip-hop', /hip.?h
 /* The types of show some words point to ("Punjabi hip-hop night" → Hip-hop, Punjabi). */
 export const typesIn = (text) => TYPE_WORDS.filter(([, re]) => re.test(String(text || ''))).map(([type]) => type);
 
+/*
+ * Concerts and festivals lead every list on Home and Explore; comedy, theatre, trips and
+ * the rest follow (owner, 2027-01-02). item: Explore's shape (app/explore/exploreItems).
+ * A listed show goes by its type, or by its title when that says nothing ("Other"). Our own
+ * shows and guestlists are music unless they say comedy or theatre.
+ */
+const NOT_MUSIC = ['Comedy', 'Theatre'];
+const MUSIC_WORDS = /concert|music|\bgig\b|\bband\b|\bdj\b|mehfil|orchestra|symphony/i;
+export const isConcert = (item = {}) => {
+    if (!['shows', 'guestlist'].includes(item.kind)) return false;
+    if (item.genre && item.genre !== 'Other') return !NOT_MUSIC.includes(item.genre);
+    const words = [item.title, item.category, ...(Array.isArray(item.words) ? item.words : [])].filter(Boolean).join(' · ');
+    const types = typesIn(words);
+    if (types.some(x => NOT_MUSIC.includes(x))) return false;
+    return !item.elsewhere || types.length > 0 || MUSIC_WORDS.test(words);
+};
+/* The same list with concerts and festivals ahead; otherwise in the order given. */
+export const concertsFirst = (items) => [...items.filter(isConcert), ...items.filter(i => !isConcert(i))];
+
 /* What someone can pick as their taste for the weekend note (api/_lib/weekendNote.js). */
 export const TASTES = [...SHOW_TYPES.filter(x => x !== 'Other'), 'Group trips'];

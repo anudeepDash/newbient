@@ -1,4 +1,4 @@
-import { SHOW_TYPES, typesIn } from './showListings.js';
+import { SHOW_TYPES, isConcert, typesIn } from './showListings.js';
 import { isNear } from './cityGeo.js';
 import { nicheKey, isCampaignCityMatch } from './constants.js';
 
@@ -15,7 +15,7 @@ import { nicheKey, isCampaignCityMatch } from './constants.js';
  *
  *   tasteFrom({ picks, passes, going, learned }) → { 'type:Techno': { weight, why }, … }
  *   rankForYou(items, { taste, city })           → [{ item, score, reason }]
- *   rankOursFirst(items, …)                      → the same, with our own ahead of the rest
+ *   rankForHome(items, …)                        → the same: concerts and festivals first, our own ahead in each
  *   rankCampaigns(campaigns, { creator, city })  → [{ campaign, reason, isNew }]
  *
  * An item is Explore's shape (app/explore/exploreItems), plus `words` (more text to
@@ -128,16 +128,27 @@ export const rankForYou = (items, { taste = {}, city = '', max = 6, now = Date.n
         pool.forEach((s, i) => { if (value(s) > value(pool[at]) || (value(s) === value(pool[at]) && when(s) < when(pool[at]))) at = i; });
         const [s] = pool.splice(at, 1);
         if (s.best) used.set(s.best, (used.get(s.best) || 0) + 1);
-        out.push({ item: s.item, score: s.score, reason: s.best ? { tag: s.best, why: taste[s.best].why } : null });
+        out.push({ item: s.item, score: s.score, here: s.near || s.liked >= 3, reason: s.best ? { tag: s.best, why: taste[s.best].why } : null });
     }
     return out;
 };
 
-/* Home's order: our own shows, trips and guestlists first, then shows sold on other apps, each ranked by fit. */
-export const rankOursFirst = (items, { max = 6, ...rest } = {}) => [
-    ...rankForYou(items.filter(i => i.ours), { ...rest, max, anywhere: true }),
-    ...rankForYou(items.filter(i => !i.ours), { ...rest, max }),
-].slice(0, max);
+/*
+ * Home's order: concerts and festivals, then everything else. In each, our own first
+ * (whatever the city), then shows sold on other apps, ranked by fit. Another city's shows
+ * only fill in, at the end, when there's hardly anything near.
+ */
+export const rankForHome = (items, { max = 6, ...rest } = {}) => {
+    const ranked = [true, false].flatMap((music) => {
+        const group = items.filter(i => isConcert(i) === music);
+        return [
+            ...rankForYou(group.filter(i => i.ours), { ...rest, max, anywhere: true }),
+            ...rankForYou(group.filter(i => !i.ours), { ...rest, max }),
+        ];
+    });
+    const here = ranked.filter(r => r.item.ours || r.here);
+    return [...here, ...(here.length < 3 ? ranked.filter(r => !here.includes(r)) : [])].slice(0, max);
+};
 
 /* ── Campaigns ── */
 

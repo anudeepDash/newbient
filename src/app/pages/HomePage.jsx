@@ -21,10 +21,10 @@ import { campaignCard, feedCard, isNewCampaign } from '../cards';
 import { useMyShows } from '../shows/useShowListings';
 import { usePicks } from '../picks/usePicks';
 import { useNearCity } from '../explore/useNearCity';
-import { genresOf, pickFeatured } from '../explore/exploreItems';
+import { genresOf } from '../explore/exploreItems';
 import { PosterGrid } from '../explore/Listing';
 import { useHomeItems } from '../home/useHomeItems';
-import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../home/homeRows';
+import { campaignRows, leadFor, movesFor, showShelves, ticketRows, weekDays } from '../home/homeRows';
 import Spotlight, { SpotlightSkeleton } from '../home/Spotlight';
 import WeekStrip from '../home/WeekStrip';
 import YourMove from '../home/YourMove';
@@ -39,7 +39,7 @@ import HomeCampus from '../campus/HomeCampus';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
-import { hasTaste, rankCampaigns, rankOursFirst, tasteFrom } from '../../lib/taste';
+import { hasTaste, rankCampaigns, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
 import { PageBody } from './PageHeader';
 import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel } from './parts';
@@ -58,17 +58,19 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   the rest of what's yours: your tickets and shows you're going to, and the campaigns
  *   waiting on us (home/Yours)
  *   creators: open campaigns, best fit first (niche, city, new)
+ *   Featured: our own shows and trips, ones the team pinned, and paid placements, which say
+ *   so; only when there are at least two, or the one joins the rows around it
  *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
  *   one line of text: that Home learns from what you open (once, home/LearnNote), else the
  *   weekend note on WhatsApp, until it's on
- *   Featured: shows sold elsewhere that the team pinned, and paid placements, which say so
  *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
  * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
  *   three cards in Your move, and a row of student prices and shows (campus/HomeCampus).
  *   everyone else: creator campaigns · the ways in · kinds of show to browse.
  * The WhatsApp community link lives in You, under Shortcuts, not here.
- * Our own (ticket sales, Ghumi Ghumi trips, guestlists) come first in every list and say
- * Featured; shows sold on other apps follow (owner, 2026-12-31).
+ * Concerts and festivals come first in every list, then everything else (owner, 2027-01-02).
+ * In each, our own (ticket sales, guestlists, Ghumi Ghumi trips) lead and say Featured, and
+ * Coming up always keeps room for our own that the concerts pushed down.
  * A thing shows once: what's in one section is left out of the ones below it.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
@@ -114,16 +116,9 @@ const HomePage = () => {
         // What you're already going to is under Your tickets.
         const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
         const left = items.filter(i => !have.has(i.title.toLowerCase()));
-        // Ours lead every list here, so only shows sold elsewhere have a row of their own for pinned and paid ones.
-        const isLead = i => !i.ours && (i.featured || i.promoted);
-        const best = rankOursFirst(left.filter(i => i.to && !isLead(i)), { taste, city: near.city, max: RAIL_MAX + 3 });
-        const shown = new Set(best.map(r => r.item.key));
         const nearby = i => !near.city || !i.city || isNear(i.city, near.city);
-        const rest = left.filter(i => !shown.has(i.key) && !isLead(i) && (i.ours || nearby(i)));
         return {
-            ranked: best,
-            featured: pickFeatured(left.filter(isLead), RAIL_MAX),
-            comingUp: [...rest.filter(i => i.ours), ...rest.filter(i => !i.ours)].slice(0, 4),
+            ...showShelves({ items: left, taste, city: near.city, max: RAIL_MAX }),
             week: items.filter(i => i.to && nearby(i)),
         };
     }, [items, tickets, taste, near.city]);
@@ -256,11 +251,11 @@ const HomePage = () => {
 
             {isCreator && campaignsSection}
 
+            {settled && cards(t('Featured'), featured, appPath('/explore'))}
             <div className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
                 {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}
             </div>
-            {settled && cards(t('Featured'), featured, appPath('/explore'))}
             {settled && comingUp.length > 0 && (
                 <section className="space-y-3">
                     <SectionHeader title={t('Coming up')} to={`${appPath('/explore')}?view=all`} />
