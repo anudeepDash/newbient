@@ -24,7 +24,7 @@ import { useNearCity } from '../explore/useNearCity';
 import { genresOf } from '../explore/exploreItems';
 import { PosterGrid } from '../explore/Listing';
 import { useHomeItems } from '../home/useHomeItems';
-import { campaignRows, leadFor, movesFor, showShelves, ticketRows, weekDays } from '../home/homeRows';
+import { campaignRows, leadFor, movesFor, showShelves, rowsBelow, ticketRows, weekDays } from '../home/homeRows';
 import Spotlight, { SpotlightSkeleton } from '../home/Spotlight';
 import WeekStrip from '../home/WeekStrip';
 import YourMove from '../home/YourMove';
@@ -61,18 +61,18 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  *   Featured: our own shows and trips, ones the team pinned, and paid placements, which say
  *   so; only when something else leads (they rotate in the lead otherwise), and with at least
  *   two, or the one joins the rows around it
- *   For you: shows ranked by what you like, each with the reason (home/ForYou, lib/taste)
+ *   For you: what matches your taste, featured ones too, soonest first, each with the reason,
+ *   then the best of the rest by date (home/ForYou, homeRows.rowsBelow, lib/taste)
  *   one line of text: that Home learns from what you open (once, home/LearnNote), else the
  *   weekend note on WhatsApp, until it's on
- *   Coming up: the rest near you, and everything of ours, as small posters · giveaways
+ *   Coming up: the soonest of the rest near you, in date order, as small posters · giveaways
  * A verified student gets Campus too, by how much it matters: the lead when it can't wait, up to
  *   three cards in Your move, and a row of student prices and shows (campus/HomeCampus).
  *   everyone else: creator campaigns · the ways in · kinds of show to browse.
  * The WhatsApp community link lives in You, under Shortcuts, not here.
- * Concerts and festivals come first in every list, then everything else (owner, 2027-01-02).
- * In each, our own (ticket sales, guestlists, Ghumi Ghumi trips) lead and say Featured, and
- * Coming up always keeps room for our own that the concerts pushed down.
- * A thing shows once: what's in one section is left out of the ones below it.
+ * Concerts and festivals are picked first, our own ahead (owner, 2027-01-02); For you and Coming up
+ * then run by date, and Coming up keeps room for our own trips.
+ * A thing shows once, except a featured show that fits your taste: it's in the lead and For you.
  * Home only points into the tabs; each thing lives in one tab (Explore, Creator, You).
  */
 
@@ -113,12 +113,13 @@ const HomePage = () => {
     const going = useMemo(() => items.filter(i => goingIds.some(id => i.key === `listing:${id}`)), [items, goingIds]);
     const taste = useMemo(() => tasteFrom({ picks, passes, going, learned }), [picks, passes, going, learned]);
     const tickets = useMemo(() => ticketRows({ passes, going }), [passes, going]);
-    const { ranked, featured, spotlight, comingUp: nextUp, week } = useMemo(() => {
+    const { ranked, featured, spotlight, left, week } = useMemo(() => {
         // What you're already going to is under Your tickets.
         const have = new Set(tickets.map(r => String(r.title || '').toLowerCase()));
         const left = items.filter(i => !have.has(i.title.toLowerCase()));
         const nearby = i => !near.city || !i.city || isNear(i.city, near.city);
         return {
+            left,
             ...showShelves({ items: left, taste, city: near.city, max: RAIL_MAX }),
             week: items.filter(i => i.to && nearby(i)),
         };
@@ -153,11 +154,10 @@ const HomePage = () => {
     // A student's own things can lead, so a show waits until Campus has answered.
     const settled = itemsLoaded && (picksReady || !authUser) && (!isStudent || Boolean(campusHome || campusError));
     const lead = useMemo(() => leadFor({ tickets, campaigns: myCampaigns, campus: campus?.lead, ranked, spotlight }), [tickets, myCampaigns, campus, ranked, spotlight]);
-    // What the lead goes through isn't repeated below it.
-    const led = new Set(lead?.kind === 'show' ? lead.pool.map(r => r.item) : []);
-    const comingUp = nextUp.filter(i => !led.has(i));
-    const featuredRow = featured.filter(i => !led.has(i));
-    const forYou = ranked.filter(r => !led.has(r.item)).slice(0, RAIL_MAX);
+    const { forYou, featured: featuredRow, comingUp } = useMemo(
+        () => rowsBelow({ items: left, ranked, featured, spotlight, lead, taste, city: near.city, max: RAIL_MAX }),
+        [left, ranked, featured, spotlight, lead, taste, near.city],
+    );
     const otherTickets = lead?.kind === 'ticket' ? tickets.filter(r => r.key !== lead.row.key) : tickets;
     // What's waiting on you is in Your move; the campaigns list keeps the ones waiting on us.
     const otherCampaigns = myCampaigns.filter(r => r.turn === 'wait' || r.turn === 'applied');

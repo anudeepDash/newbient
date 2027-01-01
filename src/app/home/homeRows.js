@@ -1,6 +1,6 @@
 import { isNear } from '../../lib/cityGeo';
 import { pickFeatured } from '../explore/exploreItems';
-import { concertsFirst, isConcert } from '../../lib/showListings';
+import { isConcert } from '../../lib/showListings';
 import { rankForHome, rankForYou } from '../../lib/taste';
 import { format } from 'date-fns';
 import { canSubmitTask } from '../../lib/creator/tasks';
@@ -140,7 +140,7 @@ export const dayText = (date) => (date ? format(date, 'EEE d MMM') : null);
  *             Only with two or more: a row of one looks broken, so it joins the others
  *   spotlight every featured one, for the lead to go through (owner: "all featured should rotate
  *             here"), our own or pinned concert first. While it leads, the row isn't shown
- *   comingUp  what's left near you, with room kept for our own that concerts pushed down
+ * For you and Coming up are worked out after the lead is known: rowsBelow.
  */
 export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.now() }) => {
     const nearby = i => !city || !i.city || isNear(i.city, city);
@@ -157,10 +157,36 @@ export const showShelves = ({ items, taste = {}, city = '', max = 6, now = Date.
         ...(first ? rankForYou([first], { taste, city, now }) : []),
         ...rankForHome(others.filter(i => i.to), { taste, city, max: max + 3, now }),
     ].slice(0, max + 3);
-    const shown = new Set(ranked.map(r => r.item));
-    const rest = others.filter(i => !shown.has(i) && (i.ours || nearby(i)));
+    return { ranked, featured, spotlight };
+};
+
+const byDate = (a, b) => (a.when?.getTime() ?? Infinity) - (b.when?.getTime() ?? Infinity);
+
+/*
+ * The rows under the lead, both in date order (owner, 2027-01-02).
+ *   forYou    what matches their taste, soonest first, then the best of the rest, soonest
+ *             first. A featured show that matches is here too, even while it takes turns in
+ *             the lead; one that doesn't match stays in the lead or the Featured row
+ *   featured  the Featured row, without what the lead goes through
+ *   comingUp  the soonest of what's left near you, with room kept for our own trips and such
+ */
+export const rowsBelow = ({ items, ranked, featured = [], spotlight = [], lead = null, taste = {}, city = '', max = 6, now = Date.now() }) => {
+    const pool = lead?.kind === 'show' ? lead.pool.map(r => r.item) : [];
+    const led = new Set(pool);
+    const isMarked = i => Boolean(i.ours || i.featured || i.promoted);
+    const again = i => !led.has(i) || (pool.length > 1 && isMarked(i));
+    // With a ticket or a task in the lead, the one that would have led joins the row.
+    const row = (lead?.kind !== 'show' && spotlight.length > 1 ? spotlight.slice(0, max) : featured).filter(i => !led.has(i));
+    // Another city's show needs a strong match, unless it's featured: those are for everyone.
+    const matches = rankForYou(items.filter(i => i.to && again(i)), { taste, city, max: items.length, now, anywhere: true })
+        .filter(r => r.reason && (r.here || isMarked(r.item))).slice(0, max);
+    const matched = new Set(matches.map(r => r.item));
+    const fill = ranked.filter(r => !led.has(r.item) && !matched.has(r.item) && !row.includes(r.item)).slice(0, max - matches.length);
+    const soonest = (a, b) => byDate(a.item, b.item);
+    const forYou = [...matches.sort(soonest), ...fill.sort(soonest)];
+    const used = new Set([...pool, ...row, ...forYou.map(r => r.item)]);
+    const rest = items.filter(i => !used.has(i) && (i.ours || !city || !i.city || isNear(i.city, city))).sort(byDate);
     const kept = rest.filter(i => i.ours && !isConcert(i)).slice(0, 2);
-    const fill = rest.filter(i => !kept.includes(i));
-    const comingUp = concertsFirst([...concertsFirst([...fill.filter(i => i.ours), ...fill.filter(i => !i.ours)]).slice(0, 4 - kept.length), ...kept]);
-    return { ranked, featured, spotlight, comingUp };
+    const comingUp = [...kept, ...rest.filter(i => !kept.includes(i)).slice(0, 4 - kept.length)].sort(byDate);
+    return { forYou, featured: row, comingUp };
 };

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { hasTaste, learn, rankCampaigns, rankForHome, rankForYou, tagsOf, tasteFrom } from '../src/lib/taste.js';
-import { campaignRows, leadFor, movesFor, showShelves, ticketRows, weekDays } from '../src/app/home/homeRows.js';
+import { campaignRows, leadFor, movesFor, rowsBelow, showShelves, ticketRows, weekDays } from '../src/app/home/homeRows.js';
 import { greetingFor, shortTitle } from '../src/app/pages/greeting.js';
 
 const NOW = new Date('2027-01-05T10:00:00').getTime();
@@ -174,12 +174,57 @@ describe('Featured on Home', () => {
         const s = shelves([...near, pinned, trip('a'), show('paid', { genre: 'Pop', elsewhere: true, promoted: true, image: 'x' }), show('ours', { ours: true, image: 'x' })]);
         expect(s.ranked[0].item.key).toBe('ours');
         expect(s.featured.map(i => i.key)).toEqual(['paid', 'pinned', 'a']);
-        const all = [...keys(s.ranked), ...s.featured.map(i => i.key), ...s.comingUp.map(i => i.key)];
+        const all = [...keys(s.ranked), ...s.featured.map(i => i.key)];
         expect(new Set(all).size).toBe(all.length);
     });
 
     it('doesn’t lead with a pinned show in another city', () => {
         expect(shelves([...near, { ...pinned, city: 'Delhi' }]).ranked[0].item.key).toBe('rock1');
+    });
+});
+
+describe('the rows under the lead', () => {
+    const on = (key, days, extra = {}) => show(key, { to: `/shows/${key}`, image: 'x', elsewhere: true, when: new Date(NOW + days * DAY), ...extra });
+    const rows = (items, taste = {}) => {
+        const shelves = showShelves({ items, taste, city: 'Bengaluru', now: NOW });
+        const lead = leadFor({ ...shelves, now: new Date(NOW) });
+        return { lead, ...rowsBelow({ items, ...shelves, lead, taste, city: 'Bengaluru', now: NOW }) };
+    };
+    const items = [
+        on('pin-techno', 20, { genre: 'Techno', featured: true }), on('pin-pop', 5, { genre: 'Pop', featured: true }),
+        on('pin-far', 12, { genre: 'Techno', featured: true, city: 'Delhi' }),
+        on('techno-late', 30, { genre: 'Techno' }), on('techno-soon', 9, { genre: 'Techno' }),
+        ...[8, 3, 6, 2, 7, 4, 11, 10].map(n => on(`rock${n}`, n, { genre: 'Rock and metal' })), on('laughs', 1, { genre: 'Comedy' }),
+        on('trip', 60, { kind: 'trips', ours: true, elsewhere: false }),
+    ];
+
+    it('puts matches first by date, featured ones that fit included, then the rest by date', () => {
+        const r = rows(items, tasteFrom({ picks: { types: ['Techno'] }, now: NOW }));
+        expect(r.lead.pool.map(x => x.item.key)).toEqual(expect.arrayContaining(['pin-techno', 'pin-pop', 'pin-far', 'trip']));
+        expect(keys(r.forYou).slice(0, 4)).toEqual(['techno-soon', 'pin-far', 'pin-techno', 'techno-late']);
+        expect(keys(r.forYou)).toHaveLength(6);
+        expect(keys(r.forYou)).not.toContain('pin-pop');
+        const tail = r.forYou.slice(4).map(x => x.item.when.getTime());
+        expect(tail).toEqual([...tail].sort((a, b) => a - b));
+    });
+
+    it('leaves featured ones to the lead when nobody’s taste is known', () => {
+        expect(rows(items).forYou.some(x => x.item.featured || x.item.ours)).toBe(false);
+    });
+
+    it('puts every featured one in the row when a ticket leads', () => {
+        const shelves = showShelves({ items, city: 'Bengaluru', now: NOW });
+        const r = rowsBelow({ items, ...shelves, lead: { kind: 'ticket', row: {} }, city: 'Bengaluru', now: NOW });
+        expect(new Set(r.featured.map(i => i.key))).toEqual(new Set(['pin-techno', 'pin-pop', 'pin-far', 'trip']));
+        expect(r.comingUp.some(i => r.featured.includes(i))).toBe(false);
+        expect(r.forYou.some(x => r.featured.includes(x.item))).toBe(false);
+    });
+
+    it('runs Coming up by date, the soonest first, and repeats nothing in it', () => {
+        const r = rows(items);
+        const left = items.filter(i => !i.featured && !i.ours && !r.forYou.some(x => x.item === i)).sort((a, b) => a.when - b.when);
+        expect(r.comingUp).toEqual(left.slice(0, 4));
+        expect(r.comingUp[0].key).toBe('laughs');
     });
 });
 
