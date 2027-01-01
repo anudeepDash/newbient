@@ -21,6 +21,9 @@ export const RETENTION_DAYS = 365;
 /** creator_contacts and inbox thread id: one per phone, without the number in the id. */
 export const contactIdFor = (phone) => `p_${createHash('sha256').update(String(phone)).digest('hex').slice(0, 24)}`;
 
+/** Whether this number replied STOP (outreachQueue.js setWhatsAppOptOut). Takes an E.164 number. */
+export const saidStop = async (db, phone) => Boolean(phone && (await db.collection('creator_contacts').doc(contactIdFor(phone)).get()).data()?.whatsappOptOut?.at);
+
 export const threadRef = (db, phone) => db.collection('outreach_inbox').doc(contactIdFor(phone));
 
 const messageIdFor = (wamid) => `w${createHash('sha256').update(String(wamid)).digest('hex').slice(0, 30)}`;

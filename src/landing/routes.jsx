@@ -72,7 +72,7 @@ export const LANDING_ROUTES = [
         meta: {
             title: 'Campus: student prices, tasks and brand ambassadors | newbi.live',
             description: 'For college students: student prices on shows, tasks that earn points, and brand ambassador roles. For brands: a team of student ambassadors at colleges across India.',
-            card: 'campus',
+            card: 'campus-app',
         },
     },
     {

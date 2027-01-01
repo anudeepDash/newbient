@@ -146,12 +146,63 @@
   .receipt .paid { position: absolute; right: -26px; bottom: -30px; padding: 14px 22px; border-radius: 999px; background: #39FF14; border: 4px solid #000;
     font: 800 24px/1 'Manrope', sans-serif; transform: rotate(-10deg); box-shadow: 5px 5px 0 #000; display: inline-flex; gap: 8px; align-items: center; }
   .receipt .paid svg { width: 26px; height: 26px; }
+  /* Newbi Campus: a bright block like the app's Campus tab, one short line in very big type, and the app's own
+     stickers. Chats show these about 300px wide, so there's no small print, button or address. */
+  .camp { background: var(--bg); color: #0b0d12; }
+  .camp .rays { position: absolute; z-index: -1; width: 1500px; height: 1500px; right: -470px; top: -440px; border-radius: 50%;
+    background: repeating-conic-gradient(from 4deg, rgba(255,255,255,0.3) 0 9deg, transparent 9deg 18deg);
+    -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent 92%); }
+  .camp .plate { position: absolute; left: 60px; top: 48px; height: 84px; padding: 11px 22px; border-radius: 24px; background: #0b0d12; }
+  .camp .plate img { height: 100%; display: block; }
+  .camp .copy { left: 60px; top: auto; bottom: 56px; width: 720px; }
+  .camp h1 { font-size: var(--size, 124px); line-height: 1; letter-spacing: -0.055em; }
+  .camp h1 .pop { display: inline-block; padding-right: 0.08em; color: #fff; -webkit-text-stroke: 0.13em #0b0d12; paint-order: stroke fill; text-shadow: 0.055em 0.06em 0 #0b0d12; letter-spacing: -0.035em; margin-left: 0.03em; }
+  .camp .sub { max-width: 620px; margin-top: 36px; white-space: nowrap; font: 700 34px/1.22 'Manrope', sans-serif; letter-spacing: -0.025em; color: #0b0d12; }
+  .camp .stk { position: absolute; filter: drop-shadow(0 14px 12px rgba(11,13,18,0.22)); }
+  .camp .stk svg, .camp .stk img { display: block; width: 100%; height: auto; overflow: visible; }
+
+  /* Client dashboards: quiet and businesslike. Paper, ink, and a large piece of the real dashboard running off the
+     edge; one colour each, from that part of the dashboard. No stickers. Nothing that could be read as a real number. */
+  .desk { background: radial-gradient(56% 90% at 100% 0%, var(--tint), transparent 72%), #F5F6F3; color: #0b0d12; }
+  .desk .logo { left: 64px; top: 54px; height: 62px; }
+  .desk .copy { left: 64px; top: auto; bottom: 60px; width: 560px; }
+  .desk h1 { font-size: var(--size, 88px); line-height: 1.02; letter-spacing: -0.05em; }
+  .desk .sub { margin-top: 26px; max-width: none; white-space: nowrap; font: 600 31px/1.25 'Manrope', sans-serif; letter-spacing: -0.02em; color: #52565E; }
+  .desk .pane { position: absolute; left: 676px; top: 92px; width: 580px; height: 600px; padding: 40px 100px 0 40px; border-radius: 44px; background: #fff;
+    box-shadow: 0 0 0 1.5px rgba(11,13,18,0.07), 0 50px 90px -30px rgba(11,13,18,0.3), 0 12px 26px -12px rgba(11,13,18,0.14); }
+  .desk .pane h2 { font: 800 33px/1 'Manrope', sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+  .desk .tile { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 27px; color: #fff; background: linear-gradient(var(--a), var(--b)); }
+  .desk .tile svg { width: 54px; height: 54px; }
+  .desk .todo { display: flex; align-items: center; gap: 24px; padding: 21px 0; font: 800 30px/1.1 'Manrope', sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
+  .desk .todo + .todo { border-top: 2px solid #EEF0EC; }
+  .desk .todo u { display: block; margin-top: 13px; height: 13px; border-radius: 7px; background: #E6E8E4; }
+  .desk .head { display: flex; align-items: center; gap: 22px; }
+  .desk .btn { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: 26px; background: #0b0d12; color: #fff; font: 800 29px/1 'Manrope', sans-serif; letter-spacing: -0.025em; white-space: nowrap; }
+  .desk .btn.soft { background: #EEF0EC; color: #0b0d12; }
+  .desk .shot { position: relative; height: 252px; border-radius: 30px; overflow: hidden; display: grid; place-items: center; margin-bottom: 24px;
+    background: radial-gradient(60% 90% at 20% 15%, #c4b5fd, transparent 70%), radial-gradient(70% 90% at 95% 90%, #f0abfc, transparent 65%), #7c3aed; }
+  .desk .shot i { width: 112px; height: 112px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 18px 34px -10px rgba(46,16,101,0.55); }
+  .desk .shot i svg { width: 46px; height: 46px; margin-left: 8px; }
+  .desk .bars { display: flex; align-items: flex-end; gap: 18px; height: 420px; margin-top: 40px; }
+  .desk .bars i { flex: 1; border-radius: 16px 16px 0 0; background: #DCEBFB; }
+  .desk .bars i.now { background: linear-gradient(#38bdf8, #2563eb); }
+  .desk .say { display: flex; align-items: flex-end; gap: 18px; margin-top: 30px; }
+  .desk .say .who { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #0b0d12; display: grid; place-items: center; }
+  .desk .say .who img { width: 46px; }
+  .desk .say p { flex: 1; padding: 30px 30px; border-radius: 34px 34px 34px 10px; background: #EEF0EC; display: grid; gap: 17px; }
+  .desk .say u { height: 15px; border-radius: 8px; background: #BFC4BC; }
+  .desk .say.me p { flex: none; width: 240px; margin-left: auto; border-radius: 34px 34px 10px 34px; background: linear-gradient(#24272E, #0b0d12); }
+  .desk .say.me u { background: rgba(255,255,255,0.6); }
+  .desk .pane .line { display: flex; justify-content: space-between; align-items: center; padding: 27px 0; border-bottom: 2px solid #EEF0EC; }
+  .desk .pane .line u { height: 15px; border-radius: 8px; background: #DDE0DA; }
+  .desk .pane .line u + u { background: #0b0d12; }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script>
 const LOGO = '../../src/assets/logo/newbi-logo.svg';
+const BUILDING = '../../src/assets/campus/campus.webp';
 const MARK = '../../src/assets/logo/newbi-icon.svg';
 
 // Lucide icon paths (the icon set the site uses).
@@ -373,13 +424,62 @@ const CARDS = {
     url: 'Newbi <b>Community</b>',
     tags: [['pin', 'Your city', true], ['users', 'Local creators'], ['ticket', 'Guestlist passes'], ['message', 'WhatsApp group']],
   },
+  // Newbi Campus: link previews for the Campus tab and for a programme's page, then the WhatsApp headers.
+  // stickers: [name, left, top, width, turn], the biggest first. 'campus' is the 3D college.
+  'campus-app': { camp: '#ffd83d', size: 112, lines: ['College,'], sticker: 'but better.', sub: 'Student prices, tasks, brand roles.', stickers: [['campus', 668, 84, 520, 0], ['ticket', 610, 52, 160, -14], ['megaphone', 1010, 440, 165, 10]] },
+  'campus-apply': { camp: '#ff8fbd', lines: ['Work with'], sticker: 'a brand.', sub: 'Roles for college students.', stickers: [['megaphone', 740, 70, 400, -8], ['star', 700, 385, 140, -14], ['zap', 1040, 420, 130, 12]] },
+  'wa-campus': { camp: '#ffd83d', size: 116, lines: ['News from'], sticker: 'Campus.', sub: 'For college students.', stickers: [['campus', 660, 90, 530, 0]] },
+  'wa-campus-verified': { camp: '#6fdcff', size: 132, lines: ['You’re'], sticker: 'verified.', sub: 'Your Newbi ID is ready.', stickers: [['id-card', 720, 70, 420, -7], ['badge-check', 985, 345, 190, 12]] },
+  'wa-campus-change': { camp: '#ffd83d', lines: ['One thing'], sticker: 'to fix.', sub: 'Read the note, then send it again.', stickers: [['clipboard-list', 740, 70, 390, 6], ['pencil', 960, 350, 210, 0]] },
+  'wa-campus-task': { camp: '#6fdcff', size: 132, lines: ['Task'], sticker: 'approved.', sub: 'Nice work.', stickers: [['clipboard-check', 745, 80, 400, 7], ['party-popper', 690, 400, 160, -10]] },
+  'wa-campus-new-task': { camp: '#c4b0ff', size: 120, lines: ['A new task'], sticker: 'for you.', sub: 'See the steps in Campus.', stickers: [['clipboard-list', 745, 80, 390, 7], ['zap', 980, 370, 190, 10]] },
+  'wa-campus-picked': { camp: '#ff8fbd', size: 132, lines: ['You’re'], sticker: 'selected.', sub: 'Your role is on your Newbi ID.', stickers: [['star', 730, 70, 420, -8], ['party-popper', 985, 385, 180, 8]] },
+  'wa-campus-certificate': { camp: '#c4b0ff', size: 120, lines: ['Certificate'], sticker: 'ready.', sub: 'Save it from the Newbi app.', stickers: [['award', 740, 75, 410, 7], ['graduation-cap', 655, 385, 200, -12]] },
+  // Client dashboards.
+  'wa-client': { desk: 'todo', tint: '#DADFFF', lines: ['Your', 'dashboard', 'is ready.'], sub: 'All your Newbi work, in one place.' },
+  'wa-client-approval': { desk: 'approval', tint: '#E6DBFF', lines: ['Ready for', 'your', 'approval.'], sub: 'Approve it, or ask for a change.' },
+  'wa-client-report': { desk: 'report', tint: '#CFE6FF', lines: ['Your ads', 'report', 'is in.'], sub: 'How they did, in plain words.' },
+  'wa-client-message': { desk: 'message', tint: '#FFE4C4', lines: ['A message', 'from your', 'Newbi team.'], sub: 'Answer on your dashboard.' },
+  'wa-client-invoice': { desk: 'invoice', tint: '#C9F2DC', lines: ['You have', 'a new', 'invoice.'], sub: 'See it and pay online.' },
 };
 
 const name = new URLSearchParams(location.search).get('card') || 'home';
 const c = CARDS[name];
 const root = document.getElementById('root');
 
-if (c.docs) {
+if (c.desk) {
+  const draw = () => {
+    const tile = (name, x, y) => `<span class="tile" style="--a: ${x}; --b: ${y}">${(window.GLYPHS || {})[name] || ''}</span>`;
+    const bar = (w) => `<u style="width: ${w}px"></u>`;
+    const todo = (t, label, w) => `<div class="todo">${t}<span>${label}${bar(w)}</span></div>`;
+    const PANES = {
+      todo: () => `<h2>For you to do</h2><div style="margin-top: 14px">${todo(tile('creatives', '#a78bfa', '#7c3aed'), 'Approve a reel', 150)}${todo(tile('billing', '#34d399', '#059669'), 'Pay an invoice', 190)}${todo(tile('sign', '#818cf8', '#4f46e5'), 'Sign a contract', 130)}</div>`,
+      approval: () => `<div class="shot"><i><svg viewBox="0 0 24 24" fill="#7c3aed"><path d="M5 3.8v16.4a1.4 1.4 0 0 0 2.1 1.2l13.6-8.2a1.4 1.4 0 0 0 0-2.4L7.1 2.6A1.4 1.4 0 0 0 5 3.8Z"/></svg></i></div><div class="btn">Approve</div><div class="btn soft" style="margin-top: 16px">Ask for a change</div>`,
+      report: () => `<div class="head">${tile('results', '#38bdf8', '#2563eb')}<h2>Your ads</h2></div><div class="bars">${[62, 84, 56, 100, 70, 88].map((v, i) => `<i class="${i === 3 ? 'now' : ''}" style="height: ${v}%"></i>`).join('')}</div>`,
+      message: () => `<div class="head"><h2>Chat</h2></div><div class="say"><span class="who"><img src="${MARK}" alt="" /></span><p>${bar(220)}${bar(180)}${bar(110)}</p></div><div class="say me"><p>${bar(175)}${bar(100)}</p></div><div class="say"><span class="who"><img src="${MARK}" alt="" /></span><p>${bar(200)}${bar(140)}</p></div>`,
+      invoice: () => `<div class="head">${tile('billing', '#34d399', '#059669')}<h2>Invoice</h2></div><div style="margin: 12px 0 34px">${[[210, 90], [160, 70], [190, 110]].map(([x, y]) => `<div class="line">${bar(x)}${bar(y)}</div>`).join('')}</div><div class="btn">See and pay</div>`,
+    };
+    root.innerHTML = `<div class="card desk" style="--tint: ${c.tint}"><img class="logo" src="../../public/brand/newbi-logo-black.svg" alt="" />
+      <div class="copy"><h1>${c.lines.map(l => `<span class="line">${l}</span>`).join('')}</h1><p class="sub">${c.sub}</p></div>
+      <div class="pane">${PANES[c.desk]()}</div></div>`;
+  };
+  const tag = document.createElement('script');
+  tag.src = new URLSearchParams(location.search).get('stickers') || ''; tag.onload = draw; tag.onerror = draw;
+  document.head.append(tag);
+} else if (c.camp) {
+  const stickers = new URLSearchParams(location.search).get('stickers');
+  const draw = () => {
+    root.innerHTML = `<div class="card camp" style="--bg: ${c.camp}; ${c.size ? `--size: ${c.size}px` : ''}"><div class="rays"></div>
+      ${c.stickers.map(([n, x, y, w, turn]) => `<span class="stk" style="left: ${x}px; top: ${y}px; width: ${w}px; transform: rotate(${turn}deg)">${n === 'campus' ? `<img src="${BUILDING}" alt="" />` : (window.STICKERS || {})[n] || ''}</span>`).join('')}
+      <span class="plate"><img src="${LOGO}" alt="" /></span>
+      <div class="copy"><h1>${c.lines.map(l => `<span class="line">${l}</span>`).join('')}<span class="line"><span class="pop">${c.sticker}</span></span></h1><p class="sub">${c.sub}</p></div>
+    </div>`;
+  };
+  // The app's sticker icons, written out by render.mjs.
+  const tag = document.createElement('script');
+  tag.src = stickers || ''; tag.onload = draw; tag.onerror = draw;
+  document.head.append(tag);
+} else if (c.docs) {
   root.innerHTML = `
     <div class="card docs"><div class="wash"></div><div class="dots" style="-webkit-mask-image: radial-gradient(60% 60% at 50% 50%, #000, transparent)"></div>
       <div class="center">
