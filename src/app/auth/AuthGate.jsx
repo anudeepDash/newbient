@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import LogIn from '../../icons/log-in';
 import { missingFields } from '../profile/requirements';
 import { useAppStore } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -209,7 +208,10 @@ export function AuthResumer() {
     return null;
 }
 
-/* Page guard: shows a sign-in panel instead of the children when signed out. */
+/*
+ * Page guard: when signed out, the way in instead of the children. Plain text on the page, no box.
+ * title / message: null when the page's own heading already says it, so nothing is said twice.
+ */
 const AuthGate = ({ children, title = 'Sign in to continue', message = 'One account for passes, campaigns and the community.', intent }) => {
     const t = useT();
     const authUser = useAppStore(s => s.authUser);
@@ -218,18 +220,13 @@ const AuthGate = ({ children, title = 'Sign in to continue', message = 'One acco
 
     if (authUser) return children;
     if (!authReady) {
-        return <div className="mx-auto h-48 max-w-md animate-pulse rounded-3xl bg-black/[0.04] dark:bg-white/[0.04]" />;
+        return <div className="h-48 max-w-md animate-pulse rounded-3xl bg-black/[0.04] dark:bg-white/[0.04]" />;
     }
     return (
-        <div className="nb-glass relative mx-auto max-w-md overflow-hidden rounded-[1.75rem] bg-white/55 px-6 py-9 text-center ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] backdrop-blur-2xl dark:bg-white/[0.05] dark:ring-white/[0.12]">
-            <div className="relative space-y-4">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neon-green text-black shadow-[0_8px_24px_-8px_rgba(57,255,20,0.8)]">
-                    <LogIn size={22} />
-                </span>
-                <h2 className="font-heading text-[22px] font-extrabold tracking-[-0.03em]">{t(title)}</h2>
-                <p className="text-[15px] text-gray-600 dark:text-zinc-400">{t(message)}</p>
-                <Button className="w-full" onClick={() => requestSignIn(intent)}>{t('Sign in')}</Button>
-            </div>
+        <div className="max-w-md">
+            {title && <h2 className="mb-2 text-balance font-heading text-[24px] font-extrabold leading-tight tracking-[-0.03em] lg:text-[30px]">{t(title)}</h2>}
+            {message && <p className="mb-6 text-[16px] leading-relaxed text-gray-600 dark:text-zinc-400">{t(message)}</p>}
+            <Button className="w-full sm:w-auto sm:min-w-[12rem]" onClick={() => requestSignIn(intent)}>{t('Sign in')}</Button>
         </div>
     );
 };

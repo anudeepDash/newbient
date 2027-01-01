@@ -168,7 +168,7 @@ const NotificationsSheet = ({ open, onClose }) => {
                 </div>
             )}
         >
-            <AuthGate title={t('Your notifications')} message={t('Sign in to see updates about your passes, campaigns and giveaways.')}>
+            <AuthGate title={null} message={t('Sign in to see updates about your passes, campaigns and giveaways.')}>
                 {filters.length > 0 && (
                     <div role="group" aria-label={t('Show')} className={cn('mb-5 flex gap-6 overflow-x-auto border-b border-black/[0.08] [scrollbar-width:none] dark:border-white/[0.1] [&::-webkit-scrollbar]:hidden', phone ? '-mx-5 px-5' : '-mx-7 px-7')}>
                         {filters.map(({ id, unread }) => (
