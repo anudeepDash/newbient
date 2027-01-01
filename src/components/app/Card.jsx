@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import ArrowRight from '../../icons/arrow-right';
 import Instagram from '../../icons/instagram';
 import Ticket from '../../icons/ticket';
 import ListChecks from '../../icons/list-checks';
@@ -16,25 +15,28 @@ import SmoothImage, { UNFADE_FRAMED } from './SmoothImage';
 import { brandThumb } from '../../lib/brandThumbs';
 
 /*
- * The one card for the app: an aspect-video hero that fades into the body,
- * glass chips over the image, stat tiles and the CTA pill, on the Newbi
- * surface (liquid glass, a neon corner glow and the dot grid), like the app's notice
- * panels but without the N. mark.
+ * The one card for the app: a poster that fades into the body, then only what
+ * someone needs to pick it, as plain words. No pills, tiles or icons in the body
+ * (owner, 2027-01-02: "too many badge and things in all cards"); the rest is on
+ * the page it opens.
+ *
+ *   Applied · Sat 13 Feb · 2:00 PM        one quiet line: mark, badges, eyebrow, meta
+ *   Johnnie&Co Music Festival             title
+ *   Mahalaxmi Race Course    From ₹4,499  chips and plain stats, then the accent stat
  *
  *   <Card
- *     type="guestlist"
- *     image={poster} title="Varun Jain Live" eyebrow="Newbi Presents"
- *     chips={[{ icon: MapPin, label: city }]}
- *     meta={[{ icon: Users, label: '12 spots left', tone: 'warn' }]}
- *     stats={[{ label: 'Date', value: 'Sat 26 Sep' }, { label: 'Entry', value: 'Free', tone: 'accent' }]}
+ *     type="event" image={poster} title="Varun Jain Live"
+ *     mark={{ label: 'Featured', tone: 'accent' }}
+ *     meta={[{ label: 'Sat 26 Sep' }, { label: '12 spots left', tone: 'warn' }]}
+ *     chips={[{ label: 'Blue Frog, Mumbai' }]}
+ *     stats={[{ value: 'From ₹499', tone: 'accent' }]}
  *     to="/community/g/abc"
  *   />
  *
  * Every slot drops empty values (lib/present.js), so a sparse document never
- * shows "—", "0+" or "Universal". Slots: `chips` (the type mark and city),
- * `meta` and `badges` (status: applied, new, few left), all in one row of pills
- * under the picture, so nothing covers a face or the poster's text; then
- * `stats`, `progress`, `cta`, and `children` (extra body content above the stats).
+ * shows "—", "0+" or "Universal". Also: `progress` (a strip along the top),
+ * `brand` (a partner's logo at the end of the first line), `cta` (a custom
+ * button node) and `children` (a line under the title, such as why it's here).
  */
 
 export const CARD_TYPES = {
@@ -45,20 +47,6 @@ export const CARD_TYPES = {
     gig: { icon: Briefcase, label: 'Gig', cta: 'View gig' },
     giveaway: { icon: Gift, label: 'Giveaway', cta: 'Enter giveaway' },
     form: { icon: ClipboardList, label: 'Form', cta: 'Open form' },
-};
-
-/*
- * Stat tile widths: short values ("3", "₹500") keep their size and a long one
- * (a venue) takes the rest of the row and wraps, so tiles never squeeze into
- * each other. With nothing long, the first tile takes the rest.
- */
-const statColumns = (stats) => {
-    const cols = stats.map((st) => {
-        const v = st.format ? st.format(st.value) : st.value;
-        return (typeof v === 'string' || typeof v === 'number') && String(v).length > 10 ? 'minmax(0,1fr)' : 'auto';
-    });
-    if (!cols.includes('minmax(0,1fr)')) cols[0] = 'minmax(0,1fr)';
-    return cols.join(' ');
 };
 
 const TONES = {
@@ -76,21 +64,25 @@ const GLASS_TONES = {
     danger: 'bg-red-500 text-white border-black/20',
 };
 
-const stripHtml = (html) => String(html || '')
-    .replace(/<style[^>]*>[\s\S]*?<\/style>|<script[^>]*>[\s\S]*?<\/script>|<[^>]+>/gi, ' ')
-    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
-    .replace(/\s+/g, ' ').trim();
-
-/* Set by Card around its badges: they sit in the body, so a GlassChip there draws as a body pill. */
+/* Set by Card around its badges: they sit in the body, so a GlassChip there draws as plain words. */
 const InCardBody = React.createContext(false);
 
-/* A glass chip over a hero image (a pill when it's in a card's body). Renders nothing without a label. */
+const WORD_TONES = {
+    default: '',
+    accent: 'text-emerald-700 dark:text-neon-green',
+    warn: 'text-amber-700 dark:text-amber-400',
+    danger: 'text-red-600 dark:text-red-400',
+};
+
+/* One thing on a card's first line. The line puts the dots between them. */
+const Word = ({ label, tone = 'default' }) => (isPresent(label) ? <span className={cn('max-w-full truncate', WORD_TONES[tone])}>{label}</span> : null);
+
+/* A glass chip over a hero image (plain words when it's in a card's body). Renders nothing without a label. */
 export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) => {
     const inBody = React.useContext(InCardBody);
     if (!isPresent(label) && !Icon) return null;
     const iconOnly = !isPresent(label);
-    if (inBody) return <MetaPill icon={Icon} label={label} tone={tone} iconOnly={iconOnly} className={className} />;
+    if (inBody) return <Word label={label} tone={tone} />;
     return (
         <span className={cn(
             // One height for every chip, with or without a label, so a row of them lines up.
@@ -105,7 +97,7 @@ export const GlassChip = ({ icon: Icon, label, tone = 'default', className }) =>
     );
 };
 
-/* A pill in the card body (followers, spots left, date). iconOnly: just the icon (the card type's mark). */
+/* A pill on a page (spots left, a date); cards use plain words. iconOnly: just the icon (the card type's mark). */
 export const MetaPill = ({ icon: Icon, label, tone = 'default', iconOnly = false, className }) => {
     if (!isPresent(label) && !(iconOnly && Icon)) return null;
     return (
@@ -122,16 +114,17 @@ const Card = ({
     imageAlt,
     /* A square or tall poster is hung whole in the hero rather than cropped to it (SmoothImage). */
     wholeImage = true,
-    /* Shorter, for Explore's deck: no stat tiles or eyebrow; the main number (the price) sits beside the place. */
+    /* Shorter, for Explore's deck: a one-line title and less room around it. */
     compact = false,
     /* The glow colour behind the poster (lib/ambientColor.js); blank samples the poster. */
     ambientColor,
     title,
     eyebrow,
     eyebrowLogo,
-    /* A partner's badge at the start of the eyebrow line (a trip's Ghumi Ghumi logo). */
+    /* Featured or Promoted: { label, tone }, first on the line. */
+    mark,
+    /* A partner's logo at the end of the first line (a trip's Ghumi Ghumi logo). */
     brand,
-    description,
     chips = [],
     badges,
     meta = [],
@@ -149,15 +142,16 @@ const Card = ({
     const kind = CARD_TYPES[type] || CARD_TYPES.event;
     // No picture yet: Newbi logo artwork (lib/brandThumbs), the same one for the same title.
     const image = imageProp || brandThumb(title);
-    const text = stripHtml(description);
-    // chips are where it is (a city, a venue): one line under the title, not a pill beside the type mark.
+    // chips are where it is (a city, a venue).
     const places = (chips || []).filter(c => c && isPresent(c.label));
     const shownMeta = (meta || []).filter(m => m && isPresent(m.label));
     const allStats = (stats || []).filter(s => s && isPresent(s.value, { allowZero: s.allowZero }));
-    const shownStats = compact ? [] : allStats;
-    const mainStat = compact ? allStats.find(s => s.tone === 'accent') || allStats[0] : null;
+    const mainStat = allStats.find(s => s.tone === 'accent') || null;
+    const valueOf = (st) => (st.format ? st.format(st.value) : st.value);
+    const facts = [...places.map(p => p.label), ...allStats.filter(s => s !== mainStat).map(valueOf)].join(' · ');
+    // A long one ("Free passes + ₹500") gets its own line rather than squeezing the place out.
+    const longMain = mainStat && String(valueOf(mainStat)).length > 16;
     const hasProgress = typeof progress === 'number' && Number.isFinite(progress);
-    const ctaConfig = cta === false ? null : { label: kind.cta, icon: ArrowRight, ...(cta && typeof cta === 'object' && !React.isValidElement(cta) ? cta : {}) };
     const ctaNode = React.isValidElement(cta) ? cta : null;
 
     const Root = to ? Link : href ? 'a' : onClick ? 'button' : 'div';
@@ -228,80 +222,37 @@ const Card = ({
             {/* Body */}
             <div className={cn('relative z-10 flex flex-1 flex-col px-4 sm:px-5', compact ? 'pb-3.5 pt-1' : 'pb-4 pt-3')}>
 
-                {/*
-                  * The type mark, status and meta as pills, under the picture rather than
-                  * over it, on one line: the status always shows, and a meta pill that doesn't
-                  * fit wraps out of the one-line box and is hidden.
-                  */}
-                <div className={cn('relative z-10 flex min-w-0 items-center gap-1.5 overflow-hidden [&_span]:tracking-wider', compact ? 'mb-2' : 'mb-2.5')}>
-                    <MetaPill icon={kind.icon} iconOnly />
-                    {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
-                    {shownMeta.length > 0 && (
-                        <div className="flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-4 overflow-hidden">
-                            {/* The first (the date) shortens rather than being cut off. */}
-                            {shownMeta.map((m, i) => <MetaPill key={`m${i}`} {...m} className={i === 0 ? 'min-w-0 max-w-full shrink' : undefined} />)}
-                        </div>
-                    )}
+                {/* One line: a thing that doesn't fit wraps out of it and is hidden, so the status (first) always shows. */}
+                <div className="mb-1 flex min-w-0 items-center gap-3 [&:not(:has(span,img))]:hidden">
+                    <div className="nb-card-line flex h-[18px] min-w-0 flex-1 flex-wrap items-center gap-y-2 overflow-hidden text-[13px] font-semibold leading-[18px] text-gray-600 dark:text-zinc-400">
+                        {mark && <Word {...mark} />}
+                        {badges && <InCardBody.Provider value>{badges}</InCardBody.Provider>}
+                        {isPresent(eyebrow) && (
+                            <span className="flex min-w-0 max-w-full items-center">
+                                {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="mr-1.5 h-4 w-4 shrink-0 rounded bg-white object-contain" />}
+                                <span className="truncate">{eyebrow}</span>
+                            </span>
+                        )}
+                        {shownMeta.map((m, i) => <Word key={`m${i}`} label={m.label} tone={m.tone} />)}
+                    </div>
+                    {brand}
                 </div>
 
-                <div className={cn('relative z-10', !compact && 'mb-3.5')}>
-                    {!compact && (isPresent(eyebrow) || eyebrowLogo || brand) && (
-                        <div className={cn('mb-1.5 flex min-w-0 items-center', brand ? 'gap-2' : 'gap-1.5')}>
-                            {brand}
-                            {eyebrowLogo && <img src={sizedImage(eyebrowLogo, 96)} alt="" className="h-4 w-4 shrink-0 rounded border border-black/10 bg-white object-contain p-0.5 dark:border-white/10 dark:bg-zinc-800" />}
-                            {isPresent(eyebrow) && <span className="truncate text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-neon-green">{eyebrow}</span>}
-                        </div>
-                    )}
-                    {isPresent(title) && (
-                        <div className="flex items-start justify-between gap-3">
-                        <h3 className={cn('mb-1 min-w-0 font-heading text-[18px] font-extrabold leading-snug tracking-[-0.025em] text-gray-900 transition-colors duration-300 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-neon-green', compact && 'line-clamp-1')}>
-                            {title}
-                        </h3>
-                            {ctaConfig && !ctaNode && !compact && (
-                                <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-gray-700 transition-colors duration-300 group-hover:bg-neon-green group-hover:text-black dark:bg-white/[0.08] dark:text-zinc-200">
-                                    <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-0.5" />
-                                </span>
-                            )}
-                        </div>
-                    )}
-                    {compact && (places.length > 0 || mainStat) && (
-                        <div className="flex min-w-0 items-center justify-between gap-3 text-[13px] font-semibold">
-                            <p className="flex min-w-0 items-center gap-1.5 text-gray-700 dark:text-zinc-300">
-                                {places[0]?.icon && React.createElement(places[0].icon, { size: 13, className: 'shrink-0 text-emerald-600 dark:text-neon-green' })}
-                                <span className="min-w-0 truncate">{places.map(p => p.label).join(', ')}</span>
-                            </p>
-                            {mainStat && <span className="shrink-0 font-bold text-emerald-700 dark:text-neon-green">{mainStat.format ? mainStat.format(mainStat.value) : mainStat.value}</span>}
-                        </div>
-                    )}
-                    {!compact && places.map((place, i) => (
-                        <p key={`p${i}`} className="mb-1 flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-gray-700 dark:text-zinc-300">
-                            {place.icon && <place.icon size={13} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
-                            <span className="min-w-0 truncate">{place.label}</span>
-                        </p>
-                    ))}
-                    {!compact && isPresent(text) && <p className="line-clamp-2 text-[13px] leading-relaxed text-gray-600 dark:text-zinc-400">{text}</p>}
-                    {children}
-                </div>
+                {isPresent(title) && (
+                    <h3 className={cn('min-w-0 font-heading text-[18px] font-extrabold leading-snug tracking-[-0.025em] text-gray-900 transition-colors duration-300 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-neon-green', compact ? 'line-clamp-1' : 'line-clamp-2')}>
+                        {title}
+                    </h3>
+                )}
+                {children}
 
-                {/* The key numbers as tiles (Reward, Tasks, Min. followers…). A custom CTA node sits under them. */}
-                {shownStats.length > 0 && (
-                    <div className="relative z-10 mt-auto grid gap-2" style={{ gridTemplateColumns: statColumns(shownStats.slice(0, 3)) }}>
-                        {shownStats.slice(0, 3).map((st, i) => (
-                            // Content centred, so a short value next to a two-line one never leaves a gap.
-                            <div key={st.label || i} className="flex min-w-[3.75rem] flex-col justify-center rounded-xl bg-white/60 px-2.5 py-2 ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]">
-                                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.06em] text-gray-600 dark:text-zinc-400">
-                                    {/* Only the highlighted tile keeps its icon, so labels fit on narrow cards. */}
-                                    {st.icon && st.tone === 'accent' && <st.icon size={10} className="shrink-0 text-emerald-600 dark:text-neon-green" />}
-                                    <span className="truncate">{st.label}</span>
-                                </p>
-                                <p className={cn('mt-0.5 line-clamp-2 break-words text-[13px] font-bold leading-tight', st.tone === 'accent' ? 'text-emerald-700 dark:text-neon-green' : 'text-gray-900 dark:text-white')}>
-                                    {st.format ? st.format(st.value) : st.value}
-                                </p>
-                            </div>
-                        ))}
+                {/* Where, and how much; along the bottom, so cards in a row line up. */}
+                {(facts || mainStat) && (
+                    <div className={cn('mt-auto flex min-w-0 pt-1 text-[14px] leading-snug', longMain ? 'flex-col gap-0.5' : 'items-baseline justify-between gap-3')}>
+                        <p className="min-w-0 truncate text-gray-600 dark:text-zinc-400">{facts}</p>
+                        {mainStat && <p className={cn('font-bold text-emerald-700 dark:text-neon-green', longMain ? 'line-clamp-2' : 'shrink-0')}>{valueOf(mainStat)}</p>}
                     </div>
                 )}
-                {ctaNode && <div className={cn('relative z-10', shownStats.length ? 'mt-3' : 'mt-auto')}>{ctaNode}</div>}
+                {ctaNode && <div className="relative z-10 mt-3">{ctaNode}</div>}
             </div>
         </Root>
     );

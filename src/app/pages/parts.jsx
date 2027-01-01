@@ -57,7 +57,7 @@ export const CardSkeleton = () => (
         <div className="space-y-3 p-5">
             <div className="h-3 w-24 animate-pulse rounded-full bg-black/[0.06] dark:bg-white/[0.06]" />
             <div className="h-5 w-3/4 animate-pulse rounded-full bg-black/[0.06] dark:bg-white/[0.06]" />
-            <div className="h-10 animate-pulse rounded-2xl bg-black/[0.04] dark:bg-white/[0.04]" />
+            <div className="h-3 w-1/2 animate-pulse rounded-full bg-black/[0.04] dark:bg-white/[0.04]" />
         </div>
     </div>
 );

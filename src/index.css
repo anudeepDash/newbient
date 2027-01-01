@@ -1676,6 +1676,10 @@ input[type="checkbox"][class*="accent-"]:indeterminate {
 input[type="checkbox"][class*="accent-"]:focus-visible { outline: 2px solid var(--tick); outline-offset: 2px; }
 input[type="checkbox"][class*="accent-"]:disabled { cursor: not-allowed; opacity: 0.45; }
 
+/* A card's first line (components/app/Card): dots between whatever is there. */
+.nb-card-line > * + *::before { content: '·'; margin: 0 0.4em; color: inherit; opacity: .6; }
+.nb-card-line > span.flex::before { flex-shrink: 0; }
+
 /* ── Explore's poster deck (app/explore/PosterDeck.jsx) ──
    A neat stack of poster cards. Each card's place in the stack comes from
    --x --y --r --s (set by React from its depth); a finger dragging the front

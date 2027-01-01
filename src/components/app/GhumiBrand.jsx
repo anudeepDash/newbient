@@ -52,11 +52,12 @@ export const GhumiBadge = ({ className, height = 16 }) => (
     </span>
 );
 
-/* "Women only" / "Men only" on a trip for one gender (event.onlyGender), as a bubblegum sticker beside the badge. */
-export const OnlyGenderBadge = ({ gender, className }) => {
+/* "Women only" / "Men only" on a trip for one gender (event.onlyGender), as a bubblegum sticker beside the badge; plain: just the words, for a card's first line. */
+export const OnlyGenderBadge = ({ gender, className, plain = false }) => {
     const t = useT();
     const label = gender === 'female' ? t('Women only') : gender === 'male' ? t('Men only') : '';
     if (!label) return null;
+    if (plain) return <span className="text-gray-900 dark:text-white">{label}</span>;
     return (
         <span className={cn('inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold leading-none', className)}
             style={{ background: GHUMI.bubblegum, color: GHUMI.ink }}>

@@ -195,7 +195,8 @@ const HomePage = () => {
     const cards = (title, list, to) => list.length > 0 && (
         <section className="space-y-3">
             <SectionHeader title={title} to={to} />
-            <Rail>{list.map(i => <Card key={i.key} {...i.card} />)}</Rail>
+            {/* The heading already says Featured; a paid one still says so. */}
+            <Rail>{list.map(i => <Card key={i.key} {...i.card} mark={i.promoted ? i.card.mark : null} />)}</Rail>
         </section>
     );
     const forYouTitle = hasTaste(taste) ? t('For you') : near.city && forYou.some(r => r.item.city && isNear(r.item.city, near.city)) ? t('Near {city}', { city: near.city }) : t('Worth a look');
