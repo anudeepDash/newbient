@@ -1,29 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Mail from '../../../icons/mail';
-import Phone from '../../../icons/phone';
-import MapPin from '../../../icons/map-pin';
-import GraduationCap from '../../../icons/graduation-cap';
 import Instagram from '../../../icons/instagram';
-import Users from '../../../icons/users';
-import Sparkles from '../../../icons/sparkles';
-import Handshake from '../../../icons/handshake';
-import IndianRupee from '../../../icons/indian-rupee';
-import BadgeCheck from '../../../icons/badge-check';
-import UserRound from '../../../icons/user-round';
 import Trash2 from '../../../icons/trash-2';
-import Smartphone from '../../../icons/smartphone';
-import Quote from '../../../icons/quote';
-import Youtube from '../../../icons/youtube';
-import Linkedin from '../../../icons/linkedin';
-import Twitter from '../../../icons/twitter';
 import { useStore as useLegacyStore } from '../../../lib/store.js';
-import { Button, Field, Section, Sheet, TextInput, hasContent } from '../../../components/app';
+import { Button, Sheet, TextInput } from '../../../components/app';
 import { CREATOR_NICHE_OPTIONS, COLLAB_OPTIONS, GENDER_IDS } from '../../../lib/creator/options';
 import { appPath } from '../../host';
 import { callCreatorApi } from '../api';
 import { compactCount, handleOf } from '../format';
 import { ChoiceChip, FormBlock, Notice } from '../ui';
+import { isPresent } from '../../../lib/present';
+import { cn } from '../../../lib/utils';
+import { HAIR, Heading, MUTED, TEXT_LINK } from './plain';
 import JoinCommunitySheet from '../../community/JoinCommunitySheet';
 import CompleteProfileSheet from '../../profile/CompleteProfileSheet';
 import { CITIES } from '../../community/welcomeForm';
@@ -39,13 +27,34 @@ import { useT } from '../../../i18n';
  * creator profile (the server's creator-self-delete); the account stays.
  */
 
-/* A titled list of Fields; hidden when none of them has a value, unless `always`. */
-const FieldCard = ({ title, action, always, children }) => (
-    <Section title={title} action={action} when={always || hasContent(children)}>
-        <div className="divide-y divide-black/[0.05] rounded-3xl border border-black/[0.06] bg-white px-4 dark:divide-white/[0.06] dark:border-white/[0.07] dark:bg-[#0c0e14]">{children}</div>
-    </Section>
-);
+/*
+ * A titled list of details: the name of each on the left, yours on the right. Empty ones are
+ * left out, and so is the whole list unless it's `always` shown. rows: [{ label, value, href, action }]
+ */
+const Details = ({ title, action, always, rows, children }) => {
+    const shown = rows.filter(r => isPresent(r.value) || r.action);
+    if (!shown.length && !always) return null;
+    return (
+        <section className="space-y-1">
+            <Heading title={title}>{action}</Heading>
+            <dl className={HAIR}>
+                {shown.map(({ label, value, href, action: act }) => (
+                    <div key={label} className="flex items-baseline gap-4 py-3">
+                        <dt className={cn('w-[5.5rem] shrink-0 text-[14px] sm:w-28', MUTED)}>{label}</dt>
+                        <dd className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">
+                            {isPresent(value) && (href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-black/25 underline-offset-4 hover:decoration-current dark:decoration-white/30">{value}</a> : <span className="min-w-0 whitespace-pre-line">{value}</span>)}
+                            {act && <button type="button" onClick={act.onClick} className={cn(TEXT_LINK, '-my-3 !text-[14px]')}>{act.label}</button>}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {children}
+        </section>
+    );
+};
 
+const bare = (v) => String(v || '').replace(/^@/, '');
+const at = (v) => (v ? `@${bare(v)}` : null);
 const nichesOf = (c) => {
     const list = Array.isArray(c.niches) && c.niches.length ? c.niches : Array.isArray(c.specializations) && c.specializations.length ? c.specializations : [c.categories].filter(Boolean);
     return list.filter(id => CREATOR_NICHE_OPTIONS.some(n => n.id === id)).slice(0, 3);
@@ -75,20 +84,23 @@ const InstagramSection = ({ creator }) => {
     const handle = handleOf(creator.instagram);
 
     return (
-        <div className="space-y-2">
-            <FieldCard title="Instagram">
-                <Field label={t('Account')} icon={Instagram} value={handle ? `@${handle}` : null} href={handle ? `https://instagram.com/${handle}` : undefined} />
-                <Field label={t('Followers')} icon={Users} value={compactCount(creator.instagramFollowers)} />
-                <Field label={t('Verified')} icon={BadgeCheck} value={creator.instagramVerified ? (creator.instagramVerifiedVia === 'oauth' ? t('Connected with Instagram') : t('Checked by Newbi')) : null} />
-            </FieldCard>
+        <Details
+            title="Instagram"
+            always={available}
+            rows={[
+                { label: t('Account'), value: handle ? `@${handle}` : null, href: handle ? `https://instagram.com/${handle}` : undefined },
+                { label: t('Followers'), value: compactCount(creator.instagramFollowers) },
+                { label: t('Verified'), value: creator.instagramVerified ? (creator.instagramVerifiedVia === 'oauth' ? t('Connected with Instagram') : t('Checked by Newbi')) : null },
+            ]}
+        >
             {message && <Notice tone={message.tone}>{message.text}</Notice>}
             {available && (
-                <div className="space-y-2">
-                    <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
+                <div className="space-y-3 pt-3">
+                    <p className={cn('text-[14px] leading-relaxed', MUTED)}>{t('Connect a Professional (Creator or Business) account so brands see your real follower count.')}</p>
                     <Button variant="secondary" icon={Instagram} loading={busy} onClick={connect}>{t('Connect Instagram')}</Button>
                 </div>
             )}
-        </div>
+        </Details>
     );
 };
 
@@ -114,9 +126,9 @@ const DeleteCreatorProfile = () => {
 
     return (
         <>
-            <div className="space-y-2 border-t border-black/[0.06] pt-6 dark:border-white/[0.08]">
-                <Button variant="danger" icon={Trash2} onClick={() => { setError(null); setOpen(true); }}>{t('Delete creator profile')}</Button>
-                <p className="px-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
+            <div className="border-t border-black/[0.08] pt-4 dark:border-white/[0.1]">
+                <button type="button" onClick={() => { setError(null); setOpen(true); }} className={cn(TEXT_LINK, 'text-red-700 dark:text-red-400')}>{t('Delete creator profile')}</button>
+                <p className={cn('text-[14px]', MUTED)}>{t('Your Newbi account, passes and tickets stay. You can apply again later.')}</p>
             </div>
             <Sheet
                 open={open}
@@ -206,41 +218,41 @@ const ProfileTab = ({ creator, profile }) => {
     const collab = collabLabel ? t(collabLabel) : null;
 
     return (
-        <div className="space-y-6">
-            <FieldCard title={t('Contact')} always action={<Button variant="ghost" size="sm" onClick={() => setContactOpen(true)}>{t('Edit')}</Button>}>
-                <Field label={t('Name')} icon={UserRound} value={profile?.name || creator.name} />
-                <Field label={t('Email')} icon={Mail} value={profile?.email || creator.email} />
-                <Field label={t('Phone')} icon={Phone} value={profile?.phone || creator.phone} />
-                <Field label={t('City')} icon={MapPin} value={profile?.city || creator.city} />
-            </FieldCard>
-            <div className="-mt-3 px-1">
-                <Button variant="ghost" size="sm" icon={Smartphone} onClick={() => setPhoneOpen(true)}>
-                    {profile?.phoneVerified ? t('Change phone number') : t('Verify phone number')}
-                </Button>
+        <div className="space-y-10 lg:space-y-14">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+                <Details
+                    title={t('Creator details')}
+                    always
+                    action={<button type="button" onClick={openEdit} aria-label={t('Edit creator details')} className={TEXT_LINK}>{t('Edit')}</button>}
+                    rows={[
+                        { label: t('Niche'), value: nicheLabel(creator) },
+                        { label: t('Works on'), value: collab },
+                        { label: t('Rate'), value: creator.commercials, action: creator.commercials ? null : { label: t('Add your rate'), onClick: openEdit } },
+                        { label: t('About'), value: creator.bio, action: creator.bio ? null : { label: t('Add a short bio'), onClick: openEdit } },
+                        { label: t('College'), value: creator.collegeName },
+                        { label: t('Gender'), value: GENDER_IDS.has(creator.gender) ? t(creator.gender) : null },
+                        { label: 'YouTube', value: at(creator.youtube), href: `https://youtube.com/${at(creator.youtube)}` },
+                        { label: 'LinkedIn', value: creator.linkedin || null, href: `https://www.linkedin.com/in/${creator.linkedin}` },
+                        { label: 'X', value: at(creator.twitter), href: `https://x.com/${bare(creator.twitter)}` },
+                    ]}
+                >
+                    {(!creator.bio || !creator.commercials) && <p className={cn('pt-2 text-[14px]', MUTED)}>{t('Brands pick creators by their rate and bio. Takes a minute.')}</p>}
+                </Details>
+                <div className="space-y-10 lg:space-y-14">
+                    <InstagramSection creator={creator} />
+                    <Details
+                        title={t('Contact')}
+                        always
+                        action={<button type="button" onClick={() => setContactOpen(true)} aria-label={t('Edit contact')} className={TEXT_LINK}>{t('Edit')}</button>}
+                        rows={[
+                            { label: t('Name'), value: profile?.name || creator.name },
+                            { label: t('Email'), value: profile?.email || creator.email },
+                            { label: t('Phone'), value: profile?.phone || creator.phone, action: { label: profile?.phoneVerified ? t('Change') : t('Verify'), onClick: () => setPhoneOpen(true) } },
+                            { label: t('City'), value: profile?.city || creator.city },
+                        ]}
+                    />
+                </div>
             </div>
-
-            <InstagramSection creator={creator} />
-
-            <FieldCard title={t('Creator details')} always action={<Button variant="ghost" size="sm" onClick={openEdit}>{t('Edit')}</Button>}>
-                <Field label={t('Niche')} icon={Sparkles} value={nicheLabel(creator)} />
-                <Field label={t('College')} icon={GraduationCap} value={creator.collegeName} />
-                <Field label={t('Gender')} icon={UserRound} value={GENDER_IDS.has(creator.gender) ? t(creator.gender) : null} />
-                <Field label={t('Works on')} icon={Handshake} value={collab} />
-                <Field label={t('Rate')} icon={IndianRupee} value={creator.commercials} />
-                <Field label={t('About')} icon={Quote} value={creator.bio} valueClassName="font-medium" />
-                <Field label="YouTube" icon={Youtube} value={creator.youtube ? `@${String(creator.youtube).replace(/^@/, '')}` : null} href={creator.youtube ? `https://youtube.com/@${String(creator.youtube).replace(/^@/, '')}` : undefined} />
-                <Field label="LinkedIn" icon={Linkedin} value={creator.linkedin || null} href={creator.linkedin ? `https://www.linkedin.com/in/${creator.linkedin}` : undefined} />
-                <Field label="X" icon={Twitter} value={creator.twitter ? `@${String(creator.twitter).replace(/^@/, '')}` : null} href={creator.twitter ? `https://x.com/${String(creator.twitter).replace(/^@/, '')}` : undefined} />
-            </FieldCard>
-            {(!creator.bio || !creator.commercials) && (
-                <button type="button" onClick={openEdit} className="flex w-full items-center justify-between gap-3 rounded-3xl border border-dashed border-black/[0.12] px-5 py-4 text-left dark:border-white/[0.12]">
-                    <span>
-                        <span className="block text-[15px] font-bold">{t('Add your rates and bio')}</span>
-                        <span className="block text-[13px] text-gray-600 dark:text-zinc-400">{t('Brands use them to pick creators. Takes a minute.')}</span>
-                    </span>
-                    <span className="shrink-0 text-[14px] font-bold text-emerald-700 dark:text-neon-green">{t('Add')}</span>
-                </button>
-            )}
 
             <DeleteCreatorProfile />
 

@@ -11,6 +11,7 @@ import { BADGE_FAMILIES, byRarity, nextBadge } from '../../../lib/creator/achiev
 import { appPath } from '../../host';
 import { useT } from '../../../i18n';
 import { Notice } from '../ui';
+import { Heading } from '../home/plain';
 import { useInstagramConnect } from '../useInstagramConnect';
 import BadgeMedal from './BadgeMedal';
 import { BadgeSheet, BadgeTile, FAMILY_GLOW, ProgressBar, Stage } from './BadgeParts';
@@ -152,7 +153,7 @@ const BadgesTab = ({ badges, creator }) => {
     const actionFor = useBadgeActions({ badges, ig, onGo: () => setOpen(null) });
     if (!badges.length) return null;
     return (
-        <div className="space-y-8">
+        <div className="space-y-9 lg:space-y-12">
             {ig.message && <Notice tone={ig.message.tone}>{ig.message.text}</Notice>}
             <TrophyCase badges={badges} onOpen={setOpen} actionFor={actionFor} />
             {BADGE_FAMILIES.map(f => {
@@ -160,14 +161,8 @@ const BadgesTab = ({ badges, creator }) => {
                 if (!list.length) return null;
                 const got = list.filter(b => b.earned).length;
                 return (
-                    <section key={f.id} className="space-y-3">
-                        <div className="flex items-end justify-between gap-3">
-                            <div>
-                                <h3 className="font-heading text-[20px] font-extrabold tracking-[-0.03em]">{t(f.label)}</h3>
-                                <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t(f.blurb)}</p>
-                            </div>
-                            <span className="shrink-0 rounded-full bg-black/[0.04] px-2.5 py-1 text-[12px] font-black tabular-nums text-gray-600 dark:bg-white/[0.06] dark:text-zinc-300">{got}/{list.length}</span>
-                        </div>
+                    <section key={f.id} className="space-y-4">
+                        <Heading title={t(f.label)} count={`${got}/${list.length}`} note={t(f.blurb)} />
                         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
                             {list.map(b => <BadgeTile key={b.id} badge={b} onOpen={setOpen} />)}
                         </div>

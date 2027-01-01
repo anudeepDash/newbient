@@ -92,7 +92,7 @@ export const StepBars = ({ step, total = 2, labels = [] }) => {
     );
 };
 
-/* The creator home's sections, as a segmented row of links (the shell's tab bar stays the only bottom bar). */
+/* The creator home's sections: open text tabs on a hairline, a green bar under the current one (the shell's tab bar stays the only bottom bar). */
 export const SubTabs = ({ tabs }) => {
     const t = useT();
     const ref = useRef(null);
@@ -107,20 +107,22 @@ export const SubTabs = ({ tabs }) => {
     }, [pathname]);
     return (
     <nav ref={ref} aria-label={t('Creator sections')} className="relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
-        <div className="inline-flex gap-1 rounded-2xl bg-black/[0.04] p-1 dark:bg-white/[0.05]">
+        <div className="flex w-max min-w-full gap-6 border-b border-black/[0.1] dark:border-white/[0.12] sm:gap-8 lg:gap-10">
             {tabs.map(tab => (
                 <NavLink
                     key={tab.to}
                     to={tab.to}
                     end={tab.end}
                     replace
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
                     className={({ isActive }) => cn(
-                        'flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[14px] font-bold transition-colors',
-                        isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
+                        'group relative flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-lg font-heading text-[17px] font-bold tracking-[-0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current lg:h-14 lg:text-[20px]',
+                        isActive ? 'text-gray-950 dark:text-white' : 'text-gray-600 hover:text-gray-950 dark:text-zinc-400 dark:hover:text-white'
                     )}
                 >
                     {t(tab.label)}
-                    {isPresent(tab.count) && <span className="rounded-full bg-black/[0.06] px-1.5 text-[11px] font-black dark:bg-white/[0.1]">{tab.count}</span>}
+                    {isPresent(tab.count) && <span className="text-[13px] font-semibold tabular-nums tracking-normal opacity-70 lg:text-[14px]">{tab.count}</span>}
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 rounded-t-full bg-gray-950 transition-transform duration-300 ease-out group-aria-[current=page]:scale-x-100 motion-reduce:transition-none dark:bg-neon-green" />
                 </NavLink>
             ))}
         </div>

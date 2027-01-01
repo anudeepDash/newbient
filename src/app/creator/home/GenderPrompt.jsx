@@ -8,7 +8,7 @@ import { ChoiceChip } from '../ui';
 import { useT } from '../../../i18n';
 
 /*
- * For creators who applied before the form asked for gender: a one-tap card on
+ * For creators who applied before the form asked for gender: a one-tap question on
  * their dashboard, until they answer ("Prefer not to say" counts). The "add
  * your gender" email links to /creator?ask=gender, which scrolls here and
  * highlights it. Saved through creator-gender, which touches nothing else.
@@ -24,7 +24,7 @@ const GenderPrompt = ({ creator }) => {
     const blocked = creator.profileStatus === 'rejected' || creator.profileStatus === 'suspended';
     const show = !blocked && !saved && !hasCreatorGender(creator);
 
-    // From the email: bring the card into view, then drop the parameter.
+    // From the email: bring the question into view, then drop the parameter.
     useEffect(() => {
         if (params.get('ask') !== 'gender') return;
         if (show) {
@@ -53,14 +53,11 @@ const GenderPrompt = ({ creator }) => {
     return (
         <section
             ref={ref}
-            className={cn(
-                'space-y-3 rounded-3xl border bg-white p-5 transition-shadow dark:bg-[#0c0e14]',
-                highlight ? 'border-neon-green shadow-[0_0_0_3px_rgba(57,255,20,0.35)]' : 'border-black/[0.06] dark:border-white/[0.07]',
-            )}
+            className={cn('scroll-mt-24 space-y-3 border-l-4 pl-4 transition-colors', highlight ? 'border-emerald-500 dark:border-neon-green' : 'border-black/15 dark:border-white/20')}
             aria-labelledby="gender-prompt-title"
         >
             <div className="space-y-1">
-                <h2 id="gender-prompt-title" className="text-[16px] font-bold">{t('One quick thing: add your gender')}</h2>
+                <h2 id="gender-prompt-title" className="font-heading text-[19px] font-extrabold leading-tight tracking-[-0.02em]">{t('One quick thing: add your gender')}</h2>
                 <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('Some brands brief campaigns for women or men only. One tap, and we can match you to them. Only the Newbi team sees it.')}</p>
             </div>
             <div className="flex flex-wrap gap-2">

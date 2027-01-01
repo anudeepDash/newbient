@@ -25,7 +25,7 @@ const STAGE = {
     joined: { ...PICKED, line: 'You’re in the group. Next, your posts.' },
     posted: { step: 3, stamp: 'Posted', line: 'Your posts are in. Nice work.', look: 'bg-[#ffd83d] text-black' },
     paid: { step: 3, stamp: 'Paid', line: 'All done, and you’ve been paid.', look: 'bg-[#ff5fa2] text-black' },
-    removed: { step: 0, stamp: 'Not this time', line: 'There are more openings below.', look: 'bg-zinc-300 text-black' },
+    removed: { step: 0, stamp: 'Not this time', line: 'There are more openings to try.', look: 'bg-zinc-300 text-black' },
 };
 const STEPS = ['Applied', 'Picked', 'Posted'];
 
@@ -55,8 +55,9 @@ const CampaignPoster = ({ item }) => {
     );
 };
 
-const MyOutreachCampaigns = () => {
+const MyOutreachCampaigns = ({ title }) => {
     const t = useT();
+    const heading = title || t('Your campaigns');
     const items = useOutreachMine();
     if (!items.length) return null;
     // Anything still going comes first; ones that didn't work out go last.
@@ -64,8 +65,8 @@ const MyOutreachCampaigns = () => {
     const sorted = [...items].sort((a, b) => live(a) - live(b));
     const one = sorted.length === 1;
     return (
-        <section className="space-y-3" aria-label={t('Your campaigns')}>
-            <SectionHeader title={t('Your campaigns')} />
+        <section className="space-y-3" aria-label={heading}>
+            <SectionHeader title={heading} />
             <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto scroll-px-4 px-4 pb-1.5 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-6 sm:px-0 [&::-webkit-scrollbar]:hidden">
                 {sorted.map(item => (
                     <li key={`${item.campaignId}_${item.appId}`} className={cn('shrink-0 snap-start sm:w-[320px]', one ? 'w-full' : 'w-[78%]')}><CampaignPoster item={item} /></li>

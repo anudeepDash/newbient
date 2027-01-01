@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { isScrollLocked } from '../../../hooks/useBodyScrollLock';
 import BadgeCheck from '../../../icons/badge-check';
-import Megaphone from '../../../icons/megaphone';
+import Clock from '../../../icons/clock';
+import Instagram from '../../../icons/instagram';
+import TriangleAlert from '../../../icons/triangle-alert';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
 import { appPath, stripAppBase } from '../../host';
@@ -12,16 +13,16 @@ import { campaignCard } from '../../cards';
 import { useT } from '../../../i18n';
 import PageHeader, { PageBody } from '../../pages/PageHeader';
 import Headline from '../../pages/Headline';
-import { CardGrid, CardSkeleton, EmptyState, HeroPanel, SectionHeader } from '../../pages/parts';
-import { cn } from '../../../lib/utils';
+import { CardGrid, CardSkeleton } from '../../pages/parts';
 import { compactCount, creatorPhoto, handleOf } from '../format';
-import { Notice, StatusChip, SubTabs } from '../ui';
+import { SubTabs } from '../ui';
+import { HAIR, Heading, MUTED, Nothing, Row } from './plain';
 import { useMyCampaigns, useReferrals, showsInCity } from '../useCreatorData';
 import OpeningsTab from './OpeningsTab';
 import DeliverablesTab from './DeliverablesTab';
 import ReferralsTab from './ReferralsTab';
-import ReferBanner from './ReferBanner';
-import CityGroupBanner from './CityGroupBanner';
+import ReferRow from './ReferRow';
+import CityGroupRow from './CityGroupRow';
 import GenderPrompt from './GenderPrompt';
 import ProfileTab from './ProfileTab';
 import MyOutreachCampaigns from './MyOutreachCampaigns';
@@ -37,6 +38,10 @@ import { useConnectReady } from '../useInstagramConnect';
  * Profile are sub-pages (/creator, /creator/deliverables, …); the shell's own tab bar is
  * the only bottom bar. Reads only creators/{uid}; referrals come from the
  * server. Points are in the app's top bar (rewards/PointsChip).
+ *
+ * The cards (campaigns, posters, badges) are the only things with a shape; the rest is
+ * text with hairlines (home/plain.jsx). The tabs sit right under the headline, in the same
+ * place on every section. Openings holds what's yours, then what's open, then two rows of extras.
  */
 
 const SECTIONS = ['', 'deliverables', 'referrals', 'badges', 'profile'];
@@ -59,9 +64,10 @@ const CreatorHeader = ({ creator, profile, badges, todo }) => {
             title={todo === 1 ? t('1 task to') : todo > 1 ? t('{n} tasks to', { n: todo }) : t('pick your')}
             word={todo ? t('send.') : t('next one.')}
             to={todo ? appPath('/creator/deliverables') : undefined}
+            className="gap-6"
         >
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:justify-end">
-                {!approved && <StatusChip status={creator.profileStatus} />}
+            {/* Phones: your handle on the left, badges out at the right edge. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:justify-end lg:gap-x-8">
                 {handle && (
                     <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 items-center gap-1.5 text-[15px] font-bold underline-offset-4 hover:underline">
                         <span className="truncate">@{handle}{followers ? ` · ${followers}` : ''}</span>
@@ -70,7 +76,7 @@ const CreatorHeader = ({ creator, profile, badges, todo }) => {
                 )}
                 {earned.length > 0 && (
                     <Link to={appPath('/creator/badges')} aria-label={earned.length === 1 ? t('1 badge') : t('{n} badges', { n: earned.length })} className="flex min-h-11 items-center gap-2 rounded-2xl">
-                        <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                        <span className="flex shrink-0 -space-x-1" aria-hidden="true">
                             {earned.slice(0, 3).map((b, i) => <span key={b.id} className="relative" style={{ zIndex: 3 - i }}><BadgeMedal badge={b} size={36} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" /></span>)}
                         </span>
                         {earned.length > 3 && <span className="text-[15px] font-bold" aria-hidden="true">+{earned.length - 3}</span>}
@@ -81,40 +87,26 @@ const CreatorHeader = ({ creator, profile, badges, todo }) => {
     );
 };
 
-const StatusNotice = ({ creator, settings }) => {
+/* Where your profile stands, when there's something to know: one line, tappable when there's a step to take. */
+const StatusRow = ({ creator, settings }) => {
     const t = useT();
     const canConnect = useConnectReady();
     const status = creator.profileStatus;
+    const connect = appPath('/creator/profile');
     if (status === 'pending_verification') {
-        return <Notice tone="info" title={t('Checking your Instagram')}>{t('We’ll confirm your followers with Instagram shortly. You can browse campaigns meanwhile.')}</Notice>;
+        return <Row icon={Clock} title={t('Checking your Instagram')}>{t('We’ll confirm your followers with Instagram shortly. You can browse campaigns meanwhile.')}</Row>;
     }
     if (status === 'pending' && canConnect && creator.instagramVerifiedVia !== 'oauth') {
-        return (
-            <Notice
-                tone="info"
-                title={t('Get verified now')}
-                action={<Button size="sm" variant="secondary" to={appPath('/creator/profile')}>{t('Connect Instagram')}</Button>}
-            >
-                {t('Connect your Instagram (a Creator or Business account) and you’re verified straight away, with no waiting for review.')}
-            </Notice>
-        );
+        return <Row icon={Instagram} title={t('Connect Instagram to get verified now')} to={connect}>{t('With a Creator or Business account you’re verified straight away, with no waiting for review.')}</Row>;
     }
     if (status === 'pending') {
-        return <Notice tone="info" title={t('Your profile is in review')}>{t('We check every profile by hand and will email you. You can browse and apply to campaigns meanwhile.')}</Notice>;
+        return <Row icon={Clock} title={t('Your profile is in review')}>{t('We check every profile by hand and will email you. You can browse and apply to campaigns meanwhile.')}</Row>;
     }
     if (status === 'rejected' || status === 'suspended') {
-        return <Notice tone="error" title={t('Your creator profile isn’t active')}>{t('Write to creators@newbi.live if you think this is a mistake.')}</Notice>;
+        return <div role="alert"><Row icon={TriangleAlert} iconClass="text-red-600 dark:text-red-400" title={t('Your creator profile isn’t active')}>{t('Write to creators@newbi.live if you think this is a mistake.')}</Row></div>;
     }
     if (settings?.metaVerification && creator.instagramVerifiedVia !== 'oauth') {
-        return (
-            <Notice
-                tone="warn"
-                title={t('Reconnect your Instagram')}
-                action={<Button size="sm" variant="secondary" to={appPath('/creator/profile')}>{t('Connect Instagram')}</Button>}
-            >
-                {t('Connect with a Professional account to keep receiving campaign invites.')}
-            </Notice>
-        );
+        return <Row icon={Instagram} iconClass="text-amber-600 dark:text-amber-300" title={t('Reconnect your Instagram')} to={connect}>{t('Connect with a Professional account to keep receiving campaign invites.')}</Row>;
     }
     return null;
 };
@@ -130,18 +122,19 @@ const BecomeCreator = () => {
     return (
         <>
             <PageHeader title={t('Become a Newbi')} highlight={t('creator.')} />
-            <HeroPanel title={t('Get passes, products and paid work for posting about the shows you love.')}>
-                <p className="text-[15px] text-gray-600 dark:text-zinc-300">{t('Add your Instagram, niche and rates. Approved creators get invited to campaigns from brands and events.')}</p>
-                <div className="pt-1"><Button to={appPath('/creator/apply')} state={{ backgroundLocation: location }}>{t('Apply as a creator')}</Button></div>
-            </HeroPanel>
-            <section className="space-y-3">
-                <SectionHeader title={t('Open campaigns')} />
+            <div className="max-w-xl space-y-4">
+                <p className="text-[17px] leading-relaxed lg:text-[19px]">{t('Get passes, products and paid work for posting about the shows you love.')}</p>
+                <p className={`text-[15px] leading-relaxed ${MUTED}`}>{t('Add your Instagram, niche and rates. Approved creators get invited to campaigns from brands and events.')}</p>
+                <Button to={appPath('/creator/apply')} state={{ backgroundLocation: location }}>{t('Apply as a creator')}</Button>
+            </div>
+            <section className="space-y-4">
+                <Heading title={t('Open campaigns')} />
                 {!loaded ? (
                     <CardGrid><CardSkeleton /><CardSkeleton /></CardGrid>
                 ) : campaigns.length ? (
                     <CardGrid>{campaigns.map(c => <Card key={c.id} {...campaignCard(c, { from: location })} />)}</CardGrid>
                 ) : (
-                    <EmptyState icon={Megaphone} title={t('No open campaigns right now')} message={t('New brand and event campaigns show up here first.')} />
+                    <Nothing title={t('No open campaigns right now')}>{t('New brand and event campaigns show up here first.')}</Nothing>
                 )}
             </section>
         </>
@@ -166,40 +159,6 @@ const CreatorHome = () => {
     const badges = useBadges({ creator, profile, mine, referrals });
 
     useEffect(() => { loadCreatorSettings(); }, [loadCreatorSettings]);
-
-    // Arriving on a section (a link to /creator/badges, or a tab tap) scrolls its
-    // content up under the header instead of leaving it below the hero. Plain
-    // /creator on first load stays at the top.
-    const tabsRef = useRef(null);
-    const shownSection = useRef(null);
-    const ready = authReady && !(authUser && !creatorLoaded) && Boolean(creator);
-    useEffect(() => {
-        if (!ready || shownSection.current === section) return;
-        const first = shownSection.current === null;
-        if (first && section === '') { shownSection.current = section; return; }
-        // Marked only once it has scrolled: sign-in can flip `ready` off and on,
-        // and that cancels this run.
-        // Instant: the shell has just jumped to the top, so the tab bar lands back
-        // where it was rather than gliding down from there.
-        const scroll = () => {
-            shownSection.current = section;
-            tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-        };
-        // A sheet (e.g. the badge unlock) holds the page still until it closes, so wait for it to close before scrolling.
-        let observer = null;
-        // After the shell's scroll-to-top for the new path.
-        const timer = setTimeout(() => {
-            if (!isScrollLocked()) { scroll(); return; }
-            observer = new MutationObserver(() => {
-                if (isScrollLocked()) return;
-                observer.disconnect();
-                observer = null;
-                setTimeout(scroll);
-            });
-            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-        });
-        return () => { clearTimeout(timer); observer?.disconnect(); };
-    }, [ready, section]);
 
     const todo = useMemo(() => mine.filter(m => m.shortlisted).reduce((n, m) => n + m.progress.todo, 0), [mine]);
 
@@ -233,16 +192,19 @@ const CreatorHome = () => {
             ) : (
                 <>
                     <CreatorHeader creator={creator} profile={profile} badges={badges} todo={todo} />
-                    <StatusNotice creator={creator} settings={settings} />
-                    <GenderPrompt creator={creator} />
-                    <MyOutreachCampaigns />
-                    <div ref={tabsRef} className="scroll-mt-[calc(4.25rem+env(safe-area-inset-top))] lg:scroll-mt-[5.5rem]">
-                        <SubTabs tabs={tabs} />
-                    </div>
-                    {/* Openings first; the community and referral prompts sit under them. */}
-                    {section === '' && <OpeningsTab creator={creator} />}
-                    {section === '' && <CityGroupBanner creator={creator} profile={profile} />}
-                    {section === '' && <ReferBanner creator={creator} referrals={referrals} />}
+                    <SubTabs tabs={tabs} />
+                    {section === '' && (
+                        <div className="flex flex-col gap-11 lg:gap-14 [&>*]:min-w-0">
+                            <div className={`-mb-4 -mt-4 empty:hidden ${HAIR}`}><StatusRow creator={creator} settings={settings} /></div>
+                            <GenderPrompt creator={creator} />
+                            <MyOutreachCampaigns />
+                            <OpeningsTab creator={creator} />
+                            <div className={`border-t border-black/[0.08] empty:hidden dark:border-white/[0.1] lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 ${HAIR}`}>
+                                <CityGroupRow creator={creator} profile={profile} />
+                                <ReferRow creator={creator} referrals={referrals} />
+                            </div>
+                        </div>
+                    )}
                     {section === 'deliverables' && <DeliverablesTab mine={mine} />}
                     {section === 'referrals' && <ReferralsTab creator={creator} referrals={referrals} />}
                     {section === 'badges' && <BadgesTab badges={badges} creator={creator} />}

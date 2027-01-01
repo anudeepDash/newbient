@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Search from '../../../icons/search';
-import Megaphone from '../../../icons/megaphone';
 import { useAppStore } from '../../../lib/store/appStore';
 import { isCampaignCityMatch } from '../../../lib/constants';
 import { Card } from '../../../components/app';
 import { campaignCard } from '../../cards';
-import { CardGrid, CardSkeleton, EmptyState } from '../../pages/parts';
-import { ChoiceChip } from '../ui';
+import { CardGrid, CardSkeleton } from '../../pages/parts';
+import { cn } from '../../../lib/utils';
+import { Heading, MUTED, Nothing, TEXT_LINK, Words } from './plain';
 import { isInCampaign, matchesCollege, creatorCity, showsInCity } from '../useCreatorData';
 import { isTesterRole } from '../../../constants/roles';
 import { useT } from '../../../i18n';
@@ -45,37 +45,41 @@ const OpeningsTab = ({ creator }) => {
 
     if (!loaded) return <CardGrid><CardSkeleton /><CardSkeleton /></CardGrid>;
     if (!available.length) {
-        return <EmptyState icon={Megaphone} title={t('No open campaigns right now')} message={t('New brand and event campaigns show up here first.')} />;
+        return <Nothing title={t('No open campaigns right now')}>{t('New brand and event campaigns show up here first.')}</Nothing>;
     }
+    // With only a few open there is nothing to narrow down.
+    const few = available.length <= 3;
 
     return (
-        <div className="space-y-4">
-            {available.length > 4 && (
-                <label className="flex h-12 items-center gap-2 rounded-2xl border border-black/[0.08] bg-white px-4 dark:border-white/[0.1] dark:bg-white/[0.04]">
-                    <Search size={17} className="shrink-0 text-gray-400" />
-                    <input
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder={t('Search campaigns')}
-                        aria-label={t('Search campaigns')}
-                        className="h-full w-full bg-transparent text-[16px] outline-none placeholder:text-gray-400"
-                    />
-                </label>
-            )}
-            <div className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 sm:pr-1">
-                {filters.map(f => (
-                    <ChoiceChip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} className="shrink-0 whitespace-nowrap py-2">{f.label}</ChoiceChip>
-                ))}
+        <section className="space-y-4">
+            <div className="space-y-1">
+                <Heading title={t('Open campaigns')} count={few ? null : available.length}>
+                    {!few && (
+                        <label className="flex h-11 w-full items-center gap-2.5 border-b border-black/20 transition-colors focus-within:border-gray-950 dark:border-white/20 dark:focus-within:border-white sm:w-64">
+                            <Search size={17} className={cn('shrink-0', MUTED)} />
+                            <input
+                                type="search"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder={t('Search campaigns')}
+                                aria-label={t('Search campaigns')}
+                                className="h-full w-full bg-transparent text-[16px] outline-none placeholder:text-gray-500 dark:placeholder:text-zinc-400"
+                            />
+                        </label>
+                    )}
+                </Heading>
+                {!few && <Words label={t('Show')} items={filters} value={filter} onPick={setFilter} />}
             </div>
-            {shown.length ? (
+            {few || shown.length ? (
                 <CardGrid>
-                    {shown.map(c => <Card key={c.id} {...campaignCard(c, { applied: isInCampaign(creator, c.id), from: location })} />)}
+                    {(few ? available : shown).map(c => <Card key={c.id} {...campaignCard(c, { applied: isInCampaign(creator, c.id), from: location })} />)}
                 </CardGrid>
             ) : (
-                <EmptyState icon={Search} title={t('Nothing matches')} message={t('Try another search or filter.')} />
+                <Nothing title={t('Nothing matches')}>
+                    <button type="button" onClick={() => { setQuery(''); setFilter('all'); }} className={TEXT_LINK}>{t('Show all campaigns')}</button>
+                </Nothing>
             )}
-        </div>
+        </section>
     );
 };
 
