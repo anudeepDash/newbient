@@ -227,7 +227,7 @@ const MessageManager = () => {
             ) : null}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Inbox} tone="blue" label="Unread" value={counts.unread} hint={counts.unread ? 'Waiting for a look' : 'All caught up'} active={filter === 'unread'} onClick={() => setParams({ filter: filter === 'unread' ? null : 'unread' })} />
                     <StatTile icon={CalendarDays} tone="violet" label="This week" value={counts.week} hint="Received in the last 7 days" active={false} onClick={() => setParams({ filter: null })} />
                     <StatTile icon={CheckCircle2} tone="green" label="Replied" value={counts.replied} hint="Answered from here" active={filter === 'replied'} onClick={() => setParams({ filter: filter === 'replied' ? null : 'replied' })} />
@@ -268,7 +268,7 @@ const MessageManager = () => {
                             {shown.map(m => {
                                 const unread = m._state === 'unread';
                                 return (
-                                    <li key={m.id} className={cn('relative transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]', unread && 'bg-sky-500/[0.04] dark:bg-neon-blue/[0.03]')}>
+                                    <li key={m.id} className={cn('relative transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]', unread && 'bg-black/[0.04] dark:bg-white/[0.06]')}>
                                         <div className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
                                             <div className="relative shrink-0">
                                                 <Avatar name={m.name || m.email} size={40} />
@@ -277,7 +277,7 @@ const MessageManager = () => {
                                             <button type="button" onClick={() => setParams({ id: m.id })} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
                                                 <span className="flex items-baseline justify-between gap-3">
                                                     <span className={cn('truncate text-[15px]', unread ? 'font-extrabold' : 'font-semibold')}>{m.name || m.email || 'No name'}</span>
-                                                    <span className={cn('shrink-0 text-[12px]', unread ? 'font-bold text-sky-700 dark:text-neon-blue' : 'text-gray-500')} title={formatDateTime(m.createdAt)}>
+                                                    <span className={cn('shrink-0 text-[12px]', unread ? 'font-bold text-gray-950 dark:text-white' : 'text-gray-500')} title={formatDateTime(m.createdAt)}>
                                                         {relativeTime(m.createdAt) || formatDay(m.createdAt)}
                                                     </span>
                                                 </span>

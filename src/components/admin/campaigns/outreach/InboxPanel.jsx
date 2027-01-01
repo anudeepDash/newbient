@@ -51,7 +51,7 @@ export const G = ACCENTS.green;
 export const LINE = 'border-black/[0.06] dark:border-white/[0.07]';
 export const MUTED = 'text-gray-500 dark:text-zinc-400';
 export const SURFACE = 'bg-white dark:bg-[#0c0e13]';
-const CHAT_BG = 'bg-[#f4f5f7] dark:bg-[#07080b]';
+const CHAT_BG = 'bg-[#f4f5f7] dark:bg-[#050608]';
 const CHAT_BG_STYLE = { backgroundImage: 'radial-gradient(rgba(128,128,128,0.13) 1px, transparent 1px)', backgroundSize: '20px 20px' };
 const BUBBLE_IN = 'bg-white text-gray-900 ring-1 ring-black/[0.05] dark:bg-[#171a21] dark:text-zinc-100 dark:ring-white/[0.06]';
 /* Ours: Newbi green, solid in light mode and a neon tint in dark (a wall of neon is too loud). */

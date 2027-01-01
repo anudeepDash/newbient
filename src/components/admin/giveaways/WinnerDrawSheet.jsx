@@ -129,8 +129,8 @@ const WinnerDrawSheet = ({ open, onClose, giveaway, entries }) => {
         <Sheet open={open} onClose={() => !saving && onClose()} size="lg" title="Draw winners" subtitle={giveaway?.name} footer={footer} bodyClassName="space-y-4">
             {step === 'setup' && (
                 <>
-                    <div className={cn('flex items-center gap-3 rounded-2xl p-4', pool.length ? 'bg-rose-500/[0.07] dark:bg-rose-400/[0.06]' : 'bg-amber-500/10')}>
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300"><Users size={20} /></span>
+                    <div className={cn('flex items-center gap-3 rounded-2xl p-4', pool.length ? 'bg-black/[0.04] dark:bg-white/[0.06]' : 'bg-amber-500/10')}>
+                        <Users size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                         <div className="min-w-0">
                             <p className="text-[15px] font-bold">{pool.length} eligible {pool.length === 1 ? 'entry' : 'entries'}</p>
                             <p className="text-[12px] text-gray-600 dark:text-zinc-400">
@@ -173,7 +173,7 @@ const WinnerDrawSheet = ({ open, onClose, giveaway, entries }) => {
 
             {step === 'drawing' && (
                 <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300"><Shuffle size={28} /></span>
+                    <Shuffle size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                     <p className="min-h-[2rem] text-[22px] font-extrabold tracking-tight">{shuffleName}</p>
                     <p className="text-[13px] text-gray-500">Drawing from {pool.length} entries…</p>
                 </div>

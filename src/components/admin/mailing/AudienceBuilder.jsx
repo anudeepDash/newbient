@@ -40,7 +40,7 @@ const SegmentCard = ({ seg, count, selected, onToggle }) => {
             className={cn('relative flex min-h-[72px] w-full items-start gap-3 rounded-2xl border p-3 text-left transition-all',
                 selected ? cn(a.border, a.soft) : 'border-black/[0.08] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.02] dark:hover:border-white/20')}
         >
-            <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', a.chip)}><Icon size={18} /></span>
+            <Icon size={20} aria-hidden="true" className={cn('shrink-0', a.text)} />
             <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-bold leading-snug">{seg.label}</span>
                 <span className="block text-[12px] text-gray-500">{count === null ? seg.hint : `${fmt(count)} ${count === 1 ? 'person' : 'people'}`}</span>
@@ -96,7 +96,7 @@ const CustomList = ({ value, onChange, knownPeople }) => {
                 <div className="max-h-64 overflow-y-auto rounded-xl border border-black/[0.08] bg-white p-1 dark:border-white/[0.08] dark:bg-[#0d0f15]">
                     {typedEmail && (
                         <button type="button" onClick={() => { add([{ email: normalizeEmail(q), name: '' }]); setQuery(''); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[13px] font-semibold hover:bg-black/5 dark:hover:bg-white/5">
-                            <UserPlus size={15} className="text-teal-600 dark:text-teal-300" /> Add {normalizeEmail(q)}
+                            <UserPlus size={15} className="text-gray-800 dark:text-zinc-200" /> Add {normalizeEmail(q)}
                         </button>
                     )}
                     {matches.map(p => (
@@ -140,7 +140,7 @@ const CustomList = ({ value, onChange, knownPeople }) => {
             {value.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                     {value.slice(0, 40).map(c => (
-                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-teal-500/10 py-1 pl-2.5 pr-1 text-[13px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-200">
+                        <span key={c.email} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-black/[0.04] py-1 pl-2.5 pr-1 text-[13px] font-semibold text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">
                             <span className="truncate">{c.name ? `${c.name} · ${c.email}` : c.email}</span>
                             <button type="button" onClick={() => onChange(value.filter(v => v.email !== c.email))} aria-label={`Remove ${c.email}`} className="-my-1 -mr-1 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10"><X size={14} /></button>
                         </span>
@@ -264,7 +264,7 @@ const AudienceBuilder = ({
             </div>
 
             {selected.has('creators') && (
-                <div className={cn('space-y-2 rounded-2xl border p-3', accent('pink').border, accent('pink').soft)}>
+                <div className={cn('space-y-2 rounded-2xl border p-3', accent('ink').border, accent('ink').soft)}>
                     <p className="text-[12px] font-bold text-gray-500">Which creators</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Select label="City" value={filters.city} onChange={(v) => setFilter('city', v)} options={[{ value: 'all', label: 'Any city' }, ...cityOptions.map(c => ({ value: c, label: c }))]} />

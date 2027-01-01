@@ -28,8 +28,8 @@ const STATUS = { open: ['Open', 'green'], draft: ['Draft', 'gray'], live: ['Live
 
 const Frame = ({ email, onSignOut, children }) => (
     <AccentContext.Provider value="pink">
-        <div className="min-h-dvh bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white">
-            <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#f6f7f9]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.05] dark:bg-[#07080b]/90">
+        <div className="min-h-dvh bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white">
+            <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#f4f4f1]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.05] dark:bg-[#050608]/90">
                 <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
                     <Link to={reviewPath()} className="flex items-center gap-2" aria-label="Your campaigns">
                         <NewbiLogo className="h-6 w-auto" />

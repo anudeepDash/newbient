@@ -161,7 +161,7 @@ const CheckInDesk = ({ event, eventId, guestlistIds = [], orders, guestEntries, 
                 </div>
             </Panel>
 
-            <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 space-y-3 bg-[#f6f7f9]/95 px-4 py-2 backdrop-blur dark:bg-[#07080b]/95 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+            <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 space-y-3 bg-[#f4f4f1]/95 px-4 py-2 backdrop-blur dark:bg-[#050608]/95 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
                 <SearchInput value={search} onChange={setSearch} placeholder="Name, phone, email or booking ref" />
                 {!q && (
                     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">

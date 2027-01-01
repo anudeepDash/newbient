@@ -73,7 +73,7 @@ const formatDay = (v) => {
 
 // ─── Small pieces ───────────────────────────────────────────────────────────
 const Section = ({ title, action, children, className }) => (
-    <section className={cn('rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]', className)}>
+    <section className={cn('rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]', className)}>
         {(title || action) && (
             <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3.5">
                 <h3 className="text-[13px] font-bold">{title}</h3>
@@ -92,7 +92,7 @@ const EditLink = ({ onClick }) => (
 
 const InfoRow = ({ icon: Icon, label, value, onCopy, href, children }) => (
     <div className="flex min-h-[48px] items-center gap-3 border-b border-black/[0.05] py-2 last:border-0 dark:border-white/[0.05]">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.04] text-gray-500 dark:bg-white/[0.05] dark:text-zinc-400"><Icon size={15} /></span>
+        <Icon size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
         <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold text-gray-500">{label}</p>
             {children || (href
@@ -456,7 +456,7 @@ const CreatorDetailModal = ({ creator, onClose, onUpdateStatus, onDelete, isUpda
                                             <label className="block min-w-0 flex-1">
                                                 <span className="mb-1 block text-[12px] font-bold text-gray-500">Actual followers</span>
                                                 <input value={followersInput} onChange={(e) => setFollowersInput(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoFocus placeholder="e.g. 27300"
-                                                    className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-[15px] font-semibold outline-none focus:border-amber-500 dark:border-white/10 dark:bg-white/[0.04]" />
+                                                    className="h-11 w-full rounded-2xl border border-black/10 bg-white px-3 text-[15px] font-semibold outline-none focus:border-amber-500 dark:border-white/10 dark:bg-white/[0.04]" />
                                                 {followersInput && <span className="mt-1 block text-[12px] text-gray-500">{Number(followersInput).toLocaleString('en-IN')}</span>}
                                             </label>
                                             <div className="flex gap-2">
@@ -562,7 +562,7 @@ const CreatorDetailModal = ({ creator, onClose, onUpdateStatus, onDelete, isUpda
                                     <label className="block">
                                         <span className="mb-1 block text-[12px] font-bold text-gray-500">Subject</span>
                                         <input value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)}
-                                            className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-[15px] font-semibold outline-none focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04]" />
+                                            className="h-11 w-full rounded-2xl border border-black/10 bg-white px-3 text-[15px] font-semibold outline-none focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04]" />
                                     </label>
                                     <RichEditor value={emailBody} onChange={setEmailBody} placeholder="Write your message…" />
                                     {showPreview && (

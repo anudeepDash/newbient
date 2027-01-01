@@ -1,22 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../../lib/store';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Card } from '../ui/Card';
-import X from '../../icons/x';
-import Mail from '../../icons/mail';
-import Lock from '../../icons/lock';
-import User from '../../icons/user';
-import Phone from '../../icons/phone';
-import Hash from '../../icons/hash';
-import ArrowRight from '../../icons/arrow-right';
-import CheckCircle2 from '../../icons/circle-check';
-import LoadingSpinner from '../ui/LoadingSpinner';
+import ChevronLeft from '../../icons/chevron-left';
+import Phone from '../../icons/smartphone';
+import Sheet from '../app/Sheet';
+import { Button, TextInput, INPUT } from '../app/controls';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { cn } from '../../lib/utils';
 import GlassSelect from '../ui/GlassSelect';
+
+/*
+ * The website's and the admin's sign-in pop-up, drawn with the app's sheet, fields and
+ * green button (src/app/auth/SignInSheet.jsx is the app's own). Google and phone on top,
+ * email under them; creating an account, a forgotten password and the phone code are steps
+ * of the same sheet, with a back arrow.
+ */
+const TITLES = {
+    signIn: ['Sign in', 'Good to see you again.'],
+    signUp: ['Create your account', 'One account for passes, giveaways and campaigns.'],
+    forgot: ['Reset your password', 'We’ll email you a link to set a new one.'],
+    phone: ['Sign in with phone', 'We’ll text you a 6-digit code.'],
+    verify: ['Enter the code', ''],
+    sent: ['Check your email', ''],
+    complete_profile: ['What’s your name?', 'So we know what to call you.'],
+};
+const METHOD = 'flex h-[52px] items-center justify-center gap-2.5 rounded-2xl border border-black/[0.09] bg-white text-[15px] font-bold text-gray-900 transition-colors hover:bg-gray-50 active:scale-[0.98] disabled:opacity-60 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/[0.1]';
+const LINK = 'min-h-11 text-[15px] font-bold underline decoration-black/25 underline-offset-4 hover:decoration-current disabled:opacity-50 dark:decoration-white/30';
+const QUIET = 'text-[14px] text-gray-600 dark:text-zinc-400';
+
+const GoogleMark = () => (
+    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+);
 
 const AuthOverlay = () => {
     const { loginWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, isAuthOpen, setAuthModal } = useStore();
@@ -72,6 +91,7 @@ const AuthOverlay = () => {
     useEffect(() => {
         if (!isAuthOpen) {
             setMode('signIn');
+            setResetSent(false);
             setConfirmationResult(null);
             setStep('input');
             setPhone('');
@@ -383,357 +403,138 @@ const AuthOverlay = () => {
         }
     };
 
+    const go = (next) => { setMode(next); setResetSent(false); setError(''); };
+    const view = resetSent ? 'sent' : mode === 'phone' && step === 'verify' ? 'verify' : mode;
+    const [title, subtitle] = TITLES[view];
+    const changeNumber = () => { setStep('input'); setOtpValues(['', '', '', '', '', '']); setError(''); };
+    const back = view === 'verify' ? changeNumber : view === 'signIn' || view === 'complete_profile' ? null : () => go('signIn');
+    const field = (key) => ({ value: formData[key], onChange: (e) => setFormData({ ...formData, [key]: e.target.value }) });
+    const alert = error && <p role="alert" className="rounded-2xl bg-red-500/10 px-4 py-3 text-[14px] font-semibold leading-snug text-red-700 dark:text-red-300">{error}</p>;
+
     return (
-        <AnimatePresence>
-            <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-md sm:p-4">
-                {/* Backdrop */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={onClose}
-                    className="fixed inset-0 bg-transparent"
-                />
-
-                {/* Compact Modal / Drawer Card */}
-                <motion.div
-                    initial={{ y: 30, opacity: 0, scale: 0.95 }}
-                    animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 30, opacity: 0, scale: 0.95 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className="relative w-full max-w-md z-10 bg-white dark:bg-zinc-950 rounded-t-[2rem] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] sm:max-h-[90vh]"
-                >
-                    {/* Mobile Drag Handle */}
-                    <div className="w-full flex justify-center pt-3 pb-1 sm:hidden">
-                        <div className="w-10 h-1 bg-black/20 dark:bg-white/20 rounded-full" />
+        <Sheet
+            open
+            onClose={onClose}
+            width="sm"
+            header={(
+                <div className="flex items-start gap-1.5">
+                    {back && (
+                        <button type="button" onClick={back} aria-label="Back" className="-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
+                            <ChevronLeft size={22} />
+                        </button>
+                    )}
+                    <div className="min-w-0 pt-1">
+                        <h2 className="text-balance font-heading text-[28px] font-extrabold leading-[1.15] tracking-[-0.025em]">{title}</h2>
+                        {subtitle && <p className="mt-1.5 text-[15px] leading-snug text-gray-600 dark:text-zinc-400">{subtitle}</p>}
                     </div>
+                </div>
+            )}
+        >
+            <div className="pb-1 pt-2 font-heading">
+                {view === 'sent' && (
+                    <div className="space-y-5">
+                        <p role="status" className="text-[16px] leading-relaxed text-gray-700 dark:text-zinc-300">A link is on its way to <span className="font-bold [overflow-wrap:anywhere]">{formData.email}</span>. Open it to set a new password.</p>
+                        <Button className="w-full" onClick={() => go('signIn')}>Back to sign in</Button>
+                    </div>
+                )}
 
-                    {/* Close Button */}
-                    <button
-                        onClick={onClose}
-                        className="absolute top-4 right-4 p-2 bg-gray-100 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white transition-all z-20"
-                    >
-                        <X size={18} />
-                    </button>
-
-                    <div className="p-6 sm:p-7 overflow-y-auto no-scrollbar">
-                        {/* Header Title */}
-                        <div className="text-center mb-6">
-                            <h2 className="text-2xl font-black font-heading tracking-tight text-gray-900 dark:text-white uppercase">
-                                {mode === 'signIn' ? 'Welcome Back' : mode === 'signUp' ? 'Create Account' : mode === 'forgot' ? 'Reset Password' : mode === 'phone' ? 'Phone Sign In' : 'Complete Profile'}
-                            </h2>
-                            <p className="text-gray-500 dark:text-gray-400 mt-1 text-xs font-medium">
-                                {mode === 'signIn' ? 'Sign in to access your perks & activity' : mode === 'signUp' ? 'Join Newbi to explore campaigns & events' : mode === 'forgot' ? 'Enter your email to receive reset instructions' : mode === 'phone' ? 'Verify your mobile number' : 'Enter your name to complete registration'}
-                            </p>
-                        </div>
-                        
-                        <div className="w-full">
-                            {error && (
-                                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs font-medium text-center">
-                                    {error}
-                                </motion.div>
-                            )}
-
-                            {resetSent ? (
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-4 py-4 text-center">
-                                    <CheckCircle2 size={40} className="text-neon-green" />
-                                    <p className="text-sm font-bold text-gray-900 dark:text-white">Reset link sent!</p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Check your inbox at <span className="text-neon-blue font-semibold">{formData.email}</span></p>
-                                    <button onClick={() => { setMode('signIn'); setResetSent(false); }} className="text-xs text-neon-pink hover:underline mt-2 tracking-widest uppercase font-bold">Back to Sign In</button>
-                                </motion.div>
-                            ) : mode === 'phone' ? (
-                                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
-                                    {step === 'input' ? (
-                                        <form onSubmit={handleSendOTP} className="space-y-4">
-                                            <div className="space-y-1.5">
-                                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Phone Number</label>
-                                                <div className="flex gap-2">
-                                                    <GlassSelect
-                                                        value={countryCode}
-                                                        onChange={(e) => setCountryCode(e.target.value)}
-                                                        aria-label="Country code"
-                                                        className="w-24 h-12 shrink-0 bg-gray-50 dark:bg-zinc-900 border border-black/10 dark:border-white/5 rounded-xl text-gray-900 dark:text-white text-xs pl-3 focus:border-neon-blue focus:ring-1 focus:ring-neon-blue transition-all outline-none font-bold"
-                                                    >
-                                                        <option value="+91">🇮🇳 +91</option>
-                                                        <option value="+1">🇺🇸 +1</option>
-                                                        <option value="+44">🇬🇧 +44</option>
-                                                        <option value="+971">🇦🇪 +971</option>
-                                                    </GlassSelect>
-                                                    <div className="relative flex-1 group">
-                                                        <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 dark:group-focus-within:text-neon-blue transition-colors" size={16} />
-                                                        <Input
-                                                            type="tel"
-                                                            placeholder="99999 99999"
-                                                            className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-blue transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                            value={phone}
-                                                            onChange={(e) => setPhone(e.target.value)}
-                                                            required
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <Button type="submit" className="w-full h-12 rounded-xl text-xs tracking-widest uppercase font-bold bg-black text-white dark:bg-white dark:text-black hover:bg-neon-blue hover:text-black dark:hover:bg-neon-blue dark:hover:text-black shadow-md transition-all" disabled={loading || cooldown > 0}>
-                                                {loading ? <LoadingSpinner size="xs" color="#FFFFFF" /> : cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Send OTP'}
-                                            </Button>
-                                        </form>
-                                    ) : (
-                                        <form onSubmit={handleVerifyOTP} className="space-y-4">
-                                            <div className="space-y-2">
-                                                <div className="flex justify-between items-center ml-1">
-                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">6-Digit Code</label>
-                                                    <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400">
-                                                        Sent to {countryCode} {phone ? `******${phone.slice(-4)}` : ''}
-                                                    </span>
-                                                </div>
-                                                
-                                                <motion.div 
-                                                    initial="hidden"
-                                                    animate="visible"
-                                                    variants={{
-                                                        hidden: { opacity: 0 },
-                                                        visible: {
-                                                            opacity: 1,
-                                                            transition: {
-                                                                staggerChildren: 0.05
-                                                            }
-                                                        }
-                                                    }}
-                                                    className="flex justify-between gap-1.5 max-w-sm mx-auto"
-                                                >
-                                                    {otpValues.map((digit, idx) => (
-                                                        <motion.input
-                                                            key={idx}
-                                                            ref={el => otpRefs.current[idx] = el}
-                                                            type="text"
-                                                            maxLength={1}
-                                                            value={digit}
-                                                            disabled={loading}
-                                                            onChange={e => handleOtpChange(e.target.value, idx)}
-                                                            onKeyDown={e => handleOtpKeyDown(e, idx)}
-                                                            onPaste={handleOtpPaste}
-                                                            variants={{
-                                                                hidden: { opacity: 0, scale: 0.8, y: 10 },
-                                                                visible: { opacity: 1, scale: 1, y: 0 }
-                                                            }}
-                                                            whileFocus={{ scale: 1.05 }}
-                                                            className="w-10 h-14 sm:w-12 sm:h-16 bg-gray-50 dark:bg-zinc-900/60 backdrop-blur-md border border-black/10 dark:border-white/10 rounded-xl text-center text-xl font-black text-gray-900 dark:text-white focus:border-neon-pink focus:shadow-[0_0_20px_rgba(244,63,94,0.3)] transition-all outline-none"
-                                                        />
-                                                    ))}
-                                                </motion.div>
-                                            </div>
-
-                                            <Button 
-                                                type="submit" 
-                                                className="w-full h-12 rounded-xl text-xs tracking-widest uppercase font-black bg-gradient-to-r from-neon-pink to-pink-600 text-white hover:shadow-[0_0_30px_rgba(244,63,94,0.4)] hover:scale-[1.01] active:scale-95 transition-all shadow-lg" 
-                                                disabled={loading || otpValues.join('').length !== 6}
-                                            >
-                                                {loading ? <LoadingSpinner size="xs" color="#FFFFFF" /> : 'Verify & Sign In'}
-                                            </Button>
-
-                                            <div className="flex flex-col gap-2 pt-1 text-center">
-                                                {cooldown > 0 ? (
-                                                    <span className="text-[10px] font-bold text-gray-500 tracking-wider uppercase">
-                                                        Resend Code in <span className="text-neon-pink">{cooldown}s</span>
-                                                    </span>
-                                                ) : (
-                                                    <button 
-                                                        type="button" 
-                                                        onClick={handleSendOTP}
-                                                        className="text-xs font-bold text-neon-blue hover:text-gray-900 dark:hover:text-white uppercase tracking-widest transition-colors"
-                                                    >
-                                                        Resend Code
-                                                    </button>
-                                                )}
-                                                
-                                                <button 
-                                                    type="button" 
-                                                    onClick={() => { setStep('input'); setOtpValues(['', '', '', '', '', '']); }}
-                                                    className="text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors"
-                                                >
-                                                    Change Phone Number
-                                                </button>
-                                            </div>
-                                        </form>
-                                    )}
-                                    <button 
-                                        onClick={() => setMode('signIn')}
-                                        className="w-full text-[10px] font-bold text-neon-blue hover:text-gray-900 dark:hover:text-white uppercase tracking-widest transition-colors py-1"
-                                    >
-                                        Back to Email Login
-                                    </button>
-                                </motion.div>
-                            ) : mode === 'complete_profile' ? (
-                                <motion.form initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} onSubmit={handleCompleteProfile} className="space-y-4">
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Full Name</label>
-                                        <div className="relative group">
-                                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 dark:group-focus-within:text-neon-blue transition-colors" size={16} />
-                                            <Input
-                                                placeholder="Enter your name"
-                                                className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-blue transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                value={formData.name}
-                                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Email Address (optional)</label>
-                                        <div className="relative group">
-                                            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 dark:group-focus-within:text-neon-blue transition-colors" size={16} />
-                                            <Input
-                                                type="email"
-                                                placeholder="email@example.com"
-                                                className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-blue transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                value={formData.email}
-                                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                            />
-                                        </div>
-                                    </div>
-                                    <Button type="submit" className="w-full h-12 rounded-xl text-xs tracking-widest uppercase font-bold bg-black text-white dark:bg-white dark:text-black hover:bg-neon-green hover:text-black dark:hover:bg-neon-green dark:hover:text-black shadow-md transition-all" disabled={loading}>
-                                        {loading ? <LoadingSpinner size="xs" color="#FFFFFF" /> : 'Complete Registration'}
-                                    </Button>
-                                </motion.form>
-                            ) : (
-                                <motion.form key={mode} initial={{ opacity: 0, x: mode === 'signIn' ? -15 : 15 }} animate={{ opacity: 1, x: 0 }} onSubmit={handleSubmit} className="space-y-3.5">
-                                    {mode === 'signUp' && (
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Full Name</label>
-                                            <div className="relative group">
-                                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-pink-600 dark:group-focus-within:text-neon-pink transition-colors" size={16} />
-                                                <Input
-                                                    placeholder="Your name"
-                                                    className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-pink transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                    value={formData.name}
-                                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                    required
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Email Address</label>
-                                        <div className="relative group">
-                                            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 dark:group-focus-within:text-neon-blue transition-colors" size={16} />
-                                            <Input
-                                                type="email"
-                                                placeholder="you@example.com"
-                                                className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-blue transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                value={formData.email}
-                                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {mode !== 'forgot' && (
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Password</label>
-                                            <div className="relative group">
-                                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-600 dark:group-focus-within:text-neon-blue transition-colors" size={16} />
-                                                <Input
-                                                    type="password"
-                                                    placeholder="••••••••"
-                                                    className="pl-10 h-12 bg-gray-50 dark:bg-zinc-900 border-black/10 dark:border-white/5 focus:border-neon-blue transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600 text-sm"
-                                                    value={formData.password}
-                                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                                    required
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {mode === 'signIn' && (
-                                        <div className="text-right">
-                                            <button
-                                                type="button"
-                                                onClick={() => setMode('forgot')}
-                                                className="text-[10px] font-bold tracking-wider text-neon-blue hover:text-gray-900 dark:hover:text-white transition-colors"
-                                            >
-                                                FORGOT PASSWORD?
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    <Button
-                                        type="submit"
-                                        className={cn(
-                                            "w-full h-12 rounded-xl text-xs tracking-widest uppercase font-bold shadow-md transition-all mt-2",
-                                            mode === 'signUp' 
-                                                ? 'bg-neon-pink hover:bg-pink-600 text-white shadow-[0_0_20px_rgba(255,79,139,0.3)]' 
-                                                : 'bg-black text-white dark:bg-white dark:text-black hover:bg-neon-blue hover:text-black dark:hover:bg-neon-blue dark:hover:text-black'
-                                        )}
-                                        disabled={loading}
-                                    >
-                                        {loading ? <LoadingSpinner size="xs" color={mode === 'signUp' ? '#FFFFFF' : '#000000'} /> : mode === 'signIn' ? 'Sign In' : mode === 'signUp' ? 'Create Account' : 'Send Reset Link'}
-                                    </Button>
-                                </motion.form>
-                            )}
-
-                            <div className="relative my-5">
-                                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-black/10 dark:border-white/5"></div></div>
-                                <div className="relative flex justify-center text-[10px] font-bold tracking-widest uppercase"><span className="bg-white dark:bg-zinc-950 px-3 text-gray-400">Or continue with</span></div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2.5">
-                                <button
-                                    type="button"
-                                    onClick={handleGoogleLogin}
-                                    className="h-11 bg-gray-50 dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-900 dark:text-white border border-black/10 dark:border-white/5 hover:border-black/20 dark:hover:border-white/20 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-xs shadow-sm"
-                                    disabled={loading}
+                {view === 'phone' && (
+                    <form onSubmit={handleSendOTP} className="space-y-4">
+                        <div>
+                            <label htmlFor="auth-phone" className="block px-1 pb-1.5 text-[13px] font-bold text-gray-700 dark:text-zinc-300">Phone number</label>
+                            <div className="flex gap-2">
+                                <GlassSelect
+                                    value={countryCode}
+                                    onChange={(e) => setCountryCode(e.target.value)}
+                                    aria-label="Country code"
+                                    className={cn(INPUT, '!w-[6.75rem] h-[52px] shrink-0 pl-4 font-bold')}
                                 >
-                                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                                        <path
-                                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                                            fill="#4285F4"
-                                        />
-                                        <path
-                                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                            fill="#34A853"
-                                        />
-                                        <path
-                                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                                            fill="#FBBC05"
-                                        />
-                                        <path
-                                            d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                                            fill="#EA4335"
-                                        />
-                                    </svg>
-                                    <span>Google</span>
-                                </button>
-
-                                {mode !== 'phone' && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setMode('phone')}
-                                        className="h-11 bg-gray-50 dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-900 dark:text-white border border-black/10 dark:border-white/5 hover:border-black/20 dark:hover:border-white/20 rounded-xl flex items-center justify-center gap-2 transition-all font-medium text-xs shadow-sm"
-                                        disabled={loading}
-                                    >
-                                        <Phone size={14} className="text-gray-500 group-hover:text-neon-blue" />
-                                        <span>Phone OTP</span>
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="mt-6 pt-3.5 text-center text-xs font-medium text-gray-500 border-t border-black/10 dark:border-white/5">
-                                {mode === 'signIn' ? (
-                                    <>Don't have an account? <button onClick={() => setMode('signUp')} className="text-neon-pink hover:text-gray-900 dark:hover:text-white transition-colors ml-1 font-bold tracking-widest uppercase">Sign Up</button></>
-                                ) : mode === 'signUp' ? (
-                                    <>Already have an account? <button onClick={() => setMode('signIn')} className="text-neon-blue hover:text-gray-900 dark:hover:text-white transition-colors ml-1 font-bold tracking-widest uppercase">Sign In</button></>
-                                ) : (
-                                    <button onClick={() => setMode('signIn')} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors font-bold tracking-widest uppercase">Back to Sign In</button>
-                                )}
+                                    <option value="+91">🇮🇳 +91</option>
+                                    <option value="+1">🇺🇸 +1</option>
+                                    <option value="+44">🇬🇧 +44</option>
+                                    <option value="+971">🇦🇪 +971</option>
+                                </GlassSelect>
+                                <input id="auth-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="99999 99999" required value={phone} onChange={(e) => setPhone(e.target.value)} className={cn(INPUT, 'h-[52px] min-w-0 flex-1 px-4')} />
                             </div>
                         </div>
-                    </div>
-                </motion.div>
+                        {alert}
+                        <Button type="submit" className="w-full" loading={loading} disabled={cooldown > 0}>{cooldown > 0 ? `Send again in ${cooldown}s` : 'Send code'}</Button>
+                    </form>
+                )}
+
+                {view === 'verify' && (
+                    <form onSubmit={handleVerifyOTP} className="space-y-4">
+                        <p className={QUIET}>Sent to {countryCode} {phone ? `••••••${phone.slice(-4)}` : ''}. <button type="button" onClick={changeNumber} className="font-bold text-gray-950 underline decoration-black/25 underline-offset-4 dark:text-white dark:decoration-white/30">Change number</button></p>
+                        <div role="group" aria-label="6-digit code" className="grid grid-cols-6 gap-2">
+                            {otpValues.map((digit, idx) => (
+                                <input
+                                    key={idx}
+                                    ref={el => { otpRefs.current[idx] = el; }}
+                                    type="text"
+                                    inputMode="numeric"
+                                    aria-label={`Digit ${idx + 1}`}
+                                    maxLength={1}
+                                    value={digit}
+                                    disabled={loading}
+                                    onChange={e => handleOtpChange(e.target.value, idx)}
+                                    onKeyDown={e => handleOtpKeyDown(e, idx)}
+                                    onPaste={handleOtpPaste}
+                                    className={cn(INPUT, 'h-[60px] px-0 text-center text-[24px] font-extrabold tabular-nums')}
+                                />
+                            ))}
+                        </div>
+                        {alert}
+                        <Button type="submit" className="w-full" loading={loading} disabled={otpValues.join('').length !== 6}>Sign in</Button>
+                        <div className="text-center">
+                            {cooldown > 0
+                                ? <p className={cn(QUIET, 'flex min-h-11 items-center justify-center tabular-nums')}>Send again in {cooldown}s</p>
+                                : <button type="button" onClick={handleSendOTP} disabled={loading} className={LINK}>Send a new code</button>}
+                        </div>
+                    </form>
+                )}
+
+                {view === 'complete_profile' && (
+                    <form onSubmit={handleCompleteProfile} className="space-y-4">
+                        <TextInput label="Your name" autoComplete="name" required {...field('name')} />
+                        <TextInput label="Email (optional)" type="email" autoComplete="email" {...field('email')} />
+                        {alert}
+                        <Button type="submit" className="w-full" loading={loading}>Done</Button>
+                    </form>
+                )}
+
+                {(view === 'signIn' || view === 'signUp' || view === 'forgot') && (
+                    <>
+                        {view !== 'forgot' && (
+                            <>
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <button type="button" onClick={handleGoogleLogin} disabled={loading} className={METHOD}><GoogleMark /> Google</button>
+                                    <button type="button" onClick={() => go('phone')} disabled={loading} className={METHOD}><Phone size={18} /> Phone</button>
+                                </div>
+                                <p className={cn(QUIET, 'my-5 flex items-center gap-4 before:h-px before:flex-1 before:bg-black/10 after:h-px after:flex-1 after:bg-black/10 dark:before:bg-white/15 dark:after:bg-white/15')}>or with your email</p>
+                            </>
+                        )}
+                        <form key={mode} onSubmit={handleSubmit} className="space-y-4">
+                            {view === 'signUp' && <TextInput label="Your name" autoComplete="name" required {...field('name')} />}
+                            <TextInput label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" required {...field('email')} />
+                            {view !== 'forgot' && <TextInput label="Password" type="password" autoComplete={view === 'signUp' ? 'new-password' : 'current-password'} required {...field('password')} />}
+                            {alert}
+                            <Button type="submit" className="w-full" loading={loading}>{view === 'signIn' ? 'Sign in' : view === 'signUp' ? 'Create account' : 'Send the link'}</Button>
+                        </form>
+                        {view !== 'forgot' && (
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
+                                {view === 'signIn' ? (
+                                    <>
+                                        <button type="button" onClick={() => go('forgot')} className={LINK}>Forgot password?</button>
+                                        <button type="button" onClick={() => go('signUp')} className={LINK}>Create account</button>
+                                    </>
+                                ) : <button type="button" onClick={() => go('signIn')} className={LINK}>I have an account</button>}
+                            </div>
+                        )}
+                    </>
+                )}
             </div>
-        </AnimatePresence>
+        </Sheet>
     );
 };
 
 export default AuthOverlay;
-
-

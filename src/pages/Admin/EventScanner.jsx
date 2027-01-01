@@ -153,7 +153,7 @@ const EventPicker = ({ events, onPick, onBack }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[500] flex h-dvh flex-col bg-[#07080b] font-heading text-white">
+        <div className="fixed inset-0 z-[500] flex h-dvh flex-col bg-[#050608] font-heading text-white">
             <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
                 <button type="button" onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.08]" aria-label="Back"><ArrowLeft size={20} /></button>
                 <div className="min-w-0">
@@ -621,7 +621,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
     const dockBtn = 'flex h-14 min-w-0 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold active:scale-[0.98] transition-transform';
 
     return (
-        <div className="fixed inset-0 z-[500] flex h-dvh select-none flex-col overscroll-none bg-[#07080b] font-heading text-white [-webkit-tap-highlight-color:transparent] [touch-action:manipulation]" onPointerDown={unlockScanAudio}>
+        <div className="fixed inset-0 z-[500] flex h-dvh select-none flex-col overscroll-none bg-[#050608] font-heading text-white [-webkit-tap-highlight-color:transparent] [touch-action:manipulation]" onPointerDown={unlockScanAudio}>
             {/* Top bar: where you are and how many are in. Everything you tap often is at the bottom. */}
             <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
                 <button type="button" onClick={onBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-white/[0.08]" aria-label="Back"><ArrowLeft size={21} /></button>
@@ -727,7 +727,7 @@ const ScanScreen = ({ eventId, event, onChangeEvent, onBack, canOpenDesk, onOpen
             </div>
 
             {/* The thumb zone: recent results, typing a code, finding someone by name */}
-            <div className="shrink-0 space-y-2 border-t border-white/[0.08] bg-[#07080b] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5">
+            <div className="shrink-0 space-y-2 border-t border-white/[0.08] bg-[#050608] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5">
                 <button type="button" onClick={() => setPanel('recent')} className="flex h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-white/[0.05] px-3 text-left active:bg-white/[0.09]">
                     <History size={16} className="shrink-0 text-zinc-400" />
                     {lastScans.length ? (

@@ -78,11 +78,11 @@ const Sheet = ({ open, onClose, title, subtitle, header, children, footer, varia
                         {...swipe}
                         transition={{ type: 'spring', stiffness: 380, damping: 38 }}
                         className={cn(
-                            'relative flex w-full flex-col overflow-hidden border-black/[0.08] bg-white shadow-2xl dark:border-white/[0.08] dark:bg-[#0d0f15]',
+                            'relative flex w-full flex-col overflow-hidden border-black/[0.08] bg-[#f7f7f3] text-gray-900 shadow-2xl dark:border-white/[0.08] dark:bg-[#0b0d12] dark:text-white',
                             asBottomSheet
                                 ? 'max-h-[92dvh] rounded-t-[1.75rem] border-t'
                                 : variant === 'dialog'
-                                    ? cn('max-h-[85dvh] rounded-2xl border', widths[size])
+                                    ? cn('max-h-[85dvh] rounded-[1.75rem] border', widths[size])
                                     : cn('h-dvh border-l', widths[size]),
                             className
                         )}
@@ -98,8 +98,8 @@ const Sheet = ({ open, onClose, title, subtitle, header, children, footer, varia
                         >
                             {header ? <div className="min-w-0 flex-1">{header}</div> : (
                                 <div className="min-w-0">
-                                    {title && <h2 className="truncate text-lg font-extrabold tracking-tight">{title}</h2>}
-                                    {subtitle && <p className="mt-0.5 line-clamp-2 text-[13px] text-gray-500">{subtitle}</p>}
+                                    {title && <h2 className="truncate font-heading text-[24px] font-extrabold leading-tight tracking-[-0.03em]">{title}</h2>}
+                                    {subtitle && <p className="mt-1 line-clamp-2 text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{subtitle}</p>}
                                 </div>
                             )}
                             <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-gray-500 hover:text-gray-900 dark:bg-white/10 dark:hover:text-white">

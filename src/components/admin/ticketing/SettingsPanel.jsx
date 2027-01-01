@@ -111,7 +111,7 @@ const StandaloneGuestlist = ({ gl, onEdit, onDeleted }) => {
             <div className="mt-3 divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                 {gl.guestlistEnabled === false ? (
                     <Row label="Sign-up link">
-                        <a href={gl.externalLink} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[16rem] items-center gap-1 truncate text-sky-700 dark:text-neon-blue">{gl.externalLink} <ExternalLink size={11} /></a>
+                        <a href={gl.externalLink} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[16rem] items-center gap-1 truncate text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">{gl.externalLink} <ExternalLink size={11} /></a>
                     </Row>
                 ) : (
                     <>
@@ -144,7 +144,7 @@ const SheetText = ({ into, label, placeholder, hint }) => {
         <div className="space-y-1.5">
             <label htmlFor="pass-holders-text" className="block text-[13px] font-bold text-gray-800 dark:text-zinc-200">{label}</label>
             <input id="pass-holders-text" value={value} onChange={(e) => setValue(e.target.value)} maxLength={200} autoFocus placeholder={placeholder}
-                className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-[14px] dark:border-white/10 dark:bg-white/5" />
+                className="h-11 w-full rounded-2xl border border-black/10 bg-white px-3 text-[14px] dark:border-white/10 dark:bg-white/5" />
             {hint && <p className="text-[12px] text-gray-500">{hint}</p>}
         </div>
     );

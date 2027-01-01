@@ -246,7 +246,7 @@ const AccountFixes = ({ member, open, onConfirm, notify }) => {
             ))}
 
             {unlinkedCreators.map(c => (
-                <div key={c.id} className="rounded-2xl border border-dashed border-pink-500/30 p-3.5">
+                <div key={c.id} className="rounded-2xl border border-dashed border-black/15 p-3.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <span className="mr-1 text-[14px] font-bold">{c.name || 'Creator profile'}</span>
                         <Badge tone="pink">Creator profile</Badge>

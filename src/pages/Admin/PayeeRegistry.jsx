@@ -204,7 +204,7 @@ const PayeeRegistry = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Users} tone="teal" label="Payees" value={financePayees.length}
                         hint={Object.entries(PAYEE_TYPES).map(([k, t]) => `${financePayees.filter(p => p.type === k).length} ${t.plural.toLowerCase()}`).slice(0, 2).join(' · ')}
                         active={typeFilter === 'all' && !filtersActive} onClick={clearFilters} />
@@ -222,8 +222,8 @@ const PayeeRegistry = () => {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                     <SearchInput value={q} onChange={(v) => setParam('q', v || null)} placeholder="Name, phone, email, UPI or gig" className="lg:w-80" />
                     <div className="flex flex-1 flex-wrap items-center gap-2">
-                        <Select value={mode} onChange={(v) => setParam('mode', v === 'all' ? null : v)} label="Payment method" options={MODES} className="min-w-0 flex-1 lg:w-44 lg:flex-none" />
-                        <Select value={sort} onChange={(v) => setParam('sort', v === 'newest' ? null : v)} label="Sort" options={SORTS} className="min-w-0 flex-1 lg:w-40 lg:flex-none" />
+                        <Select value={mode} onChange={(v) => setParam('mode', v === 'all' ? null : v)} label="Payment method" options={MODES} className="min-w-[9rem] flex-1 lg:w-44 lg:flex-none" />
+                        <Select value={sort} onChange={(v) => setParam('sort', v === 'newest' ? null : v)} label="Sort" options={SORTS} className="min-w-[9rem] flex-1 lg:w-40 lg:flex-none" />
                         <ExportMenu getSpec={exportSpec} />
                         <ViewToggle value={view} onChange={setView} />
                     </div>

@@ -198,7 +198,7 @@ const BrandPartnersManager = () => {
         <section className="space-y-4" onSubmit={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('green').chip)}><Building2 size={18} /></span>
+                    <Building2 size={20} aria-hidden="true" className={cn('shrink-0', accent('green').text)} />
                     <div className="min-w-0">
                         <h2 className="text-[17px] font-extrabold">Brand partners</h2>
                         <p className="text-[13px] text-gray-500">{clients.length} {clients.length === 1 ? 'brand' : 'brands'} · they scroll in this order</p>
@@ -217,7 +217,7 @@ const BrandPartnersManager = () => {
             </div>
 
             {clients.length === 0 ? (
-                <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                     <EmptyState
                         icon={Building2}
                         tone="green"
@@ -229,7 +229,7 @@ const BrandPartnersManager = () => {
             ) : (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {clients.map((client, i) => (
-                        <li key={client.id} className="flex flex-col rounded-2xl border border-black/[0.06] bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                        <li key={client.id} className="flex flex-col rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
                             <div className="relative">
                                 <LogoTile client={client} className="h-20" />
                                 <span className={cn('absolute left-1.5 top-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums', accent('green').chip)}>{i + 1}</span>
@@ -239,7 +239,7 @@ const BrandPartnersManager = () => {
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[14px] font-bold">{client.name || 'Unnamed'}</p>
                                     {client.websiteUrl ? (
-                                        <a href={client.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-sky-700 hover:underline dark:text-sky-300">
+                                        <a href={client.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 truncate text-[12px] font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">
                                             <span className="truncate">{client.websiteUrl.replace(/^https?:\/\/(www\.)?/, '')}</span><ExternalLink size={10} className="shrink-0" />
                                         </a>
                                     ) : <p className="text-[12px] text-gray-500">No website</p>}

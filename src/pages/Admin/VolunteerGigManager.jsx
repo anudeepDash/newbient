@@ -370,7 +370,7 @@ const VolunteerGigManager = () => {
             action={<Button variant="primary" onClick={() => setParam({ new: '1' })} className="h-11 w-full sm:w-auto"><Plus size={15} /> New gig</Button>}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Radio} tone="green" label="Open" value={tally.open} hint="Taking applications" active={filter === 'open'} onClick={() => setParam({ filter: filter === 'open' ? null : 'open' }, true)} />
                     <StatTile icon={Timer} tone="amber" label="Filling fast" value={tally.filling} hint="Marked as urgent" active={filter === 'filling'} onClick={() => setParam({ filter: filter === 'filling' ? null : 'filling' }, true)} />
                     <StatTile icon={Users} tone="orange" label="Applicants" value={tally.applicants} hint="Applied in the app" />
@@ -408,7 +408,7 @@ const VolunteerGigManager = () => {
                 {!loaded && gigs.length === 0 ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-72 rounded-2xl bg-black/[0.04] dark:bg-white/[0.04]" />)}</div>
                 ) : rows.length === 0 ? (
-                    <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <EmptyState
                             icon={Briefcase}
                             title={gigs.length ? 'No matching gigs' : 'No volunteer gigs yet'}
@@ -419,7 +419,7 @@ const VolunteerGigManager = () => {
                 ) : view === 'cards' ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {rows.map(e => (
-                            <article key={e.g.id} className={cn('flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.g.id && 'opacity-60')}>
+                            <article key={e.g.id} className={cn('flex flex-col overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.g.id && 'opacity-60')}>
                                 <button type="button" onClick={() => setParam({ edit: e.g.id })} className="relative block h-36 w-full overflow-hidden text-left" aria-label={`Edit ${e.g.title}`}>
                                     {e.g.image ? (
                                         <img src={sizedImage(e.g.image, 720)} alt="" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: `${50 + (e.g.imageTransform?.x || 0)}% ${50 + (e.g.imageTransform?.y || 0)}%` }} />
@@ -432,9 +432,9 @@ const VolunteerGigManager = () => {
                                 <div className="flex flex-1 flex-col p-4">
                                     <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug">{e.g.title || 'Untitled gig'}</h3>
                                     <div className="mt-2 space-y-1 text-[13px] text-gray-600 dark:text-zinc-300">
-                                        <p className="flex items-center gap-2"><Calendar size={13} className="shrink-0 text-orange-500" /> <span className="truncate">{datesText(e.dates)}</span></p>
-                                        {e.g.time && <p className="flex items-center gap-2"><Clock size={13} className="shrink-0 text-violet-500" /> {to12h(e.g.time)}</p>}
-                                        <p className="flex items-center gap-2"><MapPin size={13} className="shrink-0 text-sky-500" /> <span className="truncate">{e.g.location || 'Location to be announced'}</span></p>
+                                        <p className="flex items-center gap-2"><Calendar size={13} className="shrink-0 text-gray-500" /> <span className="truncate">{datesText(e.dates)}</span></p>
+                                        {e.g.time && <p className="flex items-center gap-2"><Clock size={13} className="shrink-0 text-gray-500" /> {to12h(e.g.time)}</p>}
+                                        <p className="flex items-center gap-2"><MapPin size={13} className="shrink-0 text-gray-500" /> <span className="truncate">{e.g.location || 'Location to be announced'}</span></p>
                                     </div>
                                     <div className="mb-4 mt-3">{capacity(e)}</div>
                                     <div className="mt-auto flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
@@ -447,7 +447,7 @@ const VolunteerGigManager = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                             {rows.map(e => (
                                 <li key={e.g.id} className={cn('flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5', busyId === e.g.id && 'opacity-60')}>

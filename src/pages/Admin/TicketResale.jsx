@@ -409,7 +409,7 @@ const TicketResale = () => {
                     </Panel>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                     <StatTile icon={Clock} tone="amber" label="Open" value={counts.awaiting} hint={counts.awaiting ? 'Links and pages taking payment' : 'Nothing open'} onClick={counts.awaiting ? () => setFilter('awaiting') : undefined} active={filter === 'awaiting'} />
                     <StatTile icon={CheckCircle} tone="green" label="Payments" value={counts.paid} hint="Send the tickets by hand" onClick={counts.paidRows ? () => setFilter('paid') : undefined} active={filter === 'paid'} />
                     {canSeeMoney && <StatTile icon={IndianRupee} tone="blue" label="Collected" value={inr(counts.collected)} hint="Links and pages" className="col-span-2 lg:col-span-1" />}

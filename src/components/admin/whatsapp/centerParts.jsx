@@ -38,7 +38,7 @@ export const fill = (text, values) => String(text || '').replace(/\{\{(\d+)\}\}/
 export const PaneHeader = ({ icon: Icon, title, subtitle, onClose, children }) => (
     <header className={cn('flex h-16 shrink-0 items-center gap-3 border-b px-3 sm:px-4', LINE, SURFACE)}>
         <button type="button" onClick={onClose} aria-label="Back to chats" className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-black/5 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"><ChevronLeft size={22} /></button>
-        {Icon && <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', G.chip)}><Icon size={18} /></span>}
+        {Icon && <Icon size={20} aria-hidden="true" className={cn('shrink-0', G.text)} />}
         <div className="min-w-0 flex-1">
             <p className="truncate font-heading text-[16px] font-bold text-gray-900 dark:text-white">{title}</p>
             {subtitle && <p className={cn('truncate text-[13px]', MUTED)}>{subtitle}</p>}
@@ -85,7 +85,7 @@ export const TemplateBubble = ({ tpl, body, headerText, headerImage, clamp = fal
 
 /* The chat-like backdrop the previews sit on. */
 export const PreviewWell = ({ children, className }) => (
-    <div className={cn('rounded-2xl bg-[#f4f5f7] p-3 dark:bg-[#07080b]', className)} style={{ backgroundImage: 'radial-gradient(rgba(128,128,128,0.13) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
+    <div className={cn('rounded-2xl bg-[#f4f5f7] p-3 dark:bg-[#050608]', className)} style={{ backgroundImage: 'radial-gradient(rgba(128,128,128,0.13) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
         {children}
     </div>
 );

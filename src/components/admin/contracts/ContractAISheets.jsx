@@ -96,7 +96,7 @@ export const AIDraftSheet = ({ open, onClose, hasContent, busy, onSubmit }) => {
                     </div>
                 )}
                 {busy && (
-                    <div className="rounded-xl bg-violet-500/[0.07] p-3 text-[13px] font-semibold text-violet-700 dark:text-violet-300" role="status">
+                    <div className="rounded-xl bg-black/[0.04] p-3 text-[13px] font-semibold text-gray-800 dark:text-zinc-200" role="status">
                         {stage}
                     </div>
                 )}

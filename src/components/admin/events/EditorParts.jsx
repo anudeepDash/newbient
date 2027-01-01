@@ -8,7 +8,7 @@ import { fieldCls } from '../uploads/UploadKit';
 /* Pieces of the event editor, in the same style as the invoice builder. */
 
 export const BuilderCard = ({ id, title, hint, action, children, className }) => (
-    <section id={id} className={cn('scroll-mt-24 rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-5', className)}>
+    <section id={id} className={cn('scroll-mt-24 rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03] sm:p-5', className)}>
         {(title || action) && (
             <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">

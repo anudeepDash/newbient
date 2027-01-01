@@ -10,7 +10,6 @@ import PenLine from '../../icons/pen-line';
 import History from '../../icons/history';
 import LayoutTemplate from '../../icons/layout-template';
 import UserX from '../../icons/user-x';
-import Users from '../../icons/users';
 import AlertTriangle from '../../icons/alert-triangle';
 import Check from '../../icons/check';
 import Plus from '../../icons/plus';
@@ -512,7 +511,7 @@ const MailingManager = () => {
                     <BuilderCard
                         title="Who gets it"
                         hint="Mix groups, narrow creators, or use your own list"
-                        action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('fuchsia').chip)}><Users size={16} /></span>}
+                       
                     >
                         <AudienceBuilder
                             sources={sources}
@@ -549,7 +548,7 @@ const MailingManager = () => {
                             <div className="-mt-2 flex flex-wrap items-center gap-1.5">
                                 <span className="text-[12px] text-gray-500">Personalise:</span>
                                 {MERGE_TAGS.map(t => (
-                                    <button key={t.tag} type="button" onClick={() => insertSubjectTag(t.tag)} className={cn('h-8 rounded-lg px-2.5 text-[12px] font-semibold', accent('fuchsia').chip)}>+ {t.label}</button>
+                                    <button key={t.tag} type="button" onClick={() => insertSubjectTag(t.tag)} className={cn('h-8 rounded-lg px-2.5 text-[12px] font-semibold', accent('ink').chip)}>+ {t.label}</button>
                                 ))}
                             </div>
 
@@ -620,7 +619,7 @@ const MailingManager = () => {
                                             onClick={() => patch({ category: cat })}
                                             aria-pressed={mail.category === cat}
                                             className={cn('h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
-                                                mail.category === cat ? cn(accent('fuchsia').border, accent('fuchsia').soft, accent('fuchsia').text) : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300')}
+                                                mail.category === cat ? cn(accent('ink').border, accent('ink').soft, accent('ink').text) : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300')}
                                         >
                                             {mail.category === cat && <Check size={13} className="mr-1 inline" />}{CATEGORY_LABEL[cat]}
                                         </button>
@@ -674,7 +673,7 @@ const MailingManager = () => {
             </div>
 
             {/* Phone action bar */}
-            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-black/[0.06] bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/95 sm:hidden">
+            <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 rounded-[1.5rem] border border-black/[0.08] bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#0a0b10]/95 sm:hidden">
                 {problems.length > 0 && <p className="mb-2 truncate text-[12px] font-semibold text-amber-700 dark:text-amber-300">{problems[0]}</p>}
                 <div className="flex gap-2">{actionButtons(true)}</div>
             </div>

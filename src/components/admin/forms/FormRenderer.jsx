@@ -18,7 +18,7 @@ import ThemedSelect from '../ThemedSelect';
  * preview in the form builder (`preview` — fully interactive, never submits).
  */
 
-const inputCls = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
+const inputCls = 'h-12 w-full rounded-2xl border border-black/10 bg-white px-3.5 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-[var(--form-accent)] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
 const draftKey = (id) => `nb_form_draft_${id}`;
 
 const formatBytes = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);

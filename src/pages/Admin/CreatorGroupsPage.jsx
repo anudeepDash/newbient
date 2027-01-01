@@ -30,7 +30,7 @@ import ThemedSelect from '../../components/admin/ThemedSelect';
  */
 
 const PLATFORMS = ['WhatsApp', 'Telegram', 'Discord', 'Other'];
-const field = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold outline-none focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white';
+const field = 'h-12 w-full rounded-2xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold outline-none focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white';
 const EMPTY_FORM = { city: 'Bengaluru', customCity: '', platform: 'WhatsApp', title: '', groupUrl: '', description: '', isActive: true };
 
 const normaliseCity = (c) => String(c || '').trim().toLowerCase().replace(/^bangalore$/, 'bengaluru');
@@ -288,7 +288,7 @@ const CreatorGroupsPage = () => {
                                 <p className="truncate text-[13px] text-gray-500">{g.title}</p>
                                 <p className="mt-2 flex items-center gap-1.5 text-[12px] text-gray-500"><Users size={12} /> {reach} verified {reach === 1 ? 'creator' : 'creators'} in {g.city}</p>
                                 <div className="mt-4 flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
-                                    <Button size="sm" variant="primary" onClick={() => setInviteCity(g.city)} className="flex-1"><UserPlus size={13} /> Invite creators</Button>
+                                    <Button size="sm" variant="accent" onClick={() => setInviteCity(g.city)} className="flex-1"><UserPlus size={13} /> Invite creators</Button>
                                     <Button size="sm" variant="secondary" onClick={() => copy(g.groupUrl)} aria-label="Copy invite link" className="w-9 px-0"><Copy size={14} /></Button>
                                     <Button size="sm" as="a" href={g.groupUrl} target="_blank" rel="noopener noreferrer" variant="secondary" aria-label="Open group" className="w-9 px-0"><ExternalLink size={14} /></Button>
                                 </div>

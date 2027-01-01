@@ -47,9 +47,7 @@ const ConfirmSheet = ({
             zIndex={320}
             header={(
                 <div className="flex items-start gap-3">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(chipTone).chip)}>
-                        <Icon size={18} />
-                    </span>
+                    <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(chipTone).text)} />
                     <div className="min-w-0 pt-0.5">
                         <h2 className="text-[17px] font-extrabold leading-snug tracking-tight">{title}</h2>
                     </div>

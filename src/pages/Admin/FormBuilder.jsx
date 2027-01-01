@@ -314,8 +314,8 @@ const FormBuilder = () => {
                             >
                                 {fields.length === 0 ? (
                                     <div className="space-y-4">
-                                        <button type="button" onClick={() => { setFields(starterFields()); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-indigo-500/30 p-4 text-left transition-colors hover:border-indigo-500/60">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"><Sparkles size={18} /></span>
+                                        <button type="button" onClick={() => { setFields(starterFields()); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-black/15 p-4 text-left transition-colors hover:border-indigo-500/60">
+                                            <Sparkles size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                                             <span>
                                                 <span className="block text-[14px] font-bold">Start with name, email and phone</span>
                                                 <span className="block text-[12px] text-gray-500">The three questions almost every form needs</span>
@@ -360,7 +360,7 @@ const FormBuilder = () => {
                             <BuilderCard
                                 title="Google Form"
                                 hint="Paste the link or the embed code"
-                                action={<button type="button" onClick={() => setShowHelp(v => !v)} className="flex h-9 items-center gap-1 text-[12px] font-semibold text-indigo-600 dark:text-indigo-300"><HelpCircle size={13} /> Where to find it</button>}
+                                action={<button type="button" onClick={() => setShowHelp(v => !v)} className="flex h-9 items-center gap-1 text-[12px] font-semibold text-gray-800 dark:text-zinc-200"><HelpCircle size={13} /> Where to find it</button>}
                             >
                                 <div className="space-y-3">
                                     {showHelp && (
@@ -457,7 +457,7 @@ const FormBuilder = () => {
                             />
                         </div>
                         {previewTab === 'form' && mode === 'native' ? (
-                            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-zinc-950">
+                            <div className="max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-zinc-950">
                                 <div className="border-b border-black/[0.06] p-5 dark:border-white/[0.06]">
                                     <p className="text-[20px] font-extrabold leading-tight">{form.title || 'Untitled form'}</p>
                                     {form.description && <p className="mt-1 whitespace-pre-line text-[14px] text-gray-500">{form.description}</p>}

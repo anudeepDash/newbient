@@ -941,7 +941,7 @@ const TicketSaleEditor = ({ open, onClose, event, onSaved, initialSection, kind 
                         )}
                         {previewUrl ? (
                             <div className="flex items-center gap-2 rounded-xl border border-black/[0.08] p-1.5 pl-3 dark:border-white/[0.1]">
-                                <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-bold text-sky-700 dark:text-neon-blue">
+                                <a href={previewUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-bold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">
                                     {previewUrl.replace(/^https?:\/\//, '')}
                                 </a>
                                 <Button type="button" variant="secondary" className="h-10 shrink-0" onClick={copyLink}>

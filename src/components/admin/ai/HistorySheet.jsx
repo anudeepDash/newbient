@@ -31,7 +31,7 @@ export const HistoryRow = ({ entry, active, onOpen, onRemove }) => {
             active ? cn(accent(cfg.tone).border, accent(cfg.tone).soft) : 'border-black/[0.06] bg-white hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20'
         )}>
             <button type="button" onClick={() => onOpen(entry)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(cfg.tone).chip)}><Icon size={17} /></span>
+                <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(cfg.tone).text)} />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-bold text-gray-900 dark:text-white">{documentTitle(entry.kind, entry.doc)}</span>
                     <span className="block truncate text-[13px] text-gray-500">

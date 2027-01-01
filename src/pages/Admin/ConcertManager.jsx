@@ -143,10 +143,10 @@ const ConcertManager = () => {
     );
 
     const thumb = (p, cls) => (
-        <div className={cn('relative overflow-hidden bg-violet-500/[0.08] dark:bg-violet-400/[0.08]', cls)}>
+        <div className={cn('relative overflow-hidden bg-black/[0.05] dark:bg-white/[0.06]', cls)}>
             {p.image
                 ? <div className="absolute inset-0" style={framedBackground(p.image, p.imageTransform)} />
-                : <div className="absolute inset-0 flex items-center justify-center text-violet-500/60 dark:text-violet-300/50"><ImageIcon size={22} /></div>}
+                : <div className="absolute inset-0 flex items-center justify-center text-gray-800 dark:text-zinc-200"><ImageIcon size={22} /></div>}
         </div>
     );
 
@@ -161,7 +161,7 @@ const ConcertManager = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Music} tone="violet" label="Projects" value={portfolio.length} hint={`${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`} active={category === 'all' && !reordering} onClick={() => setCategory('all')} />
                     <StatTile icon={PlayCircle} tone="pink" label="With a reel" value={withReels} hint="Play button on the card" />
                     <StatTile icon={ImageOff} tone="amber" label="Need a picture" value={noImage} hint={noImage ? 'Show an empty frame' : 'All have pictures'} />
@@ -169,7 +169,7 @@ const ConcertManager = () => {
                 </div>
 
                 {reordering ? (
-                    <Card className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', 'border-violet-500/40 bg-violet-500/[0.06] dark:border-violet-300/40 dark:bg-violet-400/[0.06]')}>
+                    <Card className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', 'border-black/15 bg-black/[0.04] dark:border-white/20 dark:bg-white/[0.06]')}>
                         <div className="min-w-0 flex-1">
                             <p className="text-[15px] font-bold">Reorder the portfolio</p>
                             <p className="text-[12px] text-gray-500">This is the order on the website. Each change saves right away.</p>

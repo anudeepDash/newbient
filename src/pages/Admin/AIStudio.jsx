@@ -411,12 +411,12 @@ const AIStudio = () => {
 
     // ── Header ─────────────────────────────────────────────────────────
     const header = (
-        <header className="relative z-30 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/90">
+        <header className="relative z-30 shrink-0 border-b border-black/[0.06] bg-[#f4f4f1]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#050608]/90">
             <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
                 <Link to={phase === 'result' ? links.list : '/admin/proposals'} aria-label="Back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
                     <ArrowLeft size={18} />
                 </Link>
-                <div className={cn('hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex', moduleAccent.chip)}><Sparkles size={17} /></div>
+                <Sparkles size={20} aria-hidden="true" className={cn('shrink-0 hidden sm:flex', moduleAccent.text)} />
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold leading-tight">
                         {phase === 'result' ? documentTitle(resultKind, doc) : 'AI studio'}
@@ -469,7 +469,7 @@ const AIStudio = () => {
                     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Document type">
                         {KIND_ORDER.map(k => {
                             const c = STUDIO_KINDS[k];
-                            const a = accent(c.tone);
+                            const a = accent('ink');
                             const active = kind === k;
                             const Icon = c.icon;
                             return (
@@ -485,7 +485,7 @@ const AIStudio = () => {
                                         active ? cn(a.border, a.soft) : 'border-black/[0.08] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20'
                                     )}
                                 >
-                                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', a.chip)}><Icon size={18} /></span>
+                                    <Icon size={20} aria-hidden="true" className={cn('shrink-0', a.text)} />
                                     <span className="min-w-0">
                                         <span className={cn('block text-[14px] font-bold leading-snug sm:text-[14px]', active && a.text)}>{c.label}</span>
                                         <span className="hidden text-[13px] leading-snug text-gray-500 sm:block">{c.hint}</span>
@@ -548,9 +548,9 @@ const AIStudio = () => {
     const resultPanel = (
         <div className="space-y-5 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5 sm:px-5">
             {/* What was made */}
-            <div className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
                 <div className="flex items-start gap-3">
-                    <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', ra.chip)}><ResultIcon size={19} /></span>
+                    <ResultIcon size={20} aria-hidden="true" className={cn('shrink-0', ra.text)} />
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                             <Badge tone={resultCfg.tone}>{resultCfg.label}</Badge>
@@ -562,9 +562,9 @@ const AIStudio = () => {
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2">
                     {stats.map(s => (
-                        <div key={s.label} className={cn('min-w-0 rounded-xl px-3 py-2', accent(s.tone).soft)}>
+                        <div key={s.label} className={cn('min-w-0 rounded-xl px-3 py-2', accent('ink').soft)}>
                             <p className="truncate text-[12px] font-semibold text-gray-500">{s.label}</p>
-                            <p className={cn('truncate text-[16px] font-extrabold tabular-nums', accent(s.tone).text)}>{s.value}</p>
+                            <p className={cn('truncate text-[16px] font-extrabold tabular-nums', accent('ink').text)}>{s.value}</p>
                         </div>
                     ))}
                 </div>
@@ -609,9 +609,9 @@ const AIStudio = () => {
             )}
 
             {/* Ask for changes */}
-            <div className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
                 <div className="mb-3 flex items-center gap-2">
-                    <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', moduleAccent.chip)}><Wand2 size={15} /></span>
+                    <Wand2 size={20} aria-hidden="true" className={cn('shrink-0', moduleAccent.text)} />
                     <h3 className="text-[15px] font-bold">Ask for changes</h3>
                 </div>
                 {busy === 'revise' ? (
@@ -658,7 +658,7 @@ const AIStudio = () => {
 
             {/* The brief */}
             {brief && (
-                <details className="group rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <details className="group rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[14px] font-bold [&::-webkit-details-marker]:hidden">
                         <span className="flex-1">Your brief</span>
                         <ChevronDown size={16} className="text-gray-400 transition-transform group-open:rotate-180" />
@@ -692,7 +692,7 @@ const AIStudio = () => {
             )}>
                 {resultPanel}
             </aside>
-            <main className={cn('min-h-0 flex-1 flex-col bg-[#eceef2] dark:bg-black/40 lg:flex', mobileTab === 'preview' ? 'flex' : 'hidden')}>
+            <main className={cn('min-h-0 flex-1 flex-col bg-[#eaeae5] dark:bg-black/40 lg:flex', mobileTab === 'preview' ? 'flex' : 'hidden')}>
                 {busy && (
                     <div className={cn('mx-4 mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold lg:hidden', ra.soft, ra.text)}>
                         <Loader2 size={14} className="animate-spin" /> {busy === 'revise' ? 'Applying your change…' : 'Regenerating…'}
@@ -705,7 +705,7 @@ const AIStudio = () => {
     );
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white">
+        <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white">
             {header}
             {phase === 'result' && doc ? resultView : composeView}
 

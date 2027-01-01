@@ -191,7 +191,7 @@ const CampaignList = ({
         return (
             <div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/[0.06]">
-                    <div className={cn('h-full rounded-full', spots.isFull ? 'bg-rose-500' : 'bg-pink-500 dark:bg-neon-pink')} style={{ width: `${used}%` }} />
+                    <div className={cn('h-full rounded-full', spots.isFull ? 'bg-rose-500' : 'bg-emerald-500 dark:bg-neon-green')} style={{ width: `${used}%` }} />
                 </div>
                 <p className="mt-1 text-[11px] text-gray-500">{spots.isFull ? 'All spots taken' : `${spots.spotsLeft} of ${spots.totalSpots} spots left`} · {stats.selected} selected</p>
             </div>
@@ -203,7 +203,7 @@ const CampaignList = ({
             <HeaderActions>
                 <Button variant="primary" onClick={onCreate} className="w-full sm:w-auto"><Plus size={15} /> New campaign</Button>
             </HeaderActions>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatTile icon={Zap} tone="pink" label="Open campaigns" value={counts.open} hint={`${counts.all} in total${counts.draft ? ` · ${counts.draft} draft${counts.draft === 1 ? '' : 's'}` : ''}`} active={filter === 'open'} onClick={() => setParam('status', filter === 'open' ? null : 'open')} />
                 <StatTile icon={Users} tone={kpis.undecided ? 'blue' : 'gray'} label="Applications to decide" value={kpis.undecided} hint={kpis.undecided ? `In ${counts.decide} open campaign${counts.decide === 1 ? '' : 's'}` : 'Nobody waiting'} active={filter === 'decide'} onClick={() => setParam('status', filter === 'decide' ? null : 'decide')} />
                 <StatTile icon={UserCheck} tone="violet" label="Creators selected" value={kpis.selected} hint={kpis.toReview ? `${kpis.toReview} submission${kpis.toReview === 1 ? '' : 's'} to review` : 'No submissions waiting'} active={filter === 'review'} onClick={() => setParam('status', filter === 'review' ? null : 'review')} />
@@ -298,7 +298,7 @@ const CampaignList = ({
                                         <CampaignThumb campaign={c} className="aspect-video h-12 shrink-0 rounded-lg" iconSize={18} />
                                         <span className="min-w-0">
                                             <span className="flex items-center gap-2">
-                                                {c.isPinned && <Pin size={12} className="shrink-0 text-sky-500" aria-label="Pinned" />}
+                                                {c.isPinned && <Pin size={12} className="shrink-0 text-gray-500" aria-label="Pinned" />}
                                                 <span className="truncate text-[15px] font-bold">{c.title || 'Untitled campaign'}</span>
                                             </span>
                                             <span className="mt-0.5 flex items-center gap-2">

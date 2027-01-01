@@ -657,9 +657,9 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                         key={tt.value}
                                         type="button"
                                         onClick={() => addTask(tt.value)}
-                                        className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-black/10 text-[13px] font-semibold transition-colors hover:border-pink-500/40 hover:bg-pink-500/[0.05] dark:border-white/10 dark:hover:border-neon-pink/40"
+                                        className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-black/10 text-[13px] font-semibold transition-colors hover:border-pink-500/40 hover:bg-black/[0.04] dark:border-white/10 dark:hover:border-neon-pink/40"
                                     >
-                                        <Plus size={14} className="text-pink-500 dark:text-neon-pink" /> {tt.label}
+                                        <Plus size={14} className="text-gray-800 dark:text-zinc-200" /> {tt.label}
                                     </button>
                                 ))}
                             </div>
@@ -709,7 +709,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                                 aria-pressed={on}
                                                 onClick={() => (id ? toggleCity(id) : setCities([]))}
                                                 className={cn('h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors',
-                                                    on ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
+                                                    on ? cn(accent('ink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                                             >
                                                 {label}
                                             </button>
@@ -755,7 +755,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                                 aria-pressed={on}
                                                 onClick={() => set({ preferredNiches: on ? form.preferredNiches.filter(x => nicheKey(x) !== nicheKey(n)) : [...form.preferredNiches, n] })}
                                                 className={cn('h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors',
-                                                    on ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
+                                                    on ? cn(accent('ink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                                             >
                                                 {n}
                                             </button>
@@ -787,7 +787,7 @@ const CampaignEditor = ({ campaign, source, startEventId, isEdit, loaded, creato
                                 </Field>
                             </div>
                             {num(form.payoutPerCreator) > 0 && num(form.totalSpots) > 0 && (
-                                <p className={cn('rounded-xl px-3.5 py-2.5 text-[13px] font-semibold', accent('teal').soft, accent('teal').text)}>
+                                <p className={cn('rounded-xl px-3.5 py-2.5 text-[13px] font-semibold', accent('ink').soft, accent('ink').text)}>
                                     Up to {inr(num(form.payoutPerCreator) * num(form.totalSpots))} if every spot is filled.
                                 </p>
                             )}

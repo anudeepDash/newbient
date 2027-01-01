@@ -59,7 +59,7 @@ const DeclineNotice = ({ choice, many }) => {
             </label>
             {tell && (
                 <ThemedSelect value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason they're told"
-                    className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-[13px] dark:border-white/10 dark:bg-white/5">
+                    className="h-11 w-full rounded-2xl border border-black/10 bg-white px-3 text-[13px] dark:border-white/10 dark:bg-white/5">
                     {DECLINE_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
                 </ThemedSelect>
             )}

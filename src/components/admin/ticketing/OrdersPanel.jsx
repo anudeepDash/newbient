@@ -425,7 +425,7 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
             <IssueTicketsSheet open={issuing} onClose={() => setIssuing(false)} event={event} orders={allOrders} issued={issued} />
             <StatementMatchSheet open={matching} onClose={() => setMatching(false)} orders={orders} onVerify={verifyMatched} />
             {canReview && (selected.size > 0 || bulk) && (
-                <div className={cn('sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 backdrop-blur lg:top-2', accent('orange').border, 'bg-white/95 dark:bg-[#0d0f15]/95')}>
+                <div className={cn('sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 backdrop-blur lg:top-2', accent('green').border, 'bg-white/95 dark:bg-[#0d0f15]/95')}>
                     {bulk ? (
                         <p className="px-2 text-[13px] font-semibold">{bulk.label} {bulk.done} of {bulk.total}…</p>
                     ) : (
@@ -462,7 +462,7 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
                         {visible.map(o => {
                             const status = statusOf(o);
                             return (
-                                <li key={o.id} className={cn('cursor-pointer transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]', selected.has(o.id) && accent('orange').soft)} onClick={() => setOpenId(o.id)}>
+                                <li key={o.id} className={cn('cursor-pointer transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]', selected.has(o.id) && accent('green').soft)} onClick={() => setOpenId(o.id)}>
                                     <div className="flex flex-col gap-3 p-3 sm:px-4 md:flex-row md:items-center">
                                         <div className="flex min-w-0 flex-1 items-start gap-2">
                                             {canReview && <SelectBox checked={selected.has(o.id)} onChange={(on) => toggleSelect(o.id, on)} label={`Select ${personName(o)}`} className="-ml-1" />}
@@ -476,7 +476,7 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
                                                 <ContactLinks phone={o.customerPhone || o.phone} email={o.customerEmail || o.email} className="mt-0.5" />
                                                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                     {orderItems(o).map((it, i) => (
-                                                        <span key={i} className={cn('rounded-lg px-2 py-0.5 text-[12px] font-bold', accent('orange').chip)}>{it.count}× {it.name}</span>
+                                                        <span key={i} className={cn('rounded-lg px-2 py-0.5 text-[12px] font-bold', accent('ink').chip)}>{it.count}× {it.name}</span>
                                                     ))}
                                                     <span className="text-[13px] font-extrabold tabular-nums">{isPaid(o) ? inr(o.totalAmount) : 'Free'}</span>
                                                     {o.appliedCoupon?.code && <Badge tone="violet">{o.appliedCoupon.code}</Badge>}

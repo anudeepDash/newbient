@@ -315,7 +315,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                             >
                                 <m.icon size={14} className={on ? '' : 'text-gray-500'} />
                                 {m.label}
-                                {m.kind === 'invite' && invite?.toInvite > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', on ? 'bg-white/20 dark:bg-black/10' : 'bg-violet-500/15 text-violet-700 dark:text-violet-300')}>{invite.toInvite}</span>}
+                                {m.kind === 'invite' && invite?.toInvite > 0 && <span className={cn('rounded-full px-1.5 text-[11px] tabular-nums', on ? 'bg-white/20 dark:bg-black/10' : 'bg-black/[0.04] text-gray-800 dark:text-zinc-200')}>{invite.toInvite}</span>}
                             </button>
                         );
                     })}
@@ -460,7 +460,7 @@ const WhatsAppUpdatesPanel = ({ campaign, applications, settings, api, onSent, i
                     </div>
                 </Card>
 
-                <div className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
+                <div className="min-w-0 space-y-3 lg:sticky lg:top-24 lg:self-start">
                     <Card className="space-y-3 p-4">
                         <p className="text-[12px] font-bold text-gray-500">What {sample ? (sample.fullName || '').split(' ')[0] || 'they' : 'they'} will get</p>
                         {preview ? <Bubble text={preview} image={campaign.image || campaign.coverImage || campaign.bannerImage || campaign.thumbnail} buttons={buttonsOf(shownKind)} /> : <p className="text-[13px] text-gray-500">Pick a task to see the message.</p>}

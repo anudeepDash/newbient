@@ -236,7 +236,7 @@ const FeedbackTab = ({ campaign }) => {
             <Card className="space-y-4 p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><CalendarClock size={18} /></div>
+                        <CalendarClock size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                         <div className="min-w-0">
                             <p className="text-[15px] font-bold">Feedback and testimonials</p>
                             <p className="text-[13px] text-gray-600 dark:text-zinc-400">{scheduleLine}</p>
@@ -266,7 +266,7 @@ const FeedbackTab = ({ campaign }) => {
                 )}
             </Card>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatTile icon={Users} tone="blue" label="Took part" value={people.length} hint={`${asked.length} asked`} active={view === 'people'} onClick={() => setView('people')} />
                 <StatTile icon={CheckCheck} tone="green" label="Answered" value={answered.length} hint={asked.length ? `${Math.round((answered.length / asked.length) * 100)}% of those asked` : 'Nobody asked yet'} active={view === 'answers'} onClick={() => setView('answers')} />
                 <StatTile icon={Star} tone="amber" label="Average rating" value={answered.length ? average(answered).toFixed(1) : '–'} hint="Out of 5" />

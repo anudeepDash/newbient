@@ -647,7 +647,7 @@ const CampaignManage = ({
                         <div className={cn('flex flex-wrap items-center gap-3 p-4', !collapsed && 'border-b border-black/[0.06] dark:border-white/[0.06]')}>
                             <button type="button" onClick={() => toggleTask(task.id || idx)} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                                 <ChevronDown size={16} className={cn('shrink-0 text-gray-400 transition-transform', collapsed && '-rotate-90')} />
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('pink').chip)}><TypeIcon size={18} /></span>
+                                <TypeIcon size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-[15px] font-bold">{task.title || `Deliverable ${idx + 1}`}</span>
                                     <span className="flex flex-wrap items-center gap-x-2.5 text-[12px] text-gray-500">
@@ -766,7 +766,7 @@ const CampaignManage = ({
                             {tasks.map((t, i) => (
                                 <li key={t.id || i} className="text-[13px]">
                                     <div className="flex items-center gap-2">
-                                        <span className={cn('h-1.5 w-1.5 rounded-full', accent('pink').dot)} />
+                                        <span className={cn('h-1.5 w-1.5 rounded-full', accent('ink').dot)} />
                                         <span className="font-semibold">{t.title}</span>
                                         <span className="text-gray-500">{[platformOf(t.platform).label, !isRequiredTask(t) ? 'optional' : null, t.deadline ? `due ${formatDay(t.deadline)}` : null].filter(Boolean).join(' · ')}</span>
                                     </div>
@@ -809,8 +809,8 @@ const CampaignManage = ({
     const applicantsTab = (
         <div className="space-y-4">
             {autoToCheck.length > 0 && (
-                <div className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', accent('teal').border, accent('teal').soft)}>
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('teal').chip)}><Sparkles size={18} /></span>
+                <div className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', accent('ink').border, accent('ink').soft)}>
+                    <Sparkles size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                     <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-bold">{autoToCheck.length} creator{autoToCheck.length === 1 ? ' was' : 's were'} shortlisted automatically</p>
                         <p className="text-[12px] text-gray-600 dark:text-zinc-400">
@@ -831,8 +831,8 @@ const CampaignManage = ({
                 </div>
             )}
             {qualifyingUndecided.length > 0 && status !== 'closed' && (
-                <div className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', accent('pink').border, accent('pink').soft)}>
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('pink').chip)}><Zap size={18} /></span>
+                <div className={cn('flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center', accent('ink').border, accent('ink').soft)}>
+                    <Zap size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                     <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-bold">{qualifyingUndecided.length} applicant{qualifyingUndecided.length === 1 ? ' meets' : 's meet'} the rules</p>
                         <p className="text-[12px] text-gray-600 dark:text-zinc-400">
@@ -909,7 +909,7 @@ const CampaignManage = ({
                             const c = a.creator;
                             const handle = creatorHandle(c);
                             return (
-                                <li key={a.key} className={cn('relative flex items-start gap-1 py-2.5 pl-2 pr-3 transition-colors sm:items-center sm:pl-3', checked.has(a.key) ? accent('pink').soft : 'hover:bg-black/[0.015] dark:hover:bg-white/[0.02]')}>
+                                <li key={a.key} className={cn('relative flex items-start gap-1 py-2.5 pl-2 pr-3 transition-colors sm:items-center sm:pl-3', checked.has(a.key) ? accent('ink').soft : 'hover:bg-black/[0.015] dark:hover:bg-white/[0.02]')}>
                                     <CheckBox
                                         checked={checked.has(a.key)}
                                         onChange={(v) => setChecked(prev => { const n = new Set(prev); if (v) n.add(a.key); else n.delete(a.key); return n; })}
@@ -921,7 +921,7 @@ const CampaignManage = ({
                                             <span className="min-w-0">
                                                 <span className="flex items-center gap-1.5">
                                                     <span className="truncate text-[15px] font-bold">{c.name || 'Creator'}</span>
-                                                    {c.instagramVerified && <ShieldCheck size={14} className="shrink-0 text-sky-500" aria-label="Instagram verified" />}
+                                                    {c.instagramVerified && <ShieldCheck size={14} className="shrink-0 text-gray-500" aria-label="Instagram verified" />}
                                                 </span>
                                                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-gray-500">
                                                     {handle && <span className="inline-flex items-center gap-1"><Instagram size={11} /> @{handle}</span>}
@@ -960,7 +960,7 @@ const CampaignManage = ({
 
             {/* Bulk actions for ticked applicants */}
             {checkedEntries.length > 0 && (
-                <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
+                <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
                     <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/95 p-2 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/95">
                         <span className="px-2 text-[13px] font-bold">{checkedEntries.length} ticked</span>
                         <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -1048,23 +1048,23 @@ const CampaignManage = ({
                         </div>
                         <h2 className="mt-2 text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{campaign.title || 'Untitled campaign'}</h2>
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-gray-600 dark:text-zinc-300">
-                            <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-pink-500 dark:text-neon-pink" /> {campaign.targetCity || 'Any city'}</span>
-                            {campaign.targetCollege && campaign.targetCollege !== 'Any' && <span className="inline-flex items-center gap-1.5"><GraduationCap size={14} className="text-sky-500" /> {campaign.targetCollege}</span>}
+                            <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-gray-800 dark:text-zinc-200" /> {campaign.targetCity || 'Any city'}</span>
+                            {campaign.targetCollege && campaign.targetCollege !== 'Any' && <span className="inline-flex items-center gap-1.5"><GraduationCap size={14} className="text-gray-800" /> {campaign.targetCollege}</span>}
                             {campaign.reward && <span className="inline-flex items-center gap-1.5"><Gift size={14} className="text-emerald-500" /> {campaign.reward}</span>}
-                            <span className="inline-flex items-center gap-1.5"><Users size={14} className="text-violet-500" /> {Number(campaign.minInstagramFollowers) > 0 ? `${formatCount(campaign.minInstagramFollowers)}+ followers` : 'Any follower count'}</span>
+                            <span className="inline-flex items-center gap-1.5"><Users size={14} className="text-gray-800" /> {Number(campaign.minInstagramFollowers) > 0 ? `${formatCount(campaign.minInstagramFollowers)}+ followers` : 'Any follower count'}</span>
                             {spots.hasSpots && <span className={cn('inline-flex items-center gap-1.5', spots.isFull && 'font-semibold text-rose-700 dark:text-rose-300')}>{spots.isFull ? 'All spots taken' : `${spots.spotsLeft}${spots.totalSpots ? ` of ${spots.totalSpots}` : ''} spots left`}</span>}
                         </div>
                         {campaign.description && (
                             <div className="mt-3">
                                 <div className={cn('prose prose-sm max-w-none text-[13px] text-gray-600 dark:prose-invert dark:text-zinc-400', !showBrief && 'line-clamp-2')} dangerouslySetInnerHTML={{ __html: stripPastedStyles(campaign.description) }} />
-                                <button type="button" onClick={() => setShowBrief(v => !v)} className="mt-1 h-8 text-[12px] font-semibold text-pink-700 dark:text-neon-pink">{showBrief ? 'Show less' : 'Read the brief'}</button>
+                                <button type="button" onClick={() => setShowBrief(v => !v)} className="mt-1 h-8 text-[12px] font-semibold text-gray-800 dark:text-zinc-200">{showBrief ? 'Show less' : 'Read the brief'}</button>
                             </div>
                         )}
                     </div>
                 </div>
             </Card>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 xl:grid-cols-6">
                 <StatTile icon={Users} tone="blue" label="Applied" value={counts.applied} hint={counts.declined ? `${counts.declined} not selected` : `${applicants.length} in total`} active={stageFilter === 'applied' && tab === 'applicants'} onClick={() => showStage('applied')} />
                 <StatTile icon={Star} tone="violet" label="Considering" value={counts.shortlisted} hint="Not told yet" active={stageFilter === 'shortlisted' && tab === 'applicants'} onClick={() => showStage('shortlisted')} />
                 <StatTile icon={UserCheck} tone="pink" label="Shortlisted" value={selectedCount} hint={spots.totalSpots ? `of ${spots.totalSpots} spots` : 'Working on deliverables'} active={stageFilter === 'selected' && tab === 'applicants'} onClick={() => showStage('selected')} />

@@ -150,7 +150,7 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
         <Sheet open={open} onClose={close} size="xl" title="Import creators" subtitle="From a CSV file. You'll see every row before anything is saved." footer={footer} bodyClassName="space-y-5">
             {result ? (
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
                         <StatTile label="Imported" value={result.imported} icon={CheckCircle} tone="green" />
                         <StatTile label="Failed" value={result.failed.length} icon={AlertTriangle} tone={result.failed.length ? 'red' : 'gray'} />
                     </div>
@@ -176,10 +176,10 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
                         onDrop={(e) => { e.preventDefault(); setDragging(false); if (!running) readFile(e.dataTransfer.files?.[0]); }}
                         className={cn(
                             'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition-colors sm:flex-row sm:text-left',
-                            dragging ? 'border-pink-500 bg-pink-500/[0.05]' : 'border-black/10 dark:border-white/10'
+                            dragging ? 'border-pink-500 bg-black/[0.04]' : 'border-black/10 dark:border-white/10'
                         )}
                     >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pink-500/15 text-pink-600 dark:bg-pink-400/10 dark:text-pink-300"><FileSpreadsheet size={22} /></span>
+                        <FileSpreadsheet size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                         <span className="min-w-0 flex-1">
                             <span className="block text-[15px] font-bold">{fileName || 'Drop a CSV here'}</span>
                             <span className="block text-[12px] text-gray-500">Needs name, email, phone, city and niche. College is needed for campus creators and college pages.</span>
@@ -200,7 +200,7 @@ const ImportCreatorsSheet = ({ open, onClose, creators }) => {
 
                     {rows.length > 0 && (
                         <>
-                            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                            <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:gap-4">
                                 <StatTile label="Ready" value={ready.length} tone="green" />
                                 <StatTile label="Already creators" value={duplicates} tone={duplicates ? 'amber' : 'gray'} />
                                 <StatTile label="Need fixing" value={skipped.length - duplicates} tone={skipped.length - duplicates ? 'red' : 'gray'} />

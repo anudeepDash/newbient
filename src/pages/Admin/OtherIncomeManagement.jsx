@@ -95,7 +95,7 @@ const AttachmentField = ({ url, uploading, onPick, onRemove, label = 'Attach pro
             </a>
             <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold">File attached</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-700 dark:text-neon-blue">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">
                     Open <ExternalLink size={11} />
                 </a>
             </div>

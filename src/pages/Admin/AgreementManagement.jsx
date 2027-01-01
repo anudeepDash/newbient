@@ -243,7 +243,7 @@ const AgreementManagement = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={PenLine} tone="gray" label="Drafts" value={counts.draft} hint={counts.draft ? 'Still being written' : 'No drafts'} active={filter === 'draft'} onClick={() => setParam('filter', filter === 'draft' ? null : 'draft')} />
                     <StatTile icon={Send} tone="blue" label="Ready to sign" value={counts.ready} hint={kpis.awaitingValue ? `${inr(kpis.awaitingValue)} awaiting signature` : 'Not opened yet'} active={filter === 'ready'} onClick={() => setParam('filter', filter === 'ready' ? null : 'ready')} />
                     <StatTile icon={Eye} tone="violet" label="Viewed, not signed" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
@@ -305,7 +305,7 @@ const AgreementManagement = () => {
                                         <p>{a.effectiveDate ? `Effective ${formatDay(toDate(a.effectiveDate))}` : `Created ${formatDay(created)}`}</p>
                                         {state === 'signed'
                                             ? <p className="text-emerald-700 dark:text-neon-green">Signed by {a.approvalMetadata?.signedBy || 'the other party'}{a.approvalMetadata?.signedAt ? ` · ${formatDay(toDate(a.approvalMetadata.signedAt))}` : ''}</p>
-                                            : <p className={cn(viewed && 'font-semibold text-purple-700 dark:text-purple-400')}>{viewed ? `Viewed ${relative(viewed)} · ${views} ${views === 1 ? 'view' : 'views'}` : state === 'draft' ? 'Not shared yet' : 'Not opened yet'}</p>}
+                                            : <p className={cn(viewed && 'font-semibold text-gray-950 dark:text-white')}>{viewed ? `Viewed ${relative(viewed)} · ${views} ${views === 1 ? 'view' : 'views'}` : state === 'draft' ? 'Not shared yet' : 'Not opened yet'}</p>}
                                     </div>
                                     <div className="relative z-10 mt-4 flex items-center gap-2 border-t border-black/[0.06] pt-3 dark:border-white/[0.06]">
                                         <Button size="sm" variant="secondary" onClick={() => share(a)} className="flex-1"><Share2 size={13} /> Share</Button>

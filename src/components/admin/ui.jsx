@@ -7,6 +7,7 @@ import ChevronLeft from '../../icons/chevron-left';
 import ChevronRight from '../../icons/chevron-right';
 import { cn } from '../../lib/utils';
 import { accent, useAccent } from './theme';
+import BrandLayers from '../app/BrandLayers';
 import ThemedSelect from './ThemedSelect';
 import MobileActionSheet, { isPhone } from './MobileActionSheet';
 import { sizedImage } from '../../lib/image';
@@ -14,14 +15,14 @@ import { sizedImage } from '../../lib/image';
 export { MobileActionSheet };
 
 /*
- * Shared building blocks for every admin screen: hairline-bordered surfaces,
- * sentence-case labels, one neon-green main button, and colour from the
- * current section's accent (see ./theme.js). Use these instead of one-off styles
- * so every module looks the same.
+ * Shared building blocks for every admin screen: calm white cards with real depth on the
+ * app's paper, big numbers, one outlined green button per page, pills for controls, and
+ * colour only as a small accent (an icon, a state). Campus's bright blocks and stickers
+ * stay in Campus. Use these instead of one-off styles so every module looks the same.
  */
 
 /** The one card surface: same corner, hairline and fill for cards, tiles and panels. */
-export const SURFACE = 'rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]';
+export const SURFACE = 'rounded-[1.5rem] border border-black/[0.05] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_18px_44px_-28px_rgba(16,24,40,0.35)] dark:border-white/[0.08] dark:bg-white/[0.05] dark:shadow-none';
 
 export const Card = ({ className, children, ...rest }) => (
     <div
@@ -37,12 +38,12 @@ export const Card = ({ className, children, ...rest }) => (
 
 /** A titled card section. */
 export const Panel = ({ title, hint, action, children, className, ...rest }) => (
-    <section className={cn(SURFACE, 'p-4 sm:p-5', className)} {...rest}>
+    <section className={cn(SURFACE, 'p-5 sm:p-6', className)} {...rest}>
         {(title || action) && (
             <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="text-[15px] font-bold text-gray-900 dark:text-white">{title}</h3>
-                    {hint && <p className="mt-0.5 text-[13px] text-gray-500 dark:text-zinc-400">{hint}</p>}
+                    <h3 className="text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-gray-950 dark:text-white">{title}</h3>
+                    {hint && <p className="mt-1 text-[14px] leading-snug text-gray-600 dark:text-zinc-400">{hint}</p>}
                 </div>
                 {action}
             </div>
@@ -62,9 +63,9 @@ export const ChipGroup = ({ value, onChange, options, label }) => (
                 aria-checked={value === opt}
                 onClick={() => onChange(opt)}
                 className={cn(
-                    'h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
+                    'h-10 rounded-full border px-4 text-[13px] font-semibold transition-colors',
                     value === opt
-                        ? 'border-emerald-500/60 bg-neon-green/[0.08] text-gray-900 dark:border-neon-green/50 dark:text-white'
+                        ? 'border-gray-950 bg-gray-950 text-white dark:border-white dark:bg-white dark:text-black'
                         : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/20'
                 )}
             >
@@ -74,23 +75,35 @@ export const ChipGroup = ({ value, onChange, options, label }) => (
     </div>
 );
 
+/** An icon as a small app icon: near-black with Newbi's green. Beside page titles and card titles. */
+export const IconTile = ({ icon: Icon, size = 'md', className }) => (
+    <span aria-hidden="true" className={cn(
+        'flex shrink-0 items-center justify-center bg-gradient-to-b from-[#2a2d33] to-[#0b0c0e] text-neon-green shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_10px_20px_-10px_rgba(0,0,0,0.5)] dark:from-white/[0.16] dark:to-white/[0.06]',
+        size === 'lg' ? 'h-14 w-14 rounded-[1.15rem] lg:h-16 lg:w-16 lg:rounded-[1.3rem] [&>svg]:h-7 [&>svg]:w-7 lg:[&>svg]:h-8 lg:[&>svg]:w-8' : 'h-11 w-11 rounded-[0.9rem] [&>svg]:h-[22px] [&>svg]:w-[22px]',
+        className
+    )}>
+        <Icon />
+    </span>
+);
+
 const BUTTON_VARIANTS = {
-    primary: 'bg-neon-green text-black hover:bg-[#5dff3f] shadow-sm shadow-emerald-500/20',
-    secondary: 'border border-black/10 bg-white text-gray-800 hover:border-black/20 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:border-white/20',
+    // The app's main button: neon, a black outline and an offset shadow.
+    primary: 'border-2 border-black bg-neon-green text-black shadow-[3px_3px_0_#000] hover:-translate-y-px hover:shadow-[4px_4px_0_#000] active:translate-y-0 active:shadow-[1px_1px_0_#000] dark:shadow-[3px_3px_0_rgba(255,255,255,0.85)] dark:hover:shadow-[4px_4px_0_rgba(255,255,255,0.85)]',
+    secondary: 'border border-black/10 bg-white/70 text-gray-900 hover:border-black/25 hover:bg-white dark:border-white/[0.14] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/30',
     ghost: 'text-gray-600 hover:bg-black/5 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white',
     danger: 'bg-red-600 text-white hover:bg-red-700',
     success: 'bg-emerald-700 text-white hover:bg-emerald-600',
 };
 
 const BUTTON_SIZES = {
-    sm: 'h-9 px-3 text-[13px] gap-1.5 rounded-lg',
-    md: 'h-11 px-4 text-[14px] gap-2 rounded-xl',
+    sm: 'h-9 px-3.5 text-[13px] gap-1.5 rounded-full',
+    md: 'h-11 px-5 text-[14px] gap-2 rounded-full',
 };
 
 /**
  * variant: primary | accent | secondary | ghost | danger | success.
  * The main button is brand green on every page. `accent` is the same button; at
- * size sm (repeated on each card of a list) it's a quiet tint of the section colour,
+ * size sm (repeated on each card of a list) it's solid ink,
  * so a grid of cards isn't a wall of green.
  */
 export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', className, children, as: Comp = 'button', ...rest }, ref) => {
@@ -100,9 +113,9 @@ export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', cl
             ref={ref}
             type={Comp === 'button' ? (rest.type || 'button') : undefined}
             className={cn(
-                'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-semibold transition-all active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:pointer-events-none disabled:opacity-40',
-                variant === 'accent'
-                    ? (size === 'sm' ? cn(moduleAccent.chip, 'hover:opacity-80') : BUTTON_VARIANTS.primary)
+                'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-heading font-bold transition-all active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:pointer-events-none disabled:opacity-40',
+                variant === 'accent' || (variant === 'success' && size === 'sm')
+                    ? (size === 'sm' ? cn(moduleAccent.solid, 'hover:opacity-85') : BUTTON_VARIANTS.primary)
                     : BUTTON_VARIANTS[variant],
                 BUTTON_SIZES[size],
                 className
@@ -116,19 +129,19 @@ export const Button = React.forwardRef(({ variant = 'secondary', size = 'md', cl
 Button.displayName = 'Button';
 
 /**
- * tone: any accent name (green, blue, violet, amber, pink, orange, cyan, rose, indigo, teal, fuchsia, red, gray).
- * onImage: for a tag over a picture. It gets a solid backing, so the picture can't show through the words.
+ * A small pill for a state or a label. tone: any accent name (amber waiting, red overdue, green done…).
+ * onImage: for a tag over a picture. A solid white pill, so the picture can't show through the words.
  */
 export const Badge = ({ tone = 'gray', onImage, className, children, ...rest }) => (
     <span
         className={cn(
-            'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4',
-            accent(tone).chip,
-            onImage && 'bg-white dark:bg-[#0d0f15]',
+            'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold leading-4',
+            onImage ? 'bg-white text-gray-900 shadow-sm' : accent(tone).chip,
             className
         )}
         {...rest}
     >
+        {onImage && tone !== 'gray' && <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', accent(tone).dot)} />}
         {children}
     </span>
 );
@@ -147,41 +160,36 @@ export const CreatorStatusBadge = ({ status }) => {
 
 export const CampaignStatusBadge = ({ status }) => {
     const isOpen = !status || String(status).toLowerCase() === 'open';
-    return <Badge tone={isOpen ? 'green' : 'red'}>{isOpen ? 'Open' : (status || 'Closed')}</Badge>;
+    return <Badge tone={isOpen ? 'green' : 'gray'}>{isOpen ? 'Open' : (status || 'Closed')}</Badge>;
 };
 
 /**
- * A number with a label. tone defaults to the module accent. Pass `to` (link),
- * `onClick` (filter) and `active` for clickable tiles.
+ * A number with a label on a white card, its icon small and tinted in the corner. tone
+ * colours only the icon. Pass `to` (link), `onClick` (filter) and `active` for ones you can press.
  */
-export const StatTile = ({ label, value, hint, to, onClick, active, tone, icon: Icon, className }) => {
-    const moduleAccent = useAccent();
-    const a = tone ? accent(tone) : moduleAccent;
-    // Below xl the icon sits above the text, so narrow tiles (two on a phone, four
-    // beside the sidebar) keep their whole label and amount instead of "₹30,0…".
-    const body = (
-        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-start xl:gap-3">
-            {Icon && (
-                <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10', a.chip)}>
-                    <Icon size={17} />
-                </div>
-            )}
-            <div className="min-w-0 flex-1">
-                <p className={cn('truncate text-[12px] font-semibold dark:text-zinc-400', active ? 'text-gray-600' : 'text-gray-500')}>{label}</p>
-                <p className="mt-0.5 truncate font-heading text-[20px] font-extrabold leading-tight tabular-nums text-gray-900 dark:text-white sm:text-[22px]" title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}>{value}</p>
-                {hint && <p className={cn('mt-0.5 line-clamp-2 text-[12px] dark:text-zinc-400 xl:line-clamp-1', active ? 'text-gray-600' : 'text-gray-500')}>{hint}</p>}
-            </div>
-        </div>
-    );
+export const StatTile = ({ label, value, hint, to, onClick, active, tone = 'green', icon: Icon, className }) => {
+    const text = String(value ?? '');
     const cls = cn(
         SURFACE,
-        'block h-full w-full p-3.5 text-left transition-all sm:p-4',
-        active && cn(a.border, a.soft),
-        (to || onClick) && 'hover:-translate-y-0.5 hover:border-black/15 dark:hover:border-white/20',
+        'flex h-full min-h-[128px] w-full min-w-0 flex-col items-stretch p-4 text-left text-gray-950 transition-[transform,box-shadow,border-color] duration-200 dark:text-white sm:p-5',
+        active && 'border-gray-950 ring-1 ring-gray-950 dark:border-white dark:ring-white',
+        (to || onClick) && 'active:scale-[0.98] lg:hover:-translate-y-0.5',
         className
     );
-    if (to) return <Link to={to} className={cls}>{body}</Link>;
-    if (onClick) return <button type="button" onClick={onClick} aria-pressed={active} className={cls}>{body}</button>;
+    const body = (
+        <>
+            <span className="flex items-start justify-between gap-2">
+                <span className="line-clamp-2 pt-1 text-[14px] font-semibold leading-tight text-gray-600 dark:text-zinc-400">{label}</span>
+                {Icon && <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.65rem]', accent(tone).chip)}><Icon size={17} /></span>}
+            </span>
+            {/* A long amount steps down rather than being cut. */}
+            <span className={cn('mt-auto block truncate pt-2 font-heading font-extrabold leading-tight tracking-[-0.035em] tabular-nums', text.length > 9 ? 'text-[21px] sm:text-[27px]' : 'text-[28px] sm:text-[34px]')} title={text || undefined}>{value}</span>
+            {hint && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-gray-600 dark:text-zinc-400">{hint}</span>}
+        </>
+    );
+    const tap = { WebkitTapHighlightColor: 'transparent' };
+    if (to) return <Link to={to} style={tap} className={cls}>{body}</Link>;
+    if (onClick) return <button type="button" onClick={onClick} aria-pressed={active} style={tap} className={cls}>{body}</button>;
     return <div className={cls}>{body}</div>;
 };
 
@@ -193,7 +201,7 @@ export const SearchInput = ({ value, onChange, placeholder = 'Search', className
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="h-11 w-full rounded-xl border border-black/10 bg-white pl-10 pr-9 text-sm font-semibold text-gray-900 outline-none transition-all placeholder:font-medium placeholder:text-gray-500 hover:border-black/20 focus:!border-neon-green/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:placeholder:text-zinc-400 dark:hover:border-white/20 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-full border border-black/10 bg-white/70 pl-10 pr-9 text-[14px] font-medium text-gray-900 outline-none transition-all placeholder:font-medium placeholder:text-gray-500 hover:border-black/20 focus:!border-emerald-600 focus:bg-white dark:focus:!border-neon-green/60 dark:border-white/[0.14] dark:bg-white/[0.05] dark:text-white dark:placeholder:text-zinc-400 dark:hover:border-white/20 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
             <button
@@ -215,7 +223,7 @@ export const Select = ({ value, onChange, options, className, label, ...rest }) 
             value={value}
             onChange={(e) => onChange(e.target.value)}
             aria-label={label}
-            className="h-11 w-full rounded-xl border border-black/10 bg-white pl-3.5 text-[13px] font-semibold text-gray-800 outline-none transition-all hover:border-black/20 focus-visible:border-emerald-500/60 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-white/20"
+            className="h-11 w-full rounded-full border border-black/10 bg-white/70 pl-4 text-[14px] font-semibold text-gray-800 outline-none transition-all hover:border-black/20 focus-visible:border-emerald-500/60 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-white/20"
             {...rest}
         >
             {options.map(opt => (
@@ -225,69 +233,51 @@ export const Select = ({ value, onChange, options, className, label, ...rest }) 
     </div>
 );
 
-// Segmented control for status filters and in-page tabs. The selected pill
-// takes the module colour.
-export const SegmentedTabs = ({ value, onChange, items, className }) => {
-    const a = useAccent();
-    return (
-        <div className={cn('inline-flex items-center gap-1 rounded-2xl bg-black/[0.04] p-1 dark:bg-white/[0.05]', className)} role="tablist">
-            {items.map(item => {
-                const active = value === item.value;
-                return (
-                    <button
-                        key={item.value}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => onChange(item.value)}
-                        className={cn(
-                            'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-all',
-                            active
-                                ? 'bg-white text-gray-900 shadow-sm dark:bg-white/[0.12] dark:text-white'
-                                : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
-                        )}
-                    >
-                        {item.icon && <item.icon size={14} className={active ? a.text : undefined} />}
-                        {item.label}
-                        {item.count !== undefined && (
-                            <span className={cn(
-                                'min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-bold tabular-nums',
-                                item.highlight ? accent('amber').chip : active ? cn(a.chip, 'dark:bg-black/40') : 'bg-black/[0.06] text-gray-600 dark:bg-white/10 dark:text-zinc-300'
-                            )}>
-                                {item.count}
-                            </span>
-                        )}
-                    </button>
-                );
-            })}
-        </div>
-    );
-};
+// Segmented control for status filters and in-page tabs: the same pill as the top bar's.
+export const SegmentedTabs = ({ value, onChange, items, className }) => (
+    <div className={cn('inline-flex items-center gap-0.5 rounded-full bg-black/[0.04] p-1 ring-1 ring-inset ring-black/[0.04] dark:bg-white/[0.05] dark:ring-white/[0.06]', className)} role="tablist">
+        {items.map(item => {
+            const active = value === item.value;
+            return (
+                <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onChange(item.value)}
+                    className={cn(
+                        'flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-all',
+                        active
+                            ? 'bg-white text-gray-950 shadow-[0_2px_8px_rgba(0,0,0,0.09)] dark:bg-white/[0.14] dark:text-white dark:shadow-none'
+                            : 'text-gray-600 hover:text-gray-950 dark:text-zinc-400 dark:hover:text-white'
+                    )}
+                >
+                    {item.label}
+                    {item.count !== undefined && (
+                        <span className={cn('text-[13px] tabular-nums', item.highlight && item.count ? cn('font-bold', accent('amber').text) : 'font-medium opacity-65')}>{item.count}</span>
+                    )}
+                </button>
+            );
+        })}
+    </div>
+);
 
-export const EmptyState = ({ icon: Icon, title, description, action, tone }) => {
-    const moduleAccent = useAccent();
-    const a = tone ? accent(tone) : moduleAccent;
-    return (
-        <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-            {Icon && (
-                <div className={cn('flex h-14 w-14 items-center justify-center rounded-2xl', a.chip)}>
-                    <Icon size={24} />
-                </div>
-            )}
-            <div className="space-y-1">
-                <h3 className="text-[16px] font-bold text-gray-900 dark:text-white">{title}</h3>
-                {description && <p className="mx-auto max-w-sm text-[13px] text-gray-500 dark:text-zinc-400">{description}</p>}
-            </div>
-            {action && <div className="pt-1">{action}</div>}
-        </div>
-    );
-};
+/** Nothing here yet: what goes here and how to start, on the app's glowing surface. */
+export const EmptyState = ({ icon: Icon, title, description, action }) => (
+    <div className="relative isolate overflow-hidden rounded-[1.45rem] px-6 py-12 text-center sm:py-16">
+        <BrandLayers mark={false} soft />
+        {Icon && <IconTile icon={Icon} size="lg" className="mx-auto mb-5" />}
+        <h3 className="font-heading text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-gray-950 dark:text-white sm:text-[28px]">{title}</h3>
+        {description && <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-gray-600 dark:text-zinc-400">{description}</p>}
+        {action && <div className="mt-6 flex flex-wrap justify-center gap-2">{action}</div>}
+    </div>
+);
 
 export const Pagination = ({ page, pageCount, onChange, total, pageSize }) => {
     if (pageCount <= 1) return null;
     const from = (page - 1) * pageSize + 1;
     const to = Math.min(total, page * pageSize);
-    const square = 'flex h-10 w-10 items-center justify-center rounded-xl border border-black/[0.08] bg-white text-gray-900 transition-all hover:border-black/20 disabled:opacity-20 dark:border-white/[0.08] dark:bg-[#0c0e14] dark:text-white dark:hover:border-white/20';
+    const square = 'flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/70 text-gray-900 transition-all hover:border-black/25 disabled:opacity-25 dark:border-white/[0.14] dark:bg-white/[0.05] dark:text-white dark:hover:border-white/20';
     return (
         <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] px-4 py-4 dark:border-white/[0.06]">
             <p className="text-[12px] font-semibold text-gray-500">
@@ -320,7 +310,7 @@ export const Avatar = ({ src, name, size = 40, className }) => {
     const showImage = src && !failed;
     return (
         <div
-            className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-bold', showImage ? 'bg-black/5 dark:bg-white/5' : accent(toneFor(name)).chip, className)}
+            className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold', showImage ? 'bg-black/5 dark:bg-white/5' : accent(toneFor(name)).chip, className)}
             style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.4)) }}
         >
             {showImage ? (
@@ -425,7 +415,6 @@ export const Menu = ({ trigger, children, align = 'right', className, title }) =
 };
 
 export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'button', className, ...rest }) => {
-    const a = useAccent();
     return (
     <Comp
         type={Comp === 'button' ? 'button' : undefined}
@@ -437,7 +426,7 @@ export const MenuItem = ({ icon: Icon, children, hint, danger, as: Comp = 'butto
         {...rest}
     >
         {Icon && (
-            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', danger ? 'bg-red-500/10 text-red-600 dark:text-red-400' : cn('nb-glass-well', a.text))}><Icon size={16} /></span>
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]', danger ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-zinc-300')}><Icon size={16} /></span>
         )}
         <span className="min-w-0 flex-1">
             <span className="block">{children}</span>
@@ -461,7 +450,7 @@ export const useViewMode = (key, fallback = 'list') => {
 };
 
 export const ViewToggle = ({ value, onChange, className }) => (
-    <div className={cn('inline-flex h-11 shrink-0 items-center gap-1 rounded-xl border border-black/10 p-1 dark:border-white/10', className)} role="group" aria-label="Layout">
+    <div className={cn('inline-flex h-11 shrink-0 items-center gap-0.5 rounded-full bg-black/[0.04] p-1 ring-1 ring-inset ring-black/[0.04] dark:bg-white/[0.05] dark:ring-white/[0.06]', className)} role="group" aria-label="Layout">
         {[
             { v: 'cards', label: 'Cards', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
             { v: 'list', label: 'List', d: 'M4 6h16M4 12h16M4 18h16' },
@@ -473,8 +462,8 @@ export const ViewToggle = ({ value, onChange, className }) => (
                 aria-pressed={value === opt.v}
                 aria-label={`${opt.label} view`}
                 title={`${opt.label} view`}
-                className={cn('flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
-                    value === opt.v ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white')}
+                className={cn('flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+                    value === opt.v ? 'bg-white text-gray-950 shadow-[0_2px_8px_rgba(0,0,0,0.09)] dark:bg-white/[0.14] dark:text-white dark:shadow-none' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white')}
             >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={opt.d} />

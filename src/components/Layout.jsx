@@ -67,7 +67,7 @@ const Layout = () => {
             // overflow-x: clip (not hidden) so position: sticky keeps working in Safari.
             "flex flex-col text-gray-900 dark:text-white selection:bg-neon-pink selection:text-black w-full max-w-[100vw] overflow-x-hidden supports-[overflow:clip]:overflow-x-clip transition-colors duration-300",
             // Admin screens (including sign-in and loading) use the admin background end to end.
-            isAdminArea ? "bg-[#f6f7f9] dark:bg-[#07080b]" : "bg-gray-50 dark:bg-black",
+            isAdminArea ? "bg-[#f4f4f1] dark:bg-[#050608]" : "bg-gray-50 dark:bg-black",
             isHeightLockedPage ? "h-dvh overflow-hidden" : "min-h-dvh"
         )}>
             {!isSpecialPage && <Navbar />}

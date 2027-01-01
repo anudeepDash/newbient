@@ -411,7 +411,7 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
         <div className="space-y-4">
             {run.emailTotal > 0 && (
                 <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-black/[0.02] p-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-blue/10 text-sky-600 dark:text-neon-blue"><Mail size={18} /></div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-blue/10 text-gray-800 dark:text-zinc-200"><Mail size={18} /></div>
                     <div className="min-w-0 flex-1">
                         <p className="text-[13px] font-bold">{run.emailing ? 'Sending emails…' : 'Emails sent'}</p>
                         <p className="text-[12px] text-gray-500">{run.emailed} of {run.emailTotal}{run.emailFailed ? ` · ${run.emailFailed} failed` : ''}</p>
@@ -489,9 +489,9 @@ const AddCityCreatorsModal = ({ isOpen = true, onClose, initialCity = 'Bengaluru
             ) : (
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-semibold text-gray-600 dark:text-zinc-400">
-                        <span className="inline-flex items-center gap-1.5"><Bell size={13} className="text-violet-500" /> {plan.app.length} in the app</span>
+                        <span className="inline-flex items-center gap-1.5"><Bell size={13} className="text-gray-800" /> {plan.app.length} in the app</span>
                         <span className="inline-flex items-center gap-1.5"><MessageCircle size={13} className="text-emerald-500" /> {plan.wa.length} on WhatsApp{wame ? ` (${wameLeft} left today)` : ''}</span>
-                        <span className="inline-flex items-center gap-1.5"><Mail size={13} className="text-sky-500" /> {plan.mail.length} by email</span>
+                        <span className="inline-flex items-center gap-1.5"><Mail size={13} className="text-gray-800" /> {plan.mail.length} by email</span>
                         {plan.skipped > 0 && <span className="text-amber-700 dark:text-amber-400">{plan.skipped} skipped (no {channel === 'email' ? 'email' : 'phone'})</span>}
                     </div>
                     <div className="flex gap-2">

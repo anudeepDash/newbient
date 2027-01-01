@@ -53,8 +53,8 @@
   }
 
   /* Admin pages: the colour behind everything (Safari's overscroll and bars) is the admin background. */
-  html.admin-route { --bg-primary: #f6f7f9; }
-  html.dark.admin-route { --bg-primary: #07080b; }
+  html.admin-route { --bg-primary: #f4f4f1; }
+  html.dark.admin-route { --bg-primary: #050608; }
   /* The app (app.newbi.live, or /app in dev) has its own page colour too. */
   html.app-route { --bg-primary: #f6f7f9; }
   html.dark.app-route { --bg-primary: #050608; }

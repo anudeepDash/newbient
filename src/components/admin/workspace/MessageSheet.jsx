@@ -80,7 +80,7 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
                 {message.repliedAt && <Badge tone="green"><CheckCircle2 size={11} /> Replied {relativeTime(message.repliedAt)}</Badge>}
             </div>
 
-            <div className="rounded-2xl rounded-tl-md bg-sky-500/[0.07] p-4 dark:bg-neon-blue/[0.06] sm:p-5">
+            <div className="rounded-2xl rounded-tl-md bg-black/[0.04] p-4 dark:bg-white/[0.06] sm:p-5">
                 <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-gray-800 dark:text-zinc-200">{message.message || '(No message text)'}</p>
             </div>
 
@@ -91,9 +91,9 @@ const MessageSheet = ({ open, onClose, message, onReply, onArchive, onRestore, o
             )}
 
             <div className="grid grid-cols-3 gap-2">
-                {mailto && <QuickLink href={mailto} icon={Mail} tone="bg-sky-500/[0.08] text-sky-700 dark:bg-neon-blue/[0.08] dark:text-neon-blue">Mail app</QuickLink>}
+                {mailto && <QuickLink href={mailto} icon={Mail} tone="bg-black/[0.04] text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">Mail app</QuickLink>}
                 {wa && <QuickLink href={wa} external icon={MessageCircle} tone="bg-emerald-500/[0.08] text-emerald-700 dark:bg-neon-green/[0.08] dark:text-neon-green">WhatsApp</QuickLink>}
-                {message.email && <QuickLink onClick={copyEmail} icon={copied ? CheckCircle2 : Copy} tone="bg-violet-500/[0.08] text-violet-700 dark:bg-neon-purple/[0.08] dark:text-violet-300">{copied ? 'Copied' : 'Copy email'}</QuickLink>}
+                {message.email && <QuickLink onClick={copyEmail} icon={copied ? CheckCircle2 : Copy} tone="bg-black/[0.04] text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">{copied ? 'Copied' : 'Copy email'}</QuickLink>}
             </div>
             {!wa && <p className="text-[12px] text-gray-500">The contact form doesn't ask for a phone number, so WhatsApp shows up only when one was given.</p>}
         </Sheet>

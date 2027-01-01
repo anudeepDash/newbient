@@ -15,8 +15,8 @@ import SignatureModal from '../../ui/SignatureModal';
  * fields that show what was read from the PDF, and the signature box.
  */
 
-export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-500 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
-export const areaCls = 'w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
+export const fieldCls = 'dark:[color-scheme:dark] h-12 w-full rounded-2xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors placeholder:font-medium placeholder:text-gray-500 focus:border-neon-green/60 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
+export const areaCls = 'w-full rounded-2xl border border-black/10 bg-white px-3.5 py-3 text-[15px] font-medium text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-400';
 
 export const formatBytes = (bytes) => {
     if (!bytes) return '';
@@ -205,7 +205,7 @@ export const DocumentDrop = ({ intake, existing, accept = 'application/pdf,.pdf'
                 </p>
                 {reading && <p className="mt-2 text-[12px] font-semibold text-emerald-700 dark:text-neon-green">Reading the document…</p>}
                 {!file && existing?.url && (
-                    <a href={existing.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-sky-700 dark:text-neon-blue">
+                    <a href={existing.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">
                         Open current file <ExternalLink size={11} />
                     </a>
                 )}

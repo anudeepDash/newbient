@@ -13,7 +13,7 @@ const Placements = ({ form, draft }) => {
         { label: 'App · Community tab', on: form.isGuestlistEnabled },
     ];
     return (
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
             <p className="mb-2 text-[12px] font-bold text-gray-500">{draft ? 'After you publish, it shows in' : 'Shows in'}</p>
             <ul className="space-y-1.5">
                 {rows.map(r => (
