@@ -12,6 +12,12 @@ import { useT, t } from '../../i18n';
 
 /* Pieces shared by the pass page, the /t/ ticket link page and "Your ticket". */
 
+/* "16:00" as "4:00 PM"; anything else ("4 PM onwards") as it was written. */
+const to12h = (time) => {
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(time).trim());
+    return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? 'AM' : 'PM'}` : time;
+};
+
 /* "Sat 26 Sep 2026 · 7:30 PM" from a pass's event (both dates when it has a last day), or null. */
 export const passWhen = (event = {}) => {
     const raw = event.date;
@@ -19,7 +25,7 @@ export const passWhen = (event = {}) => {
     const day = String(raw).slice(0, 10);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(day) && !/T\d\d:/.test(String(raw)) ? new Date(`${day}T00:00:00`) : new Date(raw);
     if (Number.isNaN(date.getTime())) return null;
-    const time = isPresent(event.time) ? event.time : (/T\d\d:\d\d/.test(String(raw)) && !/T00:00/.test(String(raw)) ? format(date, 'h:mm a') : null);
+    const time = isPresent(event.time) ? to12h(event.time) : (/T\d\d:\d\d/.test(String(raw)) && !/T00:00/.test(String(raw)) ? format(date, 'h:mm a') : null);
     // A pass for every day of a show over several days: "Sat 19 – Sun 20 Dec 2026".
     const lastDay = String(event.lastDate || '').slice(0, 10);
     const last = /^\d{4}-\d{2}-\d{2}$/.test(lastDay) && lastDay > day ? new Date(`${lastDay}T00:00:00`) : null;
@@ -78,7 +84,7 @@ export const entryLine = (event = {}, hasQr = true) => {
 };
 
 /* The QR code, drawn on the phone (works offline once the page has loaded). */
-export const PassQr = ({ value, size = 232, dimmed = false, className }) => {
+export const PassQr = ({ value, size = 232, className }) => {
     const tr = useT();
     const [src, setSrc] = useState(null);
     useEffect(() => {
@@ -99,7 +105,7 @@ export const PassQr = ({ value, size = 232, dimmed = false, className }) => {
         return () => { cancelled = true; };
     }, [value, size]);
     return (
-        <div className={cn('mx-auto rounded-3xl bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]', dimmed && 'opacity-30 grayscale', className)} style={{ width: size + 24, height: size + 24 }}>
+        <div className={cn('mx-auto rounded-3xl bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]', className)} style={{ width: size + 24, height: size + 24 }}>
             {src ? <img src={src} alt={tr('Pass code {code}', { code: value })} width={size} height={size} className="h-full w-full [image-rendering:pixelated]" />
                 : <div className="h-full w-full animate-pulse rounded-2xl bg-black/[0.06]" />}
         </div>
