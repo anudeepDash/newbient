@@ -26,7 +26,6 @@ import { PosterGrid } from '../explore/Listing';
 import { SpotlightSkeleton } from '../home/Spotlight';
 import { useHomeItems } from '../home/useHomeItems';
 import { usePicks } from '../picks/usePicks';
-import StreakStrip from '../rewards/StreakCard';
 import { useAppContent } from '../useAppContent';
 import AppNotFound from '../pages/AppNotFound';
 import PageHeader, { PageBody } from '../pages/PageHeader';
@@ -313,16 +312,13 @@ const CampusPage = () => {
     return (
         <PageBody>
             {verified ? (
-                // As on Home: hello, with the streak and points. The ID is the photo beside it, a tap away.
-                <header className="space-y-5">
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="min-w-0">
-                            <h1 className="break-words font-heading text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[46px] lg:text-[60px]">{t('Hey,')} <Sticker subtle>{`${student.name.split(/\s+/)[0]}.`}</Sticker></h1>
-                            <p className="mt-1.5 text-[15px] font-semibold leading-snug text-gray-700 dark:text-zinc-300 sm:text-[17px]">{student.college}</p>
-                        </div>
-                        <div className="flex min-w-0 items-center gap-2.5"><NewbiId s={student} brands={brands} /><BrandChip brands={brands} /></div>
+                // As on Home: hello. The ID is the photo beside it, a tap away.
+                <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="min-w-0">
+                        <h1 className="break-words font-heading text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[46px] lg:text-[60px]">{t('Hey,')} <Sticker subtle>{`${student.name.split(/\s+/)[0]}.`}</Sticker></h1>
+                        <p className="mt-1.5 text-[15px] font-semibold leading-snug text-gray-700 dark:text-zinc-300 sm:text-[17px]">{student.college}</p>
                     </div>
-                    <StreakStrip compact />
+                    <div className="flex min-w-0 items-center gap-2.5"><NewbiId s={student} brands={brands} /><BrandChip brands={brands} /></div>
                 </header>
             ) : <PageHeader title={t('College,')} highlight={t('but better.')} />}
             {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} items={items} showsReady={showsReady} city={city} />

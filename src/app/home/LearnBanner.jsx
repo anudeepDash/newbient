@@ -31,7 +31,7 @@ const LearnBanner = () => {
     useEffect(() => { if (open) markTold(); }, [open]);
     if (!open) return null;
     return createPortal(
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-5">
+        <div data-takes-turn className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-start sm:p-5">
             <section aria-labelledby="nb-learn-title" className="pointer-events-auto relative isolate w-full max-w-[21rem] overflow-hidden rounded-[1.25rem] bg-[#f7f7f3] p-4 text-gray-900 shadow-[0_18px_50px_-14px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-black/[0.06] dark:bg-[#0b0d12] dark:text-white dark:ring-white/10">
                 <BrandLayers mark={false} soft />
                 <div className="relative">

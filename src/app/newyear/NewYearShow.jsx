@@ -62,7 +62,7 @@ const NewYearShow = ({ year, from, onDone }) => {
     }, [from]);
 
     return createPortal(
-        <div ref={rootRef} className="pointer-events-none fixed inset-0 z-[300] overflow-hidden">
+        <div ref={rootRef} data-takes-turn className="pointer-events-none fixed inset-0 z-[300] overflow-hidden">
             <div ref={nightRef} aria-hidden="true" className="absolute inset-0 opacity-0" style={{ background: 'radial-gradient(90% 60% at 50% 45%, rgba(5,6,8,0.88), rgba(5,6,8,0.7))' }} />
             <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0 flex items-center justify-center px-6">

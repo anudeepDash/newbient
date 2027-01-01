@@ -24,7 +24,7 @@ import Cookie from '../../icons/cookie';
 import Trash2 from '../../icons/trash-2';
 import { openConsentSettings } from '../../lib/consent';
 import { Link, useLocation } from 'react-router-dom';
-import { PointsRow } from '../rewards/StreakCard';
+import PointsRow from '../rewards/PointsRow';
 import PassTicket from '../passes/PassTicket';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
 import { Rail } from './parts';
@@ -124,9 +124,8 @@ const ProfileDetails = () => {
                             <IdCard size={13} /> {t('Newbi ID')} · {newbiId}
                         </p>
                     )}
+                    <PointsRow />
                 </section>
-
-                <PointsRow />
 
                 <div className="grid grid-cols-1 gap-2">
                     <Button className="w-full" icon={UserRound} onClick={() => setEditOpen(true)}>{t('Edit profile')}</Button>
