@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { routeFromPath } from '../api/og.js';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { handleCampus, moveCampus, runCampusCleanup } from '../api/_lib/campus.js';
-import { mapOf } from '../src/lib/campusProfile.js';
+import { cutDown, mapOf, prefixFor, profileLink, readProfile } from '../src/lib/campusProfile.js';
 import { EVENTS } from '../api/_lib/notify.js';
 import { handleNbAction } from '../api/_lib/nbPoints.js';
 import { liveListings, fullListing, readListing } from '../api/_lib/showListings.js';
@@ -279,7 +279,7 @@ describe('Campus', () => {
         const bad = await call('profile', 'riya', { profile: { ...mine, linkedin: 'https://evil.com/linkedin.com/in/x', whatsapp: '12' }, needs: ['collegeAddress'] });
         expect(Object.keys(bad.data.errors).sort()).toEqual(['collegeAddress', 'linkedin', 'whatsapp']);
         const { student } = (await call('profile', 'riya', { profile: mine })).data;
-        expect(student).toMatchObject({ course: 'BBA', profile: { whatsapp: '+919876543210', instagram: 'riya.sings', linkedin: 'https://linkedin.com/in/riya' } });
+        expect(student).toMatchObject({ course: 'BBA', profile: { whatsapp: '+919876543210', instagram: 'riya.sings', linkedin: 'https://www.linkedin.com/in/riya' } });
         expect((await call('ambassador-apply', 'riya', { id, why })).code).toBe(200);
         expect(db.store.get(`campus_ambassadors/${id}_riya`)).toMatchObject({ instagram: 'riya.sings', course: 'BBA' });
         // The team's list has no number in it; one person's sheet and the download do.
@@ -290,9 +290,21 @@ describe('Campus', () => {
         // Kept through verifying again, gone when they leave.
         now = Date.parse('2028-01-02T06:00:00Z');
         await byEmail();
-        expect((await call('me', 'riya')).data.student.profile.linkedin).toBe('https://linkedin.com/in/riya');
+        expect((await call('me', 'riya')).data.student.profile.linkedin).toBe('https://www.linkedin.com/in/riya');
         await call('leave', 'riya', {});
         expect(JSON.stringify([...db.store.entries()])).not.toContain('9876543210');
+    });
+
+    it('makes a working profile link from a name, an @name or any link to it', () => {
+        const read = (id, v) => readProfile({ [id]: v }).profile[id];
+        for (const v of ['riya-s', 'linkedin.com/in/riya-s', 'https://in.linkedin.com/in/riya-s/?utm_source=x', 'https://www.linkedin.com/in/riya-s/details/skills/']) expect(read('linkedin', v)).toBe('https://www.linkedin.com/in/riya-s');
+        for (const v of ['riya.s', '@riya.s', 'https://www.instagram.com/riya.s/?hl=en']) expect(profileLink('instagram', v)).toBe('https://www.instagram.com/riya.s/');
+        for (const v of ['riyasings', '@riyasings', 'https://youtube.com/@riyasings/videos']) expect(read('youtube', v)).toBe('https://www.youtube.com/@riyasings');
+        expect(read('youtube', 'https://www.youtube.com/channel/UC123')).toBe('https://www.youtube.com/channel/UC123');
+        for (const v of ['evil.com/in/x', 'https://linkedin.com.evil.com/in/x', 'javascript:alert(1)', 'my name', 'x']) expect(read('linkedin', v)).toBeUndefined();
+        // What the box shows is saved as the same thing again, however often it's opened.
+        for (const [id, v] of [['whatsapp', '+919876543210'], ['whatsapp', '+447700900123'], ['instagram', 'riya.s'], ['linkedin', 'https://www.linkedin.com/in/ren%C3%A9e-d'], ['youtube', 'https://www.youtube.com/@riyasings']]) expect(read(id, cutDown(id, v))).toBe(v);
+        expect([prefixFor('whatsapp', '9876543210'), prefixFor('whatsapp', '+447700900123'), cutDown('linkedin', 'https://www.linkedin.com/in/riya-s')]).toEqual(['+91', '', 'riya-s']);
     });
 
     it('never holds someone up for a detail the form no longer asks for', async () => {
