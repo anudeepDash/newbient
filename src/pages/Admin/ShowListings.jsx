@@ -342,9 +342,11 @@ const ShowListings = () => {
         replace(res.data.show);
         toast(to === 'live' ? 'It’s live.' : 'Hidden from Explore.');
     };
-    // Every draft that matches its ticket page, in one press.
+    // Several drafts in one press. Ones we couldn't check are asked about first.
     const publishAll = async (list) => {
-        if (publishing) return;
+        if (publishing || !list.length) return;
+        const blind = list.filter(s => s.check !== 'match').length;
+        if (blind && !(await askConfirm({ title: list.length === 1 ? `Publish ${list[0].title}?` : `Publish ${list.length} shows?`, body: `${blind === list.length ? (blind === 1 ? 'It hasn’t' : 'They haven’t') : `${blind} of them ${blind === 1 ? 'hasn’t' : 'haven’t'}`} been checked against the ticket page. If a date, venue or price is wrong, people will see it.`, confirmLabel: 'Publish anyway', cancelLabel: 'Not yet' }))) return;
         let done = 0;
         for (const s of list) {
             setPublishing({ done, of: list.length });
@@ -354,6 +356,7 @@ const ShowListings = () => {
             done += 1;
         }
         setPublishing(null);
+        setSelected(new Set());
         if (done === list.length) toast(done === 1 ? 'It’s live.' : `${done} shows are live.`);
     };
     // A few at a time: each one opens a page on someone else's site.
@@ -457,6 +460,8 @@ const ShowListings = () => {
     }, [rows, today]);
     const current = [...parts.live, ...parts.check.filter(s => s.status === 'draft')];
     const ready = parts.check.filter(s => s.status === 'draft' && s.check === 'match' && !s.flags?.length && !s.soldOut && !missingToPublish(s).length);
+    const canPublish = (s) => s.status === 'draft' && !s.flags?.length && !missingToPublish(s).length;
+    const blind = parts.check.filter(s => canPublish(s) && s.check === 'unread' && !s.soldOut);
     const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl && !REFUSES_US.includes(s.platform));
     // Sites that turn our server away: their details come in with a list made on the team's computer.
     const closed = current.filter(s => REFUSES_US.includes(s.platform) && !s.address && !s.know?.length && !s.ticketTypes?.length);
@@ -501,6 +506,15 @@ const ShowListings = () => {
                     <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-[14px] font-semibold">{publishing ? `Publishing ${publishing.done + 1} of ${publishing.of}…` : ready.length === 1 ? '1 show matches its ticket page and is ready.' : `${ready.length} shows match their ticket pages and are ready.`}</p>
                         <Button variant="accent" className="h-10 shrink-0" disabled={Boolean(publishing)} onClick={() => publishAll(ready)}><CheckCircle size={14} /> {publishing ? 'Publishing…' : ready.length === 1 ? 'Publish it' : `Publish all ${ready.length}`}</Button>
+                    </Panel>
+                )}
+                {filter === 'check' && blind.length > 0 && !publishing && (
+                    <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-[14px] font-semibold">{blind.length === 1 ? '1 show has everything it needs, but we couldn’t check it.' : `${blind.length} shows have everything they need, but we couldn’t check them.`}</p>
+                            <p className="mt-0.5 text-[13px] text-gray-500">Their ticket pages don’t let us read them.</p>
+                        </div>
+                        <Button variant="secondary" className="h-10 shrink-0" onClick={() => publishAll(blind)}>{blind.length === 1 ? 'Publish anyway' : `Publish all ${blind.length} anyway`}</Button>
                     </Panel>
                 )}
                 {filter === 'check' && (unread.length > 0 || checking) && (
@@ -553,6 +567,7 @@ const ShowListings = () => {
                         </Panel>
                         {picked.length > 0 && (
                             <BulkBar count={picked.length} onClear={() => setSelected(new Set())}>
+                                {filter === 'check' && picked.some(canPublish) && <Button size="sm" variant="accent" className="h-10" disabled={Boolean(deleting || publishing)} onClick={() => publishAll(picked.filter(canPublish))}><CheckCircle size={14} /> Publish {picked.filter(canPublish).length}</Button>}
                                 {filter !== 'hidden' && filter !== 'over' && <Button size="sm" variant="secondary" className="h-10" disabled={Boolean(deleting)} onClick={() => hide(picked)}><EyeOff size={14} /> Hide</Button>}
                                 <Button size="sm" variant="danger" className="h-10" disabled={Boolean(deleting)} onClick={() => remove(picked)}><Trash2 size={14} /> {deleting ? `${deleting.done} of ${deleting.of}…` : 'Delete'}</Button>
                             </BulkBar>
