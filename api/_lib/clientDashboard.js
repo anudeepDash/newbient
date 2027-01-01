@@ -3,6 +3,8 @@
  * it. The data shape and rules are in src/lib/clientDashboard.js. Served by
  * api/creator-join.js (the project is at Vercel's function limit), all POST:
  *
+ * Anyone with the link, before signing in:
+ *   client-door            { id }                                  the name and logo for the sign-in page, nothing else
  * The client, signed in with an email the team added (verified, or Google):
  *   client-list            {}                                      the dashboards they can open
  *   client-view            { id }                                  everything on one
@@ -46,6 +48,7 @@ import {
 } from '../../src/lib/clientDashboard.js';
 
 export const CLIENT_ACTIONS = new Set([
+    'client-door',
     'client-list', 'client-view', 'client-decide', 'client-comment', 'client-message', 'client-review-posts',
     'client-admin-list', 'client-admin-get', 'client-admin-options', 'client-admin-create', 'client-admin-save', 'client-admin-delete',
     'client-admin-people', 'client-admin-creative', 'client-admin-report',
@@ -685,6 +688,13 @@ const adminReport = async ({ db, body, caller, now, deps }) => {
     return { report, emailed };
 };
 
+/* The sign-in page's greeting. A wrong link and a closed dashboard get the same answer, so it says nothing about either. */
+const door = async (db, id) => {
+    const snap = await refOf(db, id).get();
+    const w = snap.exists ? snap.data() : null;
+    return { client: w && w.status !== 'paused' && str(w.name, 120) ? { name: str(w.name, 120), logo: httpsLink(w.logo) } : null };
+};
+
 const HANDLERS = {
     'client-list': list, 'client-view': view, 'client-decide': decide, 'client-comment': addComment, 'client-message': addMessage, 'client-review-posts': reviewCreatorPosts,
     'client-admin-list': adminList, 'client-admin-get': adminGet, 'client-admin-options': adminOptions, 'client-admin-create': adminCreate, 'client-admin-save': adminSave,
@@ -696,9 +706,10 @@ const DEFAULT_DEPS = { mail: (to, data, opts) => sendTransactional('client-dashb
 export const handleClientAction = async (action, req, res, { decodedToken, db = getDb(), deps = DEFAULT_DEPS }) => {
     try {
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
-        const caller = await callerOf(db, decodedToken);
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         res.setHeader('Cache-Control', 'private, no-store');
+        if (action === 'client-door') return res.status(200).json({ success: true, ...(await door(db, body.id)) });
+        const caller = await callerOf(db, decodedToken);
         const result = await HANDLERS[action]({ db, body, caller, req, res, token: decodedToken, deps, now: nowIso() });
         return result === null ? undefined : res.status(200).json({ success: true, ...result });
     } catch (err) {
