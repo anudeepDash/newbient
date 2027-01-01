@@ -6,7 +6,6 @@ import { Link, useLocation } from 'react-router-dom';
 import PointsRow from '../rewards/PointsRow';
 import PassTicket from '../passes/PassTicket';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
-import { passWhen } from '../passes/passParts';
 import { Rail } from './parts';
 import { useAppStore, hasCapability } from '../../lib/store/appStore';
 import { useTheme } from '../../hooks/useTheme';
@@ -41,7 +40,6 @@ import { cn } from '../../lib/utils';
 
 // Wider screens lay tickets out in a grid: one row of them until "See all". Phones swipe through every one.
 const ONE_ROW = 'sm:max-lg:[&>*:nth-child(n+3)]:hidden lg:[&>*:nth-child(n+4)]:hidden';
-const PAST_SHOWN = 3;
 
 /* Who's signed in: photo, name, and points. Beside the headline on desktop, under it on phones. */
 const Me = () => {
@@ -65,18 +63,19 @@ const Me = () => {
     );
 };
 
-/* A show that's over, greyed out: its name, day and picture. Opens the pass. */
-const PastPass = ({ pass, from }) => {
+/* A row of tickets: a swipe on phones, one row and "See all" on wider screens. */
+const Tickets = ({ passes, from }) => {
     const t = useT();
-    const event = pass.event || {};
+    const [all, setAll] = useState(false);
     return (
-        <Link to={appPath(`/p/${pass.ref}`)} state={{ backgroundLocation: from }} style={{ WebkitTapHighlightColor: 'transparent' }} className="group flex items-center gap-4 py-3.5 transition-opacity active:opacity-60">
-            <span className="min-w-0 flex-1">
-                <span className={cn('line-clamp-2 text-[16px] font-bold leading-snug tracking-[-0.01em] underline-offset-4 group-hover:underline group-hover:decoration-1', MUTED)}>{event.title || pass.campaignTitle || t('Your pass')}</span>
-                {passWhen(event) && <span className={cn('mt-0.5 block text-[14px]', MUTED)}>{passWhen(event)}</span>}
-            </span>
-            {isPresent(event.image) && <img src={sizedImage(event.image, 320)} alt="" loading="lazy" decoding="async" className="aspect-video w-24 shrink-0 rounded-lg object-cover opacity-60 grayscale" />}
-        </Link>
+        <>
+            <Rail className={all ? undefined : ONE_ROW}>{passes.map(p => <PassTicket key={p.ref} pass={p} from={from} />)}</Rail>
+            {passes.length > 2 && (
+                <button type="button" aria-expanded={all} onClick={() => setAll(v => !v)} className={cn(TEXT_LINK, 'max-sm:hidden', passes.length <= 3 && 'lg:hidden')}>
+                    {all ? t('Show fewer') : t('See all {n} passes', { n: passes.length })}
+                </button>
+            )}
+        </>
     );
 };
 
@@ -88,23 +87,12 @@ const Passes = () => {
     const loaded = useAppStore(s => s.passesLoaded);
     const upcoming = useMemo(() => (passes || []).filter(isUpcomingPass).sort(bySoonest), [passes]);
     const past = useMemo(() => (passes || []).filter(p => p.status !== 'revoked' && !isUpcomingPass(p)).sort((a, b) => bySoonest(b, a)), [passes]);
-    const [all, setAll] = useState(false);
-    const [allPast, setAllPast] = useState(false);
 
     return (
         <div className="space-y-10 lg:space-y-14">
             <section aria-label={t('Your passes')} className="space-y-3">
-                {upcoming.length > 0 ? (
-                    <>
-                        <Rail className={all ? undefined : ONE_ROW}>{upcoming.map(p => <PassTicket key={p.ref} pass={p} from={location} />)}</Rail>
-                        {upcoming.length > 2 && (
-                            <button type="button" aria-expanded={all} onClick={() => setAll(v => !v)} className={cn(TEXT_LINK, 'max-sm:hidden', upcoming.length <= 3 && 'lg:hidden')}>
-                                {all ? t('Show fewer') : t('See all {n} passes', { n: upcoming.length })}
-                            </button>
-                        )}
-                    </>
-                ) : loaded ? (
-                    <Nothing title={t('No passes yet.')}>
+                {upcoming.length > 0 ? <Tickets passes={upcoming} from={location} /> : loaded ? (
+                    <Nothing title={past.length ? t('Nothing coming up.') : t('No passes yet.')}>
                         <p>{t('Tickets, guestlist passes and campaign passes you get show up here.')}</p>
                         <Link to={appPath('/explore')} className={TEXT_LINK}>{t('Find a show')}</Link>
                     </Nothing>
@@ -113,15 +101,11 @@ const Passes = () => {
                 )}
             </section>
 
+            {/* Shows that are over: the same tickets, which PassTicket greys out. */}
             {past.length > 0 && (
-                <section className="space-y-1">
+                <section className="space-y-4">
                     <Heading title={t('Been there')} count={past.length} />
-                    <div className={cn(HAIR, 'lg:max-w-[50%] lg:pr-8')}>
-                        {(allPast ? past : past.slice(0, PAST_SHOWN)).map(p => <PastPass key={p.ref} pass={p} from={location} />)}
-                    </div>
-                    {past.length > PAST_SHOWN && (
-                        <button type="button" aria-expanded={allPast} onClick={() => setAllPast(v => !v)} className={TEXT_LINK}>{allPast ? t('Show fewer') : t('See all {n}', { n: past.length })}</button>
-                    )}
+                    <Tickets passes={past} from={location} />
                 </section>
             )}
         </div>
