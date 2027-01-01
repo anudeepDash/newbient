@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hasTaste, learn, rankCampaigns, rankForYou, rankOursFirst, tagsOf, tasteFrom } from '../src/lib/taste.js';
-import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../src/app/home/homeRows.js';
+import { hasTaste, learn, rankCampaigns, rankForHome, rankForYou, tagsOf, tasteFrom } from '../src/lib/taste.js';
+import { campaignRows, leadFor, movesFor, showShelves, ticketRows, weekDays } from '../src/app/home/homeRows.js';
 import { greetingFor, shortTitle } from '../src/app/pages/greeting.js';
 
 const NOW = new Date('2027-01-05T10:00:00').getTime();
@@ -143,9 +143,43 @@ describe('our own first', () => {
             ...['a', 'b', 'c'].map(k => show(k, { city: 'Delhi', genre: 'Techno' })),
             ...['x', 'y', 'z'].map(k => show(k, { city: 'Delhi', ours: true, when: new Date(NOW + 40 * DAY) })), show('trip', { city: 'Bengaluru', ours: true, kind: 'trips' }),
         ];
-        const ranked = rankOursFirst(items, { taste: tasteFrom({ picks: { types: ['Techno'] }, now: NOW }), city: 'Delhi', max: 6, now: NOW });
-        expect(ranked.map(r => Boolean(r.item.ours))).toEqual([true, true, true, true, false, false]);
-        expect(ranked[3].item.key).toBe('trip');
+        const ranked = rankForHome(items, { taste: tasteFrom({ picks: { types: ['Techno'] }, now: NOW }), city: 'Delhi', max: 6, now: NOW });
+        // Our concerts, then concerts sold elsewhere; the trip waits behind them.
+        expect(ranked.map(r => Boolean(r.item.ours))).toEqual([true, true, true, false, false, false]);
+        expect(keys(rankForHome(items, { city: 'Delhi', max: 7, now: NOW })).at(-1)).toBe('trip');
+    });
+
+    it('puts concerts and festivals ahead of a better-fitting comedy show, near ones before far', () => {
+        const taste = tasteFrom({ picks: { types: ['Comedy'] }, now: NOW });
+        const items = [show('laughs', { genre: 'Comedy', elsewhere: true }), show('fest', { genre: 'Festival', elsewhere: true }), show('rock', { genre: 'Rock and metal', elsewhere: true })];
+        expect(keys(rankForHome(items, { taste, city: 'Bengaluru', now: NOW })).at(-1)).toBe('laughs');
+        const far = show('far-rock', { city: 'Delhi', genre: 'Rock and metal', elsewhere: true });
+        expect(keys(rankForHome([far, items[0]], { city: 'Bengaluru', now: NOW }))).toEqual(['laughs', 'far-rock']);
+    });
+});
+
+describe('Featured on Home', () => {
+    const near = [1, 2, 3, 4].map(n => show(`rock${n}`, { genre: 'Rock and metal', elsewhere: true, image: 'x' }));
+    const pinned = show('pinned', { genre: 'Festival', elsewhere: true, featured: true, image: 'x', when: new Date(NOW + 40 * DAY) });
+    const trip = (key) => show(key, { kind: 'trips', city: 'Delhi', ours: true, image: 'x' });
+    const shelves = (items) => showShelves({ items: items.map(i => ({ ...i, to: `/shows/${i.key}` })), city: 'Bengaluru', now: NOW });
+
+    it('leads with a pinned concert, and never makes a row of one', () => {
+        const s = shelves([...near, pinned, trip('trip')]);
+        expect(keys(s.ranked)).toEqual(['pinned', 'rock1', 'rock2', 'rock3', 'rock4', 'trip']);
+        expect(s.featured).toEqual([]);
+    });
+
+    it('has its own row from two up, our concert leads over a pinned one, and nothing shows twice', () => {
+        const s = shelves([...near, pinned, trip('a'), show('paid', { genre: 'Pop', elsewhere: true, promoted: true, image: 'x' }), show('ours', { ours: true, image: 'x' })]);
+        expect(s.ranked[0].item.key).toBe('ours');
+        expect(s.featured.map(i => i.key)).toEqual(['paid', 'pinned', 'a']);
+        const all = [...keys(s.ranked), ...s.featured.map(i => i.key), ...s.comingUp.map(i => i.key)];
+        expect(new Set(all).size).toBe(all.length);
+    });
+
+    it('doesn’t lead with a pinned show in another city', () => {
+        expect(shelves([...near, { ...pinned, city: 'Delhi' }]).ranked[0].item.key).toBe('rock1');
     });
 });
 

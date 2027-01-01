@@ -7,6 +7,7 @@ import { clock, venueName } from '../tickets/eventDetails';
 import { isPresent } from '../../lib/present';
 import { t } from '../../i18n';
 import { brandThumb } from '../../lib/brandThumbs';
+import { concertsFirst, isConcert } from '../../lib/showListings';
 
 /*
  * Explore's items: shows that sell tickets and the community feed (guestlists
@@ -51,6 +52,7 @@ export const fromShow = (e, from) => {
         venue: venueName(e) || null,
         city: e.city || null,
         category: e.category || e.performanceType || null,
+        words: e.genres,
         priceLabel: trip
             ? (sale.state === 'open'
                 ? (hold ? t('Book with ₹{amount}', { amount: Number(hold).toLocaleString('en-IN') }) : price ? t('₹{amount} per person', { amount: Number(price).toLocaleString('en-IN') }) : t('Booking open'))
@@ -106,6 +108,8 @@ export const fromListing = (l, from) => ({
     venue: l.venue || null,
     // A national festival belongs to every city, so it counts as near everyone.
     city: l.national ? null : l.city || null,
+    // Where it really is, to say so.
+    heldIn: l.city || null,
     category: l.type || null,
     genre: l.type || null,
     priceLabel: l.soldOut ? t('Sold out') : l.linkBroken ? t('Tickets soon') : l.free ? t('Free entry') : l.priceFrom ? t('₹{amount} onwards', { amount: Number(l.priceFrom).toLocaleString('en-IN') }) : t('Tickets on sale'),
@@ -199,7 +203,8 @@ export const matchesSearch = (item, query) => {
 
 /*
  * The spotlight at the top: promoted first, then what you can book or join
- * now (pinned ones ahead), then the rest, soonest first; at most `max`. A
+ * now (pinned ones ahead), then the rest, each with concerts and festivals ahead
+ * and soonest first; at most `max`. A
  * pinned show whose sales have closed drops behind the ones still open.
  * Something always shows when there's anything with a picture.
  */
@@ -209,8 +214,19 @@ export const pickFeatured = (items, max = 5) => {
     const rank = (i) => (i.promoted ? 0 : i.featured && i.onSale ? 1 : bookable(i) && i.onSale ? 2 : i.featured ? 3 : i.onSale ? 4 : 5);
     return items
         .filter(i => i.image)
-        .sort((a, b) => rank(a) - rank(b) || soonest(a, b))
+        .sort((a, b) => rank(a) - rank(b) || isConcert(b) - isConcert(a) || soonest(a, b))
         .slice(0, max);
+};
+
+/*
+ * Explore's deck: what's near, plus whatever the team featured (or was paid for) in any
+ * city, since featuring a show means everyone sees it. Other cities fill in the rest only
+ * when there's little near.
+ */
+export const deckItems = (nearby, elsewhere, max = 6) => {
+    const everywhere = elsewhere.filter(i => i.featured || i.promoted);
+    const lead = pickFeatured([...nearby, ...everywhere], max);
+    return nearby.length > 2 ? lead : [...lead, ...pickFeatured(elsewhere.filter(i => !everywhere.includes(i)), max)].slice(0, max);
 };
 
 /* ── The day strip and the by-date list ── */
@@ -242,7 +258,8 @@ export const countdownLabel = (item, now = new Date()) => {
 /*
  * A longer list by stretch rather than by day, so a grid of cards fills up:
  * this week, this weekend, next week, then month by month, last what has no date.
- * → [{ key, title, items }], in the order the items come in.
+ * → [{ key, title, items }], the stretches in the order the items come in, and concerts
+ * and festivals first in each.
  */
 export const groupByStretch = (items, now = new Date()) => {
     const named = ['thisweek', 'weekend', 'nextweek'].map(key => ({ key, title: DATE_FILTERS.find(d => d.key === key).label, range: dateRange(key, now) }));
@@ -256,7 +273,7 @@ export const groupByStretch = (items, now = new Date()) => {
     });
     const open = groups.get('open');
     groups.delete('open');
-    return [...groups.values(), ...(open ? [open] : [])];
+    return [...groups.values(), ...(open ? [open] : [])].map(g => ({ ...g, items: concertsFirst(g.items) }));
 };
 
 /* ── Quick picks ── */

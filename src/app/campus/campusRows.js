@@ -1,3 +1,4 @@
+import { isConcert } from '../../lib/showListings';
 import { programWords } from '../../lib/campusRoles';
 import { isNear } from '../../lib/cityGeo';
 
@@ -80,12 +81,12 @@ export const campusOnHome = ({ tasks = [], programs = [], brands = [], today }) 
 /*
  * Only shows listed for students: ones the team marked "Show on Campus", and ones with a
  * student price (`priced`: ids already shown with theirs). Never the general list; that's Explore.
- * `items` are Home's, soonest first; near their city comes first.
+ * `items` are Home's, soonest first; concerts and festivals lead, then near their city.
  */
 export const studentShows = ({ items = [], city = '', priced = [] }) => {
     const has = new Set(priced.map(id => `listing:${id}`));
     const listed = items.filter(i => i.campus && i.to && i.onSale !== false && !has.has(i.key));
     const near = (i) => !city || !i.city || isNear(i.city, city);
-    const order = (i) => (i.ours ? 0 : 2) + (near(i) ? 0 : 1);
+    const order = (i) => (isConcert(i) ? 0 : 4) + (i.ours ? 0 : 2) + (near(i) ? 0 : 1);
     return [...listed].sort((a, b) => order(a) - order(b));
 };

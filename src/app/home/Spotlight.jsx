@@ -139,11 +139,12 @@ const ShowLead = ({ pool, near }) => {
     const ranked = pool[at % pool.length];
     const { item, reason } = ranked;
     const why = reasonText(t, ranked);
+    const where = item.city || item.heldIn;
     return (
         <Frame
             image={item.image} color={item.ambientColor} title={item.title} to={item.to} state={item.linkState}
-            eyebrow={item.ours && !item.promoted ? t('Featured') : item.promoted ? t('Promoted') : reason ? t('Picked for you') : near && item.city && isNear(item.city, near) ? t('On near you') : t('Start here')}
-            lines={[{ icon: CalendarDays, text: whenLabel(item, { plain: true }) }, { icon: MapPin, text: [item.venue, item.city && !String(item.venue || '').includes(item.city) ? item.city : null].filter(Boolean).join(', ') }]}
+            eyebrow={(item.ours || item.featured) && !item.promoted ? t('Featured') : item.promoted ? t('Promoted') : reason ? t('Picked for you') : near && item.city && isNear(item.city, near) ? t('On near you') : t('Start here')}
+            lines={[{ icon: CalendarDays, text: whenLabel(item, { plain: true }) }, { icon: MapPin, text: [item.venue, where && !String(item.venue || '').includes(where) ? where : null].filter(Boolean).join(', ') }]}
             why={[why, item.priceLabel].filter(Boolean).join(' · ')}
             // On a phone the card itself opens the show, so it needs no row of buttons.
             quiet

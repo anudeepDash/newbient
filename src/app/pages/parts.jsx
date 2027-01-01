@@ -35,7 +35,9 @@ export const Rail = ({ children, className }) => (
     <div className="flow-root">
         <div className={cn(
             '-mx-4 -mb-8 -mt-3 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-3 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-            'sm:mx-0 sm:mb-0 sm:mt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-2 sm:pt-0 lg:grid-cols-3 lg:gap-6',
+            'sm:mx-0 sm:mb-0 sm:mt-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-2 sm:pt-0 lg:gap-6',
+            // Two or four go two by two, so none is left alone beside a gap.
+            [2, 4].includes(React.Children.toArray(children).length) ? 'lg:grid-cols-2' : 'lg:grid-cols-3',
             className
         )}>
             {React.Children.map(children, child => child && (
@@ -76,7 +78,7 @@ export const EmptyState = ({ icon: Icon, title, message, action }) => (
 /* A big branded panel: the Newbi surface (BrandLayers) in liquid glass. */
 
 /* Liquid-glass surface for app panels (same look as HeroPanel and the landing path cards). */
-export const GLASS = 'nb-glass relative overflow-hidden backdrop-blur-2xl backdrop-saturate-[1.8] bg-white/55 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] dark:bg-white/[0.05] dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_44px_-26px_rgba(0,0,0,0.8)]';
+export const GLASS = 'nb-glass relative overflow-hidden bg-white/55 ring-1 ring-inset ring-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_44px_-26px_rgba(0,0,0,0.3)] dark:bg-white/[0.05] dark:ring-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_44px_-26px_rgba(0,0,0,0.8)]';
 
 /*
  * aside: something of yours that sits beside the greeting (Home's daily streak):

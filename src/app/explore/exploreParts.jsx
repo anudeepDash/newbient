@@ -30,10 +30,10 @@ export const PosterFallback = ({ kind, className }) => {
 /*
  * Every item draws as the app's own Card (the same cards as Home), built by
  * cards.jsx / tickets/ticketCard. A paid one says so; one of ours (`ours`, set
- * by home/useHomeItems) says Featured. Never both: a paid place is always named as one.
+ * by home/useHomeItems) or one the team pinned says Featured. Never both: a paid place is always named as one.
  */
 export const withCard = (item, card) => {
-    if (!item.promoted && !item.ours) return { ...item, card };
+    if (!item.promoted && !item.ours && !item.featured) return { ...item, card };
     const label = item.promoted ? tNow('Promoted') : tNow('Featured');
     // A "Women only" or "Men only" trip already fills the pill row: beside its logo instead, or the dates get cut off.
     if (item.onlyGender && card.brand) return { ...item, card: { ...card, eyebrow: null, brand: <>{card.brand}<MetaPill label={label} tone="accent" /></> } };

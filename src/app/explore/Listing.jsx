@@ -116,10 +116,13 @@ export const FullList = ({ parts }) => {
     return (
         <div className="space-y-12">
             {parts.map((p) => {
-                const items = p.items.slice(0, Math.max(0, room));
-                room -= items.length;
-                if (!items.length) return null;
-                const groups = groupByStretch(items);
+                // Grouped before it's cut, so showing more only ever adds at the end.
+                const groups = groupByStretch(p.items).map((g) => {
+                    const items = g.items.slice(0, Math.max(0, room));
+                    room -= items.length;
+                    return { ...g, items };
+                }).filter(g => g.items.length);
+                if (!groups.length) return null;
                 return (
                     <div key={p.key} className="space-y-9">
                         {p.title && <Heading>{p.title}</Heading>}
