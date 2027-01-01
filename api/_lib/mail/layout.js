@@ -13,6 +13,7 @@
 
 import { sizedJpeg } from '../../../src/lib/image.js';
 import { ghumiHtml } from './ghumiLayout.js';
+import { posterHtml, posterText } from './posterLayout.js';
 
 export const BRAND_GREEN = '#39FF14';
 
@@ -22,9 +23,8 @@ export const BRAND_GREEN = '#39FF14';
  *   'company'     the logo with the company name (model.company: entertainment |
  *                 media | marketing) on a light band, for invoices, proposals,
  *                 contracts and receipts
- *   'weekly'      the Weekly by Concert Zone logo and cyan accent, for the newsletter
  *   'ghumi'       Ghumi Ghumi India's lockup on a cobalt band with lime buttons, for its trip bookings
- * Logos are served from the site (public/brand, public/weekly_logo_dark.png).
+ * Logos are served from the site (public/brand).
  * `ink` is the accent dark enough to read on white (neon green isn't).
  */
 const COMPANY_ACCENT = { entertainment: '#39FF14', media: '#00D1FF', marketing: '#FF0055' };
@@ -45,13 +45,6 @@ export const brandFor = (model = {}, origin = DEFAULT_ORIGIN) => {
             accent: '#D4FF3F', onAccent: '#0E0E12', ink: '#3D3BF3', headerBg: '#3D3BF3', headerClass: 'hdr-ghumi', headerLink: 'https://ghumighumiindia.com',
             logo: `${origin}/brand/ghumi-logo-email.png`, logoLight: `${origin}/brand/ghumi-logo-email.png`, logoAlt: 'Ghumi Ghumi India', logoWidth: 184, logoHeight: 42, align: 'left',
             note: 'Ghumi Ghumi India trips are booked and paid for through Newbi (newbi.live).',
-        };
-    }
-    if (model.brand === 'weekly') {
-        return {
-            accent: '#00F2FF', onAccent: '#000000', ink: '#0e7490', headerBg: '#0A0A0A', headerClass: 'hdr-dark',
-            logo: `${origin}/weekly_logo_dark.png`, logoLight: `${origin}/weekly_logo_light.png`, logoAlt: 'Weekly by Concert Zone', logoWidth: 150, logoHeight: 44, align: 'left',
-            note: '',
         };
     }
     return {
@@ -296,7 +289,7 @@ const blockText = (block, ctx) => {
     if (block.stats) return block.stats.filter(r => Array.isArray(r) && isPresent(r[1])).map(([l, v]) => `${l}: ${v}`).join('\n');
     if (block.document) { const href = safeUrl(block.document.url, ctx.origin); return [block.document.name, (block.document.meta || []).filter(isPresent).join(' · '), href ? `${block.document.label || 'Open document'}: ${href}` : ''].filter(Boolean).join('\n'); }
     if (block.image) return '';
-    return '';
+    return posterText(block);
 };
 
 /**
@@ -313,7 +306,8 @@ const heroFaded = (url, hex) => {
 
 /**
  * renderEmail(model, { origin, unsubscribeUrl, preferencesUrl })
- * model = { subject, preheader, eyebrow, title, blocks, cta: {label,url}, kind, reason, brand, company }
+ * model = { subject, preheader, eyebrow, title, blocks, cta: {label,url}, kind, reason, brand, company, look }
+ * look 'poster' or 'client' is the app's own style, with blocks of its own (posterLayout.js).
  * → { subject, html, text }
  */
 export const renderEmail = (model, opts = {}) => {
@@ -338,7 +332,7 @@ export const renderEmail = (model, opts = {}) => {
     ].filter(Boolean);
     const footLink = ([label, href]) => `<a class="flink" href="${esc(href)}" target="_blank" style="color:#d4d4d8;text-decoration:underline">${label}</a>`;
 
-    const html = model.brand === 'ghumi' ? ghumiHtml({ model, blocks, origin, heroSrc, ctaHref, hasCta, preheader, preheaderPad: PREHEADER_PAD, year, footLinks }) : `<!DOCTYPE html>
+    const html = ['poster', 'client'].includes(model.look) ? posterHtml({ model, blocks, origin, ctaHref, hasCta, preheader, preheaderPad: PREHEADER_PAD, year, footLinks }) : model.brand === 'ghumi' ? ghumiHtml({ model, blocks, origin, heroSrc, ctaHref, hasCta, preheader, preheaderPad: PREHEADER_PAD, year, footLinks }) : `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -378,7 +372,7 @@ a{color:${brand.ink}!important}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" bgcolor="#05070a" style="background:#05070a">
 <tr><td align="center" class="wrap" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="box" bgcolor="#0b0f17" style="max-width:600px;background:#0b0f17;border:1px solid #1f2630;border-radius:28px;overflow:hidden">
-<tr><td class="${brand.headerClass === 'hdr-ghumi' ? 'hdr-ghumi' : 'hdr'}" align="left" bgcolor="${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'}" style="padding:20px 32px;background:${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'};text-align:left"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="left" valign="middle"><a href="${esc(brand.headerLink || origin)}" target="_blank" style="display:inline-block;text-decoration:none"><img class="dk" src="${esc(brand.logo)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:block;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--[if !mso]><!--><img class="lt" src="${esc(brand.logoLight)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:none;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--<![endif]--></a></td>${isPresent(model.eyebrow) ? `<td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:12px;background:#000000;border:1px solid #2a3340;color:${brand.accent};font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase">${esc(model.eyebrow)}</span></td>` : ''}</tr></table></td></tr>
+<tr><td class="${brand.headerClass === 'hdr-ghumi' ? 'hdr-ghumi' : 'hdr'}" align="left" bgcolor="${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'}" style="padding:20px 32px;background:${brand.headerClass === 'hdr-ghumi' ? brand.headerBg : '#0b0f17'};text-align:left"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="left" valign="middle"><a href="${esc(brand.headerLink || origin)}" target="_blank" style="display:inline-block;text-decoration:none"><img class="dk" src="${esc(brand.logo)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:block;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--[if !mso]><!--><img class="lt" src="${esc(brand.logoLight)}" alt="${esc(brand.logoAlt)}" width="${brand.logoWidth}" height="${brand.logoHeight}" style="display:none;width:${brand.logoWidth}px;height:${brand.logoHeight}px;max-width:100%;border:0" /><!--<![endif]--></a></td>${isPresent(model.eyebrow) ? `<td align="right" valign="middle"><span class="muted" style="font-size:14px;line-height:1.3;font-weight:600;color:#9ca3af">${esc(model.eyebrow)}</span></td>` : ''}</tr></table></td></tr>
 ${heroSrc ? `<tr><td class="herobg" style="padding:0;font-size:0;line-height:0;background:#0b0f17">${(() => {
         const alt = esc(model.hero.alt || model.title || '');
         const img = (src, cls, hide) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="${alt}" width="600" style="display:${hide ? 'none' : 'block'};width:100%;max-width:600px;height:auto;border:0" />`;

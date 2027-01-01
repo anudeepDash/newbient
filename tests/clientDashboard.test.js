@@ -183,6 +183,7 @@ describe('approving', () => {
         expect(res.body.creative.status).toBe('review');
         expect(res.body.emailed).toBe(1);
         expect(mails.map(m => m.to)).toEqual(['priya@brand.com']);
+        expect(mails[0].data.creatives).toMatchObject([{ version: 2, image: 'https://x.test/2.png' }]);
     });
     it('approves creator posts only on campaigns of this dashboard', async () => {
         const post = { creatorKey: 'u-riya', key: 'u-riya', taskId: 't1', decision: 'approved', status: 'approved' };
@@ -214,6 +215,10 @@ describe('the team side', () => {
         const add = await call('client-admin-people', { id, op: 'add', email: 'Org@Show.in', name: 'Org' }, FOUNDER);
         expect(add.body.emailed).toBe(1);
         expect(mails[0]).toMatchObject({ to: 'org@show.in', data: { kind: 'invite', client: 'Organiser' } });
+        expect(mails[0].data.sections.map(x => x.label)).toContain('Invoices');
+        mails.length = 0;
+        await call('client-admin-people', { id, op: 'add', email: 'crew@show.in', billing: false }, FOUNDER);
+        expect(mails[0].data.sections.map(x => x.label)).not.toContain('Invoices');
         const org = T('cd-org', 'org@show.in');
         expect((await call('client-view', { id }, org)).body.view.sections[0]).toBe('tickets');
         await call('client-admin-people', { id, op: 'update', email: 'org@show.in', billing: false }, FOUNDER);
@@ -225,13 +230,17 @@ describe('the team side', () => {
     it('emails only billing people about a new invoice', async () => {
         const res = await call('client-admin-save', { id: 'w1', patch: { invoiceIds: ['i1', 'i9'] }, tell: true }, FOUNDER);
         expect(res.body.emailed).toBe(1);
-        expect(mails[0]).toMatchObject({ to: 'priya@brand.com', data: { kind: 'invoice', items: ['NB-9'] } });
+        expect(mails[0]).toMatchObject({ to: 'priya@brand.com', data: { kind: 'invoice', items: ['NB-9'], name: 'Priya' } });
+        expect(mails[0].data.invoices).toHaveLength(1);
+        expect(mails[0].data.invoices[0]).toMatchObject({ number: 'NB-9' });
     });
     it('saves a report and says it in words', async () => {
         const report = { platform: 'meta', from: '2026-12-01', to: '2026-12-07', rows: [{ campaign: 'A', spend: 1000, impressions: 50000, clicks: 500 }] };
         const res = await call('client-admin-report', { id: 'w1', op: 'save', report, tell: true }, EDITOR);
         expect(res.body.report.title).toBe('Instagram & Facebook ads');
         expect(mails[0].data.text[0]).toBe('We spent ₹1,000 on ads.');
+        expect(mails[0].data.report.stats.map(s => s.value)).toEqual(['₹1,000', '50,000']);
+        expect(mails[0].data.report.main).toMatchObject({ value: '500', label: 'clicks', cost: '₹2' });
         expect((await call('client-admin-report', { id: 'w1', op: 'save', report: { ...report, rows: [] } }, EDITOR)).body.field).toBe('rows');
         expect((await call('client-admin-report', { id: 'w1', op: 'save', report: { ...report, to: '2026-11-01' } }, EDITOR)).body.field).toBe('from');
     });
@@ -324,5 +333,13 @@ describe('small rules', () => {
             expect(m.subject && m.title && m.cta.label && m.blocks.length).toBeTruthy();
             expect(JSON.stringify(m)).not.toContain('undefined');
         });
+    });
+    it('shows a paid invoice as paid, and the days a report covers', () => {
+        const paid = JSON.stringify(clientMail({ kind: 'invoice', client: 'Brand', items: ['NB-1'], invoices: [{ number: 'NB-1', total: '₹500', due: '', payOnline: false }] }));
+        expect(paid).toContain('Paid in full');
+        expect(paid).toContain('See the invoice');
+        const days = (from, to) => clientMail({ kind: 'report', client: 'Brand', report: { from, to, main: { value: '4', label: 'clicks' } } }).blocks[0].card.label;
+        expect(days('2026-12-01', '2026-12-07')).toContain('1 to 7 Dec 2026');
+        expect(days('2026-12-28', '2027-01-03')).toContain('28 Dec 2026 to 3 Jan 2027');
     });
 });

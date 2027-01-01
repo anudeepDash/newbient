@@ -99,7 +99,7 @@ describe('staff-written emails on the shared layout', () => {
         expect(out.html).not.toContain('Go&nbsp;&nbsp;&rarr;');
     });
 
-    it('weekly newsletter uses the Concert Zone brand with a featured story and highlights', () => {
+    it('weekly newsletter uses the Newbi brand with a featured story and highlights', () => {
         const out = render('weekly-newsletter', {
             summary: 'Featuring The Tour',
             editorialHtml: '<p>Big week.</p>',
@@ -110,7 +110,8 @@ describe('staff-written emails on the shared layout', () => {
             ],
         }, opts);
         expect(out.sender).toBe('weekly');
-        expect(out.html).toContain('/weekly_logo_dark.png');
+        expect(out.html).toContain('/brand/newbi-logo-email.png');
+        expect(out.html).not.toMatch(/Concert Zone|weekly_logo/);
         expect(out.html).toContain('Featuring The Tour');
         expect(out.html).toContain('https://newbi.live/concertzone/news/the-tour');
         expect(out.html).toContain('Second story');

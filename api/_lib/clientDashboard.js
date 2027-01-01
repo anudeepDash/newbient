@@ -40,7 +40,7 @@ import { contractState, contractTitle, contractParty, contractValue, CONTRACT_ST
 import { isTrip } from '../../src/lib/ticketing.js';
 import {
     cleanSections, CLIENT_MAX_PEOPLE, WORK_STATUSES, AD_PLATFORMS, clientType, CLIENT_TYPES, sectionsOf, latestVersion, creativeKind,
-    httpsLink, cleanAdRows, ticketSummary, explainAds,
+    httpsLink, cleanAdRows, ticketSummary, explainAds, adTotals, adsByDay, resultWord, rupees, countWords, CLIENT_SECTIONS,
 } from '../../src/lib/clientDashboard.js';
 
 export const CLIENT_ACTIONS = new Set([
@@ -268,11 +268,48 @@ const tellTeam = async (db, w, title, content, section = '') => {
     }
 };
 
+/* What the emails show, besides words (mail/templates/client-dashboard.js). Nothing here the dashboard itself doesn't show them. */
+const creativeMail = (c) => {
+    const v = latestVersion(c);
+    const image = httpsLink(v?.preview) || (v?.kind === 'image' && !/\.svg(\?|$)/i.test(v.url) ? httpsLink(v.url) : '');
+    return { title: str(c.title, 160), image, version: Number(v?.n) || 1, group: str(c.group, 80), caption: str(c.caption, 400), due: str(c.due, 10) };
+};
+const invoiceMail = (inv) => {
+    const { number, title, total, due, dueDate, payOnline } = invoiceView(inv);
+    return { number, title, total: rupees(total), due: due > 0 ? rupees(due) : '', partPaid: due > 0 && due < total, dueDate, payOnline: payOnline && due > 0 };
+};
+const MAIL_BARS = 31;
+const reportMail = (report) => {
+    const t = adTotals(report);
+    const key = ['results', 'clicks', 'impressions'].find(k => t[k] > 0) || '';
+    const main = {
+        results: { value: countWords(t.results), label: resultWord(report, t.results), cost: t.costPerResult ? rupees(t.costPerResult) : '' },
+        clicks: { value: countWords(t.clicks), label: t.clicks === 1 ? 'click' : 'clicks', cost: t.costPerClick ? rupees(t.costPerClick) : '' },
+        impressions: { value: countWords(t.impressions), label: 'views', cost: '' },
+    }[key] || null;
+    const days = adsByDay(report).map(d => d[key] || 0);
+    return {
+        from: report.from, to: report.to, note: str(report.note, 1200), main,
+        days: days.length <= MAIL_BARS ? days : [],
+        stats: [
+            { label: 'Spent', value: t.spend ? rupees(t.spend) : '' },
+            { label: 'People reached', value: t.reach ? countWords(t.reach) : '' },
+            { label: 'Times shown', value: t.impressions && key !== 'impressions' && !t.reach ? countWords(t.impressions) : '' },
+            { label: 'Clicks', value: t.clicks && key !== 'clicks' ? countWords(t.clicks) : '' },
+        ].filter(s => s.value),
+        more: explainAds(report, null, { brief: true }),
+    };
+};
+const inviteMail = (w, person) => ({
+    sections: sectionsOf(w).filter(s => person.billing !== false || !['invoices', 'documents'].includes(s)).map(s => ({ label: CLIENT_SECTIONS[s].label, hint: CLIENT_SECTIONS[s].hint })),
+    contact: { name: str(w.contact?.name, 80), phone: str(w.contact?.phone, 20) },
+});
+
 /** Emails the client's people. → how many went out. `only`: 'approve' or 'billing' people. */
 const tellClient = async (deps, w, data, { only = null, section = '', key }) => {
     if (w.status === 'paused') return 0;
     const people = (w.people || []).filter(p => !only || p[only] !== false);
-    const sent = await Promise.all(people.map(p => deps.mail(p.email, { client: w.name, url: dashboardUrl(w.id, section), ...data }, {
+    const sent = await Promise.all(people.map(p => deps.mail(p.email, { client: w.name, logo: httpsLink(w.logo), name: str(p.name, 80), url: dashboardUrl(w.id, section), ...data }, {
         idempotencyKey: `client_${w.id}_${key}_${p.email}`, ref: { collection: COLLECTION, id: w.id },
     }).catch(err => { console.warn('[client-dashboard] email:', err.message); return null; })));
     return sent.filter(r => r?.ok).length;
@@ -491,7 +528,8 @@ const adminSave = async ({ db, body, caller, now, deps }) => {
     if (body.tell && updates.invoiceIds) {
         const added = updates.invoiceIds.filter(id => !(w.invoiceIds || []).includes(id));
         const invoices = await getMany(db, 'invoices', added);
-        if (invoices.length) emailed = await tellClient(deps, next, { kind: 'invoice', items: invoices.map(i => i.invoiceNumber || i.id) }, { only: 'billing', section: 'invoices', key: `inv_${added.join('-').slice(0, 120)}` });
+        const owed = invoices.reduce((sum, i) => sum + Math.max(0, invoiceDue(i)), 0);
+        if (invoices.length) emailed = await tellClient(deps, next, { kind: 'invoice', items: invoices.map(i => i.invoiceNumber || i.id), invoices: invoices.map(invoiceMail), dueTotal: owed > 0 ? rupees(owed) : '' }, { only: 'billing', section: 'invoices', key: `inv_${added.join('-').slice(0, 120)}` });
     }
     return { client: adminView(next, caller), emailed };
 };
@@ -536,10 +574,10 @@ const adminPeople = async ({ db, body, caller, now, deps }) => {
         const next = op === 'remove' ? people.filter(p => p !== known) : (known ? people.map(p => (p === known ? entry : p)) : [...people, entry]);
         const updates = { people: next, emails: next.map(p => pocEmail(p.email)), updatedAt: now };
         tx.update(ref, updates);
-        return { w: { id: ref.id, ...data, ...updates }, added: op === 'add' && !known };
+        return { w: { id: ref.id, ...data, ...updates }, added: op === 'add' && !known ? entry : null };
     });
     let emailed = null;
-    if (added) emailed = await tellClient(deps, { ...w, people: w.people.filter(p => p.email === email) }, { kind: 'invite' }, { key: `invite_${now}` });
+    if (added) emailed = await tellClient(deps, { ...w, people: w.people.filter(p => p.email === email) }, { kind: 'invite', ...inviteMail(w, added) }, { key: `invite_${now}` });
     return { client: adminView(w, caller), emailed };
 };
 
@@ -556,7 +594,7 @@ const adminCreative = async ({ db, body, caller, now, deps }) => {
     const { ref, w } = await open(db, caller, body.id);
     const op = str(body.op, 10);
     const col = ref.collection('creatives');
-    const tell = (items, key) => (body.tell ? tellClient(deps, w, { kind: 'approval', items }, { only: 'approve', section: 'creatives', key }) : null);
+    const tell = (items, creatives, key) => (body.tell ? tellClient(deps, w, { kind: 'approval', items, creatives: creatives.slice(0, 6).map(creativeMail) }, { only: 'approve', section: 'creatives', key }) : null);
 
     if (op === 'add') {
         const files = (Array.isArray(body.files) ? body.files : []).slice(0, 30);
@@ -570,7 +608,7 @@ const adminCreative = async ({ db, body, caller, now, deps }) => {
         const batch = db.batch();
         docs.forEach((d, i) => batch.set(refs[i], d));
         await batch.commit();
-        const emailed = await tell(docs.map(d => d.title), `cr_${refs[0].id}`);
+        const emailed = await tell(docs.map(d => d.title), docs, `cr_${refs[0].id}`);
         return { creatives: docs.map((d, i) => creativeView({ ...d, id: refs[i].id })), emailed };
     }
 
@@ -595,7 +633,7 @@ const adminCreative = async ({ db, body, caller, now, deps }) => {
         tx.update(cref, updates);
         return { ...c, ...updates, id: cref.id };
     });
-    const emailed = op === 'version' ? await tell([`${next.title} (version ${latestVersion(next).n})`], `cr_${cref.id}_v${latestVersion(next).n}`) : null;
+    const emailed = op === 'version' ? await tell([`${next.title} (version ${latestVersion(next).n})`], [next], `cr_${cref.id}_v${latestVersion(next).n}`) : null;
     return { creative: creativeView(next), emailed };
 };
 
@@ -624,7 +662,7 @@ const adminReport = async ({ db, body, caller, now, deps }) => {
     if (idOk(r.id) && !old.exists) throw new ClientError(404, 'gone', 'This report was removed.');
     await rref.set({ ...data, createdAt: old.exists ? old.data().createdAt : now, createdBy: old.exists ? old.data().createdBy : caller.email });
     const report = reportView({ ...data, id: rref.id, createdAt: old.exists ? old.data().createdAt : now });
-    const emailed = body.tell ? await tellClient(deps, w, { kind: 'report', items: [data.title], text: explainAds(report) }, { section: 'ads', key: `rep_${rref.id}_${now}` }) : null;
+    const emailed = body.tell ? await tellClient(deps, w, { kind: 'report', items: [data.title], text: explainAds(report), report: reportMail(report) }, { section: 'ads', key: `rep_${rref.id}_${now}` }) : null;
     return { report, emailed };
 };
 

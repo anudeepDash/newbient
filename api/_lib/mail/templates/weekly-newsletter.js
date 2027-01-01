@@ -1,7 +1,7 @@
 import { formatDate } from '../layout.js';
 
 /**
- * Weekly by Concert Zone (Admin → Newsletter studio). Rendered in the browser
+ * Newbi Weekly (Admin → Newsletter studio). Rendered in the browser
  * and sent through the campaign queue from weekly@newbi.live.
  * data: { subject, summary, editorialHtml, sponsorHtml, date,
  *         posts: [{ title, tag, text, image, thumb, url }] (the first is the featured story) }
@@ -12,11 +12,10 @@ export default (data = {}) => {
     return {
         sender: 'weekly',
         kind: 'marketing',
-        brand: 'weekly',
-        subject: data.subject || (lead ? `This week: ${lead.title}` : 'This week on Concert Zone'),
+        subject: data.subject || (lead ? `This week: ${lead.title}` : 'This week on Newbi'),
         preheader: data.summary || (lead ? `Featuring ${lead.title}` : 'The week in music and live shows.'),
         eyebrow: formatDate(data.date || new Date()).replace(/^\w+,\s*/, ''),
-        title: data.summary || 'This week on Concert Zone',
+        title: data.summary || 'This week on Newbi',
         blocks: [
             data.editorialHtml ? { section: 'From the editor' } : null,
             data.editorialHtml ? { html: data.editorialHtml } : null,
@@ -29,7 +28,7 @@ export default (data = {}) => {
             data.sponsorHtml ? { html: data.sponsorHtml } : null,
             { note: 'Got feedback, or a story you want us to cover? Reply to this email or write to weekly@newbi.live.' },
         ],
-        signoffName: 'Weekly by Concert Zone',
-        reason: "You're getting this because you subscribed to Weekly by Concert Zone.",
+        signoffName: 'Newbi Weekly',
+        reason: "You're getting this because you subscribed to Newbi Weekly.",
     };
 };

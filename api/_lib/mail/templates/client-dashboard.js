@@ -1,58 +1,123 @@
+import { firstName, isPresent } from '../layout.js';
+
 /**
  * To a client's people, about their dashboard (api/_lib/clientDashboard.js).
- *   data: { kind: 'invite' | 'approval' | 'report' | 'message' | 'invoice', client, url, items: [titles], text }
+ *   data: { kind: 'invite' | 'approval' | 'report' | 'message' | 'invoice', client, name, url, items: [titles], text,
+ *           logo   their logo, on their card
+ *           sections: [{ label, hint }], contact: { name, phone }         invite
+ *           creatives: [{ title, image, version, group, caption, due }]         approval (the first six)
+ *           report: { from, to, note, main: { value, label, cost }, days: [numbers], stats: [{ label, value }], more: [sentences] }   report
+ *           invoices: [{ number, title, total, due, partPaid, dueDate, payOnline }], dueTotal }   invoice
  */
-const list = (items) => (items || []).filter(Boolean).slice(0, 8);
+const list = (items) => (Array.isArray(items) ? items : []).filter(Boolean);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayParts = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m && MONTHS[m[2] - 1] ? { y: m[1], m: MONTHS[m[2] - 1], d: Number(m[3]) } : null; };
+const dayText = (iso) => { const p = dayParts(iso); return p ? `${p.d} ${p.m} ${p.y}` : ''; };
+/** 1 to 7 Dec 2026, leaving out what both ends share. */
+const period = (from, to) => {
+    const a = dayParts(from);
+    const b = dayParts(to);
+    if (!a || !b) return dayText(from) || dayText(to);
+    if (from === to) return dayText(to);
+    const start = a.y !== b.y ? `${a.d} ${a.m} ${a.y}` : a.m !== b.m ? `${a.d} ${a.m}` : `${a.d}`;
+    return `${start} to ${dayText(to)}`;
+};
+
+const tagOf = (c) => [c.version > 1 ? `Version ${c.version}` : '', c.group, dayText(c.due) ? `approve by ${dayText(c.due)}` : ''].filter(Boolean).map((t, i) => (i ? t : t.charAt(0).toUpperCase() + t.slice(1))).join(' · ');
 
 const KINDS = {
     invite: (d) => ({
         subject: `Your ${d.client} dashboard is ready`,
-        preheader: 'Follow the work, approve it and pay invoices in one place.',
-        title: 'Your dashboard is ready',
+        preheader: 'Follow the work, approve it and get updates in one place.',
+        title: 'Your dashboard is ready.',
         blocks: [
-            { p: `The Newbi team has set up a dashboard for ${d.client}. It has everything we are doing for you, and anything waiting on you is at the top.` },
-            { p: 'Sign in with this email address. Google sign-in works too.' },
-            { note: 'If you weren’t expecting this, reply and let us know.' },
+            { card: { name: d.client, logo: d.logo, big: 'Your work with Newbi', line: 'Client dashboard' } },
+            { p: 'Everything we’re doing for you, in one place. Anything waiting on you is at the top.' },
+            { title: 'What’s inside', lines: list(d.sections).filter(s => s.label !== 'Messages').map(s => [s.label, s.hint]) },
+            isPresent(d.contact?.name) ? { title: 'Who to ask', rows: [[d.contact.name, d.contact.phone || 'Your contact at Newbi']] } : null,
+            { note: 'Sign in with the email address this was sent to. Google sign-in works too. If you weren’t expecting this, reply and let us know.' },
         ],
         label: 'Open your dashboard',
     }),
-    approval: (d) => ({
-        subject: list(d.items).length === 1 ? `For your approval: ${d.items[0]}` : `${d.items?.length || 'New'} creatives for your approval`,
-        preheader: 'Approve them or ask for changes.',
-        title: 'Ready for your approval',
-        blocks: [{ p: `New work for ${d.client} is waiting for your approval:` }, { list: list(d.items) }],
-        label: 'Review and approve',
-    }),
-    report: (d) => ({
-        subject: `New ads report: ${d.items?.[0] || d.client}`,
-        preheader: 'How your ads did, in plain words.',
-        title: 'Your ads report is in',
-        blocks: list(d.text).length ? [{ list: list(d.text) }] : [{ p: `A new ads report for ${d.client} is on your dashboard.` }],
-        label: 'See the full report',
-    }),
+    approval: (d) => {
+        const items = list(d.items);
+        const creatives = list(d.creatives);
+        const one = items.length === 1;
+        const more = items.length - creatives.length;
+        return {
+            subject: one ? `For your approval: ${items[0]}` : `${items.length || 'New'} creatives for your approval`,
+            preheader: 'Approve, or tell us what to change.',
+            title: one ? 'This one needs your yes.' : `${items.length || 'New'} creatives need your yes.`,
+            blocks: [
+                { url: d.url, pics: creatives.length ? creatives.map(c => ({ title: c.title, image: c.image, tag: tagOf(c), text: c.caption })) : items.slice(0, 6).map(title => ({ title })) },
+                creatives.length && more > 0 ? { note: `And ${more} more on your dashboard.` } : null,
+                { p: 'Happy with it? Approve it. If not, tell us what to change.' },
+            ],
+            label: 'Review and approve',
+        };
+    },
+    report: (d) => {
+        const r = d.report || {};
+        const main = r.main || null;
+        const when = period(r.from, r.to);
+        return {
+            subject: `New ads report: ${list(d.items)[0] || d.client}`,
+            preheader: list(d.text)[0] || 'How your ads did, in plain words.',
+            title: 'Your ads report is in.',
+            blocks: [
+                main ? {
+                    card: {
+                        name: d.client, logo: d.logo, label: when, big: `${main.value} ${main.label}`, line: main.cost ? `${main.cost} each` : '',
+                        bars: r.days, barsNote: 'Day by day. The best day is green.',
+                    },
+                } : null,
+                { rows: list(r.stats).map(s => [s.label, s.value]) },
+                ...list(r.more).map(p => ({ p })),
+                isPresent(r.note) ? { bubble: r.note, from: 'The Newbi team' } : null,
+                main ? null : { p: list(d.text).join(' ') },
+            ],
+            label: 'See the full report',
+        };
+    },
     message: (d) => ({
         subject: `New message about ${d.client}`,
-        preheader: 'The Newbi team wrote to you.',
-        title: 'New message from Newbi',
-        blocks: [{ p: String(d.text || '').slice(0, 1500) }],
+        preheader: String(d.text || '').replace(/\s+/g, ' ').slice(0, 120) || 'The Newbi team wrote to you.',
+        title: 'We sent you a message.',
+        blocks: [
+            { bubble: String(d.text || '').slice(0, 1500), from: 'The Newbi team' },
+        ],
         label: 'Reply on your dashboard',
     }),
-    invoice: (d) => ({
-        subject: list(d.items).length === 1 ? `Invoice ${d.items[0]} from Newbi` : 'New invoices from Newbi',
-        preheader: 'See it and pay online.',
-        title: 'You have a new invoice',
-        blocks: [{ p: `Added to the ${d.client} dashboard:` }, { list: list(d.items).map(n => `Invoice ${n}`) }],
-        label: 'See and pay',
-    }),
+    invoice: (d) => {
+        const items = list(d.items);
+        const invoices = list(d.invoices);
+        const one = items.length === 1;
+        const first = one ? invoices[0] : null;
+        const pay = invoices.length ? invoices.some(i => i.payOnline) : true;
+        return {
+            subject: one ? `Invoice ${items[0]} from Newbi` : 'New invoices from Newbi',
+            preheader: first?.due ? `${first.due} to pay${dayText(first.dueDate) ? ` by ${dayText(first.dueDate)}` : ''}.` : 'See what’s due and when.',
+            title: one ? 'Here’s your new invoice.' : `Here are ${items.length} new invoices.`,
+            blocks: [
+                first ? { card: { name: d.client, logo: d.logo, label: first.due ? 'To pay' : 'Paid in full', big: first.due || first.total, line: first.due && dayText(first.dueDate) ? `by ${dayText(first.dueDate)}` : '' } } : null,
+                first ? { rows: [['Invoice', first.number], ['For', first.title], ['Invoice total', first.partPaid ? first.total : '']] } : null,
+                !first && invoices.length ? { card: { name: d.client, logo: d.logo, label: d.dueTotal ? 'To pay in all' : 'New', big: d.dueTotal || `${invoices.length} invoices` } } : null,
+                !first ? { rows: (invoices.length ? invoices.slice(0, 8) : items.slice(0, 8).map(number => ({ number, due: 'See it on your dashboard' }))).map(i => [i.number, [i.due || 'Paid', i.due && dayText(i.dueDate) ? `by ${dayText(i.dueDate)}` : ''].filter(Boolean).join(' ')]) } : null,
+            ],
+            label: pay ? 'See and pay' : one ? 'See the invoice' : 'See the invoices',
+        };
+    },
 };
 
 export default (data = {}) => {
     const d = { ...data, client: data.client || 'your company' };
-    const { label, ...mail } = (KINDS[d.kind] || KINDS.invite)(d);
+    const { label, ...mail } = (Object.hasOwn(KINDS, d.kind) ? KINDS[d.kind] : KINDS.invite)(d);
     return {
         sender: 'official',
         kind: 'transactional',
-        eyebrow: d.client,
+        look: 'client',
+        client: ['approval', 'message'].includes(d.kind) ? d.client : '',
+        before: isPresent(d.name) ? `Hi ${firstName(d.name)}.` : '',
         ...mail,
         cta: { label, url: d.url || '/client' },
         reason: `You have access to the ${d.client} dashboard on Newbi.`,

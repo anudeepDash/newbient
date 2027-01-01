@@ -4,21 +4,24 @@
  *   data: { campaignTitle, brand, reviewUrl, addedBy }
  */
 export default (data = {}) => {
-    const title = data.campaignTitle || 'your campaign';
+    const title = data.campaignTitle || 'Your campaign';
     return {
         sender: 'official',
         kind: 'transactional',
+        look: 'client',
         subject: `You can now review “${title}” on Newbi`,
         preheader: 'Shortlist creators and approve their posts, from one link.',
-        eyebrow: 'Campaign review',
-        title: `Review ${title}`,
+        before: 'You’re in.',
+        title: 'Pick your creators.',
         blocks: [
-            { p: `The Newbi team has given you access to ${data.brand ? `${data.brand}’s campaign ` : ''}“${title}”. From the link below you can:` },
-            { list: ['Shortlist the creators who applied', 'Approve their reels and other posts, or ask for changes'] },
-            { p: 'Sign in with this email address. Google sign-in works too.' },
-            { note: 'Your access ends when the campaign is closed. If you weren’t expecting this, reply and let us know.' },
+            { card: { name: data.brand || 'Your brand', label: 'Campaign', big: title } },
+            {
+                title: 'What you can do',
+                lines: [['Shortlist creators', 'See who applied and choose the ones you like.'], ['Approve posts', 'Watch their reels and posts, then approve them or ask for changes.']],
+            },
+            { note: 'Sign in with the email address this was sent to. Google sign-in works too. Your access ends when the campaign is closed.' },
         ],
         cta: { label: 'Open the campaign', url: data.reviewUrl || '/admin/review' },
-        reason: 'You were given access to review a Newbi campaign.',
+        reason: 'You were given access to review a Newbi campaign. If you weren’t expecting this, reply and let us know.',
     };
 };
