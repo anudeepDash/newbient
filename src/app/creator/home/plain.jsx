@@ -7,7 +7,8 @@ import { cn } from '../../../lib/utils';
 /*
  * Everything on the creator page that isn't a card: text on the page itself, with a hairline
  * between rows. No boxes, tiles, glows or coloured chips, so the campaign cards and the badges
- * are the only things with a shape (same look as the notifications list).
+ * are the only things with a shape (same look as the notifications list). You (pages/ProfilePage)
+ * is built from the same pieces.
  */
 
 export const MUTED = 'text-gray-600 dark:text-zinc-400';
@@ -46,17 +47,17 @@ export const Words = ({ items, value, onPick, label }) => (
     </div>
 );
 
-/* One thing to know or do: a bare icon, a bold line, a quiet one, and an arrow when it leads somewhere. `end` takes the arrow's place, outside the link. */
-export const Row = ({ icon: Icon, iconClass, title, children, to, href, onClick, end }) => {
-    const Tag = to ? Link : href ? 'a' : 'div';
-    const leads = Boolean(to || href);
+/* One thing to know or do: a bare icon, a bold line, a quiet one, and an arrow when it leads somewhere. `end` takes the arrow's place, outside the link. `sameTab`: a link to our own site or a mail address. */
+export const Row = ({ icon: Icon, iconClass, title, children, to, href, sameTab, onClick, end }) => {
+    const Tag = to ? Link : href ? 'a' : onClick ? 'button' : 'div';
+    const leads = Tag !== 'div';
     return (
         <div className="flex items-start gap-1">
             <Tag
-                {...(to ? { to } : href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...(to ? { to } : href ? { href, ...(sameTab ? {} : { target: '_blank', rel: 'noopener noreferrer' }) } : onClick ? { type: 'button' } : {})}
                 onClick={onClick}
                 style={{ WebkitTapHighlightColor: 'transparent' }}
-                className={cn('group flex min-w-0 flex-1 items-start gap-4 py-4', leads && 'transition-opacity active:opacity-60')}
+                className={cn('group flex min-w-0 flex-1 items-start gap-4 py-4 text-left', leads && 'transition-opacity active:opacity-60')}
             >
                 {Icon && <Icon size={22} aria-hidden="true" className={cn('mt-0.5 shrink-0', iconClass)} />}
                 <span className="min-w-0 flex-1">
@@ -67,6 +68,32 @@ export const Row = ({ icon: Icon, iconClass, title, children, to, href, onClick,
             </Tag>
             {end}
         </div>
+    );
+};
+
+/*
+ * A titled list of details: the name of each on the left, yours on the right. Empty ones are
+ * left out, and so is the whole list unless it's `always` shown. rows: [{ label, value, href, action }]
+ */
+export const Details = ({ title, action, always, rows, children }) => {
+    const shown = rows.filter(r => isPresent(r.value) || r.action);
+    if (!shown.length && !always) return null;
+    return (
+        <section className="space-y-1">
+            <Heading title={title}>{action}</Heading>
+            <dl className={HAIR}>
+                {shown.map(({ label, value, href, action: act }) => (
+                    <div key={label} className="flex items-baseline gap-4 py-3">
+                        <dt className={cn('w-[5.5rem] shrink-0 text-[14px] sm:w-28', MUTED)}>{label}</dt>
+                        <dd className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">
+                            {isPresent(value) && (href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-black/25 underline-offset-4 hover:decoration-current dark:decoration-white/30">{value}</a> : <span className="min-w-0 whitespace-pre-line">{value}</span>)}
+                            {act && <button type="button" onClick={act.onClick} className={cn(TEXT_LINK, '-my-3 !text-[14px]')}>{act.label}</button>}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {children}
+        </section>
     );
 };
 

@@ -3,24 +3,20 @@ import ChevronRight from '../../icons/chevron-right';
 import { useT } from '../../i18n';
 import { openPoints, streakState, useNbPoints } from './useNbPoints';
 
-/* Your points and streak as the foot of the profile card on You (always dark). Opens the points sheet. */
-const Stat = ({ value, label }) => (
-    <span className="min-w-0 flex-1">
-        <span className="block font-heading text-[22px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{value}</span>
-        <span className="mt-1.5 block text-[13px] font-medium leading-none text-zinc-400">{label}</span>
-    </span>
-);
-
+/* Your points and streak as one line of text under your name on You. Opens the points sheet. */
 const PointsRow = () => {
     const t = useT();
     const points = useNbPoints();
     if (!points.signedIn || !points.loaded) return null;
-    const s = streakState(points.streak);
+    const { current } = streakState(points.streak);
+    const balance = points.balance.toLocaleString('en-IN');
     return (
-        <button type="button" onClick={openPoints} className="relative -mx-6 -mb-6 mt-5 flex w-[calc(100%+3rem)] items-center gap-4 border-t border-white/10 px-6 py-4 text-left transition-colors hover:bg-white/[0.05] active:bg-white/[0.08] lg:-mx-7 lg:-mb-7 lg:w-[calc(100%+3.5rem)] lg:px-7">
-            <Stat value={points.balance.toLocaleString('en-IN')} label={t('NB points')} />
-            <Stat value={s.current} label={t('Day streak')} />
-            <ChevronRight size={18} className="shrink-0 text-zinc-500" />
+        <button type="button" onClick={openPoints} style={{ WebkitTapHighlightColor: 'transparent' }} className="group -my-1 flex min-h-11 items-center gap-1.5 text-left text-[15px] text-gray-600 transition-opacity active:opacity-60 dark:text-zinc-400">
+            <span className="tabular-nums underline-offset-4 group-hover:underline group-hover:decoration-1">
+                <b className="font-bold text-gray-950 dark:text-white">{balance}</b> {t('NB points')}
+                {current > 0 && <> · <b className="font-bold text-gray-950 dark:text-white">{current}</b> {t('day streak')}</>}
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-gray-400" />
         </button>
     );
 };

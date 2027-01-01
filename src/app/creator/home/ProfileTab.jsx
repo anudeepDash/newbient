@@ -11,7 +11,7 @@ import { compactCount, handleOf } from '../format';
 import { ChoiceChip, FormBlock, Notice } from '../ui';
 import { isPresent } from '../../../lib/present';
 import { cn } from '../../../lib/utils';
-import { HAIR, Heading, MUTED, TEXT_LINK } from './plain';
+import { Details, MUTED, TEXT_LINK } from './plain';
 import JoinCommunitySheet from '../../community/JoinCommunitySheet';
 import CompleteProfileSheet from '../../profile/CompleteProfileSheet';
 import { CITIES } from '../../community/welcomeForm';
@@ -26,32 +26,6 @@ import { useT } from '../../../i18n';
  * status as it is (a new Instagram username is checked again). At the bottom, the creator can delete their
  * creator profile (the server's creator-self-delete); the account stays.
  */
-
-/*
- * A titled list of details: the name of each on the left, yours on the right. Empty ones are
- * left out, and so is the whole list unless it's `always` shown. rows: [{ label, value, href, action }]
- */
-const Details = ({ title, action, always, rows, children }) => {
-    const shown = rows.filter(r => isPresent(r.value) || r.action);
-    if (!shown.length && !always) return null;
-    return (
-        <section className="space-y-1">
-            <Heading title={title}>{action}</Heading>
-            <dl className={HAIR}>
-                {shown.map(({ label, value, href, action: act }) => (
-                    <div key={label} className="flex items-baseline gap-4 py-3">
-                        <dt className={cn('w-[5.5rem] shrink-0 text-[14px] sm:w-28', MUTED)}>{label}</dt>
-                        <dd className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">
-                            {isPresent(value) && (href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-black/25 underline-offset-4 hover:decoration-current dark:decoration-white/30">{value}</a> : <span className="min-w-0 whitespace-pre-line">{value}</span>)}
-                            {act && <button type="button" onClick={act.onClick} className={cn(TEXT_LINK, '-my-3 !text-[14px]')}>{act.label}</button>}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-            {children}
-        </section>
-    );
-};
 
 const bare = (v) => String(v || '').replace(/^@/, '');
 const at = (v) => (v ? `@${bare(v)}` : null);

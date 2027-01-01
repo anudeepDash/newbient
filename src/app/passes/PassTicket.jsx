@@ -4,7 +4,7 @@ import CalendarDays from '../../icons/calendar-days';
 import MapPin from '../../icons/map-pin';
 import CircleCheck from '../../icons/circle-check';
 import Ban from '../../icons/ban';
-import { CARD_TYPES, GlassChip, PosterGlow } from '../../components/app';
+import { CARD_TYPES, PosterGlow } from '../../components/app';
 import { isPresent } from '../../lib/present';
 import { cn } from '../../lib/utils';
 import { appPath } from '../host';
@@ -46,8 +46,7 @@ const StubCell = ({ label, value, className }) => (
     </div>
 );
 
-/* compact: for a narrow column of tickets on wide screens (You), where the pass code is set smaller so all of it shows. */
-const PassTicket = ({ pass, from = null, compact = false, className }) => {
+const PassTicket = ({ pass, from = null, className }) => {
     const t = useT();
     const event = pass.event || {};
     const kind = kindOf(pass);
@@ -63,11 +62,9 @@ const PassTicket = ({ pass, from = null, compact = false, className }) => {
     const venue = venueLine(event);
     const when = whenUnbroken(passWhen(event));
 
-    const status = revoked
-        ? <GlassChip icon={Ban} label={t('Cancelled')} />
-        : checkedIn
-            ? <GlassChip icon={CircleCheck} label={t('Checked in')} tone="accent" />
-            : past ? <GlassChip label={t('Ended')} /> : null;
+    // One label: what it is, and where it stands when that matters.
+    const state = revoked ? t('Cancelled') : checkedIn ? t('Checked in') : past ? t('Ended') : null;
+    const StateIcon = revoked ? Ban : checkedIn ? CircleCheck : null;
 
     return (
         <Link
@@ -102,10 +99,10 @@ const PassTicket = ({ pass, from = null, compact = false, className }) => {
                     ) : (
                         <div className="flex h-full w-full items-center justify-center"><KindIcon size={48} strokeWidth={1.25} className="text-emerald-600/25 dark:text-neon-green/20" /></div>
                     )}
-                    <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
-                        <GlassChip icon={KindIcon} label={t(kind.label)} />
-                        {status}
-                    </div>
+                    <p className="absolute left-3.5 top-3.5 flex max-w-[calc(100%-1.75rem)] items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-[13px] font-semibold leading-none text-white backdrop-blur-md">
+                        {StateIcon && <StateIcon size={14} aria-hidden="true" className="shrink-0" />}
+                        <span className="truncate leading-[1.2]">{t(kind.label)}{state && ` · ${state}`}</span>
+                    </p>
                 </div>
 
                 {/* The show */}
@@ -139,7 +136,7 @@ const PassTicket = ({ pass, from = null, compact = false, className }) => {
                     <StubCell label={t('Admit')} value={qty} className="shrink-0" />
                     <div className="min-w-0 text-right">
                         <p className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.18em] text-gray-600 dark:text-zinc-400">{hasQr ? t('Pass code') : t('Reference')}</p>
-                        <p className={cn('mt-0.5 truncate font-mono text-[13px] font-black leading-[1.45] tracking-[0.1em] text-gray-900 dark:text-white', compact && 'xl:text-[12px] xl:tracking-[0.04em]')}>{pass.ref}</p>
+                        <p className="mt-0.5 truncate font-mono text-[13px] font-black leading-[1.45] tracking-[0.1em] text-gray-900 dark:text-white">{pass.ref}</p>
                     </div>
                 </div>
             </article>
