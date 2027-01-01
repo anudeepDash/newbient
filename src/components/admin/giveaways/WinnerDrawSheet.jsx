@@ -8,7 +8,7 @@ import Sheet from '../Sheet';
 import { Avatar, Badge, Button } from '../ui';
 import { Field, Toggle, Choice, fieldCls } from '../uploads/UploadKit';
 import { useStore } from '../../../lib/store';
-import { notifySpecificUser } from '../../../lib/notificationTriggers';
+import { notifyEvent } from '../../../lib/mailApi';
 import { cn } from '../../../lib/utils';
 import { buildPool, chanceOf, drawFrom, entryPoints, giveawayState } from './giveawayUtils';
 
@@ -94,13 +94,9 @@ const WinnerDrawSheet = ({ open, onClose, giveaway, entries }) => {
             );
             let notified = 0;
             if (notify) {
-                await Promise.all(drawn.filter(e => e.userId).map(e => notifySpecificUser(
-                    e.userId,
-                    'You won!',
-                    `Congratulations, you've won${prizeText ? ` ${prizeText}` : ''} in the ${giveaway.name} giveaway. Open the giveaway for details.`,
-                    `/giveaway/${giveaway.slug}`,
-                    'giveaway'
-                ).then(() => { notified += 1; }).catch(() => {})));
+                // Email, WhatsApp, push and the app, from the server.
+                const res = await notifyEvent('giveaway-won', { giveawayId: giveaway.id, entryIds: drawn.map(e => e.id) }).catch(() => null);
+                notified = res?.told || 0;
             }
             const doneTitle = drawn.length === 1 ? `${drawn[0].name || 'The winner'} is confirmed` : `${drawn.length} winners confirmed`;
             const doneDetail = [closeAfter && 'The giveaway is now closed.', notified && `${notified} ${notified === 1 ? 'winner' : 'winners'} notified.`].filter(Boolean).join(' ');

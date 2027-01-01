@@ -96,7 +96,7 @@ Sending many messages from your own number through WhatsApp Web, even to people 
   - the shortlist with the campaign group;
   - their campaign page;
   - review, ticket and payout.
-- **City community on apply:** from **Creators → Groups**, by the city on the form. It's shown as a **Join** button on the success screen and sent as an in-app notification. With the API, the `creator_city_group` template goes out too.
+- **City community on apply:** from **Creators → Groups**, by the city on the form. It's shown as a **Join** button on the success screen and sent as an in-app notification. On WhatsApp it goes once, when they register as a creator (`creator_welcome_city`).
 - **Shortlisting** notifies everyone with an account at once.
   - Without the API, that counts as the message (status Message sent, audited as *Newbi app*).
   - With the API, the `campaign_shortlist` template is queued as well.
@@ -123,12 +123,7 @@ The Cloud API is the official channel for business messages, so it doesn't carry
 2. **A dedicated number for the API** that isn't on the WhatsApp app, with the display name "Newbi Creators". Keep the groups on a different phone. (Meta's coexistence setup can put an existing Business-app number on the API; a separate number keeps the groups out of harm's way.)
 3. **A Meta app with WhatsApp**, a System User with a permanent token, and a payment method.
 4. **Env vars and the webhook**, as below.
-5. **Submit the templates as Utility.** `campaign_shortlist` and `campaign_join_reminder` have two quick replies: **Joined ✅** and **Stop updates**. `creator_city_group` has **Stop updates**.
-
-**`creator_city_group`** (new):
-- Body: `Hey {{1}}! Thanks for applying to {{2}}. Join the Newbi {{3}} creators community on WhatsApp for gigs, passes and meetups: {{4}}`
-- Variables: first name, campaign, city, city group link.
-- Quick reply: `Stop updates`
+5. **Submit the templates as Utility.** `campaign_shortlist` and `campaign_join_reminder` have two quick replies: **Joined ✅** and **Stop updates**.
 
 ## Setup
 

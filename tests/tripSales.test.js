@@ -55,8 +55,8 @@ describe('trip messages', () => {
         setApprovedTemplatesForTests(['booking_confirmed', 'ticket_qr_confirmed']);
         expect(wa.template(d)).toBe('booking_confirmed');
         expect(wa.template({ ...d, mode: 'qr' })).toBe('ticket_qr_confirmed');
-        setApprovedTemplatesForTests(['booking_confirmed', 'ticket_qr_confirmed', 'trip_booking_confirmed', 'trip_booking_qr']);
-        expect(wa.template(d)).toBe('trip_booking_confirmed');
+        setApprovedTemplatesForTests(['booking_confirmed', 'ticket_qr_confirmed', 'trip_booking_details', 'trip_booking_qr']);
+        expect(wa.template(d)).toBe('trip_booking_details');
         expect(wa.template({ ...d, trip: undefined })).toBe('booking_confirmed');
         const built = wa.build(d);
         expect(built.header).toBeUndefined(); // the trip's picture, added when it's sent
@@ -204,7 +204,7 @@ describe('Ghumi Ghumi emails come from its own domain', () => {
     }));
     it('sends every trip email as Ghumi Ghumi, in its colours, and leaves event emails as they were', () => {
         const d = { trip: true, name: 'Riya', eventName: 'Manali × Kasol', ref: 'NB-7K2QXM', mode: 'confirmation', balance: 8998, amountPaid: 4000, totalAmount: 12998, needsPay: true, needsDetails: true, dueLabel: 'Mon, 28 Dec, 2026' };
-        for (const name of ['pass-confirmed', 'order-received', 'trip-balance-due', 'trip-balance-paid', 'trip-booking-cancelled']) {
+        for (const name of ['pass-confirmed', 'trip-balance-due', 'trip-balance-paid', 'trip-booking-cancelled']) {
             const out = render(name, d, { origin: 'https://newbi.live' });
             expect(out.sender, name).toBe('ghumi');
             expect(out.html, name).toContain('/brand/ghumi-logo-email.png');

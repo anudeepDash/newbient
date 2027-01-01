@@ -3,15 +3,16 @@ import { FakeFirestore } from './helpers/fakeFirestore.js';
 import { setDbForTests } from '../api/_lib/db.js';
 import { setWhatsAppFetchForTests } from '../api/_lib/whatsapp.js';
 import { setTransportForTests } from '../api/_lib/mail/transport.js';
-import { handleEvent, sendOrderEmail } from '../api/_lib/mail/events.js';
+import { handleEvent } from '../api/_lib/mail/events.js';
 import { runEventReminders } from '../api/_lib/eventReminders.js';
 import { approvedSummary } from '../src/lib/outreach/whatsappTemplate.js';
 
 const STAFF = { uid: 'u-admin', email: 'ops@newbi.live', staff: true };
-const LIVE = ['SUBMISSION_CHANGES', 'ALL_POSTS_APPROVED', 'PAYMENT_DECLINED', 'TEAM_ORDER_ALERT', 'GIG_SELECTED', 'EVENT_REMINDER'];
+const LIVE = ['SUBMISSION_CHANGES', 'ALL_POSTS_APPROVED', 'ORDER_CANCELLED', 'GIVEAWAY_WINNER', 'CAMPAIGN_PAYOUT_SENT', 'GIG_SELECTED', 'EVENT_REMINDER'];
 
 let db;
 let sent;
+let mails;
 const templates = () => sent.map(m => m.template.name);
 const bodyOf = (m) => m.template.components.find(c => c.type === 'body').parameters.map(p => p.text);
 
@@ -35,11 +36,12 @@ beforeEach(() => {
     });
     setDbForTests(db);
     sent = [];
+    mails = [];
     setWhatsAppFetchForTests(async (url, init) => {
         sent.push(JSON.parse(init.body));
         return { ok: true, status: 200, json: async () => ({ messages: [{ id: `wamid.${sent.length}` }] }) };
     });
-    setTransportForTests({ sendMail: async () => ({ messageId: 'mail-1' }) });
+    setTransportForTests({ sendMail: async (m) => { mails.push(m); return { messageId: 'mail-1' }; } });
 });
 
 afterEach(() => {
@@ -73,22 +75,54 @@ describe('submission reviews', () => {
     });
 });
 
-describe('ticket orders', () => {
-    it('tells the buyer once when a paid order is rejected', async () => {
-        const res = await handleEvent('order-declined', { orderId: 'o1' }, STAFF);
+describe('cancelled orders', () => {
+    it('tells the buyer it is cancelled and what happens with the money, once per cancellation', async () => {
+        const res = await handleEvent('order-cancelled', { orderId: 'o1', refund: 'sent' }, STAFF);
         expect(res.status).toBe(200);
-        expect(templates()).toEqual(['payment_declined']);
+        expect(templates()).toEqual(['order_cancelled']);
         expect(sent[0].to).toBe('919876500001');
-        expect(bodyOf(sent[0])).toEqual(['Riya', 'NH7 Weekender', '412345678901']);
-        expect((await handleEvent('order-declined', { orderId: 'o1' }, STAFF)).body.duplicate).toBe(true);
-        expect((await handleEvent('order-declined', { orderId: 'o1' }, { uid: 'x' })).status).toBe(403);
+        expect(bodyOf(sent[0])).toEqual(['Riya', 'NH7 Weekender', 'Not given', '₹1,499 is going back to the way you paid. Banks usually take 5 to 7 working days.']);
+        expect(JSON.stringify([sent, mails])).not.toMatch(/UTR|find (this|the) payment/i);
+        expect((await handleEvent('order-cancelled', { orderId: 'o1' }, STAFF)).body.duplicate).toBe(true);
+        expect((await handleEvent('order-cancelled', { orderId: 'o1' }, { uid: 'x' })).status).toBe(403);
+        // Brought back and cancelled again: told again. Nothing chosen about the money promises nothing.
+        db.store.set('ticket_orders/o1', { ...db.store.get('ticket_orders/o1'), rejectedAt: '2027-01-02T00:00:00Z' });
+        await handleEvent('order-cancelled', { orderId: 'o1' }, STAFF);
+        expect(bodyOf(sent[1])[3]).toBe('We’ll contact you about your refund.');
     });
 
-    it('alerts the ticketing team (not other roles) about a new order', async () => {
-        await sendOrderEmail('o2');
-        const alerts = sent.filter(m => m.template.name === 'team_order_alert');
-        expect(alerts.map(m => m.to)).toEqual(['919876500020']);
-        expect(bodyOf(alerts[0])).toEqual(['Sunburn Arena', 'Arjun K', '999', '512345678901']);
+    it('refuses an order that is still on, and leaves trips to their own cancellation', async () => {
+        expect((await handleEvent('order-cancelled', { orderId: 'o2' }, STAFF)).status).toBe(409);
+        db.store.set('ticket_orders/t1', { status: 'rejected', saleKind: 'trip', customerPhone: '9876500001' });
+        expect((await handleEvent('order-cancelled', { orderId: 't1' }, STAFF)).body.skipped).toBe('trip');
+        expect(sent).toHaveLength(0);
+    });
+});
+
+describe('winners and payouts', () => {
+    it('tells each winner once, on WhatsApp only when their number is verified', async () => {
+        db.store.set('giveaways/gw', { name: 'Backstage passes', slug: 'backstage' });
+        db.store.set('users/u1', { email: 'riya@example.com', phone: '+919876500001', phoneVerified: true });
+        db.store.set('users/u2', { email: 'dev@example.com', phone: '+919876500002' });
+        ['u1', 'u2'].forEach(u => db.store.set(`giveaway_entries/gw_${u}`, { campaignId: 'gw', userId: u, name: 'Riya Sharma', email: `${u}@example.com`, phone: '+919876500009', isWinner: true, drawId: 'd1', prize: 'Two passes' }));
+        db.store.set('giveaway_entries/gw_u3', { campaignId: 'gw', userId: 'u3', email: 'no@example.com' });
+        const res = await handleEvent('giveaway-won', { giveawayId: 'gw', entryIds: ['gw_u1', 'gw_u2', 'gw_u3'] }, STAFF);
+        expect(res.body.told).toBe(2);
+        expect(sent.map(m => m.to)).toEqual(['919876500001']);
+        expect(bodyOf(sent[0])).toEqual(['Riya', 'Backstage passes', 'Two passes']);
+        expect(mails.map(m => m.to).sort()).toEqual(['u1@example.com', 'u2@example.com']);
+        expect((await handleEvent('giveaway-won', { giveawayId: 'gw', entryIds: ['gw_u1'] }, STAFF)).body.told).toBe(0);
+        expect((await handleEvent('giveaway-won', { giveawayId: 'gw', entryIds: ['gw_u1'] }, { uid: 'u1' })).status).toBe(403);
+    });
+
+    it('tells a creator only about a payment that was saved', async () => {
+        db.store.set('creators/c9', { uid: 'u9', email: 'meera@example.com', name: 'Meera Iyer', whatsapp: '9876500007', isPhoneVerified: true, campaignPayouts: { c1: { status: 'paid', amount: 2500, recordedAt: 'x' } } });
+        db.store.set('creators/c8', { uid: 'u8', email: 'not@example.com' });
+        const res = await handleEvent('campaign-paid', { campaignId: 'c1', creatorIds: ['u9', 'c8'] }, STAFF);
+        expect(res.body.told).toBe(1);
+        expect(templates()).toEqual(['campaign_payout_sent']);
+        expect(bodyOf(sent[0]).slice(0, 3)).toEqual(['Meera', '2,500', 'Bacardi NH7 Hype']);
+        expect(mails.map(m => m.to)).toEqual(['meera@example.com']);
     });
 });
 
@@ -115,6 +149,18 @@ describe('event reminders', () => {
         expect(bodyOf(sent[0])).toEqual(['Riya', 'NH7 Weekender', '4:00 PM', 'Mahalaxmi Lawns, Pune']);
         expect(sent[0].template.components.find(c => c.type === 'button').parameters[0].text).toBe('NB7K2Q');
         expect((await runEventReminders({ db, now })).sent).toBe(0);
+        expect(mails).toHaveLength(0);
+    });
+
+    it('emails the people WhatsApp can’t reach, and nobody whose order was cancelled', async () => {
+        const now = Date.parse('2026-12-04T03:30:00Z');
+        const event = { title: 'NH7 Weekender', date: '2026-12-05T16:00', time: '4:00 PM', venue: 'Mahalaxmi Lawns', city: 'Pune' };
+        db.store.set('passes/NOPHONE', { ref: 'NOPHONE', status: 'issued', holderName: 'Dev', holderEmail: 'dev@example.com', event });
+        db.store.set('passes/GONE', { ref: 'GONE', status: 'issued', source: 'order', sourceId: 'o1', holderName: 'Riya', holderEmail: 'riya@example.com', holderPhone: '+919876500001', event });
+        expect((await runEventReminders({ db, now })).sent).toBe(1);
+        expect(sent).toHaveLength(0);
+        expect(mails.map(m => m.to)).toEqual(['dev@example.com']);
+        expect(mails[0].subject).toBe('Tomorrow: NH7 Weekender');
     });
 });
 

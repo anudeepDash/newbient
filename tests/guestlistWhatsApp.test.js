@@ -130,16 +130,12 @@ describe('declining', () => {
 });
 
 describe('at the gate', () => {
-    it('tells the holder their pass was scanned, only on the first scan', async () => {
+    it('lets them in and sends nothing', async () => {
         const out = await register(db, { guestlistId: 'qr', guests: 1 });
         live(GUESTLIST);
-        const first = await checkin(db, out.ref, 'qr');
-        expect(first).toMatchObject({ valid: true, reason: 'admitted' });
-        expect(first.pass).toBeUndefined();
-        expect(templates()).toEqual(['pass_checked_in']);
-        expect(bodyOf(sent[0]).slice(0, 2)).toEqual(['Riya', 'Skyline']);
+        expect(await checkin(db, out.ref, 'qr')).toMatchObject({ valid: true, reason: 'admitted' });
         expect((await checkin(db, out.ref, 'qr')).reason).toBe('already');
-        expect(sent).toHaveLength(1);
+        expect(sent).toHaveLength(0);
     });
 });
 

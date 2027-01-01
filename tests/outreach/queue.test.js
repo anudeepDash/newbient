@@ -38,7 +38,7 @@ beforeEach(() => {
     vi.setSystemTime(START);
     vi.stubEnv('WHATSAPP_ACCESS_TOKEN', 'test-token');
     vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', '123');
-    ['campaign_shortlist', 'campaign_join_reminder', 'campaign_deliverables', 'campaign_deliverable_changes', 'creator_city_group', 'all_posts_approved', 'campaign_payout_sent'].forEach(t => vi.stubEnv(`WHATSAPP_TEMPLATE_${t.toUpperCase()}`, t));
+    ['campaign_shortlist', 'campaign_join_reminder', 'campaign_deliverables', 'campaign_deliverable_changes', 'all_posts_approved', 'campaign_payout_sent'].forEach(t => vi.stubEnv(`WHATSAPP_TEMPLATE_${t.toUpperCase()}`, t));
     vi.stubEnv('OUTREACH_WA_PER_MINUTE', '3');
     vi.stubEnv('OUTREACH_WA_DAILY_CAP', '50');
     vi.stubEnv('LINK_SIGNING_SECRET', 'test-secret');
@@ -86,9 +86,9 @@ describe('template variables', () => {
 
     it('give each image template its own card, and none to text-only ones', () => {
         expect(imageHeaderFor('pass_confirmed')).toEqual({ type: 'image', link: 'https://app.newbi.live/og/wa-pass-v1.jpg' });
-        expect(imageHeaderFor('creator_city_group').link).toBe('https://app.newbi.live/og/wa-city-v1.jpg');
+        expect(imageHeaderFor('creator_welcome_city').link).toBe('https://app.newbi.live/og/wa-city-v1.jpg');
         const links = ['pass_confirmed', 'campaign_ticket_link', 'creator_approved', 'campaign_invite', 'campaign_shortlisted', 'campaign_shortlist',
-            'campaign_join_reminder', 'campaign_deliverables', 'campaign_deliverable_changes', 'campaign_payout_sent', 'creator_city_group'].map(t => imageHeaderFor(t).link);
+            'campaign_join_reminder', 'campaign_deliverables', 'campaign_deliverable_changes', 'campaign_payout_sent'].map(t => imageHeaderFor(t).link);
         expect(new Set(links).size).toBe(links.length);
         expect(imageHeaderFor('creator_verification')).toBeNull();
         expect(imageHeaderFor('campaign_ticket')).toBeNull();

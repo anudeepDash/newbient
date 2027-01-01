@@ -60,10 +60,10 @@ describe('every email', () => {
     });
 
     it('adds up what was bought', () => {
-        const { text } = render('order-received', { items: [{ name: 'Gold', count: 2, price: 1999 }, { name: 'Child', count: 1, price: 0 }], totalAmount: 3998 }, { origin });
+        const { text } = render('pass-confirmed', { mode: 'confirmation', items: [{ name: 'Gold', count: 2, price: 1999 }, { name: 'Child', count: 1, price: 0 }], totalAmount: 3998 }, { origin });
         expect(text).toContain('Gold × 2: ₹3,998');
         expect(text).toContain('Child: Free');
-        expect(text).toContain('Total: ₹3,998');
+        expect(text).toContain('Total paid: ₹3,998');
     });
 });
 

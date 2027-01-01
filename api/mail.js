@@ -10,6 +10,8 @@ import { retryFailedWhatsApp } from './_lib/whatsapp.js';
 import { runQueue as runOutreachQueue, kickWorker as kickOutreachWorker } from './_lib/outreachQueue.js';
 import { handleEvent, isEvent } from './_lib/mail/events.js';
 import { runEventReminders } from './_lib/eventReminders.js';
+import { runEventFeedback } from './_lib/eventFeedback.js';
+import { runSalesSummary } from './_lib/salesSummary.js';
 import { runPostReminders } from './_lib/postReminders.js';
 import { runTaskReminders } from './_lib/taskReminders.js';
 import { runPostsOpen } from './_lib/postsOpen.js';
@@ -147,6 +149,10 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     const reminders = sweeps
         ? await runEventReminders({ deadline: Date.now() + 15000 }).catch(e => { console.error('[MAIL] event reminders failed:', e.message); return null; })
         : null;
+    // Yesterday's ticket sales, for the ticketing team.
+    if (sweeps) await runSalesSummary(getDb()).catch(e => console.error('[MAIL] sales summary failed:', e.message));
+    // Yesterday's guests: how was it?
+    if (sweeps) await runEventFeedback({ deadline: Date.now() + 6000 }).catch(e => console.error('[MAIL] event feedback failed:', e.message));
     // Waitlists: expired offers pass on, free places are offered.
     if (sweeps) await runWaitlists().catch(e => console.error('[MAIL] waitlists failed:', e.message));
     // Shows sold elsewhere: tomorrow's, for people who asked to be reminded.

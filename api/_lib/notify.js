@@ -75,15 +75,12 @@ const tripPicture = (d, kind) => (d.eventId ? `${PASS_ORIGIN}/api/qr?trip=${enco
 const ticketPicture = (d) => `${PASS_ORIGIN}/api/qr?ticket=${encodeURIComponent(d.ref)}&v=${Date.now().toString(36)}`;
 const passTemplate = (d) => {
     // A Ghumi Ghumi India trip has its own messages, once Meta approves them; until then, the event ones.
-    // trip_booking_details replaced trip_booking_confirmed, which Meta rejected ("Incorrect category").
     if (d.trip && d.mode === 'confirmation' && isTemplateLive('trip_booking_details')) return 'trip_booking_details';
-    if (d.trip && d.mode === 'confirmation' && isTemplateLive('trip_booking_confirmed')) return 'trip_booking_confirmed';
     if (d.trip && d.mode === 'qr' && isTemplateLive('trip_booking_qr')) return 'trip_booking_qr';
     if (d.mode === 'rsvp' || d.mode === 'guestlist') return rsvpTemplate(d) ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (d.mode === 'confirmation') return isTemplateLive('booking_confirmed') ? 'booking_confirmed' : isTemplateLive('guestlist_rsvp_confirmed') ? 'guestlist_rsvp_confirmed' : 'pass_confirmed';
     if (isTemplateLive('ticket_qr_confirmed')) return 'ticket_qr_confirmed';
     if (isTemplateLive('ticket_booking_qr')) return 'ticket_booking_qr';
-    if (isTemplateLive('qr_ticket_ready')) return 'qr_ticket_ready';
     return isTemplateLive('pass_ready') ? 'pass_ready' : isTemplateLive('pass_ticket_qr_v2') ? 'pass_ticket_qr_v2' : 'pass_confirmed';
 };
 // A campaign's own QR pass (not a partner's PDF or link, not a confirmation or guestlist place) goes out as the
@@ -128,17 +125,17 @@ export const EVENTS = {
             //   guestlist / RSVP  → guestlist_rsvp_confirmed ("You're on the list", no QR)
             //   confirmation      → booking_confirmed (event picture, booking reference, no QR), else
             //                       guestlist_rsvp_confirmed (it already says there's no QR code), else pass_confirmed
-            //   QR pass           → ticket_qr_confirmed, else ticket_booking_qr, else qr_ticket_ready (rejected), else pass_ready
+            //   QR pass           → ticket_qr_confirmed, else ticket_booking_qr, else pass_ready
             //                       (all with the ticket picture), else
             //                       pass_ticket_qr_v2, else pass_confirmed (with the ticket picture as its header)
             template: (d) => passTemplate(d),
             build: (d) => {
                 const t = passTemplate(d);
-                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'qr_ticket_ready', 'pass_ready', 'booking_confirmed', 'trip_booking_confirmed', 'trip_booking_details', 'trip_booking_qr'].includes(t)) {
-                    // The QR tickets carry the ticket picture (QR and all); booking_confirmed and trip_booking_confirmed the event's or trip's picture.
-                    return { ...(!['booking_confirmed', 'trip_booking_confirmed', 'trip_booking_details'].includes(t) && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}),
+                if (['ticket_qr_confirmed', 'ticket_booking_qr', 'pass_ready', 'booking_confirmed', 'trip_booking_details', 'trip_booking_qr'].includes(t)) {
+                    // The QR tickets carry the ticket picture (QR and all); booking_confirmed and trip_booking_details the event's or trip's picture.
+                    return { ...(!['booking_confirmed', 'trip_booking_details'].includes(t) && d.ref ? { header: { type: 'image', link: ticketPicture(d) } } : {}),
                         // A trip booking carries the trip's own "you're in." card.
-                        ...(['trip_booking_confirmed', 'trip_booking_details'].includes(t) && tripPicture(d, 'booked') ? { header: { type: 'image', link: tripPicture(d, 'booked') } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
+                        ...(t === 'trip_booking_details' && tripPicture(d, 'booked') ? { header: { type: 'image', link: tripPicture(d, 'booked') } } : {}), bodyParams: [firstName(d.name), short(d.eventName || 'your event'), short(join(passDate(d), d.time) || 'See pass', 60), short(placeLine(d) || 'See pass', 80), short(ticketLine(d), 60), d.ref || '-'], buttons: passButton(d) };
                 }
                 if (t === 'guestlist_rsvp_confirmed') return { bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See the guestlist', short(doorName(d), 80)] };
                 return { softHeader: d.ref && !noQr(d) ? { type: 'image', link: ticketPicture(d) } : undefined, bodyParams: [firstName(d.name), short(d.eventName || 'your event'), passDate(d) || 'See pass', d.ref || '-'], buttons: passButton(d) };
@@ -211,17 +208,6 @@ export const EVENTS = {
             return { title: `Ticket ready: ${eventOf(d)}`, message: `${join(when(d), d.venue) ? `${join(when(d), d.venue)}. ` : ''}${d.inPerson ? `This QR pass is for ${Number(d.qty) || 1} more, on top of the ${d.inPerson} you collected in person. ` : ''}Open the campaign to see it.`, type: 'ticket', link };
         },
     },
-    'order-received': {
-        email: 'always',
-        whatsapp: {
-            mode: 'always',
-            template: () => 'order_received',
-            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event'), rupees(d.totalAmount), d.paymentRef || 'Not needed'] }),
-        },
-        inApp: (d) => ({ title: `${d.trip ? 'Booking received' : 'Order received'}: ${d.eventName || (d.trip ? 'your trip' : 'your tickets')}`, message: d.trip ? "We're checking your payment. Your booking shows up here once it's confirmed, usually within a few hours." : "We're checking your payment. Your tickets show up here once it's confirmed, usually within a few hours.", type: 'ticket', link: '' }),
-    },
-    // Ghumi Ghumi India trips (api/_lib/trips.js). A booking that still owes the balance or the traveller
-    // details: sent 7, 3 and 1 days before the due date and on it, and when the team presses Remind.
     'trip-balance-due': {
         email: 'always',
         whatsapp: {
@@ -244,14 +230,16 @@ export const EVENTS = {
         inApp: (d) => ({ title: `Booking cancelled: ${eventOf(d)}`, message: `${d.reason || 'The team cancelled this booking.'} Reply to the email we sent if this is a mistake.`, type: 'ticket', link: passLink(d) }),
     },
     // A ticket order the team couldn't match to a payment (rejected in Ticket sales). No email yet.
-    'order-declined': {
+    // A ticket order the team cancelled (Ticket sales). `refund` is the line the team chose; never a guess about money.
+    'order-cancelled': {
+        email: 'always',
         whatsapp: {
             mode: 'always',
-            template: () => 'payment_declined',
-            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event'), d.paymentRef || 'Not given'] }),
+            template: () => 'order_cancelled',
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), d.ref || 'Not given', short(d.refund || 'Nothing to refund', 200)] }),
         },
-        push: (d) => ({ title: `Payment not confirmed: ${short(d.eventName || 'your order', 26)}`, body: 'We couldn’t find the payment. Check the UTR in your UPI app and send it again.', link: d.eventUrl || '', tag: `order-${d.orderId || ''}` }),
-        inApp: (d) => ({ title: `Payment not confirmed: ${d.eventName || 'your order'}`, message: 'We couldn’t find this payment. Check the UTR in your UPI app and send it again from the event page.', type: 'ticket', link: d.eventUrl || '' }),
+        push: (d) => ({ title: `Order cancelled: ${short(d.eventName || 'your tickets', 30)}`, body: `These tickets no longer work. ${short(d.refund, 100)}`.trim(), link: '/', tag: `order-${d.orderId || ''}` }),
+        inApp: (d) => ({ title: `Order cancelled: ${d.eventName || 'your tickets'}`, message: `These tickets no longer work at the entrance. ${short(d.refund, 200)}`.trim(), type: 'ticket', link: '/' }),
     },
     'creator-application-received': { email: 'always' },
     'creator-approved': {
@@ -338,6 +326,30 @@ export const EVENTS = {
         },
     },
     // A volunteer marked confirmed for a gig (the in-app note is sent by the admin page).
+    // Winners the team confirmed (Giveaways → Draw winners).
+    'giveaway-won': {
+        email: 'always',
+        whatsapp: {
+            mode: 'optional',
+            template: () => 'giveaway_winner',
+            build: (d) => ({ bodyParams: [firstName(d.name), short(d.giveawayName || 'the giveaway', 80), short(d.prize || 'See the giveaway', 120)], buttons: d.slug ? [{ index: 0, param: d.slug }] : [] }),
+        },
+        push: (d) => ({ title: 'You won!', body: `${d.prize ? `${short(d.prize, 60)}, ` : ''}${short(d.giveawayName || 'Newbi giveaway', 60)}. Open it for the details.`, link: d.giveawayUrl || '', tag: `giveaway-${d.slug || ''}` }),
+        inApp: (d) => ({ title: 'You won!', message: `You’ve won${d.prize ? ` ${d.prize}` : ''} in ${d.giveawayName || 'a Newbi giveaway'}. Open the giveaway for the details.`, type: 'giveaway', link: d.giveawayUrl || '' }),
+    },
+    // A creator shortlisted in the app was marked paid (Campaigns → Payouts). Creators on an outreach list get theirs from outreachDeliver.js.
+    'campaign-paid': {
+        email: 'always',
+        whatsapp: {
+            mode: 'optional',
+            template: (d) => (Number(d.amount) > 0 ? 'campaign_payout_sent' : null),
+            build: (d) => ({ bodyParams: [firstName(d.name), rupees(d.amount), short(d.campaignTitle || 'your campaign', 80), short(d.reference || 'shared separately', 60)] }),
+        },
+        push: (d) => ({ title: Number(d.amount) > 0 ? `₹${rupees(d.amount)} sent` : 'Payment sent', body: `For ${short(d.campaignTitle || 'your campaign', 80)}. Thanks for creating with Newbi.`, link: d.campaignUrl || '', tag: `paid-${d.campaignId || ''}` }),
+        inApp: (d) => ({ title: Number(d.amount) > 0 ? `₹${rupees(d.amount)} sent` : 'Payment sent', message: `For ${d.campaignTitle || 'your campaign'}.${d.reference ? ` Reference: ${d.reference}.` : ''} Thanks for creating with Newbi.`, type: 'campaign', link: d.campaignUrl || '' }),
+    },
+    // The day after an event, to people who were checked in (eventFeedback.js). Email only, and only if event emails are on.
+    'event-feedback': { email: 'pref:events' },
     'gig-selected': {
         whatsapp: {
             mode: 'optional',
@@ -346,7 +358,9 @@ export const EVENTS = {
         },
     },
     // The day before an event, for every issued pass (api/mail.js daily worker).
+    // The email goes only to people WhatsApp didn't reach (eventReminders.js).
     'event-reminder': {
+        email: 'always',
         whatsapp: {
             mode: 'optional',
             template: () => 'event_reminder',
@@ -451,6 +465,7 @@ export const EVENTS = {
             template: () => 'guestlist_not_confirmed',
             build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'the guestlist', 80), short(d.reason || 'The list filled up before we reached your sign-up', 120)] }),
         },
+        inApp: (d) => ({ title: `Not this time: ${d.eventName || 'guestlist'}`, message: `${short(d.reason || 'The list filled up before we reached your sign-up', 120)}. Your other passes aren’t affected.`, type: 'ticket', link: '/community' }),
     },
     // A place came free for someone on the waitlist (passes.js advanceWaitlist). The button and links carry
     // a signed claim (claimParam: "<list id>?claim=<token>") that confirms the place without signing in.
@@ -465,6 +480,7 @@ export const EVENTS = {
     },
     // The morning of an event whose guestlist has an entry cutoff (eventReminders.js).
     'guestlist-entry-cutoff': {
+        email: 'always',
         whatsapp: {
             mode: 'optional',
             template: () => 'guestlist_entry_cutoff',
@@ -474,6 +490,7 @@ export const EVENTS = {
     },
     // An admin told pass holders about a change (time, date, venue).
     'event-changed': {
+        email: 'always',
         whatsapp: {
             mode: 'optional',
             template: () => 'event_changed',
@@ -496,6 +513,7 @@ export const EVENTS = {
     },
     // An admin cancelled the event: the pass is cancelled with it.
     'event-cancelled': {
+        email: 'always',
         whatsapp: {
             mode: 'optional',
             template: () => 'event_cancelled',
@@ -505,14 +523,6 @@ export const EVENTS = {
         inApp: (d) => ({ title: `Cancelled: ${d.eventName || 'your event'}`, message: `Your pass has been cancelled. Refund: ${short(d.refund || 'nothing to refund', 200)}.`, type: 'ticket', link: '' }),
     },
     // The gate checked a pass in: the holder hears at once, so a copied QR gets noticed.
-    'pass-checked-in': {
-        whatsapp: {
-            mode: 'optional',
-            template: () => 'pass_checked_in',
-            build: (d) => ({ bodyParams: [firstName(d.name), short(d.eventName || 'your event', 80), short(d.scannedAt || 'Just now', 60)] }),
-        },
-    },
-    // Account security (api/_lib/securityAlerts.js). Sent only to a verified number, WhatsApp only.
     'new-sign-in': {
         whatsapp: {
             mode: 'optional',

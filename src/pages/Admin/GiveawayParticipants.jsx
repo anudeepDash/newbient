@@ -26,7 +26,7 @@ import History from '../../icons/history';
 import SearchX from '../../icons/search-x';
 import { useStore } from '../../lib/store';
 import { useStoreSubscription } from '../../hooks/useStoreSubscription';
-import { notifySpecificUser } from '../../lib/notificationTriggers';
+import { notifyEvent } from '../../lib/mailApi';
 import { copyToClipboard } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';
 import { exportSubtitle, fileDate } from '../../lib/xlsx';
@@ -206,9 +206,7 @@ const GiveawayParticipants = () => {
         }))) return;
         const prize = manualPrize.trim();
         const ok = await guard(() => useStore.getState().confirmGiveawayWinners(giveaway.id, [{ entryId: entry.id, name: entry.name || '', prize: prize || null }], { manual: true, poolSize: 1, mode: 'manual' }), `${entry.name || 'They'} marked as a winner.`);
-        if (ok && entry.userId) {
-            notifySpecificUser(entry.userId, 'You won!', `Congratulations, you've won${prize ? ` ${prize}` : ''} in the ${giveaway.name} giveaway. Open the giveaway for details.`, `/giveaway/${giveaway.slug}`, 'giveaway').catch(() => {});
-        }
+        if (ok) notifyEvent('giveaway-won', { giveawayId: giveaway.id, entryIds: [entry.id] }).catch(() => {});
     };
 
     const revoke = async (entry) => {

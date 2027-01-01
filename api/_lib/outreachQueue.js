@@ -222,7 +222,6 @@ const KINDS = {
     reminder: { button: 'join', badge: true, groupLink: true },
     deliverables: { button: 'link' },
     changes: { button: 'link' },
-    city_group: { button: 'stop' },
     payout: {},
     // Asked from Payouts: where to pay them. URL button: their campaign page with the payout details form.
     payout_details: { button: 'link' },
@@ -583,7 +582,7 @@ const BROADCAST_NOTES = {
 
 /* ── Queue any message ────────────────────────────────────────────────── */
 
-const ONCE = new Set(['invite', 'reminder', 'deliverables', 'payout', 'payout_details', 'city_group', 'all_approved', 'reach_out', 'not_selected']);
+const ONCE = new Set(['invite', 'reminder', 'deliverables', 'payout', 'payout_details', 'all_approved', 'reach_out', 'not_selected']);
 
 /**
  * Queues one message. Kinds that go once per person (invite, reminder,
