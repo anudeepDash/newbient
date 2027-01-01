@@ -113,7 +113,7 @@ describe('Campus', () => {
         expect(ok.data.student).toMatchObject({ status: 'verified', college: 'North City College, Delhi' });
         expect(files.size).toBe(0);
         expect(db.store.get('campus_students/riya').idFile).toBe(null);
-        expect(told.map(t => t.event)).toEqual(['campus-again', 'campus-verified']);
+        expect(told.map(t => t.event)).toEqual(['campus-id-received', 'campus-again', 'campus-id-received', 'campus-verified']);
         expect((await call('admin-decide', 'boss', { uid: 'riya', ok: true })).code).toBe(409);
     });
 
@@ -266,7 +266,7 @@ describe('Campus', () => {
         expect((await call('ambassador-leave', 'riya', { id })).code).toBe(409);
         expect((await call('ambassador-apply', 'riya', { id, why, answer: 'Music' })).code).toBe(409);
         expect((await call('admin-ambassador', 'boss', { id: `${id}_aman`, ok: true })).code).toBe(200);
-        expect(told.map(t => t.event)).toEqual(['campus-ambassador-yes', 'campus-ambassador-off', 'campus-ambassador-yes']);
+        expect(told.map(t => t.event)).toEqual(['campus-applied', 'campus-applied', 'campus-ambassador-yes', 'campus-ambassador-off', 'campus-ambassador-yes']);
     });
 
     const mine = { whatsapp: '098765 43210', course: 'BBA', year: '2nd year', instagram: 'https://instagram.com/riya.sings', followers: '5', linkedin: 'linkedin.com/in/riya', collegeMap: 'https://maps.app.goo.gl/abc' };

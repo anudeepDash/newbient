@@ -48,6 +48,7 @@ import { isOutreachAdmin, checkRateLimit } from './outreach.js';
 import { firstNameOf, maskPhone } from '../../src/lib/outreach/normalize.js';
 import { cleanAmbient } from '../../src/lib/ambientColor.js';
 import { validateFeedback, canPublish, sendDayFor, addDays, REASONS } from '../../src/lib/campaignFeedback.js';
+import { campaignPicture } from '../../src/lib/outreach/campaignMail.js';
 
 export const FEEDBACK_ACTIONS = new Set([
     'feedback-form', 'feedback-submit',
@@ -70,7 +71,7 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const sha = (v) => createHash('sha256').update(String(v)).digest('hex');
 const handleOf = (v) => str(v, 60).replace(/^@+/, '');
 const docIdFor = (campaignId, key) => `${campaignId}_${key}`.slice(0, 300);
-// The picture on every feedback message (WhatsApp header and email), never the campaign's own.
+// The picture on every feedback WhatsApp, never the campaign's own. The email shows the campaign's, and this without one.
 export const FEEDBACK_CARD_URL = `${APP_ORIGIN}${WA_CARDS['wa-feedback'].path}`;
 
 /* ── Who took part ────────────────────────────────────────────────────── */
@@ -300,7 +301,7 @@ export const runPendingEmails = async (db = getDb(), { campaignId = null, deadli
             continue;
         }
         const r = await sendTransactional('campaign-feedback', f.email, {
-            name: f.name, campaignTitle: campaign.title, eventName: campaign.eventName, image: FEEDBACK_CARD_URL, formUrl,
+            name: f.name, campaignTitle: campaign.title, eventName: campaign.eventName, brand: campaign.brand || campaign.brandName || '', image: campaignPicture(campaign) || FEEDBACK_CARD_URL, brandLogo: campaign.brandLogo || '', formUrl,
         }, { idempotencyKey: `feedback_${d.id}_${f.sendCount || 1}`, uid: f.uid || null, ref: { collection: COLLECTION, id: d.id } });
         // 'deferred' (Gmail's daily cap) is retried by the mail worker on its own.
         const status = r.ok ? 'sent' : r.status === 'deferred' ? 'deferred' : r.status === 'suppressed' ? 'unsubscribed' : 'failed';

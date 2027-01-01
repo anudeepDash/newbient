@@ -1,6 +1,6 @@
-import { hi } from './shared.js';
+import { hi, openNow } from './shared.js';
 
-/** data: { name, dashboardUrl, cityGroupName, cityGroupUrl } */
+/** data: { name, dashboardUrl, cityGroupName, cityGroupUrl, campaigns (openCampaignCards) } */
 export default (data = {}) => ({
     sender: 'creators',
     kind: 'transactional',
@@ -9,9 +9,9 @@ export default (data = {}) => ({
     client: 'Creators',
     before: hi(data.name),
     title: 'You’re a Newbi creator.',
-    word: 'creator',
     blocks: [
-        { panel: { art: 'top-approved', label: 'Your profile', big: 'Approved', line: 'Apply to campaigns from today' } },
+        { p: 'Your profile is approved. You can apply to campaigns from today.' },
+        ...openNow(data.campaigns, 'Apply to these now'),
         { title: 'How campaigns work', numbered: true, lines: [
             ['Apply', 'Brand campaigns in your city show up on your dashboard. Open one, read the brief and apply.'],
             ['Get shortlisted', 'We pick creators for each campaign with the brand. If you are picked, we tell you by email and in the app.'],

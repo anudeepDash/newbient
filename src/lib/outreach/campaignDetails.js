@@ -5,6 +5,7 @@
  * stored campaign (api/_lib/outreachEmailDetails.js); the admin uses this for its preview.
  */
 import { briefSummary } from './taskBrief.js';
+import { campaignMailData } from './campaignMail.js';
 
 const str = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const dayOf = (v) => (String(v || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
@@ -39,13 +40,16 @@ export const campaignDetailsData = (campaign = {}, opts = {}) => {
     const hasEvent = Boolean(event.name || event.date || event.venue);
     const payout = Number(campaign.payoutPerCreator) || 0;
     const passes = Number(campaign.ticketsPerCreator) || 1;
+    const { image, brandLogo, artists } = campaignMailData(campaign);
     const city = str(campaign.targetCity, 60);
     return {
         name: str(opts.name, 80),
         campaignTitle: str(campaign.title, 120) || 'your campaign',
         brand: str(campaign.brand || campaign.brandName, 80),
         city: city && city.toLowerCase() !== 'any' ? city : '',
-        image: campaign.image || campaign.coverImage || campaign.bannerImage || campaign.thumbnail || '',
+        image,
+        brandLogo,
+        artists,
         note: String(opts.note || '').trim().slice(0, MAX_NOTE),
         event: inc.event && hasEvent ? event : null,
         rewards: inc.rewards ? {

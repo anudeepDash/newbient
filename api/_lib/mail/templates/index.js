@@ -38,6 +38,7 @@ import officialMessage from './official-message.js';
 import weeklyNewsletter from './weekly-newsletter.js';
 import subscribeConfirm from './subscribe-confirm.js';
 import campusCode from './campus-code.js';
+import { campusIdReceived, campusVerified, campusAgain, campusTaskDone, campusTaskAgain, campusApplied, campusPicked, campusRoleEnded, campusNewTask, campusCertificate } from './campus.js';
 import invoice from './invoice.js';
 import proposal from './proposal.js';
 import agreement from './agreement.js';
@@ -81,6 +82,17 @@ export const TEMPLATES = {
     'weekly-newsletter': weeklyNewsletter,
     'subscribe-confirm': subscribeConfirm,
     'campus-code': campusCode,
+    // Named after their events in api/_lib/notify.js.
+    'campus-id-received': campusIdReceived,
+    'campus-verified': campusVerified,
+    'campus-again': campusAgain,
+    'campus-task-done': campusTaskDone,
+    'campus-task-again': campusTaskAgain,
+    'campus-applied': campusApplied,
+    'campus-ambassador-yes': campusPicked,
+    'campus-ambassador-off': campusRoleEnded,
+    'campus-ambassador-task': campusNewTask,
+    'campus-certificate': campusCertificate,
     invoice,
     proposal,
     agreement,

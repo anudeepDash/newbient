@@ -20,6 +20,7 @@ import { ringTeam, runCampusCleanup } from './_lib/campus.js';
 import { runCampusNews } from './_lib/campusNews.js';
 import { runCampaignFeedback, runPendingEmails as runFeedbackEmails } from './_lib/campaignFeedback.js';
 import { STAFF_TEMPLATES, hasTemplate } from './_lib/mail/templates/index.js';
+import { openCampaigns } from './_lib/mail/openCampaigns.js';
 
 /*
  * /api/mail — the mail service's one Vercel function (the project is at the
@@ -243,11 +244,14 @@ const handleFreeForm = async (req, res, body, decodedToken) => {
 /* ---------- Staff template sends (documents etc.) ---------- */
 
 const handleSendTemplate = async (res, body, decodedToken) => {
-    const { template, data = {}, to, cc, bcc, attachments } = body;
+    const { template, to, cc, bcc, attachments } = body;
+    let { data = {} } = body;
     if (!hasTemplate(template) || !STAFF_TEMPLATES.has(template)) return res.status(400).json({ success: false, error: 'Unknown email' });
     const recipients = [...new Set(splitList(to))].filter(isValidEmail).slice(0, 20);
     if (!recipients.length) return res.status(400).json({ success: false, error: 'Add at least one valid email address.' });
     const files = safeAttachments(attachments);
+    // Campaigns open to creators anywhere, as a reason to open the app.
+    if (template === 'creator-gender-ask') data = { ...data, campaigns: await openCampaigns(getDb(), '') };
     const results = [];
     // One email per address so each person gets their own copy; CC/BCC ride with the first.
     for (let i = 0; i < recipients.length; i++) {

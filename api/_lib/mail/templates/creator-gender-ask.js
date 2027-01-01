@@ -1,9 +1,9 @@
-import { hi } from './shared.js';
+import { hi, openNow } from './shared.js';
 
 /**
  * Sent only when the team asks, from the admin's Creators (bulk → "Ask to add
  * gender"), to creators who applied before the form asked it. The button opens
- * their dashboard with the one-tap gender card. data: { name }
+ * their dashboard with the one-tap gender card. data: { name, campaigns (openCampaignCards) }
  */
 export default (data = {}, ctx = {}) => {
     const app = String(ctx.appOrigin || '').replace(/\/+$/, '');
@@ -15,10 +15,9 @@ export default (data = {}, ctx = {}) => {
         client: 'Creators',
         before: hi(data.name),
         title: 'Add your gender to your profile.',
-        word: 'gender',
         blocks: [
-            { panel: { art: 'top-creators', big: 'It takes one tap', line: 'Female, Male, Non-binary or Prefer not to say' } },
-            { p: 'Some brands brief campaigns for a mix of creators, or only for women or only for men. To match you to the right ones, we now ask creators for their gender.' },
+            { p: 'Some brands brief campaigns for a mix of creators, or only for women or only for men. To match you to the right ones, we now ask creators for their gender. It takes one tap: Female, Male, Non-binary or Prefer not to say.' },
+            ...openNow(data.campaigns, 'Open to creators now'),
             { note: 'Only the Newbi team sees it, and we use it only to match you to campaigns. You can change it any time from your creator profile.' },
         ],
         cta: { label: 'Add my gender', url: `${app}/creator?ask=gender` },

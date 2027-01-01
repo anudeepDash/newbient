@@ -1,10 +1,11 @@
 import { excerpt, formatDate } from '../layout.js';
-import { hi, top } from './shared.js';
+import { campaignTop, eventLine, hi } from './shared.js';
 
 /**
  * A new campaign that fits the creator. `description` is the brief from the
  * admin editor (HTML); the email shows a plain-text teaser of it.
- * data: { name, campaignTitle, brand, reward, city, deadline, description, campaignUrl, image }
+ * data: { name, campaignTitle, brand, reward, city, deadline, description, campaignUrl, and campaignMailData's
+ *         image, brandLogo, payout, event, artists, posts (src/lib/outreach/campaignMail.js) }
  */
 export default (data = {}) => ({
     sender: 'creators',
@@ -14,11 +15,13 @@ export default (data = {}) => ({
     client: 'Creators',
     before: hi(data.name),
     title: 'A new campaign is open.',
-    word: 'campaign',
     blocks: [
-        { panel: { ...top(data.image, data.campaignTitle, 'top-creators'), label: data.brand, big: data.campaignTitle || 'Applications are open', line: data.city } },
-        { rows: [['What you get', data.reward], ['Apply by', formatDate(data.deadline).replace(/^\w+,\s*/, '')]] },
+        campaignTop(data, { title: data.campaignTitle || 'Applications are open', line: data.city && !/^any$/i.test(data.city) ? data.city : '' }),
         { p: excerpt(data.description, 360) },
+        { title: 'What you get', rows: [['Reward', data.reward], ['Payout', data.payout]] },
+        { title: 'Who’s playing', artists: data.artists || [] },
+        data.posts?.length ? { title: 'What you’d post', lines: data.posts.map(p => [p.title, p.platform]) } : null,
+        { title: 'Good to know', rows: [['Apply by', formatDate(data.deadline).replace(/^\w+,\s*/, '')], ['Event', data.event?.name], ['When and where', eventLine(data.event)]] },
     ],
     cta: { label: 'Read the brief', url: data.campaignUrl || '/campaigns' },
     reason: "You're getting this because you're an approved Newbi creator. You can turn off campaign emails in your settings or with the link below.",

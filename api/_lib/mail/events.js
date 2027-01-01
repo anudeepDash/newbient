@@ -23,6 +23,8 @@ import { tellPostsOpened } from '../postsOpen.js';
 import { isRequiredTask } from '../../../src/lib/creator/tasks.js';
 import { approvedSummary } from '../../../src/lib/outreach/whatsappTemplate.js';
 import { ticketDeliveryOf, isTrip, TRIP_BRAND } from '../../../src/lib/ticketing.js';
+import { campaignMailData, campaignPicture } from '../../../src/lib/outreach/campaignMail.js';
+import { openCampaigns } from './openCampaigns.js';
 
 // The admin has its own host; staff emails link there.
 const ADMIN_URL = 'https://admin.newbi.live';
@@ -279,6 +281,7 @@ const creatorDecision = (event) => async ({ creatorId, reason }, caller) => {
         reason: event === 'creator-rejected' ? String(reason || creator.rejectionReason || '').slice(0, 600) : undefined,
         dashboardUrl: `${SITE_URL}/creator-dashboard`,
         reapplyUrl: `${SITE_URL}/creator/join`,
+        campaigns: event === 'creator-approved' ? await openCampaigns(getDb(), creator.city) : [],
     }, {
         to: { email: creator.email, phone: creator.isPhoneVerified ? creator.phone : '', name: creator.displayName || creator.name },
         // One per creator per day, so a double click can't send two.
@@ -316,7 +319,7 @@ const campaignInvite = async ({ campaignId, again = false }, caller) => {
         deadline: campaign.deadline || campaign.applicationDeadline,
         description: campaign.description,
         campaignUrl: link,
-        image: campaign.image || campaign.coverImage || campaign.thumbnail,
+        ...campaignMailData(campaign),
         campaignId,
     };
     let queued = null;
@@ -391,7 +394,7 @@ const campaignShortlisted = async ({ campaignId, creatorIds = [], message = '', 
             const delivery = await notify('campaign-shortlisted', uid, {
                 name: creator.displayName || creator.name,
                 campaignTitle: campaign.title,
-                image: campaign.image || campaign.coverImage || campaign.thumbnail,
+                ...campaignMailData(campaign),
                 brand: campaign.brand || campaign.brandName,
                 reward: campaign.reward,
                 deadline: campaign.deadline || campaign.endDate,
@@ -434,7 +437,9 @@ const submissionReviewed = async ({ campaignId, reviews = [], campaignPath }, ca
         const task = tasks.find(t => String(t.id) === String(r.taskId)) || {};
         const delivery = await notify('submission-reviewed', r.uid, {
             campaignTitle: campaign.title,
-            image: campaign.image || campaign.coverImage || campaign.thumbnail,
+            image: campaignPicture(campaign),
+            brandLogo: campaign.brandLogo || '',
+            brand: campaign.brand || campaign.brandName || '',
             taskTitle: task.title || r.taskTitle,
             status,
             feedback: String(r.reason || '').slice(0, 800),

@@ -8,9 +8,8 @@ export default (data = {}, ctx = {}) => ({
     preheader: 'Your account is ready. Your passes, guestlists and campaigns will all show up in it.',
     before: hi(data.name),
     title: 'You’re in.',
-    word: 'in',
     blocks: [
-        { panel: { art: 'top-welcome', big: 'Your account is ready', line: 'Everything you sign up for shows up in it' } },
+        { p: 'Your account is ready. Everything you sign up for shows up in it.' },
         {
             title: 'What you’ll find there',
             lines: [
