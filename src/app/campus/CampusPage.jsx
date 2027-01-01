@@ -41,7 +41,7 @@ import { DetailsRow, DetailsSheet } from './DetailsForm';
 import CampusMoves from './CampusMoves';
 import { campusLead, campusMoves, openHere, studentShows, todayIST } from './campusRows';
 import NewbiId from './NewbiId';
-import { clearNext, readNext } from './nextProgram';
+import { clearNext, nextPath, readNext } from './nextProgram';
 import { useCampusOn } from './launch';
 import { BrandLogo, BrandChip, CampusPanel, niceDay } from './parts';
 import { PriceCard } from './PriceCard';
@@ -262,10 +262,13 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     };
     // If Campus itself couldn't load, the shows still do.
     const mine = home || { tasks: [], programs: [], prices: [] };
-    // What they came for before they had to verify, until they've applied.
-    const [wanted] = useState(() => readNext(todayIST()));
-    const applied = Boolean(wanted && home?.programs.some(p => p.id === wanted.id && p.mine));
-    useEffect(() => { if (applied) clearNext(); }, [applied]);
+    // What they came for before they had to verify, until they've applied, or opened the task (or it's gone).
+    const [wanted, setWanted] = useState(() => readNext(todayIST()));
+    const forTask = wanted?.kind === 'task';
+    const met = Boolean(wanted && home && (forTask
+        ? params.get('task') === wanted.id || !home.tasks.some(x => x.id === wanted.id && !x.mine)
+        : home.programs.some(p => p.id === wanted.id && p.mine)));
+    useEffect(() => { if (met) { clearNext(wanted.id); setWanted(null); } }, [met, wanted]);
     const shows = studentShows({ items, city, priced: mine.prices.map(p => p.id) });
     const lead = campusLead({ ...mine, brands, shows, today: todayIST() });
     // A show leads only once we know nothing of theirs should, so it doesn't change under them.
@@ -278,7 +281,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     return (
         <>
             {error && !home && <Failed error={error} onRetry={reload} />}
-            {wanted && !applied && <Row to={appPath(`/campus/apply/${wanted.id}?apply=1`)} icon={Send} title={t('Finish applying')} body={wanted.title} />}
+            {wanted && !met && (home || !forTask) && <Row to={appPath(nextPath(wanted))} icon={forTask ? ClipboardCheck : Send} title={forTask ? t('The task you came for') : t('Finish applying')} body={wanted.title} />}
             {!settled ? <SpotlightSkeleton /> : <CampusLead lead={lead} />}
             {settled && <CampusMoves moves={moves} />}
             {settled && <BadgesStrip badges={badges} />}
