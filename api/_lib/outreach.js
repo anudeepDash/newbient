@@ -309,21 +309,17 @@ export const handleApply = async (req, res, { db, token, now = nowIso() }) => {
             ? { appId: appRef.id, field: 'submission', from: existing.submitCount || 1, to: doc.submitCount, source: 'public_form', actorUid: null, actorEmail: null, at: now }
             : { appId: appRef.id, field: 'status', from: null, to: 'applied', source: 'public_form', actorUid: null, actorEmail: null, at: now });
 
-        return { appId: appRef.id, updated: Boolean(existing), prevCityGroupUrl: existing?.cityGroup?.url || null, optedOut: Boolean(contact.whatsappOptOut?.at) };
+        return { appId: appRef.id, updated: Boolean(existing), prevCityGroupUrl: existing?.cityGroup?.url || null };
     });
 
-    // Their city's creator community, straight away: on the success screen, in the app and as push,
-    // and on WhatsApp through the API once it's set up. Nobody sends anything by hand.
+    // Their city's creator community, straight away: on the success screen, in the app and as push.
+    // On WhatsApp it goes once, when they register as a creator (creatorWelcome.js), not with every application.
     const cityGroup = cityGroupFor(await loadCityGroups(db), value.city);
     if (cityGroup && cityGroup.url !== result.prevCityGroupUrl) {
         await apps.doc(result.appId).set({ cityGroup: { ...cityGroup, sentAt: now } }, { merge: true });
         await notify('outreach-city-group', uid, {
             name: value.fullName, city: cityGroup.city, groupTitle: cityGroup.title, groupUrl: cityGroup.url, campaignTitle: campaign.title,
         }, { skip: ['email', 'whatsapp'], ref: { collection: apps.path, id: result.appId } }).catch(e => console.warn('[outreach] city group notice failed:', e.message));
-        if (kindLive('city_group') && !result.optedOut) {
-            const id = await enqueueJob(db, { campaignId: campDoc.id, appId: result.appId, kind: 'city_group', data: { city: cityGroup.city, groupUrl: cityGroup.url }, createdBy: 'WhatsApp API' });
-            await sendSoon(db, id).catch(() => null);
-        }
     }
 
     return send(res, 200, { success: true, updated: result.updated, cityGroup });

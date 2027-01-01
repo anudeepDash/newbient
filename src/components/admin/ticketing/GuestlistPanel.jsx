@@ -55,7 +55,7 @@ const DeclineNotice = ({ choice, many }) => {
         <div className="space-y-2 rounded-xl border border-black/10 p-3 dark:border-white/10">
             <label className="flex items-start gap-2.5 text-[13px] font-semibold text-gray-800 dark:text-zinc-200">
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={tell} onChange={(e) => setTell(e.target.checked)} />
-                <span>Tell {many ? 'each of them' : 'them'} on WhatsApp<span className="block text-[12px] font-normal text-gray-500">Untick to decline quietly.</span></span>
+                <span>Tell {many ? 'each of them' : 'them'} on WhatsApp and in the app<span className="block text-[12px] font-normal text-gray-500">Untick to decline quietly.</span></span>
             </label>
             {tell && (
                 <ThemedSelect value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason they're told"

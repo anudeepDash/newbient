@@ -322,9 +322,8 @@ const CampaignManage = ({
         try {
             const result = await useStore.getState().setCampaignPayout(campaign.id, entries.map(e => e.key), payout);
             if (notify) {
-                await Promise.allSettled(result.done.map(k => notifySpecificUser(
-                    k, 'Payment sent', `We've sent ${payout.amount ? inr(payout.amount) : 'your payment'} for "${campaign.title}". Thanks for the great work!`, creatorCampaignPath(campaign.id), 'campaign'
-                )));
+                // Email, WhatsApp, push and the app, from the server. The payment is saved either way.
+                await notifyEvent('campaign-paid', { campaignId: campaign.id, creatorIds: result.done }).catch(() => null);
             }
             const added = result.spends.filter(s => s === 'added' || s === 'updated').length;
             reportPartial(result, `${entries.length === 1 ? 'Marked as paid' : `${result.done.length} marked as paid`}${added ? ', and in Spends' : ''}.`);

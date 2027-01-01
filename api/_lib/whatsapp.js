@@ -29,7 +29,6 @@ const IMAGE_HEADERS = {
     pass_ticket_qr_v2: 'wa-pass',
     // The event's own picture (else the pass card), with the QR code behind Open pass / no QR code at all.
     pass_ready: 'wa-pass',
-    qr_ticket_ready: 'wa-pass',
     ticket_booking_qr: 'wa-pass',
     ticket_qr_confirmed: 'wa-pass',
     booking_confirmed: 'wa-pass',
@@ -59,7 +58,6 @@ const IMAGE_HEADERS = {
     campaign_event_day: 'wa-pass',
     campaign_brief_updated: 'wa-changes',
     campaign_feedback: 'wa-feedback',
-    creator_city_group: 'wa-city',
     // Guestlists and events (image header added in WhatsApp Manager on 23 Oct 2026).
     guestlist_pending: 'wa-signedup',
     guestlist_rsvp_confirmed: 'wa-onlist',
@@ -69,7 +67,6 @@ const IMAGE_HEADERS = {
     guestlist_entry_cutoff: 'wa-tonight',
     event_changed: 'wa-changed',
     event_cancelled: 'wa-cancelled',
-    pass_checked_in: 'wa-scanned',
     // Ticketing → Promote on WhatsApp (api/_lib/eventPromo.js): the event's picture, else the ticket card.
     event_new_listing: 'wa-ticket',
     weekend_note_1: 'wa-ticket',
@@ -79,7 +76,6 @@ const IMAGE_HEADERS = {
     // Ghumi Ghumi India trips: the trip's own picture, else the card.
     trip_new_listing: 'wa-ticket',
     trip_offer: 'wa-ticket',
-    trip_booking_confirmed: 'wa-pass',
     trip_booking_details: 'wa-pass',
     // Newbi Campus and client dashboards, added 1 Jan 2027.
     campus_verified: 'wa-campus-verified',
@@ -90,13 +86,12 @@ const IMAGE_HEADERS = {
     campus_role_ended: 'wa-campus',
     campus_new_task: 'wa-campus-new-task',
     campus_certificate_ready: 'wa-campus-certificate',
-    campus_not_selected: 'wa-campus',
-    campus_news: 'wa-campus',
     client_dashboard_ready: 'wa-client',
     client_approval_needed: 'wa-client-approval',
     client_report_ready: 'wa-client-report',
     client_message: 'wa-client-message',
     client_invoice_ready: 'wa-client-invoice',
+    order_cancelled: 'wa-cancelled',
 };
 
 const HEADER_TYPES = new Set(['image/jpeg', 'image/png']);
@@ -127,10 +122,12 @@ export const imageHeaderFor = (template, image = null) => {
  */
 const AUTO_LIVE = new Set(['weekend_note_1', 'weekend_note_2', 'weekend_note_3', 'event_new_listing', 'event_ticket_offer', 'ticket_qr_confirmed', 'ticket_booking_qr', 'booking_confirmed', 'order_ticket_pdf', 'pass_ready',
     // Ghumi Ghumi India trips (saleKind 'trip'), added 15 Dec 2026.
-    'trip_booking_confirmed', 'trip_booking_details', 'trip_booking_qr', 'trip_new_listing', 'trip_offer', 'trip_balance_due',
+    'trip_booking_details', 'trip_booking_qr', 'trip_new_listing', 'trip_offer', 'trip_balance_due',
     // Newbi Campus and client dashboards, added 1 Jan 2027.
     'campus_verified', 'campus_id_again', 'campus_task_approved', 'campus_task_changes', 'campus_selected', 'campus_role_ended', 'campus_new_task', 'campus_certificate_ready',
-    'client_dashboard_ready', 'client_approval_needed', 'client_report_ready', 'client_message', 'client_invoice_ready']);
+    'client_dashboard_ready', 'client_approval_needed', 'client_report_ready', 'client_message', 'client_invoice_ready',
+    // Cancelled orders, giveaway winners and the team's daily sales, added 1 Jan 2027.
+    'order_cancelled', 'giveaway_winner', 'team_sales_summary']);
 const APPROVED_TTL_MS = 10 * 60 * 1000;
 let approved = { at: 0, names: new Set() };
 let approvedLoading = null;

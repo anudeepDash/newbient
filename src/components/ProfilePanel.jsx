@@ -63,7 +63,7 @@ import { sizedImage } from '../lib/image';
 
 const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
     const { 
-        user, logout, addNotification, addToast,
+        user, logout, addToast,
         resetPassword, updateDisplayName, 
         notifications,
         revokeSessions, deleteAccount, deleteCreator, updateCreator,
@@ -322,12 +322,6 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
         };
     }, [isOpen, activeTab]);
 
-    // Account messages go only to the signed-in user, never to the global feed.
-    const notifySelf = (notification) => {
-        if (!user?.uid) return;
-        addNotification({ ...notification, userId: user.uid });
-    };
-
     const handleLogout = async () => {
         await logout();
         onClose();
@@ -338,17 +332,9 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
         setIsUpdating(true);
         try {
             await resetPassword(user.email);
-            notifySelf({
-                title: "Password reset email sent",
-                content: "Check your inbox for a link to reset your password.",
-                type: 'message'
-            });
+            addToast("Check your inbox for a link to reset your password.", 'success');
         } catch (err) {
-            notifySelf({
-                title: "Couldn't send reset email",
-                content: "We couldn't send the password reset email. Please try again.",
-                type: 'default'
-            });
+            addToast("Please try again.", 'error', { title: "Couldn't send reset email" });
         } finally {
             setIsUpdating(false);
         }
@@ -359,20 +345,12 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
         setIsUpdating(true);
         try {
             await deleteCreator(creatorProfile.uid);
-            notifySelf({
-                title: "Creator profile deactivated",
-                content: "Your creator profile is deactivated. Your tickets and main account are still active.",
-                type: 'message'
-            });
+            addToast("Your creator profile is deactivated. Your tickets and main account are still active.", 'success');
             setShowDeleteCreatorConfirm(false);
             setActiveTab('overview');
         } catch (err) {
             console.error("Creator profile deletion failed:", err);
-            notifySelf({
-                title: "Couldn't deactivate profile",
-                content: "We couldn't deactivate your creator profile. Please try again.",
-                type: 'default'
-            });
+            addToast("Please try again.", 'error', { title: "Couldn't deactivate profile" });
         } finally {
             setIsUpdating(false);
         }
@@ -397,19 +375,11 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
             setIsUpdating(true);
             try {
                 await revokeSessions();
-                notifySelf({
-                    title: "Signed out everywhere",
-                    content: "You've been signed out of all your devices.",
-                    type: 'message'
-                });
+                addToast("You've been signed out of all your devices.", 'success');
                 onClose();
                 navigate('/');
             } catch (err) {
-                notifySelf({
-                    title: "Couldn't sign out everywhere",
-                    content: "We couldn't sign you out of all devices. Please try again.",
-                    type: 'default'
-                });
+                addToast("Please try again.", 'error', { title: "Couldn't sign out everywhere" });
             } finally {
                 setIsUpdating(false);
             }
@@ -422,17 +392,9 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
         try {
             await updateDisplayName(newDisplayName);
             setIsEditingName(false);
-            notifySelf({
-                title: "Name updated",
-                content: "Your display name has been updated.",
-                type: 'message'
-            });
+            addToast("Your display name has been updated.", 'success');
         } catch (err) {
-            notifySelf({
-                title: "Couldn't update name",
-                content: "We couldn't save your new display name. Please try again.",
-                type: 'default'
-            });
+            addToast("Please try again.", 'error', { title: "Couldn't update name" });
         } finally {
             setIsUpdating(false);
         }
@@ -447,17 +409,9 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
             const saved = await saveProfilePhone(newPhone);
             useStore.setState(s => (s.user?.uid === user.uid ? { user: { ...s.user, phoneNumber: saved.phone } } : {}));
             setIsEditingPhone(false);
-            notifySelf({
-                title: "Phone number updated",
-                content: "Your phone number has been updated.",
-                type: 'security'
-            });
+            addToast("Your phone number has been updated.", 'success');
         } catch (err) {
-            notifySelf({
-                title: "Couldn't update phone number",
-                content: "We couldn't save your new phone number. Please try again.",
-                type: 'default'
-            });
+            addToast("Please try again.", 'error', { title: "Couldn't update phone number" });
         } finally {
             setIsUpdating(false);
         }
@@ -821,7 +775,6 @@ const ProfilePanel = ({ isOpen: propIsOpen, onClose: propOnClose }) => {
                                                 setIsUpdating={setIsUpdating}
                                                 updateCreator={updateCreator}
                                                 addToast={addToast}
-                                                addNotification={notifySelf}
                                                 participatedCampaigns={participatedCampaigns}
                                                 onOpenCampaign={(camp) => setSelectedCampaignForModal(camp)}
                                             />
@@ -1512,7 +1465,6 @@ const CreatorProfileManager = ({
     setIsUpdating, 
     updateCreator, 
     addToast, 
-    addNotification,
     participatedCampaigns = [],
     onOpenCampaign
 }) => {
@@ -1810,15 +1762,6 @@ const CreatorProfileManager = ({
 
             await updateCreator(creatorProfile.uid, payload);
             if (addToast) addToast("Creator profile updated.", "success");
-            // Sent to the creator only, not the global feed.
-            if (addNotification && user?.uid) {
-                addNotification({
-                    userId: user.uid,
-                    title: "Creator profile updated",
-                    content: "Your creator details and settings have been saved.",
-                    type: 'message'
-                });
-            }
             setSubTab('overview');
         } catch (err) {
             console.error("Failed to update creator profile:", err);

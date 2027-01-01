@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { nowIso } from './db.js';
 import { notify } from './notify.js';
 import { passUrl } from './passes.js';
+import { orderGone } from './eventReminders.js';
 
 const MAX_PASSES = 3000;
 const PARALLEL = 6;
@@ -59,6 +60,8 @@ export const tellPassHolders = async (db, { eventId, guestlistIds = [], kind, ch
         while (next < docs.length) {
             const doc = docs[next++];
             if (Date.now() > deadline) { remaining += 1; continue; }
+            // Their order was cancelled already, and they were told then.
+            if (await orderGone(db, doc.data())) continue;
             const claimed = await db.runTransaction(async (tx) => {
                 const cur = await tx.get(doc.ref);
                 const p = cur.data() || {};
@@ -83,7 +86,7 @@ export const tellPassHolders = async (db, { eventId, guestlistIds = [], kind, ch
                 ref,
                 passUrl: passUrl(ref),
                 ...(kind === 'changed' ? { change: text } : { refund: text }),
-            }, { to: { email: claimed.holderEmail, phone: claimed.holderPhone, name: claimed.holderName }, skip: ['email'] })
+            }, { to: { email: claimed.holderEmail, phone: claimed.holderPhone, name: claimed.holderName } })
                 .then(() => { sent += 1; })
                 .catch(err => console.warn('[PASS HOLDERS] send failed:', doc.id, err.message));
         }

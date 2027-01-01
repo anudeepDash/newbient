@@ -11,6 +11,7 @@
  *
  *   node scripts/submit-wa-templates.mjs            checks every template, sends nothing
  *   node scripts/submit-wa-templates.mjs --submit   submits the ones Meta doesn't have yet
+ *   node scripts/submit-wa-templates.mjs --status   lists every template in Meta and its review status, changes nothing
  *
  * Needs WHATSAPP_ACCESS_TOKEN (with whatsapp_business_management) and
  * WHATSAPP_WABA_ID, from the environment or .env. Templates that already exist
@@ -91,11 +92,6 @@ export const TEMPLATES = [
         name: 'event_cancelled',
         body: "❌ *Event cancelled, {{1}}*\n\n*Event:* {{2}}\n*Was on:* {{3}}\n*Refund:* {{4}}\n\nWe're sorry about this. Your pass has been cancelled. Reply here if you have any questions.",
         samples: ['Riya', 'NH7 Weekender Pune', 'Sat, 5 Dec', '₹1,499 back to your UPI in 5–7 working days'],
-    },
-    {
-        name: 'pass_checked_in',
-        body: "🚪 *Your pass was scanned, {{1}}*\n\n*Event:* {{2}}\n*Scanned at:* {{3}}\n\nEnjoy the show! If this wasn't you, reply here now so the gate team can check.",
-        samples: ['Riya', 'NH7 Weekender Pune', '5:42 PM'],
     },
     {
         name: 'new_sign_in',
@@ -316,19 +312,6 @@ export const TEMPLATES = [
         footer: MEMBER_FOOTER,
     },
     {
-        // Ghumi Ghumi India trips (Ticket sales → a trip, saleKind 'trip'), added 15 Dec 2026. A booked trip without
-        // a QR code (the default for trips): the trip's picture, dates, where it goes and leaves from, the package
-        // and the booking reference. Takes over from booking_confirmed for trips once Meta approves it. Utility.
-        // REJECTED by Meta on 16 Dec 2026 as "Incorrect category" (its sample was the green brand card, and the body
-        // named the company in a sentence of its own): replaced by trip_booking_details below. Kept as the record.
-        name: 'trip_booking_confirmed',
-        body: "✅ *Trip booked, {{1}}*\n\n*Trip:* {{2}}\n*Dates:* {{3}}\n*Where:* {{4}}\n*Package:* {{5}}\n*Booking reference:* {{6}}\n\nYour spot with Ghumi Ghumi India is confirmed. Give your name or this booking reference at the pickup point. The button below opens your booking any time.",
-        samples: ['Riya', 'Coorg Monsoon Weekend', 'Fri, 8 Jan – Sun, 10 Jan 2027 · 06:00', 'Coorg · leaves from Bengaluru', '2× Triple sharing', 'NB-7K2QXM'],
-        header: { image: 'public/og/wa-pass-v1.jpg' },
-        buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
-        footer: TRIP_FOOTER,
-    },
-    {
         // The trip booking confirmation, after trip_booking_confirmed was rejected as "Incorrect category". Written
         // like ticket_booking_qr, which came out of the same rejection for tickets: a plain confirmation of the
         // booking the person made (nothing about the company, no offers), reviewed with the neutral sample picture.
@@ -436,19 +419,6 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'View booking', url: `${APP}/p/{{1}}`, example: [`${APP}/p/NB-7K2QXM`] }],
     },
     {
-        // REJECTED by Meta on 9 Dec 2026 as "Incorrect category" (its sample was a promotional event poster):
-        // replaced by ticket_booking_qr below. Kept as the record of what was submitted.
-        // The QR ticket (pass-confirmed in api/_lib/notify.js), made new on 9 Dec 2026 under a fresh name: the
-        // ticket picture as the header (api/qr.js?ticket=: poster, day, category, tickets, name, presenters, QR
-        // and pass code), the details, and "Open pass" (app.newbi.live/p/<code>). Takes over from pass_ready and
-        // pass_confirmed once WHATSAPP_TEMPLATE_QR_TICKET_READY is set. A booking the person made, so Utility.
-        name: 'qr_ticket_ready',
-        body: "🎟️ *Your ticket is here, {{1}}*\n\n*Event:* {{2}}\n*Date:* {{3}}\n*Venue:* {{4}}\n*Ticket:* {{5}}\n*Pass code:* {{6}}\n\nYour ticket with its QR code is in the picture above. Show it at the entrance; each QR code lets in the people on the ticket. Tap *Open pass* to see it any time, even without internet.",
-        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec · 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1', 'NB-7K2QXM'],
-        header: { image: 'public/og/wa-ticket-sample.png' },
-        buttons: [pass('NB-7K2QXM')],
-    },
-    {
         // The QR ticket (pass-confirmed in api/_lib/notify.js), after qr_ticket_ready was rejected as "Incorrect
         // category". Written as a plain booking confirmation (like the approved pass_ticket_qr_v2), and reviewed
         // with a neutral sample ticket (no event poster, nothing promotional). At send time the header is the
@@ -537,25 +507,6 @@ export const TEMPLATES = [
         buttons: [{ type: 'URL', text: 'Open certificate', url: `${APP}/campus/certificate/{{1}}`, example: [`${APP}/campus/certificate/sample-programme`] }],
         footer: CAMPUS_FOOTER,
     },
-    {
-        // By hand only (WhatsApp → Templates → Use): a "no" otherwise stays in the app, without a push.
-        name: 'campus_not_selected',
-        body: "🙏 *About your application, {{1}}*\n\n*Applied for:* {{2}}\n*Status:* Not selected this time\n\nThe places went to other applicants. Your student account and your other applications aren't affected. Thank you for applying.",
-        samples: ['Riya', 'Design intern at Newbi'],
-        header: { image: 'public/og/wa-campus-v1.jpg' },
-        buttons: [campus()],
-        footer: CAMPUS_FOOTER,
-    },
-    {
-        // By hand only, and only to students who asked for news on WhatsApp. Marketing.
-        name: 'campus_news',
-        category: 'MARKETING',
-        body: "🎒 *New on Newbi Campus, {{1}}*\n\n*What's new:* {{2}}\n*Details:* {{3}}\n\nIt's in the Campus tab of the Newbi app. Tap *Stop updates* if you'd rather not get these.",
-        samples: ['Riya', 'Newbi is looking for a design intern', 'Work from home, apply by 15 Jan'],
-        header: { image: 'public/og/wa-campus-v1.jpg' },
-        buttons: [campus(), { type: 'QUICK_REPLY', text: 'Stop updates' }],
-        footer: CAMPUS_FOOTER,
-    },
     /*
      * Client dashboards (api/_lib/clientWhatsApp.js): beside the email, to the people on a dashboard whose WhatsApp
      * number the team has added. About work the client ordered, so Utility. Each switches on once Meta approves it.
@@ -599,6 +550,25 @@ export const TEMPLATES = [
         header: { image: 'public/og/wa-client-invoice-v1.jpg' },
         buttons: [dashboard('See the invoice', '/invoices')],
         footer: CLIENT_FOOTER,
+    },
+    {
+        // The team cancelled a ticket order (order-cancelled in api/_lib/notify.js). Replaces payment_declined, which said the payment couldn't be found.
+        name: 'order_cancelled',
+        body: "🚫 *Your order is cancelled, {{1}}*\n\n*Event:* {{2}}\n*Booking reference:* {{3}}\n*Refund:* {{4}}\n\nThese tickets no longer work at the entrance. Reply here if you think this is a mistake.",
+        samples: ['Riya', 'NH7 Weekender Pune', 'NB-7K2QXM', '₹1,499 is going back to the way you paid. Banks usually take 5 to 7 working days.'],
+        header: { image: 'public/og/wa-cancelled-v1.jpg' },
+    },
+    {
+        name: 'giveaway_winner',
+        body: "🎁 *You're a winner, {{1}}*\n\n*Giveaway:* {{2}}\n*Prize:* {{3}}\n\nThis is about the giveaway you entered on Newbi. The team will contact you about getting your prize. We never ask winners for money, a password or an OTP.",
+        samples: ['Riya', 'Backstage passes giveaway', 'Two backstage passes'],
+        buttons: [{ type: 'URL', text: 'Open the giveaway', url: `${APP}/community/giveaways/{{1}}`, example: [`${APP}/community/giveaways/backstage-passes`] }],
+    },
+    {
+        // To the ticketing team each morning (api/_lib/salesSummary.js).
+        name: 'team_sales_summary',
+        body: "📊 *Ticket sales for {{1}}*\n\n*Sold:* {{2}}\n*Money in:* ₹{{3}}\n*Top event:* {{4}}\n\nEvery order is in the admin, under Ticket sales.",
+        samples: ['Fri, 1 Jan', '12 tickets in 7 orders', '18,400', 'NH7 Weekender Pune (9)'],
     },
 ];
 
@@ -663,14 +633,15 @@ const uploadSample = (auth, file) => uploadHeaderSample(auth, {
 
 const main = async () => {
     const submit = process.argv.includes('--submit');
+    const status = process.argv.includes('--status');
     let bad = 0;
     for (const t of TEMPLATES) {
         const problems = problemsWith(t);
         if (problems.length) { bad += 1; console.log(`✗ ${t.name}: ${problems.join('; ')}`); }
     }
-    if (bad) { console.log(`${bad} template(s) need fixing first.`); process.exit(1); }
-    console.log(`All ${TEMPLATES.length} templates pass the checks.`);
-    if (!submit) {
+    if (bad && !status) { console.log(`${bad} template(s) need fixing first.`); process.exit(1); }
+    if (!bad) console.log(`All ${TEMPLATES.length} templates pass the checks.`);
+    if (!submit && !status) {
         console.log('Nothing sent. Run with --submit to send them to Meta.');
         return;
     }
@@ -695,6 +666,10 @@ const main = async () => {
     if (existing.error) {
         console.log(`Meta refused the token or account: ${existing.error.message}`);
         process.exit(1);
+    }
+    if (status) {
+        (existing.data || []).sort((a, b) => a.name.localeCompare(b.name)).forEach(t => console.log(`${t.name}: ${t.status}`));
+        return;
     }
     const have = new Map((existing.data || []).map(x => [x.name, x.status]));
     // --only=pass_ticket_qr_v2 sends just that one.

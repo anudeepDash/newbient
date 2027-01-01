@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import MessageCircle from '../../../icons/message-circle';
 import Check from '../../../icons/check';
 import X from '../../../icons/x';
@@ -27,6 +27,7 @@ import { Button, Badge, SearchInput, SegmentedTabs, EmptyState, Menu, MenuItem, 
 import { accent } from '../theme';
 import { Panel, ContactLinks, CopyChip, SelectBox, useConfirm, useBusy } from './kit';
 import { inr, formatDateTime, ORDER_STATUS, personName } from './format';
+import ThemedSelect from '../ThemedSelect';
 import WhatsAppSendSheet from '../whatsapp/WhatsAppSendSheet';
 import { APP_ORIGIN } from '../../../app/host';
 
@@ -37,6 +38,34 @@ import { APP_ORIGIN } from '../../../app/host';
  * ones still "paying online" can be checked with Razorpay. Check-in lives on
  * the Check-in tab. "Make tickets" adds an order by hand (IssueTicketsSheet).
  */
+
+// What a cancelled buyer is told about their money. The words are on the server (orderCancelled in api/_lib/mail/events.js).
+const REFUND_CHOICES = [
+    { value: 'talk', label: 'We’ll contact you about your refund' },
+    { value: 'sent', label: 'The full amount is going back to you' },
+    { value: 'none', label: 'This order isn’t being refunded' },
+];
+
+/* The "tell them" part of the cancel pop-up. It writes the choice into `choice` (a ref) as it changes. */
+const CancelNotice = ({ choice, paid, many = false }) => {
+    const [tell, setTell] = useState(true);
+    const [refund, setRefund] = useState('talk');
+    choice.current = { tell, refund };
+    return (
+        <div className="space-y-2 rounded-xl border border-black/10 p-3 dark:border-white/10">
+            <label className="flex items-start gap-2.5 text-[13px] font-semibold text-gray-800 dark:text-zinc-200">
+                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={tell} onChange={(e) => setTell(e.target.checked)} />
+                <span>Tell {many ? 'each of them' : 'them'}<span className="block text-[12px] font-normal text-gray-600 dark:text-zinc-400">By email, WhatsApp and in the app. Untick to cancel quietly.</span></span>
+            </label>
+            {tell && paid && (
+                <ThemedSelect value={refund} onChange={(e) => setRefund(e.target.value)} aria-label="What to say about the money"
+                    className="h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-[13px] dark:border-white/10 dark:bg-white/5">
+                    {REFUND_CHOICES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </ThemedSelect>
+            )}
+        </div>
+    );
+};
 
 const FILTERS = [
     { value: 'pending', label: 'To verify' },
@@ -121,6 +150,7 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
     const [issuing, setIssuing] = useState(false);
     const [busy, run] = useBusy();
     const [ask, confirmSheet] = useConfirm();
+    const cancelChoice = useRef({ tell: true, refund: 'talk' });
 
     const visible = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -185,11 +215,16 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
 
     const reject = (o) => ask({
         title: o.status === 'pending' ? 'Reject this order?' : 'Cancel this order?',
-        body: `${personName(o)}'s ${orderTicketCount(o) === 1 ? 'seat is' : 'seats are'} released${o.appliedCoupon ? ' and the coupon use is given back' : ''}.${isPaid(o) && o.status !== 'pending' ? ' Refund them yourself if they paid.' : ''}`,
+        body: (
+            <>
+                <p>{`${personName(o)}'s ${orderTicketCount(o) === 1 ? 'seat is' : 'seats are'} released${o.appliedCoupon ? ' and the coupon use is given back' : ''}.${isPaid(o) && o.status !== 'pending' ? ' This doesn’t refund them: do that in Razorpay.' : ''}`}</p>
+                <CancelNotice choice={cancelChoice} paid={isPaid(o)} />
+            </>
+        ),
         confirmLabel: o.status === 'pending' ? 'Reject order' : 'Cancel order',
         danger: true,
         action: async () => {
-            await updateTicketOrderStatus(o.id, 'rejected');
+            await updateTicketOrderStatus(o.id, 'rejected', cancelChoice.current);
             addToast(o.status === 'pending' ? 'Order rejected.' : 'Order cancelled.', 'info');
         },
     });
@@ -271,11 +306,16 @@ const OrdersPanel = ({ event, orders, allOrders = orders, issued = [], initialFi
         const list = selectedOrders.filter(o => o.status !== 'rejected');
         ask({
             title: `Reject ${list.length} ${list.length === 1 ? 'order' : 'orders'}?`,
-            body: 'Their seats are released and coupon uses given back. Refund anyone who already paid.',
+            body: (
+                <>
+                    <p>Their seats are released and coupon uses given back. This doesn’t refund anyone: do that in Razorpay.</p>
+                    <CancelNotice choice={cancelChoice} paid={list.some(isPaid)} many />
+                </>
+            ),
             confirmLabel: 'Reject all',
             danger: true,
             action: async () => {
-                const failed = await runBulk('Rejecting', list, (o) => updateTicketOrderStatus(o.id, 'rejected'));
+                const failed = await runBulk('Rejecting', list, (o) => updateTicketOrderStatus(o.id, 'rejected', cancelChoice.current));
                 addToast(
                     failed ? `${failed} couldn't be rejected. Try those again.` : `${list.length} ${list.length === 1 ? 'order' : 'orders'} rejected.`,
                     failed ? 'warning' : 'info',

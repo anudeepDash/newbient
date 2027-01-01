@@ -17,7 +17,7 @@ import { isCampaignCityMatch } from '../../../src/lib/constants.js';
 import { normalizeEmail, isValidEmail } from '../mailing.js';
 import { deliverGuestlistPass, ensureOrderPass, orderPassDates, passUrl, resolveGuestlist, advanceWaitlist } from '../passes.js';
 import { isTemplateLive, sendTemplate } from '../whatsapp.js';
-import { sendTeamAlert, TICKET_TEAM, contactForAdmin, roleLabel } from '../teamAlerts.js';
+import { contactForAdmin, roleLabel } from '../teamAlerts.js';
 import { tellPassHolders, countPassHolders } from '../passHolders.js';
 import { tellPostsOpened } from '../postsOpen.js';
 import { isRequiredTask } from '../../../src/lib/creator/tasks.js';
@@ -145,17 +145,15 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     if (!snap.exists) throw new EventError('Order not found.', 404);
     const order = snap.data();
     const status = String(order.status || '').toLowerCase();
-    const confirmed = ['confirmed', 'approved', 'dispatched'].includes(status);
-    const template = confirmed ? 'pass-confirmed' : status === 'pending' ? 'order-received' : null;
-    if (!template) throw new EventError('This order has nothing to send.', 409);
+    // Orders are free or paid on Razorpay, so there's nothing to say until one is confirmed.
+    if (!['confirmed', 'approved', 'dispatched'].includes(status)) throw new EventError('This order has nothing to send.', 409);
     const email = normalizeEmail(order.customerEmail || order.email);
     // Staff re-sending on WhatsApp: no email needed, and it is a deliberate repeat, so no once-only claim.
     if (whatsappOnly) {
-        if (template !== 'pass-confirmed') throw new EventError('Only confirmed tickets can be sent on WhatsApp.', 409);
         if (!String(order.customerPhone || '').trim()) throw new EventError('This order has no phone number.', 422);
     } else {
         if (!isValidEmail(email)) throw new EventError('This order has no email address.', 422);
-        if (!(await claimOnce(orderRef, template === 'pass-confirmed' ? 'passConfirmedAt' : 'orderReceivedAt'))) return { duplicate: true };
+        if (!(await claimOnce(orderRef, 'passConfirmedAt'))) return { duplicate: true };
     }
 
     let ev = eventDoc;
@@ -166,7 +164,7 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
     ev = ev || {};
     const ref = String(order.bookingRef || '');
     // Confirmed orders get a pass record too, so the gate scanner and the app show them like any other pass.
-    if (template === 'pass-confirmed' && ref) {
+    if (ref) {
         await ensureOrderPass(db, orderId, order, ev).catch(err => console.warn('[MAIL/EVENTS] order pass not issued:', err.message));
     }
     const getsWhat = ticketDeliveryOf({ ticketDelivery: order.ticketDelivery || ev.ticketDelivery });
@@ -209,48 +207,52 @@ export const sendOrderEmail = async (orderId, { event: eventDoc = null, whatsapp
         // The event's picture: the WhatsApp message's header and the email's banner.
         image: ev.hubImage || ev.image || '',
     };
-    const delivery = await notify(template, order.userId || null, data, {
+    const delivery = await notify('pass-confirmed', order.userId || null, data, {
         to: { email, phone: order.customerPhone, name: order.customerName },
         ref: { collection: 'ticket_orders', id: orderId },
         // emailOnly: the team chose not to message the number (tickets made by hand).
         ...(whatsappOnly ? { skip: ['email', 'push', 'inApp'] } : emailOnly ? { skip: ['whatsapp'] } : {}),
     });
-    // The ticketing team hears about every order that waits for a payment check.
-    if (template === 'order-received') {
-        await sendTeamAlert(db, {
-            roles: TICKET_TEAM,
-            template: 'team_order_alert',
-            bodyParams: [String(data.eventName || 'An event').slice(0, 80), String(order.customerName || 'A buyer').slice(0, 60), data.totalAmount.toLocaleString('en-IN'), data.paymentRef || 'Free'],
-            event: 'team-order-alert',
-        });
-    }
     return { delivery };
 };
 
-/* A ticket order the team rejected in Ticket sales (its payment couldn't be found): tell the buyer once. */
-const orderDeclined = async ({ orderId }, caller) => {
+const REFUNDS = {
+    sent: (amount) => `${amount ? `₹${amount.toLocaleString('en-IN')}` : 'Your money'} is going back to the way you paid. Banks usually take 5 to 7 working days.`,
+    none: () => 'This order isn’t being refunded. Reply to us if you have a question.',
+    talk: () => 'We’ll contact you about your refund.',
+};
+
+/* An order the team cancelled in Ticket sales, when they chose to tell the buyer: once per cancellation. */
+const orderCancelled = async ({ orderId, refund }, caller) => {
     if (!caller.staff) throw new EventError('Forbidden', 403);
     if (!idOk(orderId)) throw new EventError('Missing order.');
     const db = getDb();
     const orderRef = db.collection('ticket_orders').doc(orderId);
-    const snap = await orderRef.get();
-    if (!snap.exists) throw new EventError('Order not found.', 404);
-    const order = snap.data();
-    if (String(order.status || '').toLowerCase() !== 'rejected') throw new EventError('This order isn’t rejected.', 409);
-    // Free orders have no payment to find, so there's nothing to tell them.
-    if (order.paymentRef === 'FREE' || !Number(order.totalAmount)) return { skipped: 'free order' };
-    if (!(await claimOnce(orderRef, 'orderDeclinedAt'))) return { duplicate: true };
-    let ev = {};
-    if (order.eventId) {
-        const evSnap = await db.collection('upcoming_events').doc(order.eventId).get().catch(() => null);
-        ev = evSnap?.exists ? evSnap.data() : {};
-    }
-    const delivery = await notify('order-declined', order.userId || null, {
-        name: order.customerName,
-        eventName: ev.title || order.eventTitle,
-        paymentRef: order.paymentRef && order.paymentRef !== 'FREE' ? order.paymentRef : '',
+    const found = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(orderRef);
+        if (!snap.exists) throw new EventError('Order not found.', 404);
+        const o = snap.data();
+        if (String(o.status || '').toLowerCase() !== 'rejected') throw new EventError('This order isn’t cancelled.', 409);
+        // An order brought back and cancelled again is told again.
+        const at = o.rejectedAt || 'cancelled';
+        if (o.mail?.cancelledFor === at) return null;
+        tx.set(orderRef, { mail: { cancelledFor: at } }, { merge: true });
+        return o;
+    });
+    if (!found) return { duplicate: true };
+    // Trips have their own cancellation (api/_lib/trips.js).
+    if (found.saleKind === 'trip') return { skipped: 'trip' };
+    const evSnap = found.eventId ? await db.collection('upcoming_events').doc(found.eventId).get().catch(() => null) : null;
+    const ev = evSnap?.exists ? evSnap.data() : {};
+    const paid = Number(found.totalAmount) || 0;
+    const delivery = await notify('order-cancelled', found.userId || null, {
+        name: found.customerName,
+        eventName: ev.title || found.eventTitle,
+        image: ev.hubImage || ev.image || '',
+        ref: found.bookingRef || '',
+        refund: paid ? (Object.hasOwn(REFUNDS, String(refund)) ? REFUNDS[refund] : REFUNDS.talk)(paid) : 'It was free, so there’s nothing to refund.',
         orderId,
-    }, { to: { phone: order.customerPhone, name: order.customerName }, ref: { collection: 'ticket_orders', id: orderId } });
+    }, { to: { email: found.customerEmail || found.email, phone: found.customerPhone, name: found.customerName }, ref: { collection: 'ticket_orders', id: orderId } });
     return { delivery };
 };
 
@@ -581,20 +583,65 @@ const formatDay = (d) => {
     return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : String(d);
 };
 
-const invoicePayment = (event) => async ({ invoiceId }, caller) => {
+/* Winners the team just confirmed: email, WhatsApp, push and the app, once per draw. */
+const giveawayWon = async ({ giveawayId, entryIds = [] }, caller) => {
     if (!caller.staff) throw new EventError('Forbidden', 403);
-    if (!idOk(invoiceId)) throw new EventError('Missing invoice.');
-    const snap = await getDb().collection('invoices').doc(invoiceId).get();
-    if (!snap.exists) throw new EventError('Invoice not found.', 404);
-    const inv = snap.data();
-    const to = normalizeEmail(inv.paymentClaim?.email || inv.clientEmail);
-    if (!isValidEmail(to)) return { email: 'skipped' };
-    const result = await sendTransactional(event, to, {
-        clientName: inv.paymentClaim?.name || inv.clientName,
-        invoiceNumber: inv.invoiceNumber,
-        invoiceUrl: `${SITE_URL}/invoice/${encodeURIComponent(invoiceId)}`,
-    }, { ref: { collection: 'invoices', id: invoiceId }, idempotencyKey: `${event}_${invoiceId}_${istDate()}` });
-    return { email: result.status, ok: result.ok };
+    if (!idOk(giveawayId)) throw new EventError('Missing giveaway.');
+    const db = getDb();
+    const gSnap = await db.collection('giveaways').doc(giveawayId).get();
+    if (!gSnap.exists) throw new EventError('Giveaway not found.', 404);
+    const g = gSnap.data();
+    const slug = g.slug || giveawayId;
+    const ids = [...new Set((Array.isArray(entryIds) ? entryIds : []).filter(idOk))].slice(0, 100);
+    const results = await Promise.all(ids.map(async (id) => {
+        const ref = db.collection('giveaway_entries').doc(id);
+        const entry = await db.runTransaction(async (tx) => {
+            const e = (await tx.get(ref)).data();
+            const draw = e?.drawId || 'won';
+            if (!e || e.campaignId !== giveawayId || !e.isWinner || e.mail?.wonFor === draw) return null;
+            tx.set(ref, { mail: { wonFor: draw } }, { merge: true });
+            return e;
+        });
+        if (!entry) return { id, skipped: true };
+        const user = entry.userId ? (await db.collection('users').doc(entry.userId).get()).data() || {} : {};
+        // WhatsApp only to a number they proved is theirs.
+        const phone = user.phoneVerified ? user.phone || user.phoneNumber || '' : '';
+        const delivery = await notify('giveaway-won', entry.userId || null, {
+            name: entry.name, giveawayName: g.name || g.title, prize: entry.prize || '', slug,
+            giveawayUrl: `${CAMPAIGN_ORIGIN}/community/giveaways/${encodeURIComponent(slug)}`,
+        }, { to: { email: entry.email, phone, name: entry.name }, skip: phone ? [] : ['whatsapp'], ref: { collection: 'giveaway_entries', id } });
+        return { id, delivery };
+    }));
+    return { results, told: results.filter(r => r.delivery).length };
+};
+
+/* Creators shortlisted in the app who were just marked paid: once per payment. */
+const campaignPaid = async ({ campaignId, creatorIds = [] }, caller) => {
+    if (!caller.staff) throw new EventError('Forbidden', 403);
+    if (!idOk(campaignId)) throw new EventError('Missing campaign.');
+    const db = getDb();
+    const campSnap = await db.collection('campaigns').doc(campaignId).get();
+    if (!campSnap.exists) throw new EventError('Campaign not found.', 404);
+    const campaign = campSnap.data();
+    const ids = [...new Set((Array.isArray(creatorIds) ? creatorIds : []).filter(idOk))].slice(0, 100);
+    const results = await Promise.all(ids.map(async (id) => {
+        const byId = await db.collection('creators').doc(id).get();
+        const creator = byId.exists ? byId.data() : (await db.collection('creators').where('uid', '==', id).limit(1).get()).docs[0]?.data();
+        const payout = creator?.campaignPayouts?.[campaignId];
+        if (payout?.status !== 'paid') return { id, skipped: true };
+        const phone = creator.isPhoneVerified ? creator.whatsapp || creator.phone || '' : '';
+        const delivery = await notify('campaign-paid', creator.uid || id, {
+            name: creator.displayName || creator.name, campaignTitle: campaign.title, campaignId,
+            ...campaignMailData(campaign),
+            amount: Number(payout.amount) || 0, reference: payout.reference || '',
+            campaignUrl: `${CAMPAIGN_ORIGIN}/c/${encodeURIComponent(campaignId)}`,
+        }, {
+            to: { email: creator.email, phone, name: creator.displayName || creator.name }, skip: phone ? [] : ['whatsapp'],
+            idempotencyKey: `paid_${campaignId}_${id}_${payout.recordedAt || istDate()}`,
+        });
+        return { id, delivery };
+    }));
+    return { results, told: results.filter(r => r.delivery).length };
 };
 
 const HANDLERS = {
@@ -607,7 +654,9 @@ const HANDLERS = {
     'giveaway-entry': giveawayEntry,
     'payee-registered': payeeRegistered,
     'staff-authorized': staffAuthorized,
-    'order-declined': orderDeclined,
+    'order-cancelled': orderCancelled,
+    'giveaway-won': giveawayWon,
+    'campaign-paid': campaignPaid,
     'gig-selected': gigSelected,
     'guestlist-declined': guestlistDeclined,
     'guestlist-task-changes': guestlistTaskChanges,
@@ -615,8 +664,6 @@ const HANDLERS = {
     'posts-opened': postsOpened,
     'event-changed': passHoldersNotice('changed'),
     'event-cancelled': passHoldersNotice('cancelled'),
-    'payment-approved': invoicePayment('payment-approved'),
-    'payment-declined': invoicePayment('payment-declined'),
 };
 
 export const isEvent = (name) => Object.prototype.hasOwnProperty.call(HANDLERS, name);

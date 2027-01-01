@@ -129,12 +129,13 @@ const sections = [
             <>
                 <P>
                     We send WhatsApp messages from our business number through Meta’s WhatsApp Business Platform:
-                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, answers about your student verification, Campus tasks and applications, updates on a client dashboard you were given access to, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
+                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, giveaway wins, answers about your student verification, Campus tasks and applications, updates on a client dashboard you were given access to, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
                     group invites, reminders, deliverable requests, payout details requests, payouts and a feedback request after the campaign). Meta processes these messages under its own terms
                     and policies.
                 </P>
                 <UL items={[
                     'Reply STOP (or tap “Stop updates”) to stop campaign updates, the weekend note, Campus messages and client dashboard updates on WhatsApp. Reply START to turn them back on.',
+                    'The day after an event you were checked in to, we may email you once to ask how it was. Turn off event emails in your settings, or unsubscribe from the email, to stop these.',
                     'Every marketing email has an unsubscribe link. Ticket, pass and account emails still reach you because they’re part of the service.',
                     'Push notifications only arrive on devices where you allowed them, and you can turn them off in your browser or phone settings.',
                 ]} />

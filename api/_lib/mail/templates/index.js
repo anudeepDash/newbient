@@ -13,7 +13,9 @@ import orderTicket from './order-ticket.js';
 import passDayVoid from './pass-day-void.js';
 import campaignFeedback from './campaign-feedback.js';
 import campaignPayoutDetails from './campaign-payout-details.js';
-import orderReceived from './order-received.js';
+import orderCancelled from './order-cancelled.js';
+import { eventCancelled, eventChanged, eventReminder } from './event-notices.js';
+import eventFeedback from './event-feedback.js';
 import { tripBalanceDue, tripBalancePaid, tripBookingCancelled } from './trip-booking.js';
 import creatorApplicationReceived from './creator-application-received.js';
 import creatorApproved from './creator-approved.js';
@@ -28,8 +30,8 @@ import payeeRegistered from './payee-registered.js';
 import staffAuthorized from './staff-authorized.js';
 import campaignReviewAccess from './campaign-review-access.js';
 import clientDashboard from './client-dashboard.js';
-import paymentApproved from './payment-approved.js';
-import paymentDeclined from './payment-declined.js';
+import giveawayWon from './giveaway-won.js';
+import campaignPaid from './campaign-paid.js';
 import creatorMessage from './creator-message.js';
 import creatorGenderAsk from './creator-gender-ask.js';
 import creatorGroupInvite from './creator-group-invite.js';
@@ -55,7 +57,12 @@ export const TEMPLATES = {
     'pass-day-void': passDayVoid,
     'campaign-feedback': campaignFeedback,
     'campaign-payout-details': campaignPayoutDetails,
-    'order-received': orderReceived,
+    'order-cancelled': orderCancelled,
+    'event-reminder': eventReminder,
+    'guestlist-entry-cutoff': eventReminder,
+    'event-changed': eventChanged,
+    'event-cancelled': eventCancelled,
+    'event-feedback': eventFeedback,
     'trip-balance-due': tripBalanceDue,
     'trip-balance-paid': tripBalancePaid,
     'trip-booking-cancelled': tripBookingCancelled,
@@ -72,8 +79,8 @@ export const TEMPLATES = {
     'staff-authorized': staffAuthorized,
     'campaign-review-access': campaignReviewAccess,
     'client-dashboard': clientDashboard,
-    'payment-approved': paymentApproved,
-    'payment-declined': paymentDeclined,
+    'giveaway-won': giveawayWon,
+    'campaign-paid': campaignPaid,
     'creator-message': creatorMessage,
     'creator-gender-ask': creatorGenderAsk,
     'creator-group-invite': creatorGroupInvite,
@@ -101,7 +108,7 @@ export const TEMPLATES = {
 };
 
 /** Templates staff may send from the admin with their own data. */
-export const STAFF_TEMPLATES = new Set(['invoice', 'proposal', 'agreement', 'receipt', 'creator-message', 'message-reply', 'creator-gender-ask', 'payment-approved', 'payment-declined', 'staff-authorized']);
+export const STAFF_TEMPLATES = new Set(['invoice', 'proposal', 'agreement', 'receipt', 'creator-message', 'message-reply', 'creator-gender-ask', 'staff-authorized']);
 
 export const hasTemplate = (name) => Object.prototype.hasOwnProperty.call(TEMPLATES, name);
 

@@ -1582,23 +1582,9 @@ const checkinAction = async (db, body, caller) => {
         const now = nowIso();
         tx.update(passRef, { status: 'checked_in', checkedInAt: now, checkedInBy: caller.email || caller.uid, ...(pass.multiDay ? { [`checkIns.${today}`]: now } : {}) });
         if (linkedRef && linked) tx.update(linkedRef, pass.source === 'order' ? { isScanned: true, scannedAt: now, attended: true, attendedAt: now } : { attended: true, attendedAt: now });
-        return { success: true, found: true, valid: true, scanned: false, reason: 'admitted', message: 'Entry granted.', data, pass };
+        return { success: true, found: true, valid: true, scanned: false, reason: 'admitted', message: 'Entry granted.', data };
     });
-    const { pass, ...result } = out;
-    if (result.reason === 'admitted' && pass) await tellCheckedIn(ref, pass);
-    return result;
-};
-
-const CHECKIN_NOTICE_MS = 2500;
-const scanTime = () => new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).toUpperCase();
-
-/* "Your pass was scanned" to the holder. The gate never waits more than a moment for it. */
-const tellCheckedIn = (ref, pass) => {
-    const send = notify('pass-checked-in', pass.holderUid || null, {
-        name: pass.holderName, eventName: pass.event?.title || pass.campaignTitle, scannedAt: scanTime(), image: pass.event?.image,
-    }, { to: { phone: pass.holderPhone, name: pass.holderName }, skip: ['email', 'push', 'inApp'] })
-        .catch(err => console.warn('[PASSES] check-in notice failed:', ref, err.message));
-    return Promise.race([send, new Promise(resolve => setTimeout(resolve, CHECKIN_NOTICE_MS))]);
+    return out;
 };
 
 /* ---------- listing (when the browser can't read passes from Firestore) ---------- */

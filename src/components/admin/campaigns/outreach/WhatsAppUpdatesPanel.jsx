@@ -78,7 +78,6 @@ const SEGMENTS = {
 // The messages that go out without anyone pressing send, in the order a campaign meets them.
 const AUTOMATIC = [
     { kind: 'welcome_city', label: 'Welcome + city community', when: 'When someone registers on the creator portal (once)' },
-    { kind: 'city_group', label: 'City community', when: 'When someone applies' },
     { kind: 'invite', label: 'Shortlist invite', when: 'When you shortlist someone' },
     { kind: 'reminder', label: 'Join reminder', when: '48 h later, if they haven’t joined' },
     { kind: 'task_live', label: 'Task is live', when: 'When you open a task, to every approved creator', short: 'Short “post date is set” version until Meta approves the brief' },

@@ -59,12 +59,6 @@ export const WA_TEMPLATES = {
         placeholders: ['first_name', 'task_title', 'reason'],
         button: 'Send it again',
     },
-    // Sent when someone applies (the city creator community). Quick reply: Stop updates.
-    city_group: {
-        name: 'creator_city_group',
-        body: '👋 *Thanks for applying to {{2}}, {{1}}!*\n\nJoin the Newbi *{{3}}* creators community on WhatsApp for gigs, guestlist passes and meetups:\n{{4}}\n\nSee you in there.',
-        placeholders: ['first_name', 'campaign_title', 'city', 'city_group_link'],
-    },
     // Once, when every required deliverable is approved (never per post).
     all_approved: {
         name: 'all_posts_approved',
@@ -252,7 +246,6 @@ export const templateParamsFor = (kind, { application, campaign, groupLink, data
         amount: Number(data.amount || 0).toLocaleString('en-IN'),
         reference: String(data.reference || '').trim() || 'shared separately',
         city: String(data.city || application?.city || 'your city').trim(),
-        city_group_link: String(data.groupUrl || '').trim(),
         approved_summary: String(data.summary || '').trim() || 'All your posts',
         due_at: String(data.dueAt || '').trim() || 'Soon',
         still_to_send: String(data.stillToSend || '').trim() || 'Your posts',

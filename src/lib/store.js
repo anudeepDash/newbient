@@ -3334,9 +3334,10 @@ export const useStore = create((set, get) => ({
     },
     // Returns { emailed } for 'dispatched' so the screen can say when the
     // status changed but the ticket email didn't go out.
-    updateTicketOrderStatus: async (orderId, status) => {
+    // notice (cancelling only): { tell, refund: 'sent' | 'none' | 'talk' }.
+    updateTicketOrderStatus: async (orderId, status, notice = {}) => {
         if (status === 'rejected') {
-            await get().rejectTicketOrder(orderId);
+            await get().rejectTicketOrder(orderId, notice);
             return { ok: true };
         }
         const orderRef = doc(db, 'ticket_orders', orderId);
@@ -4983,7 +4984,7 @@ export const useStore = create((set, get) => ({
     // Ticket Orders (Offline System)
     // Rejecting frees the seat (capacity counts only live orders) and gives the
     // coupon use back, exactly once, inside a transaction.
-    rejectTicketOrder: async (id) => {
+    rejectTicketOrder: async (id, { tell = true, refund = 'talk' } = {}) => {
         const orderRef = doc(db, 'ticket_orders', id);
         await runTransaction(db, async (tx) => {
             const snap = await tx.get(orderRef);
@@ -5002,8 +5003,8 @@ export const useStore = create((set, get) => ({
                 tx.update(couponRef, { usedCount: increment(-1) });
             }
         });
-        // Tell the buyer their payment couldn't be found (WhatsApp and the app; once per order, on the server).
-        notifyEvent('order-declined', { orderId: id }).catch(() => {});
+        // Tell the buyer it's cancelled and what happens with their money (once per cancellation, on the server).
+        if (tell) notifyEvent('order-cancelled', { orderId: id, refund }).catch(() => {});
     },
 
     // One check-in helper for the desk and the order list. Writes every field the

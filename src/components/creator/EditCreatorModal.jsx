@@ -76,7 +76,7 @@ Block.displayName = 'Block';
 
 const EditCreatorModal = ({ isOpen, onClose, profile: profileProp, creator, onUpdated, initialSection = 'identity' }) => {
     const profile = profileProp || creator;
-    const { updateCreator, creators, user, addToast, addNotification } = useStore();
+    const { updateCreator, creators, user, addToast } = useStore();
 
     const [isSaving, setIsSaving] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
@@ -467,16 +467,6 @@ const EditCreatorModal = ({ isOpen, onClose, profile: profileProp, creator, onUp
 
             await updateCreator(creatorId, payload);
             addToast("Creator details saved.", "success");
-            
-            // Sent to whoever saved, not the global feed.
-            if (addNotification && user?.uid) {
-                addNotification({
-                    userId: user.uid,
-                    title: "Creator profile updated",
-                    content: "Your creator details and commercials have been saved.",
-                    type: 'message'
-                });
-            }
 
             if (onUpdated) {
                 onUpdated(payload);

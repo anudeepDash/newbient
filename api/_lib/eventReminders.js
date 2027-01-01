@@ -1,7 +1,9 @@
 /**
  * The day-before reminder: every issued pass for an event tomorrow (IST) gets
  * one message (WhatsApp template event_reminder, and a push), with the doors
- * time, the venue and a button to open the pass. Run once a day by the mail
+ * time, the venue and a button to open the pass. Anyone WhatsApp didn't reach
+ * gets it by email instead: not both, and the ticket mailbox keeps its daily
+ * allowance for tickets. Someone whose order was cancelled hears nothing. Run once a day by the mail
  * worker (api/mail.js, 09:00 IST); each pass is claimed for its date first, so
  * a second run the same day sends nothing.
  *
@@ -18,6 +20,7 @@ import { passUrl, resolveGuestlist } from './passes.js';
 import { isTemplateLive } from './whatsapp.js';
 
 const MAX_PER_RUN = 400;
+const AT_ONCE = 5;
 // The same-day message never goes out at night, whenever the worker happens to run.
 const EARLIEST_IST_HOUR = 8;
 
@@ -33,28 +36,41 @@ const cutoffLookup = (db) => {
     };
 };
 
+/* WhatsApp and push first; the email only if WhatsApp didn't take it. */
+const tell = async (send, event, uid, data, opts) => {
+    const first = await send(event, uid, data, { ...opts, skip: ['email'] });
+    if (['sent', 'queued', 'accepted'].includes(first?.whatsapp?.status)) return first;
+    const second = await send(event, uid, data, { ...opts, skip: ['whatsapp', 'push', 'inApp'] });
+    return { ...first, email: second?.email };
+};
+
+/* A pass bought with an order the team has since cancelled. */
+export const orderGone = async (db, pass) => pass.source === 'order' && pass.sourceId
+    && (await db.collection('ticket_orders').doc(String(pass.sourceId)).get().catch(() => null))?.data()?.status === 'rejected';
+
 /* Issued passes dated `day`, each claimed once under `field` before `fn` sends to it. */
 const forPassesOn = async (db, day, field, deadline, fn) => {
     const snap = await db.collection('passes').where('event.date', '>=', day).where('event.date', '<', `${day}~`).limit(MAX_PER_RUN).get();
     let sent = 0;
     let skipped = 0;
-    for (const doc of snap.docs) {
-        if (Date.now() > deadline) break;
+    const one = async (doc) => {
         const pass = doc.data();
-        if (pass.status !== 'issued' || String(pass.event?.date || '').slice(0, 10) !== day) { skipped += 1; continue; }
+        // Already told: nothing more to look up.
+        if (pass.status !== 'issued' || pass[field] === day || String(pass.event?.date || '').slice(0, 10) !== day) { skipped += 1; return; }
         const go = await fn.wants(pass);
-        if (!go) { skipped += 1; continue; }
+        if (!go || await orderGone(db, pass)) { skipped += 1; return; }
         const claimed = await db.runTransaction(async (tx) => {
             const cur = await tx.get(doc.ref);
             if (cur.data()?.[field] === day) return false;
             tx.update(doc.ref, { [field]: day });
             return true;
         }).catch(() => false);
-        if (!claimed) { skipped += 1; continue; }
+        if (!claimed) { skipped += 1; return; }
         await fn.send(pass, doc, go)
             .then(() => { sent += 1; })
             .catch(err => console.warn('[REMINDERS] pass', doc.id, err.message));
-    }
+    };
+    for (let i = 0; i < snap.docs.length && Date.now() < deadline; i += AT_ONCE) await Promise.all(snap.docs.slice(i, i + AT_ONCE).map(one));
     return { sent, skipped };
 };
 
@@ -63,8 +79,8 @@ const basics = (pass, doc) => {
     const ref = pass.qrCode || pass.ref || doc.id;
     const ev = pass.event || {};
     return {
-        data: { name: pass.holderName, eventName: ev.title || pass.campaignTitle, venue: [ev.venue, ev.city].filter(Boolean).join(', '), ref, passUrl: passUrl(ref), image: ev.image },
-        opts: { to: { phone: pass.holderPhone, name: pass.holderName }, ref: { collection: 'passes', id: doc.id } },
+        data: { name: pass.holderName, eventName: ev.title || pass.campaignTitle, venue: [ev.venue, ev.city].filter(Boolean).join(', '), date: ev.date, mapUrl: ev.mapUrl, mode: pass.mode || '', trip: Boolean(ev.trip), ref, passUrl: passUrl(ref), image: ev.image },
+        opts: { to: { email: pass.holderEmail, phone: pass.holderPhone, name: pass.holderName }, ref: { collection: 'passes', id: doc.id } },
     };
 };
 
@@ -78,7 +94,7 @@ export const runEventReminders = async ({ db = getDb(), now = Date.now(), deadli
         wants: async (pass) => !(cutoffLive && await cutoffOf(pass)),
         send: (pass, doc) => {
             const { data, opts } = basics(pass, doc);
-            return send('event-reminder', pass.holderUid || null, { ...data, doors: pass.event?.time || '' }, opts);
+            return tell(send, 'event-reminder', pass.holderUid || null, { ...data, doors: pass.event?.time || '' }, opts);
         },
     });
 
@@ -88,7 +104,7 @@ export const runEventReminders = async ({ db = getDb(), now = Date.now(), deadli
             wants: (pass) => cutoffOf(pass),
             send: (pass, doc, entryUntil) => {
                 const { data, opts } = basics(pass, doc);
-                return send('guestlist-entry-cutoff', pass.holderUid || null, { ...data, entryUntil }, opts);
+                return tell(send, 'guestlist-entry-cutoff', pass.holderUid || null, { ...data, entryUntil }, opts);
             },
         });
     }

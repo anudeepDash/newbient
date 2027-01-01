@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { askConfirm } from '../../ui/askConfirm';
-import { notifyEvent } from '../../../lib/mailApi';
 import { Link } from 'react-router-dom';
 import ExternalLink from '../../../icons/external-link';
 import Edit from '../../../icons/edit';
@@ -107,12 +106,10 @@ const InvoiceDetailPanel = ({ invoiceId, onClose, canManage, onRecordPayment, on
                             invoice={invoice}
                             onApprove={async () => {
                                 await useStore.getState().approveInvoiceClaim(invoice.id);
-                                if (invoice.paymentClaim?.email) await notifyEvent('payment-approved', { invoiceId: invoice.id });
                                 addToast('The invoice is now marked as paid.', 'success', { title: 'Payment confirmed' });
                             }}
                             onDecline={async () => {
                                 await useStore.getState().declineInvoiceClaim(invoice.id);
-                                if (invoice.paymentClaim?.email) await notifyEvent('payment-declined', { invoiceId: invoice.id });
                                 addToast('The invoice is back to unpaid.', 'info', { title: 'Payment claim declined' });
                             }}
                         />
