@@ -49,15 +49,15 @@ describe('days and times', () => {
         expect(groupByDay(list, now).map(g => [g.id, g.items.map(n => n.id)])).toEqual([['today', [1, 2]], ['yesterday', [3]], ['week', [4]], ['earlier', [5, 6]]]);
     });
     it('says when, as short as the day allows', () => {
-        expect(whenText(list[0], now)).toBe('5 min ago');
-        expect(whenText(list[1], now)).toBe('14 hr ago');
+        expect(whenText(list[0], now)).toBe('5m');
+        expect(whenText(list[1], now)).toBe('14h');
         expect(whenText(list[2], now)).toMatch(/^11:50\s?pm$/i);
         expect(whenText(list[3], now)).toBe('Monday');
         expect(whenText(list[4], now)).toBe('12 Dec 2026');
         expect(whenText(list[5], now)).toBe('');
     });
     it('treats a clock slightly ahead as now', () => {
-        expect(whenText({ createdAt: at(2027, 0, 1, 15, 2) }, now)).toBe('Just now');
+        expect(whenText({ createdAt: at(2027, 0, 1, 15, 2) }, now)).toBe('Now');
     });
 });
 
