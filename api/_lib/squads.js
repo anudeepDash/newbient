@@ -36,7 +36,7 @@ const showOf = async (db, kind, id) => {
     if (kind === 'show') {
         const snap = await db.collection('show_listings').doc(id).get();
         const l = snap.exists ? snap.data() : null;
-        if (!l || l.status !== 'live') return null;
+        if (!l || !['live', 'over'].includes(l.status)) return null;
         return { title: l.title, image: l.image || '', date: l.date, time: l.time || '', venue: l.venue || '', city: l.city || '', day: lastDay(l), path: `/shows/${id}` };
     }
     if (kind === 'event') {

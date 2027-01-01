@@ -37,7 +37,7 @@ const gather = async (db, { now, today, tomorrow }) => {
     const [tasks, programs, shows] = await Promise.all([
         db.collection('campus_tasks').where('status', '==', 'live').limit(200).get(),
         db.collection('campus_programs').where('status', '==', 'live').limit(100).get(),
-        db.collection('show_listings').where('status', '==', 'live').limit(600).get(),
+        db.collection('show_listings').where('status', '==', 'live').limit(2000).get(),
     ]);
     const at = (d) => Date.parse(d.liveAt || d.updatedAt || '') || 0;
     const settled = (d) => now - at(d) >= SETTLE_MS;

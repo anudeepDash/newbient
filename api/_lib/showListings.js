@@ -14,6 +14,7 @@
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
  *   POST /api/forms?type=shows&action=taste             { opened } | { on } | { told } | { forget }: what Home learns (showTaste.js)
  *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, details, artists, songs, saved artists, save, status, delete
+ *   POST /api/forms?type=shows&action=auto-import       the weekly list sending itself, with its own key (showAuto.js)
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
  * Collections, written only here: show_listings; show_taps (one doc per show per
@@ -28,9 +29,11 @@ import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from 
 import { savePicture } from './media.js';
 import { readStudentPrice, studentPriceOn } from '../../src/lib/campus.js';
 import { fillFromSaved, listSaved, loadSaved, rememberArtists, removeSaved, saveArtist } from './savedArtists.js';
+import { autoIsOn, dropKey, goneLive, isSure, keyWorks, makeKey, noteRun, readAuto, saveAuto } from './showAuto.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
 const LISTINGS = 'show_listings';
+// 'over' is set only by closePastShows, once a show's last day has passed.
 const STATUSES = ['draft', 'live', 'hidden'];
 export const TAP_SOURCES = ['explore', 'show', 'home', 'whatsapp', 'instagram', 'creator', 'email', 'link'];
 
@@ -124,7 +127,7 @@ const publicListing = (id, l) => ({
 });
 
 export const liveListings = async (db, today = istDate()) => {
-    const snap = await db.collection(LISTINGS).where('status', '==', 'live').limit(600).get();
+    const snap = await db.collection(LISTINGS).where('status', '==', 'live').limit(2000).get();
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(l => l.date && lastDay(l) >= today)
         .sort((a, b) => a.date.localeCompare(b.date))
@@ -140,9 +143,12 @@ export const fullListing = (id, l) => ({
 
 const oneListing = async (db, id) => {
     const snap = await db.collection(LISTINGS).doc(str(id, 60) || '-').get();
-    if (!snap.exists || snap.data().status !== 'live') throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
+    if (!isOut(snap.data())) throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
     return { show: fullListing(snap.id, snap.data()) };
 };
+
+const isOver = (l) => Boolean(l.date) && lastDay(l) < istDate();
+const isOut = (l) => l?.status === 'live' && !isOver(l);
 
 const CODE = 'abcdefghjkmnpqrstuvwxyz23456789';
 const makeCode = () => Array.from({ length: 6 }, () => CODE[crypto.randomInt(0, CODE.length)]).join('');
@@ -151,8 +157,8 @@ const dedupeKey = (l) => `${l.title.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${
 // ── staff ────────────────────────────────────────────────────────────────────
 
 const adminList = async (db) => {
-    const snap = await db.collection(LISTINGS).orderBy('date', 'desc').limit(600).get();
-    return { shows: snap.docs.map(d => ({ id: d.id, ...d.data() })), today: istDate() };
+    const [snap, auto] = await Promise.all([db.collection(LISTINGS).orderBy('date', 'desc').limit(2000).get(), readAuto(db)]);
+    return { auto, shows: snap.docs.map(d => ({ id: d.id, ...d.data() })), today: istDate() };
 };
 
 /*
@@ -252,6 +258,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) =>
     const publish = body.publish === true;
     const missing = missingToPublish(l);
     if (publish && missing.length) throw new ShowError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
+    if (publish && isOver(l)) throw new ShowError('VALIDATION', 'Its date has passed. Change the date to publish it.');
     const id = str(body.id, 60);
     const ref = id ? db.collection(LISTINGS).doc(id) : db.collection(LISTINGS).doc();
     const before = id ? await ref.get() : null;
@@ -281,7 +288,7 @@ const adminSave = async (db, body, { staffEmail, banner = copyBanner, send }) =>
         songsAt: old.songsAt || null,
         artistsAt: old.artistsAt || null,
         dedupe: key,
-        status: publish ? 'live' : old.status || 'draft',
+        status: publish ? 'live' : old.status === 'over' ? 'draft' : old.status || 'draft',
         // A person has just looked at it: whatever the checks flagged is settled.
         flags: [],
         check: null,
@@ -310,6 +317,7 @@ const adminStatus = async (db, body, { staffEmail }) => {
     if (!STATUSES.includes(body.status)) throw new ShowError('VALIDATION', 'Unknown status.');
     const l = snap.data();
     if (body.status === 'live') {
+        if (isOver(l)) throw new ShowError('VALIDATION', 'Its date has passed. Change the date to publish it.');
         const missing = missingToPublish(l);
         if (missing.length) throw new ShowError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
     }
@@ -345,12 +353,16 @@ export const compareWithPage = (l, page) => {
     return { ...withDetails({ ...l, ...filled }, read), ...price, platform: l.platform || platformOf(l.ticketUrl), link: 'ok', soldOut: show.soldOut ?? l.soldOut === true, check: flags.length ? 'differs' : 'match', flags };
 };
 
+/* A draft from a list, never edited by a person (that clears check), whose ticket page now agrees. */
+const canGoLive = (was, next, read) => was.status === 'draft' && was.source === 'claude' && Boolean(was.check) && isSure(next, read);
+
 /*
  * A show that's already here, from a list whose ticket pages were read on the
  * team's computer: its page fills in, and price, sold out and changes follow as in
- * the daily check. A draft is compared again. Its status never changes.
+ * the daily check. A draft is compared again, and goes live if publishing by itself
+ * is on and it's now a sure match (never one a person has edited).
  */
-const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
+const refreshListing = async (db, ref, page, { staffEmail, banner, sent, auto }) => {
     const first = (await ref.get()).data();
     // Spotify pages named in the list, for artists who don't have one yet.
     const links = new Map((sent.artists || []).filter(a => a.spotify).map(a => [artistKey(a.name), a.spotify]));
@@ -365,19 +377,25 @@ const refreshListing = async (db, ref, page, { staffEmail, banner, sent }) => {
         if (!l) return null;
         const seen = !page ? l : l.status === 'draft' ? compareWithPage(l, page) : { ...withDetails(l, read), ...checkAgainst(l, page) };
         const next = { ...withSaved(linked(filled(seen)), saved), image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+        if (auto && canGoLive(l, next, read)) Object.assign(next, goneLive());
         tx.set(ref, next);
         return { id: ref.id, ...next };
     });
 };
 
-/* A few shows from Claude's list (src/lib/showList.js), always as drafts. The admin sends them in small groups. */
+/*
+ * A few shows from Claude's list (src/lib/showList.js). Drafts, except sure matches
+ * when publishing by itself is on (showAuto.js). Sent in small groups.
+ */
 const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
     const sent = (Array.isArray(body.shows) ? body.shows : []).slice(0, 10).map(b => ({ l: { ...readListing(b), ticketTypes: ticketTypes(b?.ticketTypes) }, given: givenPage(b?.page, https(b?.ticketUrl)), only: b?.detailsOnly === true })).filter(x => x.l.title && x.l.ticketUrl);
     const list = sent.map(x => x.l);
     if (!list.length) throw new ShowError('VALIDATION', 'There’s nothing to add.');
     const today = istDate();
+    const auto = await autoIsOn(db);
     const added = [];
     const updated = [];
+    const wentLive = [];
     const skipped = [];
     const banners = [];
     const ours = new Set((await db.collection('upcoming_events').where('isTicketed', '==', true).get()).docs
@@ -393,12 +411,14 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
         if (ours.has(dedupeKey(l))) { skip('Newbi sells this one itself'); continue; }
         const [byKey, byLink] = await Promise.all([
             l.date ? db.collection(LISTINGS).where('dedupe', '==', dedupeKey(l)).limit(1).get() : { empty: true },
-            db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(1).get(),
+            db.collection(LISTINGS).where('ticketUrl', '==', l.ticketUrl).limit(20).get(),
         ]);
-        const here = byLink.empty ? null : byLink.docs[0];
+        // One ticket page can be used again for the next date. A show from it that's over doesn't stand in the way; a hidden one does.
+        const here = byLink.docs.find(d => !isOver(d.data())) || byLink.docs.find(d => d.data().status === 'hidden') || null;
         if (here && (sent[i].given || raw.artists.some(a => a.spotify) || ['address', 'endTime', 'know', 'ticketTypes'].some(k => raw[k]?.length) || Object.keys(raw.info).length) && here.data().status !== 'hidden') {
-            const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner, sent: raw });
+            const show = await refreshListing(db, here.ref, sent[i].given, { staffEmail, banner, sent: raw, auto });
             if (show) updated.push(show);
+            if (show?.status === 'live' && here.data().status === 'draft') wentLive.push(show);
             continue;
         }
         if (!byKey.empty || here) { skip(here?.data().status === 'hidden' ? 'you’ve hidden it' : 'it’s already here'); continue; }
@@ -406,8 +426,10 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
         const now = nowIso();
         const ref = db.collection(LISTINGS).doc();
         const show = { ...l, link: l.link || 'ok', dedupe: dedupeKey(l), status: 'draft', source: 'claude', checkedAt: null, go: makeCode(), going: 0, taps: 0, createdAt: now, createdBy: staffEmail, updatedAt: now, updatedBy: staffEmail };
+        if (auto && isSure(show, readPage(pages[i], l.ticketUrl))) Object.assign(show, goneLive());
         await ref.set(show);
         added.push({ id: ref.id, ...show });
+        if (show.status === 'live') wentLive.push(added.at(-1));
         // The page's own banner first, then the one Claude saw there.
         banners.push({ ref, show: added.at(-1), from: [...new Set([readPage(pages[i], l.ticketUrl).banner, raw.image])].filter(Boolean) });
     }
@@ -418,12 +440,13 @@ const adminImport = async (db, body, { staffEmail, reader = fetchPage, banner = 
             if (image) { await ref.update({ image }); show.image = image; return; }
         }
     }));
-    return { added, updated, skipped };
+    return { added, updated, skipped, wentLive };
 };
 
 /* Looks at the ticket pages of a few drafts again: for ones we couldn't read before, or after a page changed. */
 const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = copyBanner }) => {
     const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(id => str(id, 60)).filter(Boolean))].slice(0, 10);
+    const auto = await autoIsOn(db);
     const shows = await Promise.all(ids.map(async (id) => {
         const ref = db.collection(LISTINGS).doc(id);
         const first = (await ref.get()).data();
@@ -440,6 +463,7 @@ const adminCheck = async (db, body, { staffEmail, reader = fetchPage, banner = c
             // Not getting through this time doesn't undo what an earlier look found.
             if (seen.check === 'unread' && l.check) return { id, ...l };
             const next = { ...seen, image: l.image || image, dedupe: dedupeKey(seen), updatedAt: nowIso(), updatedBy: staffEmail };
+            if (auto && canGoLive(l, next, readPage(page, l.ticketUrl))) Object.assign(next, goneLive());
             tx.set(ref, next);
             return { id, ...next };
         });
@@ -548,13 +572,27 @@ const adminTaps = async (db, body) => {
     return { days: days.slice(0, 30).map(d => ({ day: d.day, total: d.total })), by, creators };
 };
 
-const ADMIN = { 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-keep': adminSavedKeep, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const adminAuto = (db, body, { staffEmail }) => saveAuto(db, body, staffEmail);
+const adminAutoKey = (db, body, { staffEmail }) => (body.remove === true ? dropKey(db) : makeKey(db, staffEmail));
+
+/* The weekly list, sent by the computer that made it. Its key opens this and nothing else. */
+const autoImport = async (db, key, body, deps) => {
+    if (!(await keyWorks(db, key))) throw new ShowError('KEY', 'That key doesn’t work. Make a new one in Listed shows → Automatic.', 401);
+    const { added, updated, skipped, wentLive } = await adminImport(db, body, { ...deps, staffEmail: 'Weekly list' });
+    const waiting = added.filter(s => s.status === 'draft');
+    const filled = updated.filter(s => !wentLive.includes(s));
+    await noteRun(db, body.run, { live: wentLive.length, waiting: waiting.length, updated: filled.length, skipped: skipped.length });
+    const why = (s) => (s.flags?.length ? s.flags.join('. ') : s.check === 'unread' ? 'its ticket page couldn’t be read' : missingToPublish(s).length ? `it still needs ${missingToPublish(s).join(', ')}` : s.soldOut ? 'it’s sold out' : 'it needs a look');
+    return { live: wentLive.map(s => s.title), waiting: waiting.map(s => ({ title: s.title, why: why(s) })), updated: filled.map(s => s.title), skipped };
+};
+
+const ADMIN = { 'admin-auto': adminAuto, 'admin-auto-key': adminAutoKey, 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-keep': adminSavedKeep, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 
 const requireLive = async (tx, ref) => {
     const snap = await tx.get(ref);
-    if (!snap.exists || snap.data().status !== 'live') throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
+    if (!isOut(snap.data())) throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
     return snap.data();
 };
 
@@ -594,7 +632,7 @@ export const setReminder = async (db, { id, on }, uid) => {
 export const creatorLink = async (db, { id }, uid) => {
     const show = str(id, 60) || '-';
     const [listing, creator] = await Promise.all([db.collection(LISTINGS).doc(show).get(), db.collection('creators').doc(uid).get()]);
-    if (!listing.exists || listing.data().status !== 'live') throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
+    if (!isOut(listing.data())) throw new ShowError('NOT_FOUND', 'This show isn’t listed any more.', 404);
     if (creator.data()?.profileStatus !== 'approved') throw new ShowError('FORBIDDEN', 'Only approved creators have their own links.', 403);
     const ref = db.collection('show_links').doc(`${show}_${uid}`);
     const link = await db.runTransaction(async (tx) => {
@@ -668,6 +706,9 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff, reade
             return res.status(200).json({ success: true, ...one });
         }
         res.setHeader('Cache-Control', 'private, no-store');
+        if (action === 'auto-import' && req.method === 'POST') {
+            return res.status(200).json({ success: true, ...(await autoImport(db, req.headers?.['x-newbi-list-key'], req.body || {}, { ...(reader ? { reader } : {}), ...(banner ? { banner } : {}) })) });
+        }
         const verifyToken = verify || (await import('./auth.js')).verifyToken;
         const user = await verifyToken(req);
         if (!user) throw new ShowError('SIGN_IN', 'Sign in first.', 401);
@@ -716,7 +757,7 @@ export const handleGo = async (req, res, { db = getDb() } = {}) => {
         if (!/^[a-z0-9]{4,12}$/.test(code)) return leave(home);
         const snap = await db.collection(LISTINGS).where('go', '==', code).limit(1).get();
         const doc = snap.docs[0];
-        if (!doc || doc.data().status !== 'live' || !isTicketLink(doc.data().ticketUrl)) return leave(home);
+        if (!doc || !isOut(doc.data()) || !isTicketLink(doc.data().ticketUrl)) return leave(home);
         if (!BOT.test(String(req.headers['user-agent'] || ''))) {
             const by = /^[a-z0-9]{6}$/.test(String(req.query?.by || '')) ? req.query.by : '';
             const mine = by && (await db.collection('show_links').where('code', '==', by).limit(1).get()).docs.find(d => d.data().show === doc.id);
@@ -733,6 +774,17 @@ export const handleGo = async (req, res, { db = getDb() } = {}) => {
         console.error('[go]', e.message);
         return leave(home);
     }
+};
+
+/* Live shows whose last day has passed come off. They stay in the admin under "Over". Run with every sweep of the mail worker. */
+export const closePastShows = async (db) => {
+    const past = (await db.collection(LISTINGS).where('status', '==', 'live').limit(2000).get()).docs.filter(d => isOver(d.data()));
+    await Promise.all(past.map(d => db.runTransaction(async (tx) => {
+        const l = (await tx.get(d.ref)).data();
+        // Its date may have been changed just now.
+        if (l?.status === 'live' && isOver(l)) tx.update(d.ref, { status: 'over', flags: [], overAt: nowIso() });
+    })));
+    return { closed: past.length };
 };
 
 // ── the daily check ──────────────────────────────────────────────────────────
@@ -758,7 +810,7 @@ export const checkAgainst = (l, page, now = nowIso()) => {
 
 export const runShowChecks = async (db, { deadline = Date.now() + 10000, reader = fetchPage } = {}) => {
     const today = istDate();
-    const snap = await db.collection(LISTINGS).where('status', '==', 'live').limit(600).get();
+    const snap = await db.collection(LISTINGS).where('status', '==', 'live').limit(2000).get();
     // The ones looked at longest ago first; each at most once a day.
     const due = snap.docs.filter(d => { const l = d.data(); return lastDay(l) >= today && istDate(new Date(l.triedAt || 0)) < today; })
         .sort((a, b) => String(a.data().triedAt || '').localeCompare(String(b.data().triedAt || '')));

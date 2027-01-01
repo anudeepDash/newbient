@@ -86,7 +86,7 @@ const dayOf = (v) => (typeof v?.toDate === 'function' ? v.toDate().toISOString()
 
 export const weekendShows = async (db, { from, to }) => {
     const [listed, events] = await Promise.all([
-        db.collection('show_listings').where('status', '==', 'live').limit(600).get(),
+        db.collection('show_listings').where('status', '==', 'live').limit(2000).get(),
         db.collection('upcoming_events').where('isTicketed', '==', true).get(),
     ]);
     const shows = [];

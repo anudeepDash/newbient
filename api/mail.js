@@ -17,7 +17,7 @@ import { runTaskReminders } from './_lib/taskReminders.js';
 import { runPostsOpen } from './_lib/postsOpen.js';
 import { runWaitlists } from './_lib/waitlistSweep.js';
 import { runTripSweeps } from './_lib/trips.js';
-import { runShowChecks, runShowReminders } from './_lib/showListings.js';
+import { closePastShows, runShowChecks, runShowReminders } from './_lib/showListings.js';
 import { ringTeam, runCampusCleanup } from './_lib/campus.js';
 import { runCampusNews } from './_lib/campusNews.js';
 import { runCampaignFeedback, runPendingEmails as runFeedbackEmails } from './_lib/campaignFeedback.js';
@@ -157,6 +157,8 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     if (sweeps) await runWaitlists().catch(e => console.error('[MAIL] waitlists failed:', e.message));
     // Shows sold elsewhere: tomorrow's, for people who asked to be reminded.
     if (sweeps) await runShowReminders(getDb(), { deadline: Date.now() + 8000 }).catch(e => console.error('[MAIL] show reminders failed:', e.message));
+    // Shows sold elsewhere: ones whose date has passed come off.
+    if (sweeps) await closePastShows(getDb()).catch(e => console.error('[MAIL] past shows failed:', e.message));
     // Shows sold elsewhere: is each ticket page still there, and does it still say the same?
     if (sweeps) await runShowChecks(getDb(), { deadline: Date.now() + 6000 }).catch(e => console.error('[MAIL] show checks failed:', e.message));
     // Student ID photos nobody checked in time are deleted.

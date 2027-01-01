@@ -8,7 +8,8 @@ import { SHOW_TYPES, isTicketLink, platformOf } from './showListings.js';
  * server compares it with its ticket page, and a person publishes it.
  */
 
-export const MAX_SHOWS = 60;
+// Only a guard against a runaway file: lists are sent to the server a few shows at a time.
+export const MAX_SHOWS = 1000;
 
 const EXAMPLE = {
     title: 'Name of the show', type: 'Indie', date: '2027-02-13', endDate: '', time: '20:00', endTime: '23:00', gates: '19:00', venue: 'Venue name', address: 'Street, area, city and pincode', city: 'Delhi',
@@ -35,9 +36,9 @@ How to work:
 - know is up to 8 short facts worth knowing before going (ID, re-entry, food, what's not allowed), in your own words and only if the ticket page says so.
 - Don't copy descriptions. I don't need them.
 - One entry per show. A festival over several days is one entry with endDate.
-- At most ${MAX_SHOWS} shows, the biggest first.${have.length ? `\n- Skip these, I already have them: ${have.slice(0, 80).join('; ')}.` : ''}
+- List every show you can confirm, the biggest first. If it's too long for one reply, give it to me as a .json file.${have.length ? `\n- Skip these, I already have them: ${have.slice(0, 300).join('; ')}.` : ''}
 
-Reply with one JSON code block and nothing else: a list of entries shaped exactly like this.
+Reply with one JSON code block (or that one file) and nothing else: a list of entries shaped exactly like this.
 
 ${JSON.stringify([EXAMPLE], null, 2)}
 

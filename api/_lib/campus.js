@@ -414,7 +414,7 @@ const home = async (db, uid, { today }) => {
     const [tasks, entries, shows, claims, taken, programs, asked] = await Promise.all([
         db.collection(TASKS).where('status', '==', 'live').limit(200).get(),
         db.collection(ENTRIES).where('uid', '==', uid).limit(300).get(),
-        db.collection('show_listings').where('status', '==', 'live').limit(600).get(),
+        db.collection('show_listings').where('status', '==', 'live').limit(2000).get(),
         db.collection('campus_claims').where('uid', '==', uid).limit(300).get(),
         db.collection('campus_prices').limit(600).get(),
         db.collection(PROGRAMS).where('status', '==', 'live').limit(100).get(),
