@@ -65,8 +65,35 @@ const linkTo = (v, ok) => {
         return ok(u.hostname.toLowerCase().replace(/^(www|m)\./, ''), u.pathname) ? u.toString() : '';
     } catch { return ''; }
 };
-const linkedin = (v) => linkTo(v, (h, p) => /(^|\.)linkedin\.com$/.test(h) && /^\/(in|pub)\/[^/]+/.test(p));
-const youtube = (v) => linkTo(v, (h, p) => (h === 'youtube.com' && p.length > 1) || h === 'youtu.be');
+/*
+ * The part that never changes stands in front of the box ("@", "linkedin.com/in/"), so they type
+ * only their own name and it always makes a working link. A whole link pasted in is cut down to it.
+ */
+const IN = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([^/?#\s]+).*$/i;
+const TUBE = /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/@([^/?#\s]+).*$/i;
+const at = (v) => String(v ?? '').trim().replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\/([^/?#\s]+).*$/i, '$3').replace(/^@+/, '');
+const plainName = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+export const PREFIX = {
+    whatsapp: { text: '+91', cut: v => String(v ?? '').replace(/^\s*\+91[\s-]*/, '') },
+    instagram: { text: '@', cut: at },
+    linkedin: { text: 'linkedin.com/in/', cut: v => plainName(String(v ?? '').trim().replace(IN, '$1')).replace(/^\/+|\/+$/g, '') },
+    youtube: { text: 'youtube.com/@', cut: v => plainName(String(v ?? '').trim().replace(TUBE, '$1')).replace(/^@+/, '') },
+    collegeInstagram: { text: '@', cut: at },
+};
+/* A link of another kind, or another country's number, is shown whole, without the part in front. */
+export const prefixFor = (id, v) => (PREFIX[id] && !/^\s*(https?:|\+)/i.test(String(v ?? '')) ? PREFIX[id].text : '');
+export const cutDown = (id, v) => (PREFIX[id] ? PREFIX[id].cut(v) : v);
+
+const linkedin = (v) => {
+    const name = PREFIX.linkedin.cut(v);
+    if (/^[\p{L}\p{M}\p{N}_-]{3,100}$/u.test(name)) return `https://www.linkedin.com/in/${encodeURIComponent(name)}`;
+    return linkTo(v, (h, p) => /(^|\.)linkedin\.com$/.test(h) && /^\/pub\/[^/]+/.test(p));
+};
+const youtube = (v) => {
+    const name = PREFIX.youtube.cut(v);
+    if (/^[\p{L}\p{M}\p{N}_.·-]{3,60}$/u.test(name)) return `https://www.youtube.com/@${encodeURIComponent(name)}`;
+    return linkTo(v, (h, p) => (h === 'youtube.com' && p.length > 1) || h === 'youtu.be');
+};
 const maps = (v) => linkTo(v, (h, p) => h === 'maps.app.goo.gl' || (h === 'goo.gl' && p.startsWith('/maps')) || h === 'g.co' || /^maps\.google\.[a-z.]{2,6}$/.test(h) || (/^google\.[a-z.]{2,6}$/.test(h) && p.startsWith('/maps')) || h === 'share.google');
 
 const READ = {
@@ -75,8 +102,8 @@ const READ = {
     year: [v => (STUDY_YEARS.includes(v) ? v : ''), 'Pick your year.'],
     instagram: [instagramName, 'That doesn’t look like an Instagram name.'],
     followers: [v => (FOLLOWERS.some(f => f.id === String(v)) ? String(v) : ''), 'Pick the closest one.'],
-    linkedin: [linkedin, 'Paste your LinkedIn profile link, like linkedin.com/in/yourname.'],
-    youtube: [youtube, 'Paste your YouTube channel link.'],
+    linkedin: [linkedin, 'That doesn’t look like a LinkedIn name. Open your profile and copy its link here.'],
+    youtube: [youtube, 'That doesn’t look like a channel. Copy its link here.'],
     collegeAddress: [v => line(v, 300), ''],
     collegeMap: [maps, 'Paste the link from Google Maps: open your college there, tap Share, copy it.'],
     collegeInstagram: [instagramName, 'That doesn’t look like an Instagram name.'],
@@ -100,5 +127,12 @@ export const readProfile = (b = {}, needs = []) => {
 };
 /* Only what can still be required: an old programme may list something no longer asked. */
 export const missingFrom = (profile, needs = []) => needs.filter(id => NEEDS.includes(id) && !profile?.[id]);
+/* Where an answer leads: the profile itself. '' when there's nowhere to go, or it isn't right yet. */
+export const profileLink = (id, v) => {
+    const value = v ? readProfile({ [id]: v }).profile[id] : '';
+    if (!value) return '';
+    if (id === 'instagram' || id === 'collegeInstagram') return `https://www.instagram.com/${encodeURIComponent(value)}/`;
+    return id === 'linkedin' || id === 'youtube' ? value : '';
+};
 /* Where a college is: the link they gave, or a search for it. */
 export const mapOf = (profile, college = '') => profile?.collegeMap || (profile?.collegeAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([college, profile.collegeAddress].filter(Boolean).join(', '))}` : '');

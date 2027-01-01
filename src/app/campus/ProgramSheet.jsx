@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ArrowLeft from '../../icons/arrow-left';
-import { Button, INPUT, Sheet } from '../../components/app';
+import { Button, Sheet } from '../../components/app';
 import { missingFrom } from '../../lib/campusProfile';
 import { kindOf, programWords } from '../../lib/campusRoles';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { useConfirm } from './ConfirmSheet';
-import DetailsForm, { useDetails } from './DetailsForm';
+import DetailsForm, { FIELD, useDetails } from './DetailsForm';
 import { BrandLogo } from './parts';
 import ProgramBody, { programFacts } from './ProgramBody';
 import SheetHero, { Standing } from './SheetHero';
@@ -16,10 +16,10 @@ import { reloadHome, setProgram, useCampus } from './useCampus';
 const WHY_MIN = 20;
 
 const Words = ({ label, hint, value, onChange, autoFocus }) => (
-    <label className="block space-y-1.5">
-        <span className="block font-heading text-[18px] font-extrabold leading-snug tracking-[-0.02em]">{label}</span>
-        <textarea autoFocus={autoFocus} rows={4} maxLength={600} value={value} onChange={e => onChange(e.target.value)} className={cn(INPUT, 'block resize-y px-4 py-3 leading-relaxed')} />
-        {hint && <span className="block px-1 text-[13px] text-gray-600 dark:text-zinc-400">{hint}</span>}
+    <label className="block text-black">
+        <span className="block font-heading text-[22px] font-extrabold leading-[1.1] tracking-[-0.03em]">{label}</span>
+        <textarea autoFocus={autoFocus} rows={4} maxLength={600} value={value} onChange={e => onChange(e.target.value)} className={cn(FIELD, 'mt-3 block resize-y px-4 py-3 leading-snug focus:shadow-[4px_4px_0_#000]')} />
+        {hint && <span className="mt-2 block text-[14px] font-medium">{hint}</span>}
     </label>
 );
 
@@ -116,7 +116,7 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
                 />
             )}
             {applying ? (
-                <div className="px-5 pb-6 pt-4 sm:px-8">
+                <div className="px-4 pb-6 pt-4 sm:px-8">
                     <Progress at={step === 'why' ? steps : details.at + 1} of={steps} onBack={back} />
                     <div className="mt-4 flex items-center gap-3 pr-12">
                         <BrandLogo src={p.logo} name={p.brand} className="h-11 w-11 rounded-xl" />
@@ -124,14 +124,15 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
                     </div>
                     {step === 'details' ? (
                         <>
-                            <h2 className="mb-4 mt-3 font-heading text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em]">{details.ids.some(id => id.startsWith('college')) && !details.ids.some(id => !id.startsWith('college')) ? t('Your college') : t('A bit about you')}</h2>
-                            <DetailsForm form={details} />
+                            <div className="mt-4"><DetailsForm form={details} /></div>
                             {details.at === 0 && <p className="mt-4 text-[13px] text-gray-600 dark:text-zinc-400">{t('Saved for next time, so you only do this once.')}</p>}
                         </>
                     ) : (
                         <div className="mt-4 space-y-5">
+                            <section className="space-y-6 rounded-[1.75rem] bg-[#ff8fbd] p-4 sm:p-6">
                             <Words autoFocus label={t('Why you?')} hint={why.trim() && short ? t('A little more: {n} letters to go.', { n: short }) : t('Two or three lines is plenty.')} value={why} onChange={setWhy} />
                             {p.ask && <Words label={p.ask} value={answer} onChange={setAnswer} />}
+                            </section>
                             <p className="text-[13px] text-gray-600 dark:text-zinc-400">{t('Our team reads this with your student profile and contact details to choose.')}</p>
                             {error && <p role="alert" className="text-[14px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
                         </div>

@@ -45,7 +45,7 @@ const ProgramPhone = ({ form, part, onPart }) => {
         return (
             <Phone key="ask" part={part} onPart={onPart} parts={parts} footer={<AppButton size="lg" className="w-full">Send my application</AppButton>}>
                 <div className="space-y-6 px-5 pb-6 pt-12">
-                    {f.needs.length > 0 && <Part title="A bit about you"><DetailRows ids={f.needs} /><p className="mt-3 text-[13px] text-gray-600 dark:text-zinc-400">In short steps, and only what their profile doesn’t have yet.</p></Part>}
+                    {f.needs.length > 0 && <section><DetailRows title="A bit about you" ids={f.needs} /><p className="mt-3 text-[13px] text-gray-600 dark:text-zinc-400">In short steps, and only what their profile doesn’t have yet.</p></section>}
                     <Part title="Why you?"><Box label="" tall /></Part>
                     {f.ask && <Part title={f.ask}><Box label="" tall /></Part>}
                 </div>
