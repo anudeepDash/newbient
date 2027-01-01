@@ -1,4 +1,4 @@
-import { firstName } from '../layout.js';
+import { hi } from './shared.js';
 
 /**
  * Sent only when the team asks, from the admin's Creators (bulk → "Ask to add
@@ -12,11 +12,13 @@ export default (data = {}, ctx = {}) => {
         kind: 'transactional',
         subject: 'One quick thing for your Newbi creator profile',
         preheader: 'Add your gender in one tap, so we can match you to the right campaigns.',
-        eyebrow: 'Newbi Creators',
-        title: 'Add your gender to your profile',
+        client: 'Creators',
+        before: hi(data.name),
+        title: 'Add your gender to your profile.',
+        word: 'gender',
         blocks: [
-            { p: `Hi ${firstName(data.name, 'there')}, some brands brief campaigns for a mix of creators, or only for women or only for men. To match you to the right ones, we now ask creators for their gender.` },
-            { p: 'It takes one tap on your creator dashboard. You can pick Female, Male, Non-binary or Prefer not to say.' },
+            { panel: { art: 'top-creators', big: 'It takes one tap', line: 'Female, Male, Non-binary or Prefer not to say' } },
+            { p: 'Some brands brief campaigns for a mix of creators, or only for women or only for men. To match you to the right ones, we now ask creators for their gender.' },
             { note: 'Only the Newbi team sees it, and we use it only to match you to campaigns. You can change it any time from your creator profile.' },
         ],
         cta: { label: 'Add my gender', url: `${app}/creator?ask=gender` },

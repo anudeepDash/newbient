@@ -90,7 +90,7 @@ describe('giving access', () => {
         const out = render('campaign-review-access', { campaignTitle: 'Launch', brand: 'Brand', reviewUrl: 'https://admin.newbi.live/admin/review/c1' }, { origin: 'https://www.newbi.live' });
         expect(out.subject).toMatch(/Launch/);
         expect(out.html).toContain('https://admin.newbi.live/admin/review/c1');
-        expect(out.text).toMatch(/Shortlist the creators/);
+        expect(out.text).toMatch(/choose the ones you like/);
         expect(out.kind).toBe('transactional');
     });
 

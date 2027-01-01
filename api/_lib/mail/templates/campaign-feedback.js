@@ -1,4 +1,4 @@
-import { firstName } from '../layout.js';
+import { hi, top } from './shared.js';
 
 /**
  * The day after a campaign's event: asks everyone who took part how it went,
@@ -12,13 +12,16 @@ export default (data = {}) => {
         kind: 'transactional',
         subject: `How was ${title}? Tell us in a minute`,
         preheader: 'A quick note on how it went, and a few lines for our site if you like.',
-        eyebrow: 'Campaign feedback',
-        title: `Thanks for being part of ${title}`,
-        hero: data.image ? { url: data.image, alt: title } : null,
+        client: 'Creators',
+        before: hi(data.name),
+        title: 'How was the campaign?',
+        word: 'campaign',
         blocks: [
-            { p: `Hi ${firstName(data.name)}, thank you for creating with Newbi on ${title}. We'd love to hear how it went for you: what worked, and what we should fix before the next one.` },
+            { panel: { ...top(data.image, title, 'top-rate'), label: 'Thank you for creating for', big: title } },
+            { p: 'We’d love to hear how it went for you: what worked, and what we should fix before the next one.' },
             {
-                steps: [
+                numbered: true,
+                lines: [
                     ['Rate the campaign', 'One tap, 1 to 5 stars.'],
                     ['Tell us what to keep and what to fix', 'Optional, as short as you like.'],
                     ['Add a testimonial', 'Optional. A few lines about working with Newbi. You choose if we can show it on our site, with your name or first name only.'],

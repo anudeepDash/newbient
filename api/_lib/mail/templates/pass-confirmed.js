@@ -1,4 +1,5 @@
 import { firstName, formatDate } from '../layout.js';
+import { bought, hi, top } from './shared.js';
 
 /**
  * A confirmed place: guestlist spot, RSVP, free ticket or a paid order the
@@ -60,19 +61,18 @@ export default (data = {}) => {
             kind: 'transactional',
             subject: `Your ${day ? `${day} ` : ''}pass for ${event}`,
             preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the gate again.',
-            eyebrow: day || 'Another day',
-            title: `Your ${day ? `${day} ` : ''}pass is ready`,
-            hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
+            before: hi(data.name),
+            title: `Your ${day ? `${day} ` : ''}pass is ready.`,
+            word: 'pass',
             blocks: [
+                { panel: { ...top(data.image, data.eventName, 'top-ticket'), label: [day, data.time].filter(Boolean).join(', '), big: data.eventName || 'Your event', line: data.newCode ? 'Show this new code at the gate' : 'Show the same code at the gate', qr: data.ref, code: data.ref, codeLabel: 'Pass code' } },
                 {
                     p: data.newCode
-                        ? `Hi ${firstName(data.name)}, here's a new pass${day ? ` for ${day}` : ''} of ${event}. Show its QR code at the gate to get in. Your earlier QR code no longer works, so use this one.`
-                        : `Hi ${firstName(data.name)}, your pass works again${day ? ` for ${day}` : ''} of ${event}. Show the same QR code at the gate to get in.`,
+                        ? `This is a new pass${day ? ` for ${day}` : ''}. Your earlier QR code no longer works, so use this one.`
+                        : `Your pass works again${day ? ` for ${day}` : ''}. It’s the same QR code as before.`,
                 },
-                { details: [['Event', data.eventName], ['Day', day], ['Time', data.time], ['Venue', data.venue], ['Tier', data.tier], ['Guests', Number(data.qty) > 1 ? data.qty : '']] },
+                { rows: [['Venue', data.venue], ['Tier', data.tier], ['Guests', Number(data.qty) > 1 ? data.qty : '']] },
                 data.mapUrl ? { button: { label: 'Get directions', url: data.mapUrl } } : null,
-                { qr: { value: data.ref, caption: 'Show this at the gate.' } },
-                { code: data.ref, label: 'Pass code' },
             ],
             cta: data.passUrl ? { label: 'Open my pass', url: data.passUrl } : null,
             reason: "You're getting this because you booked or registered with Newbi.",
@@ -83,16 +83,25 @@ export default (data = {}) => {
         kind: 'transactional',
         subject: rsvp ? `You're on the list: ${event}` : confirmation ? `Booking confirmed: ${event}` : `Your pass for ${event}`,
         preheader: rsvp ? `Your spot at ${event} is saved.` : confirmation ? `Your booking for ${event} is confirmed.` : `Your pass for ${event} is ready. Show the QR code at the gate.`,
-        eyebrow: rsvp ? 'Guestlist' : data.source === 'order' ? 'Tickets' : 'Guestlist',
-        title: rsvp ? "You're on the list" : confirmation ? 'Your booking is confirmed' : 'Your pass is ready',
-        hero: data.image ? { url: data.image, alt: data.eventName || '' } : null,
+        before: hi(data.name),
+        title: rsvp ? 'You’re on the list.' : confirmation ? 'Your booking is confirmed.' : 'Your pass is ready.',
+        word: rsvp ? 'list' : confirmation ? 'confirmed' : 'pass',
         blocks: [
-            { p: `Hi ${firstName(data.name)}, ${rsvp ? `your spot at ${event} is saved. Give your name at the door.` : confirmation ? `your booking for ${event} is confirmed. There's no QR code: give your name or the booking reference below at the entrance.` : paid ? `your payment for ${event} is verified and your tickets are ready.` : `your place at ${event} is confirmed.`}` },
-            { details: [['Event', data.eventName], ['Date', data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) })], ['Time', data.time], ['Venue', data.venue], ['Tier', data.tier], ['Guests', Number(data.qty) > 1 ? data.qty : ''], ['Coming with you', Array.isArray(data.guestNames) ? data.guestNames.filter(Boolean).join(', ') : ''], ['Payment ref', paid ? data.paymentRef : '']] },
+            {
+                panel: {
+                    ...top(data.image, data.eventName, rsvp ? 'top-list' : 'top-ticket'),
+                    label: [data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) }), data.time].filter(Boolean).join(', '),
+                    big: data.eventName || 'Your event',
+                    line: rsvp ? 'Give your name at the door' : confirmation ? 'Give your name or this reference at the entrance' : 'Show this at the gate',
+                    qr: noQr ? '' : data.ref,
+                    code: data.ref,
+                    codeLabel: rsvp ? 'Reference' : confirmation ? 'Booking reference' : 'Pass code',
+                },
+            },
+            { p: rsvp ? 'Your spot is saved. There’s no QR code or ticket to show.' : confirmation ? 'There’s no QR code for this booking, so there’s nothing to scan.' : paid ? 'Your payment is verified and your tickets are ready.' : '' },
+            { rows: [['Venue', data.venue], ['Tier', data.tier], ['Guests', Number(data.qty) > 1 ? data.qty : ''], ['Coming with you', Array.isArray(data.guestNames) ? data.guestNames.filter(Boolean).join(', ') : ''], ['Payment ref', paid ? data.paymentRef : '']] },
             data.mapUrl ? { button: { label: 'Get directions', url: data.mapUrl } } : null,
-            data.items && data.items.length ? { items: data.items, total: paid ? data.totalAmount : null, totalLabel: 'Total paid' } : null,
-            !noQr ? { qr: { value: data.ref, caption: 'Show this at the gate.' } } : null,
-            { code: data.ref, label: rsvp ? 'Reference' : confirmation ? 'Booking reference' : 'Pass code' },
+            data.items && data.items.length ? { title: 'Your order', ...bought(data.items, paid ? data.totalAmount : null, 'Total paid') } : null,
             noQr ? { note: "We'll let you know if anything about entry changes." } : null,
         ],
         cta: !rsvp && data.passUrl ? { label: 'Open my pass', url: data.passUrl } : null,

@@ -1,26 +1,28 @@
-import { firstName } from '../layout.js';
+import { hi, top } from './shared.js';
 
 const COPY = {
-    approved: { title: 'Submission approved', line: 'is approved. There is nothing else to do for this one.' },
-    rejected: { title: 'Submission not approved', line: "wasn't approved. The reason from the team is below." },
-    changes: { title: 'Changes requested', line: 'needs a few changes before we can approve it. The notes from the team are below.' },
+    approved: { subject: 'Submission approved', title: 'Your submission is approved.', word: 'approved', art: 'top-approved', line: 'is approved. There is nothing else to do for this one.', mark: 'Approved' },
+    rejected: { subject: 'Submission not approved', title: 'This one wasn’t approved.', art: 'top-changes', line: "wasn't approved. The reason from the team is below.", mark: 'Not approved' },
+    changes: { subject: 'Changes requested', title: 'A few changes, please.', word: 'changes', art: 'top-changes', line: 'needs a few changes before we can approve it. The notes from the team are below.', mark: 'Needs changes' },
 };
 
-/** data: { name, campaignTitle, taskTitle, status: 'approved'|'rejected'|'changes', feedback, campaignUrl } */
+/** data: { name, campaignTitle, taskTitle, status: 'approved'|'rejected'|'changes', feedback, campaignUrl, image } */
 export default (data = {}) => {
     const copy = COPY[data.status] || COPY.changes;
     const what = data.taskTitle ? `Your submission for "${data.taskTitle}"` : 'Your submission';
     return {
         sender: 'creators',
         kind: 'transactional',
-        subject: `${copy.title}${data.campaignTitle ? `: ${data.campaignTitle}` : ''}`,
+        subject: `${copy.subject}${data.campaignTitle ? `: ${data.campaignTitle}` : ''}`,
         preheader: `${what} ${copy.line}`,
-        eyebrow: 'Campaign update',
+        client: 'Creators',
+        before: hi(data.name),
         title: copy.title,
-        hero: data.image ? { url: data.image, alt: data.campaignTitle || '' } : null,
+        word: copy.word,
         blocks: [
-            { p: `Hi ${firstName(data.name)}, ${what.charAt(0).toLowerCase()}${what.slice(1)}${data.campaignTitle ? ` in ${data.campaignTitle}` : ''} ${copy.line}` },
-            data.feedback ? { quote: data.feedback } : null,
+            { panel: { ...top(data.image, data.campaignTitle, copy.art), label: data.campaignTitle, big: data.taskTitle || 'Your submission', line: copy.mark } },
+            data.feedback ? { bubble: data.feedback, from: 'The Newbi team' } : null,
+            data.status === 'approved' ? { p: 'There’s nothing else to do for this one.' } : null,
             data.status === 'changes' ? { p: 'Make the changes, then resubmit from the same deliverable in the campaign.' } : null,
         ],
         cta: { label: 'Open campaign', url: data.campaignUrl || '/creator-dashboard' },

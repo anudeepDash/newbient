@@ -2,7 +2,7 @@ import { renderEmailTemplate } from '../../../lib/emailTemplates';
 import { sizedJpeg } from '../../../lib/image';
 
 /*
- * The weekly newsletter email (Weekly by Concert Zone): the shared email
+ * The weekly newsletter email (Newbi Weekly): the shared email
  * layout's weekly-newsletter template. The studio, its preview and "retry
  * failed" all build the same email here.
  */
@@ -27,7 +27,7 @@ export const newsletterData = ({ selectedPosts = [], editorialText = '', commerc
     posts: selectedPosts.map((post, i) => ({
         title: post.title,
         tag: post.category || (i === 0 ? 'Feature' : 'Highlight'),
-        text: i === 0 ? trimDescription(post.shortDescription || post.content || 'The latest from Concert Zone.', 160) : '',
+        text: i === 0 ? trimDescription(post.shortDescription || post.content || 'The latest from Newbi.', 160) : '',
         image: i === 0 ? sizedJpeg(post.coverImage, 1280) : '',
         thumb: i === 0 ? '' : sizedJpeg(post.coverImage, 200),
         url: postUrl(post),

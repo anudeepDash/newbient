@@ -903,7 +903,7 @@ export const generateNewsletterBriefing = async (selectedPosts = [], guidancePro
             `Story #${index + 1}:\nTitle: ${post.title}\nCategory: ${post.category}\nSummary: ${post.shortDescription || post.content?.replace(/<[^>]*>/g, '').substring(0, 150)}`
         ).join('\n\n');
 
-        const sys = `You are the chief editor of Concert Zone, India's premier music, nightlife, and culture publication.
+        const sys = `You are the editor of Newbi Weekly, the newsletter of newbi.live, an Indian live music and events company.
 Write a highly engaging, sharp, premium, and intellectual lead editorial briefing note (2-3 paragraphs) for this week's newsletter.
 The briefing note should introduce the theme of the newsletter, hook the readers, and weave the following selected stories together seamlessly.
 
@@ -927,7 +927,7 @@ RULES:
         return cleanHTML;
     } catch (error) {
         console.error("AI briefing generation failed:", error);
-        return `<p>Welcome to this week's briefing from the Concert Zone ecosystem. We've compiled the premier highlights, stories, and cultural pulse for your curation. Scroll down to read our full selection.</p>`;
+        return `<p>Welcome to this week's briefing from Newbi. We've compiled the premier highlights, stories, and cultural pulse for your curation. Scroll down to read our full selection.</p>`;
     }
 };
 

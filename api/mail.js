@@ -169,7 +169,7 @@ const pickStaffSender = (accountType, fromEmail, fromName) => {
     let defaultName = fromName || 'newbi.live';
     let defaultEmail = fromEmail || 'partnership@newbi.live';
     const e = String(fromEmail || '').toLowerCase().trim();
-    if (accountType === 'weekly') { serviceKey = 'WEEKLY'; defaultName = fromName || 'Weekly by Concert Zone'; defaultEmail = fromEmail || 'weekly@newbi.live'; }
+    if (accountType === 'weekly') { serviceKey = 'WEEKLY'; defaultName = fromName || 'Newbi Weekly'; defaultEmail = fromEmail || 'weekly@newbi.live'; }
     else if (accountType === 'creators' || accountType === 'creator' || e.includes('creator')) { serviceKey = 'CREATORS'; defaultName = fromName || 'Newbi Creators'; defaultEmail = fromEmail || 'creators@newbi.live'; }
     else if (e.includes('tickets')) { serviceKey = 'TICKETS'; defaultName = fromName || 'Newbi Tickets'; defaultEmail = 'noreply@newbi.live'; }
     else if (e.includes('support')) { serviceKey = 'SUPPORT'; defaultName = fromName || 'Newbi Support'; defaultEmail = 'noreply@newbi.live'; }

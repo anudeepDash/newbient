@@ -1,4 +1,5 @@
-import { firstName, formatDate } from '../layout.js';
+import { formatDate } from '../layout.js';
+import { hi, top } from './shared.js';
 
 /**
  * A creator was shortlisted for a campaign: join the group, then submit in the campaign.
@@ -9,18 +10,21 @@ export default (data = {}) => ({
     kind: 'transactional',
     subject: data.campaignTitle ? `You're shortlisted for ${data.campaignTitle}` : "You're shortlisted for a Newbi campaign",
     preheader: data.groupLink ? 'Next step: join the campaign WhatsApp group, where the brief and dates are shared.' : 'Your deliverables and dates are in the campaign.',
-    eyebrow: 'Shortlisted',
-    title: "You're shortlisted",
-    hero: data.image ? { url: data.image, alt: data.campaignTitle || '' } : null,
+    client: 'Creators',
+    before: hi(data.name),
+    title: 'You’re shortlisted.',
+    word: 'shortlisted',
     blocks: [
-        { p: `Hi ${firstName(data.name)}, you've been picked for ${data.campaignTitle ? `the ${data.campaignTitle} campaign` : 'a Newbi campaign'}${data.brand ? ` with ${data.brand}` : ''}. Here's what happens next.` },
-        { quote: data.message },
-        { stats: [['Brand', data.brand], ['Reward', data.reward, 'accent'], ['Deadline', formatDate(data.deadline).replace(/^\w+,\s*/, '')]] },
+        { panel: { ...top(data.image, data.campaignTitle, 'top-approved'), label: data.brand, big: data.campaignTitle || 'A Newbi campaign', line: 'You’ve been picked' } },
+        { bubble: data.message, from: 'The Newbi team' },
+        { rows: [['What you get', data.reward], ['Deadline', formatDate(data.deadline).replace(/^\w+,\s*/, '')]] },
         {
-            list: [
-                data.groupLink ? 'Join the campaign WhatsApp group. The brief, dates and any changes are shared there.' : null,
-                'Open the campaign in the Newbi app to see exactly what to post.',
-                'Post, then submit the link for each deliverable in the campaign. We review every submission.',
+            title: 'What happens next',
+            numbered: true,
+            lines: [
+                data.groupLink ? ['Join the WhatsApp group', 'The brief, dates and any changes are shared there.'] : null,
+                ['Open the campaign', 'See exactly what to post in the Newbi app.'],
+                ['Post, then submit the link', 'Do it for each deliverable in the campaign. We review every submission.'],
             ],
         },
         data.groupLink ? { button: { label: 'Join the WhatsApp group', url: data.groupLink } } : null,

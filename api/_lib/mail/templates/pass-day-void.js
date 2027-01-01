@@ -1,4 +1,4 @@
-import { firstName } from '../layout.js';
+import { hi, top } from './shared.js';
 
 /**
  * A pass for another day of the show was sent by mistake and is cancelled (passes.js reentry-void):
@@ -13,14 +13,12 @@ export default (data = {}) => {
         kind: 'transactional',
         subject: `Your ${day ? `${day} ` : ''}pass for ${event} is not valid`,
         preheader: `The ${day ? `${day} ` : ''}pass we sent you was sent by mistake. Please don't come to the gate with it.`,
-        eyebrow: 'Important',
-        title: `Your ${day ? `${day} ` : ''}pass is not valid`,
-        hero: data.image ? { url: data.image, alt: event } : null,
+        before: hi(data.name),
+        title: `Your ${day ? `${day} ` : ''}pass isn’t valid.`,
         blocks: [
-            { p: `Hi ${firstName(data.name)},` },
+            { panel: { ...top(data.image, event, 'top-void'), label: 'Please don’t use this pass', big: data.eventName || 'Your event', line: day, code: data.ref, codeLabel: 'Pass code' } },
             { p: data.change || `The ${day ? `${day} ` : ''}pass we sent you for ${event} was sent by mistake and is not valid. Your ticket was for an earlier day only.` },
             { note: `It won't be accepted at the gate${day ? ` on ${day}` : ''}. ${day ? `Only Season Pass holders can enter on ${day}.` : ''} We're sorry for the confusion.` },
-            data.ref ? { code: data.ref, label: 'Pass code' } : null,
         ],
         reason: "You're getting this because you booked or registered with Newbi.",
     };

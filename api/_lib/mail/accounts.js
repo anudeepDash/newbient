@@ -41,8 +41,8 @@ export const getEmailConfig = (serviceKey, defaultName, defaultEmail) => {
 
     let fromDisplayName = defaultName;
     let fromEmailAddress = defaultEmail;
-    let envFrom = process.env[`SMTP_FROM_${key}`] || process.env[`${key}_SMTP_FROM`];
-    if (!envFrom && key === 'OFFICIAL') envFrom = process.env.SMTP_FROM;
+    // The plain SMTP_FROM is not read: it once renamed every general email after the old newsletter. Use SMTP_FROM_OFFICIAL.
+    const envFrom = process.env[`SMTP_FROM_${key}`] || process.env[`${key}_SMTP_FROM`];
     if (envFrom) {
         const parsed = parseAlias(envFrom);
         if (parsed.name) fromDisplayName = parsed.name;
@@ -79,7 +79,7 @@ export const SENDERS = {
     finance: { key: 'BILLING', name: 'Newbi Finance', email: 'partnership@newbi.live' },
     partnerships: { key: 'PARTNERSHIP', name: 'Newbi Partnerships', email: 'partnership@newbi.live' },
     legal: { key: 'LEGAL', name: 'Newbi Legal', email: 'partnership@newbi.live' },
-    weekly: { key: 'WEEKLY', name: 'Weekly by Concert Zone', email: 'weekly@newbi.live' },
+    weekly: { key: 'WEEKLY', name: 'Newbi Weekly', email: 'weekly@newbi.live' },
     // Ghumi Ghumi India's trip bookings: from its own domain once SMTP_USER_GHUMI / SMTP_PASS_GHUMI are set
     // (SMTP_FROM_GHUMI changes the address). Until then: through the ticket sender, named Ghumi Ghumi India,
     // with replies going to its address.

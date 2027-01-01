@@ -1,4 +1,4 @@
-import { firstName } from '../layout.js';
+import { hi } from './shared.js';
 
 /**
  * Sent only when the team asks, from a campaign's Payouts (outreach-ask-payout):
@@ -12,13 +12,15 @@ export default (data = {}) => {
         kind: 'transactional',
         subject: `Add your payout details for ${title}`,
         preheader: 'Your UPI ID or bank account, so we can pay you for this campaign.',
-        eyebrow: 'Campaign payout',
+        client: 'Creators',
+        before: hi(data.name),
         title: 'Where should we pay you?',
-        hero: data.image ? { url: data.image, alt: title } : null,
+        word: 'pay',
         blocks: [
-            { p: `Hi ${firstName(data.name)}, to pay you for ${title}, we need your payout details.` },
+            { panel: { art: 'top-payout', label: 'Your payout for', big: title } },
             {
-                steps: [
+                numbered: true,
+                lines: [
                     ['Open your payout page', 'The button below. No sign-in needed, it’s your personal link.'],
                     ['Add a UPI ID or bank account', 'A UPI ID is quickest. For a bank account, add the name on it, the account number and the IFSC.'],
                     ['That’s it', 'You’ll see “Details added” on the page. You can change them there any time before we pay you.'],

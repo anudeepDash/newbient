@@ -130,7 +130,7 @@ const NewsletterStudio = () => {
 
     /* ---------- Email ---------- */
 
-    const defaultSubject = selectedPosts[0] ? `Weekly by Concert Zone: ${selectedPosts[0].title}` : 'Weekly by Concert Zone';
+    const defaultSubject = selectedPosts[0] ? `Newbi Weekly: ${selectedPosts[0].title}` : 'Newbi Weekly';
     const finalSubject = subject.trim() || defaultSubject;
     const summary = preheader.trim() || defaultNewsletterSummary(selectedPosts);
     const htmlFor = (isPreview) => buildNewsletterHtml({ selectedPosts, theme, editorialText, commercialContent, summary, isPreview });
@@ -198,7 +198,7 @@ const NewsletterStudio = () => {
             summary: [
                 { label: 'To', value: `${recipients.length.toLocaleString('en-IN')} ${recipients.length === 1 ? 'person' : 'people'} · ${label}` },
                 skipped.length ? { label: 'Left out', value: skipped.join(', ') } : null,
-                { label: 'From', value: 'Weekly by Concert Zone <weekly@newbi.live>' },
+                { label: 'From', value: 'Newbi Weekly <weekly@newbi.live>' },
                 { label: 'Subject', value: finalSubject },
                 { label: 'Stories', value: `${selectedPosts.length}, featuring “${selectedPosts[0]?.title || ''}”` },
             ].filter(Boolean),
@@ -224,7 +224,7 @@ const NewsletterStudio = () => {
     return (
         <AdminCommunityHubLayout
             hideTabs
-            studioHeader={{ title: 'Newsletter studio', icon: Newspaper, description: 'Weekly by Concert Zone: stories, a note from the editor, and who gets it' }}
+            studioHeader={{ title: 'Newsletter studio', icon: Newspaper, description: 'Newbi Weekly: stories, a note from the editor, and who gets it' }}
             action={<Button as={Link} to="/admin/mailing?tab=history" variant="secondary" className="w-full sm:w-auto"><History size={15} /> Sent newsletters</Button>}
         >
             <div className="pb-36 sm:pb-6">
@@ -359,7 +359,7 @@ const NewsletterStudio = () => {
                                 html={previewHtml}
                                 subject={finalSubject}
                                 preheader={summary}
-                                fromName="Weekly by Concert Zone"
+                                fromName="Newbi Weekly"
                                 fromEmail="weekly@newbi.live"
                                 theme={theme}
                                 onThemeChange={setTheme}
