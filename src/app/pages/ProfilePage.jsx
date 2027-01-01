@@ -39,7 +39,8 @@ import AuthGate from '../auth/AuthGate';
 import CompleteProfileSheet from '../profile/CompleteProfileSheet';
 import JoinCommunitySheet from '../community/JoinCommunitySheet';
 import { interestLabel } from '../community/welcomeForm';
-import PageHeader, { PageBody } from './PageHeader';
+import { PageBody } from './PageHeader';
+import Headline from './Headline';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
 import { isPresent } from '../../lib/present';
@@ -237,10 +238,12 @@ const ProfileDetails = () => {
 
 const ProfilePage = () => {
     const t = useT();
+    const passes = useAppStore(s => (s.authUser ? s.passes : null));
+    const held = useMemo(() => (passes || []).filter(isUpcomingPass).length, [passes]);
     useDynamicMeta({ page: 'profile' });
     return (
         <PageBody>
-            <PageHeader eyebrow={t('You')} title={t('All')} highlight={t('yours.')} subtitle={t('Your passes, NB points and details, in one place.')} />
+            <Headline before={held === 1 ? t('1 pass,') : held > 1 ? t('{n} passes,', { n: held }) : t('Passes, points,')} title={t('all')} word={t('yours.')} />
             <AuthGate title={t('Sign in to see your passes and profile')} message={t('Your passes, points, campaigns and details live in one account.')}>
                 <ProfileDetails />
             </AuthGate>

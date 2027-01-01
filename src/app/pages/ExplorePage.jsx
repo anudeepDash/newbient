@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
-import ChevronDown from '../../icons/chevron-down';
 import X from '../../icons/x';
 import Compass from '../../icons/compass';
 import Mic from '../../icons/mic';
@@ -15,8 +14,8 @@ import { useAppContent } from '../useAppContent';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { isListed, useTicketedEvents } from '../tickets/useTicketedEvents';
 import { format } from 'date-fns';
-import Sticker from '../../components/brand/Sticker';
 import { PageBody } from './PageHeader';
+import Headline from './Headline';
 import { CardGrid, CardSkeleton, EmptyState } from './parts';
 import { feedCard } from '../cards';
 import { listingCard, ticketCard } from '../tickets/ticketCard';
@@ -213,24 +212,12 @@ const ExplorePage = () => {
     const showDeck = !filtering && featured.length > 0;
     // The headline: what's on, with your city as the word you tap to change it.
     const header = (
-        <header>
-            <h1 className="font-heading text-[27px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[36px] lg:text-[48px]">
-                {cityOn ? t('What’s on near') : t('What’s on')}{' '}
-                <button
-                    type="button"
-                    onClick={() => setCityOpen(true)}
-                    aria-label={t('Choose your city')}
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    className="inline-flex items-center gap-2 whitespace-nowrap text-left transition-transform duration-200 active:scale-[0.97]"
-                >
-                    <Sticker subtle>{cityOn || t('everywhere')}</Sticker>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-gray-700 dark:bg-white/[0.1] dark:text-zinc-200 lg:h-9 lg:w-9"><ChevronDown size={16} /></span>
-                </button>
-            </h1>
+        <div>
+            <Headline before={cityOn ? t('What’s on near') : t('What’s on')} word={cityOn || t('everywhere')} onWord={() => setCityOpen(true)} wordLabel={t('Choose your city')} />
             {cityOn && local.length > 0 && !nearby.length
                 ? <p className="mt-3 text-[15px] text-gray-600 dark:text-zinc-400">{t('Nothing near {city} yet. Here’s what’s on in other cities.', { city: cityOn })}</p>
                 : !filtering && <p className="mt-1.5 text-[13.5px] text-gray-600 dark:text-zinc-400 sm:text-[15px] lg:mt-3">{t('Find shows around you, comedy to club nights.')}</p>}
-        </header>
+        </div>
     );
 
     return (

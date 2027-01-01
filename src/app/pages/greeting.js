@@ -1,51 +1,36 @@
 /*
- * The Home greeting: a salutation for the time of day with your first name,
- * and one warm line. Something real comes first (your pass in the next few
- * days, or no account yet); otherwise a line for the time and day, which
- * changes daily and stays put while you use the app.
+ * What the top of Home says (drawn by Headline.jsx): hello with your first name, then one
+ * short line whose last words are the green sticker. Something real comes first (your ticket
+ * in the next few days, or work waiting on you); otherwise a line for the time and day,
+ * which changes daily and stays put while you use the app.
  *
- *   greetingFor({ name: 'Anudeep', city: 'Bengaluru', nextPass, tasks, signedIn: true })
- *   → { hello: 'Good evening', name: 'Anudeep', line: 'The night’s young. Here’s what’s on.' }
+ *   greetingFor({ name: 'Anudeep', nextPass, tasks, signedIn: true })
+ *   → { hello: 'Evening', name: 'Anudeep', title: 'Rooftop Sessions is in', word: '5 days.', about: 'pass' }
  */
 
 import { t } from '../../i18n';
 
+// [the line, its sticker]
 const LINES = {
-    morning: [
-        'Fresh day, fresh shows. Here’s what’s on.',
-        'Coffee first, then the guestlist.',
-        'Something good is happening this week.',
-        'Plan tonight before lunch. Future you will thank you.',
-    ],
-    afternoon: [
-        'Plan tonight while the day’s still going.',
-        'A few things worth your evening.',
-        'The best plans start around now.',
-        'Halfway through the day. Here’s something to look forward to.',
-    ],
-    evening: [
-        'The night’s young. Here’s what’s on.',
-        'Doors open somewhere soon. Here’s where.',
-        'Good music, good people. Here’s the plan.',
-        'Tonight could be a story. Start here.',
-    ],
-    night: [
-        'Plan the weekend before bed.',
-        'Tomorrow’s shows, sorted tonight.',
-        'The best nights are planned at midnight.',
-    ],
-    weekend: [
-        'It’s the weekend. Here’s where the music is.',
-        'Weekend mode: on. Here’s what’s on.',
-    ],
-    sunday: [
-        'Slow Sunday? Line up next week’s nights.',
-        'Rest today. Plan the next big night.',
-    ],
+    morning: [['Fresh day, fresh', 'shows.'], ['Coffee, then the', 'guestlist.'], ['Plan tonight', 'before lunch.']],
+    afternoon: [['The best plans start', 'now.'], ['Your evening needs a', 'plan.'], ['Halfway there. What’s', 'tonight?']],
+    evening: [['The night’s', 'young.'], ['Doors open', 'soon.'], ['Tonight could be a', 'story.']],
+    night: [['Plan the weekend', 'before bed.'], ['Best nights are planned', 'at midnight.']],
+    weekend: [['Weekend mode:', 'on.'], ['It’s the weekend. Go', 'out.']],
+    sunday: [['Slow Sunday? Plan the', 'next one.'], ['Rest today. Next week,', 'loud.']],
 };
 
 const partOfDay = (h) => (h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night');
-const HELLO = { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Up late' };
+// Short for the headline; the full one for people who aren't signed in.
+const HELLO = { morning: ['Morning', 'Good morning'], afternoon: ['Afternoon', 'Good afternoon'], evening: ['Evening', 'Good evening'], night: ['Up late', 'Up late'] };
+
+/* A show's name, short enough for a headline: no brackets or "Live in Delhi" tail, cut at a word. */
+export const shortTitle = (title = '', max = 30) => {
+    const plain = String(title).replace(/\s*[([].*$/, '').split(/\s+[|–—-]\s+|:\s+/)[0].trim() || String(title).trim();
+    if (plain.length <= max) return plain;
+    const cut = plain.slice(0, max).replace(/\s+\S*$/, '');
+    return `${cut.replace(/[\s,&]+$/, '')}…`;
+};
 
 const dayOfYear = (d) => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
 const daysUntil = (when, now) => {
@@ -54,32 +39,30 @@ const daysUntil = (when, now) => {
     return Math.round((b - a) / 86400000);
 };
 
-export function greetingFor({ name = '', city = '', nextPass = null, signedIn = false, tasks = 0, now = new Date() } = {}) {
+export function greetingFor({ name = '', nextPass = null, signedIn = false, tasks = 0, now = new Date() } = {}) {
     const part = partOfDay(now.getHours());
-    const hello = t(HELLO[part]);
+    if (!signedIn) return { hello: t(HELLO[part][1]), name: '', line: t('Concerts, campaigns and the community, in one place.') };
+    const hello = t(HELLO[part][0]);
 
-    // Something real beats a nice line: a pass for today or tomorrow, then work waiting on you, then a pass this week.
-    const todo = tasks > 0 ? { hello, name, line: tasks === 1 ? t('1 task waiting on you. Let’s get it done.') : t('{n} tasks waiting on you. Let’s get them done.', { n: tasks }) } : null;
+    // Something real beats a nice line: a ticket for today or tomorrow, then work waiting on you, then a ticket this week.
+    const todo = tasks > 0 ? { hello, name, title: tasks === 1 ? t('1 task to') : t('{n} tasks to', { n: tasks }), word: t('send.'), about: 'tasks' } : null;
     if (nextPass?.when instanceof Date && !Number.isNaN(nextPass.when.getTime())) {
         const n = daysUntil(nextPass.when, now);
         if (n >= 0 && n <= (todo ? 1 : 7) && nextPass.title) {
-            const line = n === 0
-                ? t('Your pass for {title} is tonight. See you there.', { title: nextPass.title })
-                : n === 1
-                    ? t('Your pass for {title} is tomorrow. See you there.', { title: nextPass.title })
-                    : t('Your pass for {title} is in {n} days. See you there.', { title: nextPass.title, n });
-            return { hello, name, line };
+            const show = shortTitle(nextPass.title);
+            return {
+                hello, name, about: 'pass',
+                title: n < 2 ? t('{show} is', { show }) : t('{show} is in', { show }),
+                word: n === 0 ? t('today.') : n === 1 ? t('tomorrow.') : t('{n} days.', { n }),
+            };
         }
     }
     if (todo) return todo;
-    if (!signedIn) {
-        return { hello, name: '', line: t('Concerts, campaigns and the community, in one place.') };
-    }
 
     const day = now.getDay();
-    let pool = day === 0 ? LINES.sunday : (day === 5 && part !== 'morning') || day === 6 ? LINES.weekend : LINES[part];
-    if (city) pool = [...pool, 'Here’s what’s on in {city} this week.'];
+    const pool = day === 0 ? LINES.sunday : (day === 5 && part !== 'morning') || day === 6 ? LINES.weekend : LINES[part];
     // Changes daily (and with the part of the day), stays the same while you're here.
     const seed = dayOfYear(now) * 4 + ['morning', 'afternoon', 'evening', 'night'].indexOf(part);
-    return { hello, name, line: t(pool[seed % pool.length], { city }) };
+    const [title, word] = pool[seed % pool.length];
+    return { hello, name, title: t(title), word: t(word), about: 'shows' };
 }
