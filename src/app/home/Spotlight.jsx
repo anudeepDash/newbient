@@ -156,13 +156,13 @@ const ShowSlide = ({ ranked, near, another }) => {
 };
 
 /*
- * The shows, a new one every 2 seconds (owner, 2027-01-02), cross-fading. It waits while
+ * The shows, a new one every 4 seconds (owner, 2027-01-02; 2 was too quick), cross-fading. It waits while
  * someone is on it (a mouse over it, the keyboard in it, a few seconds after a touch), while
  * it's off screen or a sheet is open, and never moves for people who ask for reduced motion.
  * Only the one showing, the one leaving and the next are on the page, so the next poster is
  * already loaded when its turn comes.
  */
-const ROTATE_MS = 2000;
+const ROTATE_MS = 4000;
 const TOUCH_HOLD_MS = 6000;
 const ShowLead = ({ pool, near }) => {
     const [{ at, prev }, setTurn] = useState({ at: 0, prev: null });

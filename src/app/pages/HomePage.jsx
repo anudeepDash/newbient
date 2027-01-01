@@ -52,7 +52,7 @@ import { useOutreachMine } from '../creator/home/useOutreachMine';
  * Home is about you. Top to bottom:
  *   a line of greeting with the daily streak and points beside it
  *   the lead: one big thing, whatever matters most now (home/Spotlight): a ticket for
- *   today or tomorrow, else a task that's due, else every featured show, a new one every 2 seconds
+ *   today or tomorrow, else a task that's due, else every featured show, a new one every 4 seconds
  *   Your move (home/YourMove): money left to pay, tasks, details still needed, each one tap
  *   this week, day by day (home/WeekStrip)
  *   the rest of what's yours: your tickets and shows you're going to, and the campaigns
