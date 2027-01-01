@@ -215,6 +215,8 @@ const resolveRoute = (req, host) => {
     }
     // A creator's invite link (/creator/apply?ref=CODE).
     if (resolved.route === 'creator-apply' && q.ref) return { route: 'creator-invite', id: q.ref };
+    // One Campus task, from a student's share (/campus?task=).
+    if (resolved.route === 'campus' && q.task) return { route: 'campus', id: q.task };
     // Community deep links carried in the query (?gl=, ?event=, ?gig=, ?form=).
     if (resolved.route === 'community' || resolved.route === 'home' || resolved.route === 'app-home') {
         if (q.gl || q.event) return { route: 'guestlist', id: q.gl || q.event };
@@ -349,6 +351,21 @@ const loaders = {
             title,
             description: [stripHtml(data.gets), stripHtml(data.city), data.status === 'live' && day && `Apply by ${day}`].filter(Boolean).join(' · ') || PAGES['campus-program'].description,
             alt: title,
+        };
+    },
+
+    // One Campus task (/campus?task=:id): what anyone sees of it on Campus, never the steps. A brand's own ambassadors' tasks show nothing.
+    async campus(db, { id }) {
+        const snap = await db.collection('campus_tasks').doc(id).get();
+        if (!snap.exists || snap.data().status !== 'live' || snap.data().program) return null;
+        const data = snap.data();
+        const day = data.ends ? new Date(`${data.ends}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+        const title = stripHtml(data.title);
+        return {
+            title,
+            description: [data.points > 0 && `+${data.points} NB points`, stripHtml(data.extra), day && `Ends ${day}`, 'For college students on Newbi Campus'].filter(Boolean).join(' · '),
+            alt: title,
+            search: `?task=${encodeURIComponent(id)}`,
         };
     },
 
@@ -586,7 +603,7 @@ export async function buildPreview({ host, query = {}, url = '/', userAgent = ''
         cacheable,
         title,
         description: toDescription(result?.description || page.description),
-        url: pageUrl(route, { ...params, ...(result?.params || {}) }, host),
+        url: pageUrl(route, { ...params, ...(result?.params || {}) }, host) + (result?.search || ''),
         type: page.type || 'website',
         siteName: brand.siteName,
         twitterSite: brand.twitterSite,

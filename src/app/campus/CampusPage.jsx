@@ -46,6 +46,7 @@ import { useCampusOn } from './launch';
 import { BrandLogo, BrandChip, CampusPanel, niceDay } from './parts';
 import { PriceCard } from './PriceCard';
 import ProgramSheet from './ProgramSheet';
+import LockedTask from './LockedTask';
 import TaskSheet from './TaskSheet';
 import { setStudent, useCampus, useCampusHome, useCampusOpen } from './useCampus';
 import { useCampusBadges } from './useCampusBadges';
@@ -61,7 +62,8 @@ import { useCampusBadges } from './useCampusBadges';
  *   what you've sent · certificates · what opens here and isn't open now
  * Only shows the team lists for students are here ("Show on Campus" or a student price);
  * everything else that's on is Explore's. A section with nothing in it isn't drawn.
- * ?task= and ?brand= open that task or programme, ?details=1 your saved details, so a card or a message can link to it.
+ * ?task= and ?brand= open that task or programme (share.js sends these links; before verifying,
+ * a task opens as LockedTask and a programme as its own page), ?details=1 your saved details, so a card or a message can link to it.
  */
 
 const toast = (msg, tone = 'success') => useLegacyStore.getState().addToast?.(msg, tone);
@@ -108,6 +110,13 @@ const Doors = ({ student }) => {
             </div>
         </CampusPanel>
     );
+};
+
+/* A link to a task that has ended, filled up or isn't for them: says so once, and the page stays. */
+const useGoneTask = (id, tasks, close) => {
+    const t = useT();
+    const gone = Boolean(id && tasks && !tasks.some(x => x.id === id));
+    useEffect(() => { if (gone) { toast(t('That task isn’t open to you any more.'), 'info'); close(); } }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
 const STATE = { sent: ['We’re checking it', 'default'], done: ['Done', 'accent'] };
@@ -240,6 +249,7 @@ const Open = ({ student, brands, items, showsReady, city }) => {
     const { badges, ready: badgesReady } = useCampusBadges();
     const uid = useAppStore(s => s.authUser?.uid);
     const closeSheet = () => setParams({}, { replace: true });
+    useGoneTask(params.get('task'), home?.tasks, closeSheet);
     const leave = async () => {
         const yes = await ask({ title: t('Remove your student details?'), body: t('We delete your college, course, saved details and anything you’ve sent for tasks, and you’d have to verify again to come back. You also leave any brand’s programme and lose any certificates here, so save those first. Your NB points stay.'), yes: t('Remove them'), no: t('Keep them') });
         if (!yes) return;
@@ -303,6 +313,12 @@ const Before = ({ student, brands, shows, showsReady, city }) => {
     const { open, error, reload } = useCampusOpen();
     const isCreator = useCapability('creator');
     const here = openHere({ ...open, city });
+    const [params, setParams] = useSearchParams();
+    const closeSheet = () => setParams({}, { replace: true });
+    // From a link, so it opens even when it's another city's.
+    const asked = params.get('task');
+    const task = open?.tasks.find(x => x.id === asked);
+    useGoneTask(asked, open?.tasks, closeSheet);
     const moves = campusMoves({ tasks: here.tasks, isCreator }).filter(m => m.kind !== 'fest');
     return (
         <>
@@ -313,6 +329,7 @@ const Before = ({ student, brands, shows, showsReady, city }) => {
             {showsReady && <StudentShows items={shows} />}
             {open && showsReady && <Soon home={{ ...here, prices: shows.filter(s => s.studentPrice) }} />}
             <Row to={appPath('/campus/reach')} icon={Megaphone} title={t('I want to reach students')} body={t('For brands, organisers and college fests.')} />
+            <LockedTask task={task ? { ...task, mine: null, left: null } : null} pending={student?.status === 'pending'} onClose={closeSheet} />
         </>
     );
 };
