@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CheckCheck from '../icons/check-check';
 import Bell from '../icons/bell';
 import Ticket from '../icons/ticket';
 import List from '../icons/list';
@@ -31,11 +30,12 @@ import AuthGate from './auth/AuthGate';
 import { useT } from '../i18n';
 
 /*
- * The bell's list: your notifications plus global announcements, by day, each
- * with its poster or a small plain icon on a quiet tile (stickers and colour
- * blocks were too much here). New ones sit on a card; ones you've opened go flat. lib/notificationList
- * decides what each one is about. Phones: a sheet. Desktop: a panel on the
- * right, under the bell.
+ * The bell's list: your notifications plus global announcements, by day.
+ * Text first: plain rows with a hairline between them, a bare icon, the time on
+ * the right, and a poster when there is one. No cards, tiles, stickers, glow or
+ * dot grid (owner, 2027-01-01). New ones have a dot and full-strength text; ones
+ * you've opened go quiet. lib/notificationList decides what each one is about.
+ * Phones: a sheet. Desktop: a panel on the right, under the bell.
  */
 
 const LOOK = {
@@ -74,28 +74,28 @@ const Row = ({ n, onOpen }) => {
         <Tag
             {...(Tag === 'button' && { type: 'button', onClick: () => onOpen(n) })}
             style={{ WebkitTapHighlightColor: 'transparent' }}
-            className={cn(
-                'flex w-full items-start gap-3.5 rounded-[1.25rem] p-3 text-left',
-                Tag === 'button' && 'transition-[background-color,transform] duration-200 active:scale-[0.985]',
-                unread
-                    ? 'bg-white shadow-[0_10px_26px_-18px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.08] dark:shadow-none dark:ring-white/[0.1]'
-                    : linked && 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
-            )}
+            className={cn('group flex w-full items-start gap-4 text-left', Tag === 'button' && 'transition-opacity active:opacity-60')}
         >
-            {/* One shape for posters and icons (16:9), so the text starts on one line all the way down. */}
-            <span aria-hidden="true" className={cn('relative mt-0.5 flex aspect-video w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-[0.65rem] bg-black/[0.05] dark:bg-white/[0.07]', unread ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-zinc-400')}>
-                {picture
-                    ? <SmoothImage src={sizedImage(picture, 320)} placeholder={sizedImage(picture, 160)} whole className="h-full w-full object-cover" />
-                    : <Icon size={18} />}
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className={cn('block text-[15px] leading-snug [overflow-wrap:anywhere]', unread ? 'font-bold' : 'font-semibold text-gray-700 dark:text-zinc-300')}>{titleOf(n)}</span>
-                {/* Cut short only when tapping shows the rest. */}
-                {isPresent(body) && <span className={cn('mt-0.5 block whitespace-pre-line text-[14px] leading-snug text-gray-600 [overflow-wrap:anywhere] dark:text-zinc-400', linked && 'line-clamp-3')}>{body}</span>}
-                <span className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-gray-600 dark:text-zinc-400">
-                    {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-neon-pink"><span className="sr-only">{t('New')}</span></span>}
-                    {[t(label), when].filter(Boolean).join(' · ')}
+            <Icon size={22} aria-hidden="true" className={cn('mt-4 shrink-0', unread ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-zinc-500')} />
+            <span className="flex min-w-0 flex-1 items-start gap-4 border-b border-black/[0.07] py-4 group-data-[last]/row:border-0 dark:border-white/[0.08]">
+                <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-3">
+                        <span className={cn('min-w-0 flex-1 text-[16px] leading-snug tracking-[-0.01em] [overflow-wrap:anywhere]', unread ? 'font-bold' : 'font-medium text-gray-700 dark:text-zinc-300', linked && 'group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4')}>{titleOf(n)}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-[13px] text-gray-600 dark:text-zinc-400">
+                            <span className="sr-only">{t(label)}</span>
+                            {when}
+                            {unread && <span className="h-2 w-2 rounded-full bg-neon-pink"><span className="sr-only">{t('New')}</span></span>}
+                        </span>
+                    </span>
+                    {/* Cut short only when tapping shows the rest. */}
+                    {isPresent(body) && <span className={cn('mt-1 block whitespace-pre-line text-[14px] leading-[1.45] text-gray-600 [overflow-wrap:anywhere] dark:text-zinc-400', linked && 'line-clamp-2')}>{body}</span>}
                 </span>
+                {/* A poster keeps its own 16:9 shape. */}
+                {picture && (
+                    <span aria-hidden="true" className="relative mt-0.5 aspect-video w-[80px] shrink-0 overflow-hidden rounded-lg bg-black/[0.05] dark:bg-white/[0.07]">
+                        <SmoothImage src={sizedImage(picture, 320)} placeholder={sizedImage(picture, 160)} whole className="h-full w-full object-cover" />
+                    </span>
+                )}
             </span>
         </Tag>
     );
@@ -161,16 +161,16 @@ const NotificationsSheet = ({ open, onClose }) => {
             // A longer list keeps one height, so switching filters doesn't make the sheet jump.
             size={signedIn && notifications.length > 4 ? 'full' : 'auto'}
             title={t('Notifications')}
+            backdrop={<div className="h-full w-full bg-[#f7f7f3] dark:bg-[#0b0d12]" />}
             header={(
-                <div className="flex min-h-10 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <div className="flex min-h-10 items-center">
                     <h2 className="font-heading text-[24px] font-extrabold tracking-[-0.03em] lg:text-[28px]">{t('Notifications')}</h2>
-                    {unreadCount > 0 && <span className="text-[14px] font-semibold text-gray-600 dark:text-zinc-400">{t('{n} new', { n: unreadCount })}</span>}
                 </div>
             )}
         >
             <AuthGate title={t('Your notifications')} message={t('Sign in to see updates about your passes, campaigns and giveaways.')}>
                 {filters.length > 0 && (
-                    <div role="group" aria-label={t('Show')} className={cn('mb-5 flex gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', phone ? '-mx-5 px-5' : '-mx-7 px-7')}>
+                    <div role="group" aria-label={t('Show')} className={cn('mb-5 flex gap-6 overflow-x-auto border-b border-black/[0.08] [scrollbar-width:none] dark:border-white/[0.1] [&::-webkit-scrollbar]:hidden', phone ? '-mx-5 px-5' : '-mx-7 px-7')}>
                         {filters.map(({ id, unread }) => (
                             <button
                                 key={id}
@@ -178,28 +178,28 @@ const NotificationsSheet = ({ open, onClose }) => {
                                 aria-pressed={filter === id}
                                 onClick={() => setPicked(id)}
                                 className={cn(
-                                    'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors',
-                                    filter === id ? 'bg-gray-950 text-white dark:bg-white dark:text-black' : 'bg-black/[0.05] text-gray-700 hover:bg-black/[0.08] dark:bg-white/[0.07] dark:text-zinc-300 dark:hover:bg-white/[0.12]'
+                                    'flex h-11 shrink-0 items-center gap-1.5 border-b-2 text-[15px] font-semibold transition-colors',
+                                    filter === id ? 'border-current text-gray-950 dark:text-white' : 'border-transparent text-gray-600 hover:text-gray-950 dark:text-zinc-400 dark:hover:text-white'
                                 )}
                             >
                                 {t(FILTERS[id])}
-                                {id !== 'all' && unread > 0 && <span className="h-1.5 w-1.5 rounded-full bg-neon-pink"><span className="sr-only">{t('{n} new', { n: unread })}</span></span>}
+                                {unread > 0 && <span className="text-[13px] font-medium tabular-nums opacity-70">{unread}<span className="sr-only"> {t('new')}</span></span>}
                             </button>
                         ))}
                     </div>
                 )}
                 <PushOffer />
                 {notifications.length === 0 ? <Empty onExplore={() => { onClose(); navigate(appPath('/explore')); }} /> : (
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                         {groups.map(({ id, items }, i) => (
                             <section key={id} aria-label={t(DAYS[id])}>
-                                <div className="mb-2 flex items-center justify-between gap-3">
-                                    <h3 className="font-heading text-[16px] font-extrabold tracking-[-0.02em]">{t(DAYS[id])}</h3>
+                                <div className="flex min-h-8 items-center justify-between gap-3">
+                                    <h3 className="text-[13px] font-semibold text-gray-600 dark:text-zinc-400">{t(DAYS[id])}</h3>
                                     {/* Reads everything, so it's offered on All only. */}
-                                    {i === 0 && filter === 'all' && unreadCount > 0 && <Button size="sm" variant="ghost" icon={CheckCheck} className="-my-2 -mr-3 whitespace-nowrap px-3" onClick={() => markAllRead()}>{t('Mark all read')}</Button>}
+                                    {i === 0 && filter === 'all' && unreadCount > 0 && <button type="button" onClick={() => markAllRead()} className="-my-2 flex h-11 items-center whitespace-nowrap text-[13px] font-semibold underline decoration-black/25 underline-offset-4 dark:decoration-white/30">{t('Mark all read')}</button>}
                                 </div>
-                                <ul className="-mx-2 space-y-1.5">
-                                    {items.map(n => <li key={n.id}><Row n={n} onOpen={openItem} /></li>)}
+                                <ul>
+                                    {items.map((n, k) => <li key={n.id} className="group/row" data-last={k === items.length - 1 || undefined}><Row n={n} onOpen={openItem} /></li>)}
                                 </ul>
                             </section>
                         ))}

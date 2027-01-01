@@ -79,15 +79,15 @@ export const groupByDay = (list, now = new Date()) => ['today', 'yesterday', 'we
     .map(id => ({ id, items: list.filter(n => dayGroup(dateOf(n), now) === id) }))
     .filter(g => g.items.length);
 
-/* When, as short as the day it sits under allows: "5 min ago", "6:40 pm", "Tuesday", "12 Dec". */
+/* When, as short as the day it sits under allows: "5m", "3h", "6:40 pm", "Tuesday", "12 Dec". */
 export const whenText = (n, now = new Date()) => {
     const d = dateOf(n);
     if (!d) return '';
     const group = dayGroup(d, now);
     if (group === 'today') {
         const mins = Math.floor((now - d) / 60000);
-        if (mins < 1) return 'Just now';
-        return mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)} hr ago`;
+        if (mins < 1) return 'Now';
+        return mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h`;
     }
     if (group === 'yesterday') return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
     if (group === 'week') return d.toLocaleDateString('en-IN', { weekday: 'long' });
