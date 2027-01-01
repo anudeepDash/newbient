@@ -665,7 +665,7 @@ const AdminManager = ({ view = 'team' }) => {
             ) : null}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Shield} tone="indigo" label="Team" value={team.length} hint={`${founderCount} ${founderCount === 1 ? 'founder' : 'founders'}`} active={tab === 'admins'} onClick={() => goTab({ tab: 'admins', filter: null, window: null })} />
                     {canAuthorizeStaff ? (
                         <StatTile icon={Clock} tone={pendingRequests.length ? 'amber' : 'gray'} label="Requests" value={pendingRequests.length} hint={pendingRequests.length ? 'Waiting for you' : 'Nothing waiting'} active={tab === 'requests'} onClick={() => goTab({ tab: 'requests', filter: null, window: null })} />
@@ -685,7 +685,7 @@ const AdminManager = ({ view = 'team' }) => {
                     <>
                         {canAuthorizeStaff && pendingRequests.length > 0 && (
                             <button type="button" onClick={() => setParams({ tab: 'requests' })} className={cn('flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left', accent('amber').soft, accent('amber').border)}>
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('amber').chip)}><Clock size={18} /></span>
+                                <Clock size={20} aria-hidden="true" className={cn('shrink-0', accent('amber').text)} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-[14px] font-bold">{pendingRequests.length} {pendingRequests.length === 1 ? 'person is' : 'people are'} waiting for access</span>
                                     <span className="block truncate text-[13px] text-gray-600 dark:text-zinc-400">{pendingRequests.slice(0, 3).map(a => a.displayName || a.email).join(', ')}</span>

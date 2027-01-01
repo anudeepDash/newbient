@@ -283,7 +283,7 @@ export const TeamMemberSheet = ({ open, onClose, admin, isSelf, perms, onChangeR
                 {modules.length > 0 && (
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                         {modules.map(m => (
-                            <span key={m.id} className={cn('inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold', accent(m.accent).chip)}>
+                            <span key={m.id} className={cn('inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold', accent('ink').chip)}>
                                 <m.icon size={12} /> {m.name}
                             </span>
                         ))}
@@ -292,7 +292,7 @@ export const TeamMemberSheet = ({ open, onClose, admin, isSelf, perms, onChangeR
             </section>
 
             <section className="divide-y divide-black/[0.06] rounded-2xl border border-black/[0.06] px-4 dark:divide-white/[0.06] dark:border-white/[0.08]">
-                <Row label="Email"><a href={`mailto:${admin.email}`} className="text-sky-700 hover:underline dark:text-neon-blue">{admin.email}</a></Row>
+                <Row label="Email"><a href={`mailto:${admin.email}`} className="text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">{admin.email}</a></Row>
                 <Row label="Added">{admin.createdAt ? formatDay(admin.createdAt) : 'Unknown'}</Row>
                 {admin.addedBy && <Row label="Added by">{admin.addedBy}</Row>}
                 {admin.requestedBy && !admin.addedBy && <Row label="How">Asked for access</Row>}

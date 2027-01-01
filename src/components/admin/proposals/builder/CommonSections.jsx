@@ -7,7 +7,6 @@ import ImageIcon from '../../../../icons/image';
 import LinkIcon from '../../../../icons/link';
 import Upload from '../../../../icons/upload';
 import ExternalLink from '../../../../icons/external-link';
-import Stamp from '../../../../icons/stamp';
 import { cn } from '../../../../lib/utils';
 import { useStore } from '../../../../lib/store';
 import { useAccent, accent } from '../../theme';
@@ -201,7 +200,7 @@ export const SignaturesSection = ({ formData, setFormData, isV2 }) => {
                     <SignatureField value={formData.providerSignature || null} onChange={v => set({ providerSignature: v || '' })} label="Signature" hint="Draw, type or upload. A clear signature on a white background works best." />
                 </div>
             </BuilderCard>
-            <BuilderCard title="Company seal" action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('amber').chip)}><Stamp size={16} /></span>}>
+            <BuilderCard title="Company seal">
                 <Toggle label="Add the Newbi seal" hint={isV2 ? 'Kept with the proposal record.' : 'Stamped near the signatures.'} checked={Boolean(formData.showSeal)} onChange={v => set({ showSeal: v })} />
                 {formData.showSeal && <div className="mt-3 flex justify-center overflow-hidden rounded-xl bg-white p-4"><DocumentSeal className="h-32 w-32" /></div>}
             </BuilderCard>
@@ -288,7 +287,7 @@ export const AttachmentsList = ({ formData, setFormData }) => {
                     const t = ATTACH_TYPES[att.fileType] || ATTACH_TYPES.other;
                     return (
                         <div key={att.id || idx} className="flex items-center gap-2 rounded-2xl border border-black/[0.08] p-2 dark:border-white/[0.08]">
-                            <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(t.tone).chip)}><t.icon size={18} /></span>
+                            <t.icon size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                             <div className="min-w-0 flex-1">
                                 <input aria-label="Attachment name" className="h-9 w-full rounded-lg bg-transparent px-1 text-[14px] font-semibold outline-none focus:bg-black/[0.03] dark:focus:bg-white/[0.05]" value={att.name || ''} onChange={e => setList(l => l.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
                                 <p className="px-1 text-[11.5px] text-gray-500">{att.type === 'file' ? `${t.label} file${att.size ? ` · ${formatBytes(att.size)}` : ''}` : `${t.label} · link`}</p>

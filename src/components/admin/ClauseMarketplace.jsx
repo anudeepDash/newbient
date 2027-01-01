@@ -173,7 +173,7 @@ const ClauseMarketplace = ({ activeClauses = [], onToggleClause, onUpdateClause,
                           <div className="mb-1 flex items-center justify-between gap-2">
                             <span className="text-[12px] font-bold text-gray-500">Wording</span>
                             {onRefineClick && (
-                              <button type="button" onClick={() => onRefineClick(`clauses[${clause.id}]`, clause.title, clause.content)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-300">
+                              <button type="button" onClick={() => onRefineClick(`clauses[${clause.id}]`, clause.title, clause.content)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-gray-800 hover:bg-black/[0.04] dark:text-zinc-200">
                                 <Sparkles size={13} /> Improve with AI
                               </button>
                             )}

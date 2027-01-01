@@ -82,7 +82,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -8, scale: 0.98 }}
                         transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
-                        className="relative flex max-h-[min(70dvh,560px)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0d0f15]"
+                        className="relative flex max-h-[min(70dvh,560px)] w-full max-w-xl flex-col overflow-hidden rounded-[1.5rem] border border-black/10 bg-[#f7f7f3] shadow-2xl dark:border-white/10 dark:bg-[#0b0d12]"
                     >
                         <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 dark:border-white/[0.06]">
                             <Search size={16} className="shrink-0 text-gray-400" />
@@ -119,7 +119,7 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                                 return (
                                     <React.Fragment key={`${entry.section}-${entry.id}`}>
                                         {showHeader && (
-                                            <p className="px-3 pb-1 pt-3 text-[12px] font-bold text-gray-500 first:pt-1">{entry.section}</p>
+                                            <p className="px-3 pb-1 pt-3 text-[13px] font-semibold text-gray-600 first:pt-1 dark:text-zinc-400">{entry.section}</p>
                                         )}
                                         <button
                                             type="button"
@@ -127,18 +127,11 @@ const CommandPalette = ({ open, onClose, nav, actions }) => {
                                             onClick={() => go(entry)}
                                             onMouseMove={() => setCursor(index)}
                                             className={cn(
-                                                'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors',
+                                                'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold transition-colors',
                                                 active ? 'bg-black/[0.05] text-gray-900 dark:bg-white/[0.07] dark:text-white' : 'text-gray-700 dark:text-zinc-300'
                                             )}
                                         >
-                                            <span className={cn(
-                                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-                                                entry.section === 'Create'
-                                                    ? 'border-neon-green/30 bg-neon-green/10 text-emerald-700 dark:text-neon-green'
-                                                    : 'border-black/[0.06] bg-black/[0.03] text-gray-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400'
-                                            )}>
-                                                <Icon size={15} />
-                                            </span>
+                                            <Icon size={18} className="shrink-0 text-gray-600 dark:text-zinc-400" />
                                             <span className="min-w-0 flex-1 truncate">{entry.name}</span>
                                             {active && <CornerDownLeft size={14} className="hidden shrink-0 text-gray-400 sm:block" />}
                                         </button>

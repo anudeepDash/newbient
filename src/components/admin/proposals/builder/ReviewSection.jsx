@@ -30,7 +30,7 @@ const fmt = (d) => (d ? d.toLocaleString('en-IN', { day: 'numeric', month: 'shor
 const ActionTile = ({ icon: Icon, tone, label, hint, onClick, disabled }) => (
     <button type="button" onClick={onClick} disabled={disabled}
         className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-black/[0.08] bg-white p-3 text-left transition-colors hover:border-black/20 disabled:opacity-40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
+        <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
         <span className="min-w-0">
             <span className="block text-[14px] font-bold">{label}</span>
             {hint && <span className="block truncate text-[12px] text-gray-500">{hint}</span>}

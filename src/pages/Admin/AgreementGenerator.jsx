@@ -508,7 +508,7 @@ const ContractGenerator = () => {
 
     // ── Pieces ──
     const aiButton = (path, label, value) => (
-        <button type="button" onClick={() => openRefine(path, label, value)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-violet-700 hover:bg-violet-500/10 dark:text-violet-300">
+        <button type="button" onClick={() => openRefine(path, label, value)} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-gray-800 hover:bg-black/[0.04] dark:text-zinc-200">
             <Sparkles size={13} /> Improve with AI
         </button>
     );
@@ -540,7 +540,7 @@ const ContractGenerator = () => {
 
     if (notFound) {
         return (
-            <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#f6f7f9] px-6 text-center font-heading dark:bg-[#07080b] dark:text-white">
+            <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#f4f4f1] px-6 text-center font-heading dark:bg-[#050608] dark:text-white">
                 <h1 className="text-xl font-extrabold">Contract not found</h1>
                 <p className="max-w-sm text-[14px] text-gray-500">It may have been deleted. Go back to the list to pick another one.</p>
                 <Button variant="accent" onClick={() => navigate('/admin/agreements')}>Back to contracts</Button>

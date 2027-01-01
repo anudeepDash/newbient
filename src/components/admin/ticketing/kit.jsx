@@ -29,9 +29,7 @@ export const PanelTitle = ({ title, hint, action, icon: Icon, tone }) => (
     <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
             {Icon && (
-                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent(tone || 'gray').chip)}>
-                    <Icon size={16} />
-                </span>
+                <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone || 'gray').text)} />
             )}
             <div className="min-w-0">
                 <h3 className="text-[15px] font-bold">{title}</h3>

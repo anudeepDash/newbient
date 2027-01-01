@@ -108,7 +108,7 @@ export const PortfolioEditorSheet = ({ open, onClose, item, categories, onManage
                                 {err('title')}
                             </label>
                             <div>
-                                <LabelRow label="Category" right={<button type="button" onClick={onManageCategories} className="h-7 font-semibold text-violet-700 dark:text-violet-300">Manage</button>} />
+                                <LabelRow label="Category" right={<button type="button" onClick={onManageCategories} className="h-7 font-semibold text-gray-800 dark:text-zinc-200">Manage</button>} />
                                 <ThemedSelect className={cn(fieldCls, 'cursor-pointer')} value={form.category} onChange={(e) => set({ category: e.target.value })}>
                                     {!categories.length && <option value="">No categories yet</option>}
                                     {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}

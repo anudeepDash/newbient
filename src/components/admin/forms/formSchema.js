@@ -78,7 +78,7 @@ export const formState = (form, now = new Date()) => {
 export const FORM_STATE_LABEL = {
     live: { label: 'Live', tone: 'green' },
     filling: { label: 'Filling fast', tone: 'amber' },
-    closed: { label: 'Closed', tone: 'red' },
+    closed: { label: 'Closed', tone: 'gray' },
 };
 
 const isEmpty = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);

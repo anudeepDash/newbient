@@ -200,7 +200,7 @@ const CouponsPanel = ({ eventId, coupons, orders, canSeeMoney = true }) => {
 
     return (
         <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                 <StatTile icon={Tag} tone="violet" label="Live coupons" value={totals.live} hint={`${eventCoupons.length} in total`} />
                 <StatTile icon={Percent} tone="orange" label="Orders with a coupon" value={totals.orders} hint="Verified orders" />
                 {canSeeMoney && <StatTile icon={IndianRupee} tone="pink" label="Discount given" value={inr(totals.discount)} hint="On verified orders" className="col-span-2 lg:col-span-1" />}
@@ -231,7 +231,7 @@ const CouponsPanel = ({ eventId, coupons, orders, canSeeMoney = true }) => {
                         return (
                             <Panel key={c.id} className={cn('flex flex-col gap-3 p-4', state.key !== 'live' && 'opacity-80')}>
                                 <div className="flex items-start justify-between gap-2">
-                                    <button type="button" onClick={() => copy(c.code)} className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-[15px] font-bold', accent('violet').chip)}>
+                                    <button type="button" onClick={() => copy(c.code)} className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-[15px] font-bold', accent('ink').chip)}>
                                         <span className="truncate">{c.code}</span> <Copy size={12} className="shrink-0 opacity-70" />
                                     </button>
                                     <Menu trigger={({ toggle: t }) => (

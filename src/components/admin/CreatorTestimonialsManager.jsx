@@ -49,7 +49,7 @@ const Stars = ({ value, onChange, size = 15 }) => (
 );
 
 const TestimonialPreview = ({ t }) => (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+    <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
         <Stars value={Number(t.rating) || 5} size={13} />
         <p className="mt-2 line-clamp-5 text-[14px] leading-relaxed text-gray-700 dark:text-zinc-300">“{t.quote || 'Their words will appear here.'}”</p>
         <div className="mt-3 flex items-center gap-2.5">
@@ -282,7 +282,7 @@ const CreatorTestimonialsManager = () => {
         <section className="space-y-4" onSubmit={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('rose').chip)}><MessageSquareQuote size={18} /></span>
+                    <MessageSquareQuote size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                     <div className="min-w-0">
                         <h2 className="text-[17px] font-extrabold">Creator testimonials</h2>
                         <p className="text-[13px] text-gray-500">{visibleCount} showing · {testimonials.length - visibleCount} hidden · the order here is the order on the page</p>
@@ -300,7 +300,7 @@ const CreatorTestimonialsManager = () => {
             )}
 
             {testimonials.length === 0 ? (
-                <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                     <EmptyState
                         icon={MessageSquareQuote}
                         tone="rose"
@@ -316,7 +316,7 @@ const CreatorTestimonialsManager = () => {
                         return (
                             <li key={t.id} className={cn('flex flex-col rounded-2xl border bg-white p-4 dark:bg-white/[0.03]', hidden ? 'border-dashed border-black/15 dark:border-white/15' : 'border-black/[0.06] dark:border-white/[0.08]')}>
                                 <div className="flex items-start gap-3">
-                                    <span className={cn('flex h-7 min-w-[28px] items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums', accent('rose').chip)}>{i + 1}</span>
+                                    <span className={cn('flex h-7 min-w-[28px] items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums', accent('ink').chip)}>{i + 1}</span>
                                     <Avatar src={t.avatarUrl} name={t.name} size={44} className="rounded-full" />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-[15px] font-bold">{t.name || 'Unnamed'}</p>

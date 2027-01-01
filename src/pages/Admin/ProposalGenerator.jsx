@@ -445,7 +445,7 @@ const ProposalGenerator = () => {
 
     if (notFound) {
         return (
-            <div className="flex h-dvh items-center justify-center bg-[#f6f7f9] px-4 dark:bg-[#07080b]">
+            <div className="flex h-dvh items-center justify-center bg-[#f4f4f1] px-4 dark:bg-[#050608]">
                 <EmptyState icon={FileText} title="Proposal not found" description="It may have been deleted, or the link is wrong." action={<Button variant="primary" as={Link} to="/admin/proposals">Back to proposals</Button>} />
             </div>
         );

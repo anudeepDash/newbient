@@ -100,7 +100,7 @@ const SendNowCard = ({ campaign, settings, sendable, appOnly, onSentNow }) => {
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{people[0].fullName} gets</p>
                         <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[13px] font-semibold text-sky-700 dark:text-sky-400">{JOIN_BUTTON}</p>
+                        <p className="text-center text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>
@@ -172,7 +172,7 @@ const ApiSendCard = ({ api, campaign, settings, sendable: waiting, appOnly = [],
                     <div className="space-y-1">
                         <p className="text-[12px] font-bold text-gray-500">{sendable[0].fullName} gets</p>
                         <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">{preview}</div>
-                        <p className="text-center text-[13px] font-semibold text-sky-700 dark:text-sky-400">{JOIN_BUTTON}</p>
+                        <p className="text-center text-[13px] font-semibold text-gray-800 dark:text-zinc-200">{JOIN_BUTTON}</p>
                     </div>
                 )}
             </ConfirmSheet>

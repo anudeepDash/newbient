@@ -221,7 +221,7 @@ export const GuestlistTaskReviewModal = ({
                         rows={2}
                         autoFocus
                         placeholder="Your story didn't tag @newbi.live"
-                        className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-[14px] dark:border-white/10 dark:bg-white/5"
+                        className="w-full rounded-2xl border border-black/10 bg-white px-3 py-2 text-[14px] dark:border-white/10 dark:bg-white/5"
                     />
                     <div className="flex gap-2">
                         <Button variant="secondary" className="h-12 flex-1" onClick={() => { setFixing(false); setActionError(''); }} disabled={!!actionLoading}>Cancel</Button>
@@ -344,7 +344,7 @@ export const GuestlistTaskReviewModal = ({
                     <a href={linkHref} target="_blank" rel="noopener noreferrer" className={cn(box, 'flex items-center gap-3 p-4 transition-colors hover:border-black/20 dark:hover:border-white/20')}>
                         <div className="min-w-0 flex-1">
                             {hostOf(taskSubmission.link) && <p className="text-[12px] font-bold text-gray-500">{hostOf(taskSubmission.link)}</p>}
-                            <p className={cn('break-all text-[14px] font-semibold', accent('blue').text)}>{taskSubmission.link}</p>
+                            <p className={cn('break-all text-[14px] font-semibold', accent('ink').text)}>{taskSubmission.link}</p>
                         </div>
                         <ExternalLink size={16} className="shrink-0 text-gray-400" />
                     </a>

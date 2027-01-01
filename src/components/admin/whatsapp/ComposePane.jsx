@@ -395,7 +395,7 @@ const ComposePane = ({ templatesState, prefill, onSent, onClose }) => {
                     </Step>
                 </div>
 
-                <aside className="h-fit space-y-3 min-[1500px]:sticky min-[1500px]:top-4">
+                <aside className="h-fit space-y-3 min-[1500px]:sticky min-[1500px]:top-24">
                     <p className={cn('px-1 text-[12px] font-bold', MUTED)}>Preview{sampleName ? ` · for ${sampleName.split(/\s+/)[0]}` : ''}</p>
                     <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[2rem] border-[6px] border-gray-900 bg-gray-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-800">
                         <div className="flex items-center gap-2.5 bg-white px-3 py-2.5 dark:bg-[#0c0e13]">

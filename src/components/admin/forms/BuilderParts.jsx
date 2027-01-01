@@ -44,7 +44,7 @@ export const FieldPalette = ({ onAdd, compact }) => (
                     onClick={() => onAdd(t.type)}
                     className="flex min-h-[52px] items-center gap-2.5 rounded-xl border border-black/[0.08] bg-white px-2.5 py-2 text-left transition-colors hover:border-black/20 active:scale-[0.98] dark:border-white/[0.08] dark:bg-white/[0.02] dark:hover:border-white/20"
                 >
-                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent(t.tone).chip)}><Icon size={16} /></span>
+                    <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(t.tone).text)} />
                     <span className="min-w-0">
                         <span className="block truncate text-[13px] font-bold">{t.label}</span>
                         {!compact && <span className="block truncate text-[11px] text-gray-500">{t.hint}</span>}
@@ -100,7 +100,7 @@ const OptionsEditor = ({ options, onChange }) => {
                     <button type="button" className={iconBtn} onClick={() => onChange(options.filter((_, j) => j !== i))} disabled={options.length <= 1} aria-label="Remove option"><X size={15} /></button>
                 </div>
             ))}
-            <button type="button" onClick={() => add()} className="flex h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-indigo-600 dark:text-indigo-300">
+            <button type="button" onClick={() => add()} className="flex h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-gray-800 dark:text-zinc-200">
                 <Plus size={14} /> Add option
             </button>
             <p className="text-[11px] text-gray-500">Tip: paste a list (one per line) into any option to add them all.</p>
@@ -132,7 +132,7 @@ export const QuestionCard = ({
             {...dragProps}
             className={cn(
                 'rounded-2xl border bg-white transition-colors dark:bg-white/[0.03]',
-                expanded ? cn(accent('indigo').border, 'shadow-sm') : problem ? 'border-red-500/40' : 'border-black/[0.08] dark:border-white/[0.08]',
+                expanded ? cn(accent('ink').border, 'shadow-sm') : problem ? 'border-red-500/40' : 'border-black/[0.08] dark:border-white/[0.08]',
                 dragOver && 'border-dashed border-indigo-500'
             )}
         >
@@ -141,7 +141,7 @@ export const QuestionCard = ({
                     <GripVertical size={16} />
                 </span>
                 <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-left">
-                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent(meta.tone).chip)}><Icon size={16} /></span>
+                    <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(meta.tone).text)} />
                     <span className="min-w-0 flex-1">
                         <span className={cn('block truncate text-[14px] font-bold', !field.label && 'text-gray-500')}>
                             {isHeading ? '' : `${index + 1}. `}{field.label || 'Untitled question'}

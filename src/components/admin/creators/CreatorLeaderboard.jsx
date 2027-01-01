@@ -144,7 +144,7 @@ const CreatorLeaderboard = ({ creators, onSelectCreator }) => {
 
     return (
         <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <StatTile label="Referred sign-ups" value={totals.signups.toLocaleString()} hint={periodLabel} icon={UserPlus} tone="pink" />
                 <StatTile label="Active referrers" value={board.rows.length.toLocaleString()} hint="Brought in at least one" icon={Users} tone="violet" />
                 <StatTile label="Verified referrals" value={totals.verified.toLocaleString()} hint={`${totals.rate}% of referred sign-ups`} icon={ShieldCheck} tone="green" />

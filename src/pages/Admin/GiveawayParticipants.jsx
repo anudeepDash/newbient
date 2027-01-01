@@ -320,7 +320,7 @@ const GiveawayParticipants = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Users} tone="blue" label="Entries" value={entries.length} hint={`${counts.disqualified} disqualified`} active={filter === 'all'} onClick={() => setParam('filter', null)} />
                     <StatTile icon={Star} tone="violet" label="Points" value={points.toLocaleString('en-IN')} hint="Each point is a chance" />
                     <StatTile icon={Share2} tone="teal" label="Referrals" value={referrals} hint={`${counts.referrers} people shared`} active={filter === 'referrers'} onClick={() => setParam('filter', filter === 'referrers' ? null : 'referrers')} />
@@ -376,7 +376,7 @@ const GiveawayParticipants = () => {
                 ) : !ready ? (
                     <div className="space-y-2">{[0, 1, 2, 3].map(i => <div key={i} className="h-16 rounded-2xl bg-black/[0.04] dark:bg-white/[0.04]" />)}</div>
                 ) : shown.length === 0 ? (
-                    <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <EmptyState
                             icon={Users}
                             title={entries.length ? 'No matching entries' : 'No entries yet'}
@@ -406,7 +406,7 @@ const GiveawayParticipants = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <div className="flex items-center gap-1 border-b border-black/[0.06] px-2 py-1 text-[12px] font-bold text-gray-500 dark:border-white/[0.06]">
                             <SelectBox checked={allSelected} onChange={(on) => setSelected(on ? new Set(shown.map(e => e.id)) : new Set())} label="Select all shown" />
                             <span className="flex-1">{allSelected ? `All ${shown.length} selected` : 'Select all shown'}</span>
@@ -583,7 +583,7 @@ const GiveawayParticipants = () => {
                                 <InfoRow label="Their code">{detail.referralCode && <span className="font-mono">{detail.referralCode}</span>}</InfoRow>
                                 <InfoRow label="Referred by">
                                     {detail.referredBy ? (byCode[detail.referredBy]
-                                        ? <button type="button" className="font-semibold text-sky-700 underline dark:text-neon-blue" onClick={() => setParam('entry', byCode[detail.referredBy].id)}>{byCode[detail.referredBy].name || detail.referredBy}</button>
+                                        ? <button type="button" className="font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30" onClick={() => setParam('entry', byCode[detail.referredBy].id)}>{byCode[detail.referredBy].name || detail.referredBy}</button>
                                         : detail.referredBy) : null}
                                 </InfoRow>
                             </div>

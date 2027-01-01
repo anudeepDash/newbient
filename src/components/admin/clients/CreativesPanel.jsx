@@ -178,7 +178,7 @@ const CreativesPanel = ({ creatives, call, reload }) => {
                     {shown.length === 0 && <Card><EmptyState icon={ImageIcon} title="None here" /></Card>}
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                         {shown.map(c => (
-                            <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-colors hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
+                            <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 text-left transition-colors hover:border-black/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
                                 <CreativeThumb creative={c} className="aspect-square w-full" />
                                 <span className="block p-3"><span className="block truncate text-[14px] font-bold">{c.title}</span><Badge tone={CREATIVE_STATUSES[c.status].tone} className="mt-1.5">{CREATIVE_STATUSES[c.status].team}</Badge></span>
                             </button>

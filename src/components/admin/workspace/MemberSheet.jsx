@@ -72,7 +72,7 @@ const MemberSheet = ({ open, onClose, member, onSuspend, onReinstate, onSignOut,
         >
             <div className="grid grid-cols-3 gap-2">
                 {member.email && (
-                    <a href={`mailto:${member.email}`} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-sky-500/[0.08] text-[12px] font-semibold text-sky-700 dark:bg-neon-blue/[0.08] dark:text-neon-blue">
+                    <a href={`mailto:${member.email}`} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-black/[0.04] text-[12px] font-semibold text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">
                         <Mail size={17} /> Email
                     </a>
                 )}
@@ -82,7 +82,7 @@ const MemberSheet = ({ open, onClose, member, onSuspend, onReinstate, onSignOut,
                     </a>
                 )}
                 {member.phone && (
-                    <a href={`tel:${member.phone}`} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-violet-500/[0.08] text-[12px] font-semibold text-violet-700 dark:bg-neon-purple/[0.08] dark:text-violet-300">
+                    <a href={`tel:${member.phone}`} className="flex h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-black/[0.04] text-[12px] font-semibold text-gray-800 dark:bg-white/[0.06] dark:text-zinc-200">
                         <Phone size={17} /> Call
                     </a>
                 )}

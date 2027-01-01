@@ -82,8 +82,8 @@ const EditorFrame = ({
     const next = list[index + 1];
 
     const frame = (
-        <div className={cn('flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white', overlay && 'fixed inset-0 z-[60]', className)}>
-            <header className={cn('relative z-40 shrink-0 border-b bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:bg-[#07080b]/90', LINE)}>
+        <div className={cn('flex h-dvh flex-col overflow-hidden bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white', overlay && 'fixed inset-0 z-[60]', className)}>
+            <header className={cn('relative z-40 shrink-0 border-b bg-[#f4f4f1]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:bg-[#050608]/90', LINE)}>
                 <div className="flex h-16 items-center gap-1.5 px-2 sm:gap-2 sm:px-4">
                     <button type="button" onClick={onBack} disabled={backBusy} aria-label={backLabel} className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-white/10">
                         {backBusy ? <RefreshCw size={16} className="animate-spin" /> : <ArrowLeft size={18} />}
@@ -130,13 +130,10 @@ const EditorFrame = ({
                             const active = s.id === current?.id;
                             return (
                                 <button key={s.id} type="button" onClick={() => onStep(s.id)} aria-current={active ? 'step' : undefined}
-                                    className={cn('flex w-full shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
+                                    className={cn('flex w-full shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
                                         active ? cn(a.soft, 'text-gray-900 dark:text-white') : 'text-gray-600 hover:bg-black/[0.04] dark:text-zinc-400 dark:hover:bg-white/[0.04]')}>
-                                    <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? a.chip : 'bg-black/[0.04] dark:bg-white/[0.06]')}><s.icon size={15} /></span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[13px] font-bold">{s.label}{s.count ? ` · ${s.count}` : ''}</span>
-                                        <span className="block text-[11px] tabular-nums text-gray-600 dark:text-zinc-400">Step {i + 1}</span>
-                                    </span>
+                                    <span className="w-4 shrink-0 text-[13px] font-semibold tabular-nums opacity-60">{i + 1}</span>
+                                    <span className={cn('min-w-0 flex-1 truncate text-[15px]', active ? 'font-bold' : 'font-medium')}>{s.label}{s.count ? ` · ${s.count}` : ''}</span>
                                     {s.alert && <Alert />}
                                 </button>
                             );
@@ -149,12 +146,9 @@ const EditorFrame = ({
                         <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 sm:px-6">
                             {banner}
                             {current && (
-                                <div className="mb-5 flex items-start gap-3">
-                                    <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', a.chip)}><current.icon size={20} /></span>
-                                    <div className="min-w-0">
-                                        <h2 className="text-[22px] font-extrabold leading-tight tracking-tight">{current.label}</h2>
-                                        <p className="text-[13px] text-gray-500">{current.desc}</p>
-                                    </div>
+                                <div className="mb-6">
+                                    <h2 className="text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">{current.label}</h2>
+                                    <p className="mt-1 text-[15px] leading-snug text-gray-600 dark:text-zinc-400">{current.desc}</p>
                                 </div>
                             )}
                             {children}
@@ -162,7 +156,7 @@ const EditorFrame = ({
                     </div>
 
                     {list.length > 0 && (
-                        <div className={cn('shrink-0 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:bg-[#07080b]/95', LINE)}>
+                        <div className={cn('shrink-0 border-t bg-[#f4f4f1]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:bg-[#050608]/95', LINE)}>
                             <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3 sm:px-6">
                                 {summary ? React.createElement(summary.onClick ? 'button' : 'div', {
                                     className: 'min-w-0 flex-1 text-left',

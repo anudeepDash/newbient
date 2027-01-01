@@ -114,7 +114,7 @@ export const WhatsAppTemplateFields = ({ wa, campaign = null, sampleName = '' })
                     })}
                     <div className="whitespace-pre-wrap rounded-2xl bg-[#dcf8c6] p-3 text-[14px] text-gray-900 dark:bg-[#005c4b] dark:text-white">
                         {fill(tpl.body, body.map(v => fillTokens(v, sample)))}
-                        {tpl.buttons.map(b => <span key={b.index} className="mt-1 block text-center font-semibold text-sky-700 dark:text-sky-300">{b.text}</span>)}
+                        {tpl.buttons.map(b => <span key={b.index} className="mt-1 block text-center font-semibold text-gray-800 dark:text-zinc-200">{b.text}</span>)}
                     </div>
                 </>
             )}

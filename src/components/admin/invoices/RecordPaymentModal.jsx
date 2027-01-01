@@ -9,7 +9,7 @@ import { inr } from '../ticketing/format';
 import ThemedSelect from '../ThemedSelect';
 
 const METHODS = ['UPI', 'Bank transfer', 'Cash', 'Cheque', 'Card', 'Other'];
-const field = 'h-12 w-full rounded-xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
+const field = 'h-12 w-full rounded-2xl border border-black/10 bg-white px-3.5 text-[15px] font-semibold text-gray-900 outline-none transition-colors focus:border-neon-green/60 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
 
 const RecordPaymentModal = ({ invoice, open, onClose }) => {
     const addToast = useStore(s => s.addToast);

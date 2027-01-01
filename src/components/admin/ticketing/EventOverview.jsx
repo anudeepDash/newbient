@@ -71,7 +71,7 @@ const SalesChart = ({ orders }) => {
                     >
                         <span
                             className={cn('block w-full max-w-[24px] rounded-t-md transition-opacity',
-                                d.count ? accent('orange').dot : 'bg-black/[0.06] dark:bg-white/[0.07]',
+                                d.count ? accent('green').dot : 'bg-black/[0.06] dark:bg-white/[0.07]',
                                 hover !== null && hover !== i && 'opacity-40')}
                             style={{ height: d.count ? `${Math.max(6, (d.count / max) * 100)}%` : '3px' }}
                         />
@@ -99,7 +99,7 @@ const Legend = ({ items }) => (
 
 const AttentionRow = ({ tone, icon: Icon, title, detail, onClick }) => (
     <button type="button" onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors sm:p-4', accent(tone).soft, accent(tone).border)}>
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
+        <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
         <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold">{title}</span>
             <span className="block text-[12px] text-gray-600 dark:text-zinc-400">{detail}</span>
@@ -187,7 +187,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                 </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {hasTickets && (
                     <StatTile icon={Ticket} tone="orange" label={availability.total.issued ? 'Tickets out' : 'Tickets sold'} value={cap ? `${ticketsOut} / ${cap}` : ticketsOut}
                         hint={availability.total.issued ? `${availability.total.sold} sold · ${availability.total.issued} issued${availability.total.remaining !== null ? ` · ${availability.total.remaining} left` : ''}` : availability.total.remaining !== null ? (availability.total.remaining === 0 ? 'Sold out' : `${availability.total.remaining} left`) : `${stats.soldOrders} orders`}
@@ -229,7 +229,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                                         <div className="shrink-0 text-right text-[12px] tabular-nums text-gray-500">
                                             <span className="font-bold text-gray-900 dark:text-white">{tier.sold}</span>
                                             {tier.capacity !== null ? ` / ${tier.capacity}` : ' sold'}
-                                            {tier.issued > 0 && <span className={accent('violet').text}> · {tier.issued} issued</span>}
+                                            {tier.issued > 0 && <span className={accent('ink').text}> · {tier.issued} issued</span>}
                                             {tier.held > tier.sold + tier.issued && <span className={accent('amber').text}> · {tier.held - tier.sold - tier.issued} held</span>}
                                         </div>
                                     </div>
@@ -352,7 +352,7 @@ const EventOverview = ({ event, orders, guestEntries, passes = [], issued = [], 
                             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                                 {couponUse.map(c => (
                                     <li key={c.code} className="flex items-center justify-between gap-3 py-2.5">
-                                        <span className={cn('rounded-lg px-2 py-0.5 font-mono text-[13px] font-bold', accent('violet').chip)}>{c.code}</span>
+                                        <span className={cn('rounded-lg px-2 py-0.5 font-mono text-[13px] font-bold', accent('ink').chip)}>{c.code}</span>
                                         <span className="text-[12px] tabular-nums text-gray-500">
                                             {c.orders} {c.orders === 1 ? 'order' : 'orders'}{canSeeMoney && c.discount ? ` · ${inr(c.discount)} off` : ''}
                                         </span>

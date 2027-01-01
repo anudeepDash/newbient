@@ -68,7 +68,7 @@ const ApplicantSheet = ({
             <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate text-lg font-extrabold tracking-tight">
                     <span className="truncate">{creator.name || 'Creator'}</span>
-                    {creator.instagramVerified && <ShieldCheck size={16} className="shrink-0 text-sky-500" aria-label="Instagram verified" />}
+                    {creator.instagramVerified && <ShieldCheck size={16} className="shrink-0 text-gray-500" aria-label="Instagram verified" />}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <StageBadge stage={stage} />
@@ -113,7 +113,7 @@ const ApplicantSheet = ({
                         <Button as="a" size="sm" variant="secondary" href={`mailto:${creator.email}`} className="h-10"><Mail size={14} /> Email</Button>
                     )}
                     {handle && (
-                        <Button as="a" size="sm" variant="secondary" href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="h-10"><Instagram size={14} className="text-pink-500" /> Instagram</Button>
+                        <Button as="a" size="sm" variant="secondary" href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="h-10"><Instagram size={14} className="text-gray-800" /> Instagram</Button>
                     )}
                     <Button size="sm" variant="secondary" onClick={() => onOpenProfile(creator)} className="h-10"><IdCard size={14} /> Full profile</Button>
                     {selected && (
@@ -181,7 +181,7 @@ const ApplicantSheet = ({
                                     return (
                                         <li key={task.id} className={cn('rounded-xl border p-3', status === 'submitted' ? cn(accent('amber').border, accent('amber').soft) : 'border-black/[0.06] dark:border-white/[0.08]')}>
                                             <div className="flex items-start gap-3">
-                                                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent('pink').chip)}><TypeIcon size={15} /></span>
+                                                <TypeIcon size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-[14px] font-semibold">{task.title || 'Deliverable'}</p>
                                                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-gray-500">
@@ -193,7 +193,7 @@ const ApplicantSheet = ({
                                                         <p className="mt-1.5 text-[12px] text-rose-700 dark:text-rose-300">You asked: {sub.rejectionReason}</p>
                                                     )}
                                                     {sub?.via === 'google_form' && (
-                                                        <p className="mt-1.5 text-[12px] font-semibold text-violet-700 dark:text-violet-300">Marked as submitted via the Google Form{task.googleFormLink ? <> · <a href={task.googleFormLink} target="_blank" rel="noopener noreferrer" className="underline">open the form</a></> : null}</p>
+                                                        <p className="mt-1.5 text-[12px] font-semibold text-gray-800 dark:text-zinc-200">Marked as submitted via the Google Form{task.googleFormLink ? <> · <a href={task.googleFormLink} target="_blank" rel="noopener noreferrer" className="underline">open the form</a></> : null}</p>
                                                     )}
                                                     {sub?.note && (
                                                         <p className="mt-1.5 break-words text-[12px] text-gray-600 dark:text-zinc-300">Note: {sub.note}</p>
@@ -244,7 +244,7 @@ const ApplicantSheet = ({
                         <h3 className="mb-2 text-[13px] font-bold">Event ticket</h3>
                         {ticket ? (
                             <div className={cn('flex items-center gap-3 rounded-xl border p-3', accent('green').border, accent('green').soft)}>
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('green').chip)}><Ticket size={17} /></span>
+                                <Ticket size={20} aria-hidden="true" className={cn('shrink-0', accent('green').text)} />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[14px] font-bold">{ticket.externalTicket ? (ticket.externalTicket.kind === 'pdf' ? 'PDF ticket' : 'Ticket link') : 'Newbi pass'}{ticket.status === 'checked_in' ? ' · checked in' : ''}</p>
                                     <div className="mt-1"><DeliveryDots delivery={ticket.delivery} showSeen /></div>
@@ -264,8 +264,8 @@ const ApplicantSheet = ({
                     <section>
                         <h3 className="mb-2 text-[13px] font-bold">Payment</h3>
                         {payout?.status === 'paid' ? (
-                            <div className={cn('flex items-center gap-3 rounded-xl border p-3', accent('teal').border, accent('teal').soft)}>
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('teal').chip)}><Wallet size={17} /></span>
+                            <div className={cn('flex items-center gap-3 rounded-xl border p-3', accent('ink').border, accent('ink').soft)}>
+                                <Wallet size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[15px] font-extrabold tabular-nums">{inr(payout.amount)}</p>
                                     <p className="truncate text-[12px] text-gray-500">Paid {formatDay(payout.paidAt, true)}{payout.note ? ` · ${payout.note}` : ''}</p>

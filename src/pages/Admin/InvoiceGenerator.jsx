@@ -25,7 +25,6 @@ import ChevronRight from '../../icons/chevron-right';
 import Minus from '../../icons/minus';
 import Maximize2 from '../../icons/maximize-2';
 import Minimize2 from '../../icons/minimize-2';
-import Paperclip from '../../icons/paperclip';
 import Upload from '../../icons/upload';
 import CheckCircle2 from '../../icons/check-circle-2';
 import AlertTriangle from '../../icons/alert-triangle';
@@ -33,7 +32,6 @@ import AlertCircle from '../../icons/alert-circle';
 import X from '../../icons/x';
 import Sparkles from '../../icons/sparkles';
 import FileText from '../../icons/file-text';
-import Landmark from '../../icons/landmark';
 import Stamp from '../../icons/stamp';
 import Bookmark from '../../icons/bookmark';
 import { useStore } from '../../lib/store';
@@ -803,14 +801,14 @@ const InvoiceGenerator = () => {
     // ── Not found / uploaded ──
     if (id && invoicesLoaded && !existing && id !== justCreatedIdRef.current && !hasInitializedRef.current) {
         return (
-            <div className="flex min-h-dvh items-center justify-center bg-[#f6f7f9] px-4 font-heading dark:bg-[#07080b]">
+            <div className="flex min-h-dvh items-center justify-center bg-[#f4f4f1] px-4 font-heading dark:bg-[#050608]">
                 <EmptyState icon={FileText} title="Invoice not found" description="It may have been deleted, or the link is wrong." action={<Button as={Link} to="/admin/invoices" variant="secondary"><ArrowLeft size={14} /> Back to invoices</Button>} />
             </div>
         );
     }
     if (existing?.type === 'upload') {
         return (
-            <div className="flex min-h-dvh items-center justify-center bg-[#f6f7f9] px-4 font-heading dark:bg-[#07080b]">
+            <div className="flex min-h-dvh items-center justify-center bg-[#f4f4f1] px-4 font-heading dark:bg-[#050608]">
                 <EmptyState icon={Upload} title="This invoice is an uploaded PDF" description="Its details are edited from the invoice panel, not the builder." action={<Button as={Link} to={`/admin/invoices?invoice=${existing.id}`} variant="secondary"><ArrowLeft size={14} /> Open in invoices</Button>} />
             </div>
         );
@@ -831,7 +829,7 @@ const InvoiceGenerator = () => {
     );
 
     const Summary = ({ compact }) => (
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4 text-[14px] dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 text-[14px] dark:border-white/[0.08] dark:bg-white/[0.03]">
             <div className="flex justify-between py-1"><span className="text-gray-500">Subtotal</span><span className="font-semibold tabular-nums">{rupees(amounts.subtotal)}</span></div>
             {tax.lines.map(line => (
                 <div key={line.label} className="flex justify-between py-1"><span className="text-gray-500">{line.label}</span><span className="font-semibold tabular-nums">{rupees(line.amount)}</span></div>
@@ -1072,7 +1070,7 @@ const InvoiceGenerator = () => {
                                     {items.map((item, idx) => {
                                         const amount = invoiceLineAmount(item);
                                         return (
-                                            <div key={item.id} className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                                            <div key={item.id} className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
                                                 <div className="mb-3 flex items-center justify-between gap-2">
                                                     <span className="flex items-center gap-2 text-[13px] font-bold">
                                                         <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg text-[12px]', a.chip)}>{idx + 1}</span>
@@ -1157,14 +1155,14 @@ const InvoiceGenerator = () => {
                                     <div className="mt-3"><Toggle label="Show the advance and balance on the invoice" hint="Off: the client sees the full total" checked={Boolean(formData.showAdvance)} onChange={v => set({ showAdvance: v })} /></div>
                                 </BuilderCard>
 
-                                <BuilderCard title="Online payment" hint="Razorpay takes every payment" action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('teal').chip)}><Landmark size={16} /></span>}>
+                                <BuilderCard title="Online payment" hint="Razorpay takes every payment">
                                     <Toggle label="Let the client pay online with Razorpay" checked={formData.onlinePayment !== false} onChange={v => set({ onlinePayment: v })}
                                         hint={formData.onlinePayment !== false
                                             ? 'The invoice page and the printed invoice get a “Pay online” button (UPI, cards or netbanking). It is marked paid as soon as the payment goes through.'
                                             : 'Off: no pay buttons and Razorpay can’t be used for this invoice. The client pays by bank transfer; record payments yourself in Invoices.'} />
                                 </BuilderCard>
 
-                                <BuilderCard title="Bank details" hint="For clients who pay by bank transfer" action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('violet').chip)}><Landmark size={16} /></span>}>
+                                <BuilderCard title="Bank details" hint="For clients who pay by bank transfer">
                                     <Toggle label="Show bank details on the invoice" checked={formData.showPaymentDetails !== false} onChange={v => set({ showPaymentDetails: v })}
                                         hint={formData.onlinePayment !== false ? 'The client can pay online or transfer to this account' : 'Online payment is off, so this is how the client pays'} />
                                     {formData.showPaymentDetails !== false && (
@@ -1266,14 +1264,14 @@ const InvoiceGenerator = () => {
                                     )}
                                 </BuilderCard>
 
-                                <BuilderCard title="Company seal" action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('rose').chip)}><Stamp size={16} /></span>}>
+                                <BuilderCard title="Company seal">
                                     <Toggle label="Stamp the company seal" hint="Sits beside the signature" checked={Boolean(formData.showSeal)} onChange={v => set({ showSeal: v })} />
                                     {formData.showSeal && (
                                         <div className="mt-3 flex justify-center overflow-hidden rounded-xl bg-white p-4"><DocumentSeal className="h-[110px] w-[110px]" /></div>
                                     )}
                                 </BuilderCard>
 
-                                <BuilderCard title="Attachments" hint="Purchase order, work report, photos… The client sees them beside the invoice" action={<span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', accent('orange').chip)}><Paperclip size={16} /></span>}>
+                                <BuilderCard title="Attachments" hint="Purchase order, work report, photos… The client sees them beside the invoice">
                                     {attachments.length > 0 && (
                                         <ul className="mb-3 divide-y divide-black/[0.05] rounded-xl border border-black/[0.06] dark:divide-white/[0.05] dark:border-white/[0.08]">
                                             {attachments.map(att => {

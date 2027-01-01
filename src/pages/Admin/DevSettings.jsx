@@ -143,7 +143,7 @@ const ERROR_CODES = [
 
 const SectionHeader = ({ icon: Icon, tone, title, hint, right }) => (
     <div className="flex items-start gap-3 px-4 pb-3 pt-4 sm:px-5">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
+        <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
         <div className="min-w-0 flex-1">
             <h2 className="text-[15px] font-bold">{title}</h2>
             {hint && <p className="text-[13px] leading-snug text-gray-500 dark:text-zinc-400">{hint}</p>}
@@ -319,7 +319,6 @@ const SystemControlCenter = () => {
             studioHeader={{ title: 'System', icon: Settings, description: 'Maintenance switches, site features and contact details' }}
             action={(
                 <Badge tone={isLocal ? 'amber' : 'green'} className="h-8 px-3 text-[12px]">
-                    <span className={cn('h-1.5 w-1.5 rounded-full', accent(isLocal ? 'amber' : 'green').dot)} />
                     {isLocal ? 'Local copy: test switches' : 'Live site'}
                 </Badge>
             )}
@@ -343,7 +342,7 @@ const SystemControlCenter = () => {
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Power} tone={global ? 'red' : 'green'} label="Site status" value={global ? 'Offline' : 'Online'} hint={global ? 'Maintenance mode is on' : 'Open to everyone'} onClick={() => scrollTo('danger')} />
                     <StatTile icon={Globe} tone={offCount.pages ? 'amber' : 'blue'} label="Pages off" value={offCount.pages} hint={offCount.pages ? 'Showing "back soon"' : 'All pages live'} onClick={() => scrollTo('pages')} />
                     <StatTile icon={Briefcase} tone={offCount.features ? 'orange' : 'violet'} label="Modules off" value={offCount.features} hint={offCount.features ? 'Hidden from the menu' : 'All modules on'} onClick={() => scrollTo('features')} />
@@ -367,7 +366,7 @@ const SystemControlCenter = () => {
                                     return (
                                         <li key={busyKey(item)} className={cn('border-b border-black/[0.05] px-4 py-2.5 dark:border-white/[0.05] sm:px-5 md:odd:border-r', !on && accent('amber').soft, busy && 'opacity-60')}>
                                             <div className="flex items-center gap-3">
-                                                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', on ? accent(group.tone).chip : accent('amber').chip)}><item.icon size={16} /></span>
+                                                <item.icon size={20} aria-hidden="true" className={cn('shrink-0', on ? accent('ink').chip : accent('amber').text)} />
                                                 <div className="min-w-0 flex-1">
                                                     <Toggle
                                                         label={<span className="flex items-center gap-2">{item.label}{!on && <Badge tone="amber">Off</Badge>}</span>}
@@ -440,7 +439,7 @@ const SystemControlCenter = () => {
                         <ul className="divide-y divide-black/[0.05] border-t border-black/[0.05] dark:divide-white/[0.05] dark:border-white/[0.05]">
                             {ERROR_CODES.map(e => (
                                 <li key={e.code} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
-                                    <code className="w-32 shrink-0 font-mono text-[13px] font-bold text-cyan-700 dark:text-cyan-300">{e.code}</code>
+                                    <code className="w-32 shrink-0 font-mono text-[13px] font-bold text-gray-800 dark:text-zinc-200">{e.code}</code>
                                     <Badge tone={e.module === 'Ticketing' ? 'orange' : e.module === 'Events' ? 'green' : 'amber'} className="w-fit">{e.module}</Badge>
                                     <span className="text-[13px] text-gray-600 dark:text-zinc-300">{e.scenario}</span>
                                 </li>

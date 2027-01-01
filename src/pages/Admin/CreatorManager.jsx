@@ -614,7 +614,7 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
             )}
 
             {/* KPI tiles double as quick filters. */}
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <StatTile label="All creators" value={counts.all.toLocaleString()} hint={loading ? 'Loading…' : `${counts.approved.toLocaleString()} verified`} icon={Users} tone="pink"
                     active={status === 'all' && !joined && !hasFilters} onClick={() => setSearchParams({}, { replace: true })} />
                 <StatTile label="Waiting for review" value={counts.pending.toLocaleString()} hint={counts.manualPending ? `${counts.manualPending} with manual follower counts` : counts.pending ? 'Verify or reject them' : 'All clear'} icon={Clock}
@@ -811,7 +811,7 @@ const CreatorManager = ({ showLeaderboardOnly = false }) => {
 
             {/* Bulk action bar (above the phone tab bar) */}
             {showBulkBar && createPortal(
-                <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-3 lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]">
+                <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-3 lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]">
                     <div className="pointer-events-auto w-full max-w-3xl rounded-2xl border border-black/[0.08] bg-white p-3 shadow-2xl dark:border-white/10 dark:bg-[#12141b]">
                         {bulkProgress ? (
                             <div className="space-y-2 px-1 py-1" role="status">

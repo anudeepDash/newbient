@@ -248,7 +248,7 @@ const BlogPostEditor = () => {
     if (notFound) {
         return (
             <AccentContext.Provider value="indigo">
-                <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#f6f7f9] p-6 text-center font-heading dark:bg-[#07080b]">
+                <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#f4f4f1] p-6 text-center font-heading dark:bg-[#050608]">
                     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"><Newspaper size={24} /></span>
                     <div>
                         <h1 className="text-[18px] font-bold">This post doesn't exist</h1>
@@ -264,8 +264,8 @@ const BlogPostEditor = () => {
 
     return (
         <AccentContext.Provider value="indigo">
-            <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f7f9] font-heading text-gray-900 dark:bg-[#07080b] dark:text-white admin-hub-content-container">
-                <header className="relative z-50 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/90">
+            <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white admin-hub-content-container">
+                <header className="relative z-50 shrink-0 border-b border-black/[0.06] bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#050608]/90">
                     <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
                         <button type="button" onClick={goBack} aria-label="Back to the blog" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10">
                             <ArrowLeft size={18} />
@@ -507,7 +507,7 @@ const BlogPostEditor = () => {
                 </main>
 
                 {/* Phone save bar */}
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#07080b]/95 sm:hidden">
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#050608]/95 sm:hidden">
                     <div className="flex h-16 items-center gap-2 px-3">
                         <div className="min-w-0 flex-1">
                             <p className="text-[11px] text-gray-500">{form.mode === 'draft' ? 'Draft' : form.mode === 'schedule' ? 'Scheduled' : 'Published'}</p>

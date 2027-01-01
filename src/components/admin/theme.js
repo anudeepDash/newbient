@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
 
 /*
- * Admin colour system. Every module has an accent (set on its nav item in
- * constants/adminNavigation.js); the shell provides it to the page so headers,
- * tabs, tiles and highlights pick it up without each page choosing colours.
+ * Admin colours. Pages are ink on paper, like the app: the shell gives every page the
+ * `ink` accent, so icons, selected rows and tabs are neutral and the green button is
+ * the one loud thing. The named colours below are for meaning (amber waiting, red
+ * overdue, green done), never for telling sections apart.
  *
  * Each accent has the same set of class strings (full literals so Tailwind
  * keeps them):
@@ -15,6 +16,14 @@ import { createContext, useContext } from 'react';
  *   dot    small solid dot / progress bar fill
  */
 export const ACCENTS = {
+    ink: {
+        chip: 'bg-black/[0.05] text-gray-800 dark:bg-white/[0.08] dark:text-zinc-200',
+        soft: 'bg-black/[0.035] dark:bg-white/[0.05]',
+        text: 'text-gray-900 dark:text-white',
+        border: 'border-black/30 dark:border-white/40',
+        solid: 'bg-gray-950 text-white dark:bg-white dark:text-black',
+        dot: 'bg-emerald-500 dark:bg-neon-green',
+    },
     green: {
         chip: 'bg-emerald-500/15 text-emerald-700 dark:bg-neon-green/10 dark:text-neon-green',
         soft: 'bg-emerald-500/[0.07] dark:bg-neon-green/[0.06]',
@@ -128,7 +137,7 @@ export const accent = (name) => ACCENTS[ALIASES[name] || name] || ACCENTS.green;
 
 export const AccentContext = createContext('green');
 
-/** The current module's accent name ('pink' on Creators, 'violet' on Proposals…). */
+/** The accent a page was given: 'ink' in the admin, a client's own colour on their dashboard. */
 export const useAccentName = () => useContext(AccentContext);
 
 /** The current module's accent classes. */

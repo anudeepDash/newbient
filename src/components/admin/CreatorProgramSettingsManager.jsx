@@ -238,7 +238,7 @@ const CreatorProgramSettingsManager = () => {
                                         type="button"
                                         onClick={() => set('minInstagramFollowersToJoin')(String(n))}
                                         className={cn('h-10 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors',
-                                            minFollowers === n && !errors.minInstagramFollowersToJoin ? cn(accent('pink').border, accent('pink').soft, accent('pink').text) : 'border-black/10 hover:border-black/20 dark:border-white/10 dark:hover:border-white/20')}
+                                            minFollowers === n && !errors.minInstagramFollowersToJoin ? cn(accent('ink').border, accent('ink').soft, accent('ink').text) : 'border-black/10 hover:border-black/20 dark:border-white/10 dark:hover:border-white/20')}
                                     >
                                         {n === 0 ? 'No minimum' : `${n.toLocaleString('en-IN')}+`}
                                     </button>
@@ -300,7 +300,7 @@ const CreatorProgramSettingsManager = () => {
                         <ul className="space-y-2">
                             {LINKS.map(l => (
                                 <li key={l.path} className="flex items-center gap-3 rounded-xl border border-black/[0.06] p-2.5 dark:border-white/[0.08]">
-                                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(l.tone).chip)}><l.icon size={17} /></span>
+                                    <l.icon size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-[14px] font-bold">{l.label}</span>
                                         <span className="block truncate font-mono text-[12px] text-gray-500">{l.path}</span>
@@ -311,8 +311,8 @@ const CreatorProgramSettingsManager = () => {
                             ))}
                         </ul>
                     </BuilderCard>
-                    <div className={cn('rounded-2xl border p-4', accent('teal').border, accent('teal').soft)}>
-                        <p className={cn('flex items-center gap-2 text-[14px] font-bold', accent('teal').text)}><MessageCircle size={15} /> City groups</p>
+                    <div className={cn('rounded-2xl border p-4', accent('ink').border, accent('ink').soft)}>
+                        <p className={cn('flex items-center gap-2 text-[14px] font-bold', accent('ink').text)}><MessageCircle size={15} /> City groups</p>
                         <p className="mt-1 text-[13px] text-gray-600 dark:text-zinc-300">Creators are pointed to their city's group when they finish applying and in their dashboard.</p>
                         <Button as={Link} to="/admin/creators/groups" size="sm" variant="secondary" className="mt-3">Manage city groups</Button>
                     </div>
@@ -325,7 +325,7 @@ const CreatorProgramSettingsManager = () => {
 
             {/* Save bar: sits above the phone tab bar, sticks while you scroll. */}
             {(dirty || saving) && (
-                <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
+                <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
                     <div className="flex items-center gap-3 rounded-2xl border border-black/[0.08] bg-white p-3 shadow-xl dark:border-white/10 dark:bg-[#12141b]">
                         <p className="min-w-0 flex-1 truncate pl-1 text-[13px] font-semibold">{hasErrors ? 'Some fields need fixing' : 'You have unsaved changes'}</p>
                         <Button variant="ghost" onClick={() => setForm(saved)} disabled={saving} className="h-11">Discard</Button>

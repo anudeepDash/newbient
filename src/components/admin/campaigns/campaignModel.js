@@ -102,7 +102,7 @@ export const campaignStatus = (c) => {
 export const CAMPAIGN_STATUS = {
     open: { label: 'Open', tone: 'green' },
     draft: { label: 'Draft', tone: 'gray' },
-    closed: { label: 'Closed', tone: 'rose' },
+    closed: { label: 'Closed', tone: 'gray' },
     live: { label: 'Live', tone: 'amber' },
 };
 

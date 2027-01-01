@@ -71,7 +71,7 @@ const RecentActivity = () => {
     return (
         <Card className="rounded-2xl p-4">
             <div className="mb-3 flex items-center gap-2">
-                <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', accent('fuchsia').chip)}><Activity size={15} /></span>
+                <Activity size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                 <h3 className="text-[15px] font-bold">Latest activity</h3>
             </div>
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -79,7 +79,7 @@ const RecentActivity = () => {
                     const Icon = icon[ev.eventType] || Eye;
                     return (
                         <div key={ev.id} className="flex w-[240px] shrink-0 items-start gap-2.5 rounded-xl border border-black/[0.06] p-2.5 dark:border-white/[0.08]">
-                            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', accent(tone[ev.eventType] || 'gray').chip)}><Icon size={14} /></span>
+                            <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone[ev.eventType] || 'gray').text)} />
                             <div className="min-w-0">
                                 <p className="truncate text-[13px] font-semibold">{ev.email || 'Someone'} {verb[ev.eventType] || ev.eventType}</p>
                                 <p className="truncate text-[12px] text-gray-500">{ev.eventType === 'click' ? (ev.targetUrl || '') : (ev.subject || 'Campaign')} · {formatWhen(ev.timestamp)}</p>
@@ -200,7 +200,7 @@ const CampaignReport = ({ campaign, onClose, onReuse, onRetry, onDelete }) => {
                         ))}
                     </dl>
                     {state === 'scheduled' && (
-                        <p className={cn('rounded-xl p-3 text-[13px] font-semibold', accent('violet').soft, accent('violet').text)}>
+                        <p className={cn('rounded-xl p-3 text-[13px] font-semibold', accent('ink').soft, accent('ink').text)}>
                             Scheduled for {formatWhen(campaign.scheduledAt)}. Our server sends it then; you don't need to keep anything open.
                         </p>
                     )}
@@ -279,7 +279,7 @@ const CampaignReport = ({ campaign, onClose, onReuse, onRetry, onDelete }) => {
                         {campaign.clickedUrls.map(url => (
                             <li key={url}>
                                 <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-[13px] font-semibold hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                                    <ExternalLink size={14} className="shrink-0 text-cyan-600 dark:text-cyan-300" />
+                                    <ExternalLink size={14} className="shrink-0 text-gray-800 dark:text-zinc-200" />
                                     <span className="min-w-0 flex-1 truncate">{url}</span>
                                 </a>
                             </li>
@@ -386,7 +386,7 @@ const CampaignHistory = ({ campaigns, openId, onOpen, onClose, onReuse, onRetry,
 
     return (
         <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatTile icon={Mail} tone="fuchsia" label="Campaigns" value={fmt(enriched.length)} hint={counts.attention ? `${counts.attention} need attention` : 'All delivered'} onClick={() => setStatus(counts.attention ? 'attention' : 'all')} active={status === 'attention'} />
                 <StatTile icon={Send} tone="blue" label="Emails delivered" value={fmt(kpis.sent)} hint="Across every campaign" />
                 <StatTile icon={Eye} tone="green" label="Open rate" value={pct(kpis.openRate)} hint={kpis.clickRate === null ? 'Shown for personal sends' : `${pct(kpis.clickRate)} clicked`} />

@@ -80,7 +80,7 @@ const HomeNumbersCard = ({ stats = [], onSave }) => {
 const LinkRow = ({ to, href, icon: Icon, tone, title, hint }) => {
     const body = (
         <>
-            <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
+            <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
             <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-semibold">{title}</span>
                 <span className="block text-[12px] text-gray-500">{hint}</span>
@@ -216,7 +216,7 @@ const SiteContentManager = ({ view = 'site' }) => {
                             >
                                 <div className="space-y-3">
                                     <Link to="/admin/system-command" className={cn('flex min-h-[56px] items-center gap-3 rounded-xl border p-3 transition-colors hover:border-black/15 dark:hover:border-white/20', locked ? cn(accent('red').border, accent('red').soft) : 'border-black/[0.06] dark:border-white/[0.08]')}>
-                                        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent('red').chip)}><ShieldAlert size={18} /></span>
+                                        <ShieldAlert size={20} aria-hidden="true" className={cn('shrink-0', accent('red').text)} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[14px] font-semibold">Maintenance mode lives in System</span>
                                             <span className="block text-[12px] text-gray-500">{locked ? 'The site is locked for visitors right now.' : 'Lock the whole site for visitors from there.'}</span>
@@ -299,7 +299,7 @@ const SiteContentManager = ({ view = 'site' }) => {
                                     <div className="rounded-xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
                                         <p className="mb-1 text-[11px] font-bold text-gray-500">Search result preview</p>
                                         <p className="truncate text-[12px] text-emerald-700 dark:text-neon-green">newbi.live</p>
-                                        <p className="truncate text-[17px] font-medium text-sky-700 dark:text-neon-blue">{form.title || 'Newbi — We bring you the nights you remember'}</p>
+                                        <p className="truncate text-[17px] font-medium text-gray-950 dark:text-white">{form.title || 'Newbi — We bring you the nights you remember'}</p>
                                         <p className="line-clamp-2 text-[13px] text-gray-600 dark:text-zinc-400">{form.description || 'Your description will appear here.'}</p>
                                     </div>
                                     <p className="text-[12px] text-gray-500">These are saved for the team. The website's own page title is set in its code, so changing them here doesn't change Google results yet.</p>
@@ -314,7 +314,7 @@ const SiteContentManager = ({ view = 'site' }) => {
                     </div>
                 )}
                 {(tab === 'website' || tab === 'app') && sticky && (
-                    <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
+                    <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 lg:bottom-4">
                         <div className="flex items-center gap-2 rounded-2xl border border-black/[0.08] bg-white/95 p-2 pl-4 shadow-xl backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#0d0f15]/95">
                             <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-600 dark:text-zinc-300">
                                 {changed.length} unsaved change{changed.length === 1 ? '' : 's'}
@@ -338,10 +338,10 @@ const ContactPreview = ({ form }) => {
         { icon: MapPin, label: 'Office', value: form.address, tone: 'amber' },
     ];
     return (
-        <div className="space-y-2 rounded-2xl border border-black/[0.06] bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <div className="space-y-2 rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
             {rows.map(r => (
                 <div key={r.label} className="flex items-start gap-3 rounded-xl p-2">
-                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent(r.tone).chip)}><r.icon size={16} /></span>
+                    <r.icon size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                     <span className="min-w-0">
                         <span className="block text-[11px] font-semibold text-gray-500">{r.label}</span>
                         <span className={cn('block break-words text-[13px] font-semibold', !r.value && 'text-gray-500')}>{r.value || 'Not set'}</span>

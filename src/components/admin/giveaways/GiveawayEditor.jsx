@@ -305,7 +305,7 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
                                     const Icon = TASK_ICONS[p.type];
                                     return (
                                         <button key={p.type} type="button" onClick={() => addTask(p.type)} className="flex min-h-12 items-center gap-2 rounded-xl border border-black/[0.08] px-2.5 py-2 text-left transition-colors hover:border-black/20 active:scale-[0.98] dark:border-white/[0.08] dark:hover:border-white/20">
-                                            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', accent(p.tone).chip)}><Icon size={14} /></span>
+                                            <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(p.tone).text)} />
                                             <span className="truncate text-[12px] font-bold">{p.short}</span>
                                         </button>
                                     );
@@ -320,7 +320,7 @@ const GiveawayEditor = ({ giveaway, giveaways, onDone }) => {
                                         return (
                                             <li key={t.id} className={cn('rounded-2xl border p-3', err(`task_${i}`) ? 'border-red-500/40' : 'border-black/[0.08] dark:border-white/[0.08]')}>
                                                 <div className="flex items-center gap-2">
-                                                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', accent(TASK_PRESET_MAP[t.type]?.tone || 'violet').chip)}><Icon size={15} /></span>
+                                                    <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(TASK_PRESET_MAP[t.type]?.tone || 'violet').text)} />
                                                     <input className={cn(fieldCls, 'h-11 text-[14px]')} value={t.label} onChange={(e) => updateTask(i, { label: e.target.value })} placeholder="What should they do?" aria-label="Task label" />
                                                     <button type="button" onClick={() => moveTask(i, -1)} disabled={i === 0} aria-label="Move up" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 disabled:opacity-25 dark:hover:bg-white/5"><ArrowUp size={15} /></button>
                                                     <button type="button" onClick={() => moveTask(i, 1)} disabled={i === tasks.length - 1} aria-label="Move down" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-black/5 disabled:opacity-25 dark:hover:bg-white/5"><ArrowDown size={15} /></button>

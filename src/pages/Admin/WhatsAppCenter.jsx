@@ -63,7 +63,7 @@ const Welcome = ({ status, counts, unread, onPane }) => {
             <div className="grid w-full max-w-xl gap-2.5 sm:grid-cols-3">
                 {tiles.map(t => (
                     <button key={t.pane} type="button" onClick={() => onPane(t.pane)} className={cn('rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-neon-green/40', LINE)}>
-                        <span className={cn('mb-3 flex h-10 w-10 items-center justify-center rounded-xl', t.solid ? G.solid : G.chip)}><t.icon size={18} /></span>
+                        <t.icon size={20} aria-hidden="true" className={cn('shrink-0 mb-3', t.solid ? G.solid : G.text)} />
                         <span className="block font-heading text-[14.5px] font-bold text-gray-900 dark:text-white">{t.title}</span>
                         <span className={cn('block text-[13px]', MUTED)}>{t.hint}</span>
                     </button>
@@ -119,14 +119,14 @@ const WhatsAppCenter = () => {
     else right = <Welcome status={status} counts={counts} unread={unread} onPane={setPane} />;
 
     return (
-        <div className="p-2 sm:p-4 lg:p-5">
+        <div className="mx-auto w-full max-w-[1480px] p-2 sm:px-6 sm:py-4 lg:px-8 lg:py-5">
             <div className={cn(
-                'grid h-[calc(100dvh-9.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[480px] overflow-hidden rounded-2xl border shadow-[0_8px_32px_rgba(0,0,0,0.04)] sm:h-[calc(100dvh-10.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-2.5rem)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
+                'grid h-[calc(100dvh-14.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[480px] overflow-hidden rounded-[1.5rem] border shadow-[0_8px_32px_rgba(0,0,0,0.04)] sm:h-[calc(100dvh-15.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-12.75rem)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
                 LINE, SURFACE,
             )}>
                 <aside className={cn('flex min-h-0 flex-col border-r', LINE, showRight && 'hidden lg:flex')}>
                     <div className="flex h-16 shrink-0 items-center gap-3 pl-4 pr-2">
-                        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', G.chip)}><WhatsAppLogo size={20} /></span>
+                        <WhatsAppLogo size={20} aria-hidden="true" className={cn('shrink-0', G.text)} />
                         <div className="min-w-0 flex-1">
                             <p className="font-heading text-[18px] font-bold leading-tight text-gray-900 dark:text-white">WhatsApp</p>
                             <button type="button" onClick={() => setPane('number')} className={cn('flex max-w-full items-center gap-1.5 text-[12px] font-semibold hover:text-gray-900 dark:hover:text-white', MUTED)} title={status.verdict?.detail || 'The number’s state at Meta'}>

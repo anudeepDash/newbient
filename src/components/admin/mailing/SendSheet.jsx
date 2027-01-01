@@ -346,8 +346,8 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
             {phase === 'watching' && (
                 <div className="space-y-4">
                     {scheduled ? (
-                        <div className={cn('flex items-start gap-3 rounded-2xl border p-4', accent('violet').soft, accent('violet').border)}>
-                            <CalendarClock size={22} className={cn('mt-0.5 shrink-0', accent('violet').text)} />
+                        <div className={cn('flex items-start gap-3 rounded-2xl border p-4', accent('ink').soft, accent('ink').border)}>
+                            <CalendarClock size={22} className={cn('mt-0.5 shrink-0', accent('ink').text)} />
                             <div>
                                 <p className="text-[16px] font-bold">Scheduled for {formatWhen(record?.scheduledAt || queuedInfo?.scheduledAt)}</p>
                                 <p className="text-[13px] text-gray-600 dark:text-zinc-300">{fmt(total)} {total === 1 ? 'person' : 'people'}. You can cancel it until then.</p>
@@ -360,7 +360,7 @@ const SendSheet = ({ open, onClose, job, onFinished, onViewReport }) => {
                                 <p className="text-[13px] font-semibold text-gray-500">{fmt(sent + failed)} of {fmt(total)}</p>
                             </div>
                             <div className="h-2.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                                <div className={cn('h-full rounded-full transition-[width] duration-500', accent('fuchsia').dot)} style={{ width: `${pct}%` }} />
+                                <div className={cn('h-full rounded-full transition-[width] duration-500', accent('ink').dot)} style={{ width: `${pct}%` }} />
                             </div>
                         </div>
                     )}

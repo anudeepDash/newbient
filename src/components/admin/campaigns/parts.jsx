@@ -38,11 +38,11 @@ export const CampaignThumb = ({ campaign, className, iconSize = 22 }) => {
     const [failed, setFailed] = useState(false);
     const src = campaign?.thumbnail && !failed ? campaign.thumbnail : '';
     return (
-        <div className={cn('relative overflow-hidden bg-pink-500/10 dark:bg-neon-pink/10', className)}>
+        <div className={cn('relative overflow-hidden bg-black/[0.04] dark:bg-white/[0.06]', className)}>
             {src ? (
                 <img src={sizedImage(src, 320)} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
             ) : (
-                <Target size={iconSize} className="absolute inset-0 m-auto text-pink-700 dark:text-neon-pink" />
+                <Target size={iconSize} className="absolute inset-0 m-auto text-gray-800 dark:text-zinc-200" />
             )}
         </div>
     );
@@ -72,7 +72,7 @@ export const CheckBox = ({ checked, mixed, onChange, label, className }) => (
     >
         <span className={cn(
             'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
-            checked || mixed ? 'border-pink-500 bg-pink-500 text-white dark:border-neon-pink dark:bg-neon-pink dark:text-black' : 'border-black/20 bg-white dark:border-white/20 dark:bg-white/5'
+            checked || mixed ? 'border-pink-500 bg-pink-500 text-white dark:border-white/20 dark:bg-neon-pink dark:text-black' : 'border-black/20 bg-white dark:border-white/20 dark:bg-white/5'
         )}>
             {mixed ? <Minus size={13} strokeWidth={3} /> : checked ? <Check size={13} strokeWidth={3} /> : null}
         </span>

@@ -326,7 +326,7 @@ const CampaignOpenPanel = ({ campaign, live, applications = [] }) => {
                 </div>
             </Card>
 
-            <div className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
+            <div className="min-w-0 space-y-3 lg:sticky lg:top-24 lg:self-start">
                 <Card className="space-y-3 p-4">
                     <p className="text-[12px] font-bold text-gray-500">What {sample ? firstNameOf(sample.name) || 'they' : 'they'} will get{tpl ? '' : ' (roughly; the approved text loads from Meta)'}</p>
                     <Bubble text={preview} image={campaign.image || campaign.coverImage || campaign.bannerImage || campaign.thumbnail} buttons={buttons} />

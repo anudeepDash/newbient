@@ -75,9 +75,7 @@ export default function PaymentClaimReview({ invoice, onApprove, onDecline }) {
         <section className={cn('rounded-2xl border p-4', accent(cfg.tone).border, accent(cfg.tone).soft)}>
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(cfg.tone).chip)}>
-                        <StatusIcon size={18} />
-                    </span>
+                    <StatusIcon size={20} aria-hidden="true" className={cn('shrink-0', accent(cfg.tone).text)} />
                     <div className="min-w-0">
                         <h3 className="text-[15px] font-bold">Client says they paid</h3>
                         <p className="text-[13px] text-gray-500 dark:text-zinc-400">{when(claim.claimedAt) || 'Date not recorded'}</p>

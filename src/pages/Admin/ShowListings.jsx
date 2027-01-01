@@ -459,7 +459,7 @@ const ShowListings = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                     <StatTile icon={AlertTriangle} tone="amber" label="To check" value={parts.check.length} hint="Drafts and flagged shows" onClick={() => show('check')} active={filter === 'check'} />
                     <StatTile icon={Clock} tone="green" label="Live" value={parts.live.length} hint={`${sum('going')} going in all`} onClick={() => show('live')} active={filter === 'live'} />
                     <StatTile icon={MousePointerClick} tone="blue" label="Ticket taps" value={sum('taps')} hint="On the live shows" className="col-span-2 lg:col-span-1" />

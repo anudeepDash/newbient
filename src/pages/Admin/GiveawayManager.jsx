@@ -252,7 +252,7 @@ const GiveawayManager = () => {
             action={<Button variant="primary" onClick={() => setParam({ new: '1' })} className="h-11 w-full sm:w-auto"><Plus size={15} /> New giveaway</Button>}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Radio} tone="green" label="Open" value={tally.open} hint="Taking entries" active={filter === 'open'} onClick={() => setParam({ filter: filter === 'open' ? null : 'open' }, true)} />
                     <StatTile icon={Users} tone="blue" label="Entries" value={tally.entries.toLocaleString('en-IN')} hint={`Across ${tally.all} giveaway${tally.all === 1 ? '' : 's'}`} />
                     <StatTile icon={Trophy} tone="amber" label="Winners" value={tally.winners} hint={latestWinner ? `Latest: ${latestWinner.name}` : 'None picked yet'} />
@@ -288,7 +288,7 @@ const GiveawayManager = () => {
                 {!loaded && giveaways.length === 0 ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-72 rounded-2xl bg-black/[0.04] dark:bg-white/[0.04]" />)}</div>
                 ) : rows.length === 0 ? (
-                    <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <EmptyState
                             icon={Gift}
                             title={giveaways.length ? 'No matching giveaways' : 'No giveaways yet'}
@@ -299,8 +299,8 @@ const GiveawayManager = () => {
                 ) : view === 'cards' ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {rows.map(e => (
-                            <article key={e.g.id} className={cn('flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.g.id && 'opacity-60')}>
-                                <Link to={participantsPath(e.g)} className="relative flex h-40 items-center justify-center overflow-hidden bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                            <article key={e.g.id} className={cn('flex flex-col overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.g.id && 'opacity-60')}>
+                                <Link to={participantsPath(e.g)} className="relative flex h-40 items-center justify-center overflow-hidden bg-black/[0.04] text-gray-800 dark:text-zinc-200">
                                     {e.g.posterUrl ? <img src={e.g.posterUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Gift size={34} />}
                                     <span className="absolute left-3 top-3"><Badge tone={GIVEAWAY_STATE[e.state].tone} onImage>{GIVEAWAY_STATE[e.state].label}</Badge></span>
                                 </Link>
@@ -309,8 +309,8 @@ const GiveawayManager = () => {
                                     <p className="mt-0.5 truncate font-mono text-[12px] text-gray-500">/giveaway/{e.g.slug}</p>
                                     <p className={cn('mt-2 flex items-center gap-1.5 text-[13px] font-semibold', e.state === 'ended' ? 'text-amber-700 dark:text-amber-400' : 'text-gray-600 dark:text-zinc-300')}><Clock size={13} /> {endsText(e.g, e.state)}</p>
                                     <div className="mb-4 mt-3 grid grid-cols-3 gap-2 text-center">
-                                        <div className="rounded-xl bg-sky-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.count}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">entries</p></div>
-                                        <div className="rounded-xl bg-violet-500/[0.08] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.points}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">points</p></div>
+                                        <div className="rounded-xl bg-black/[0.04] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.count}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">entries</p></div>
+                                        <div className="rounded-xl bg-black/[0.04] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.points}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">points</p></div>
                                         <div className="rounded-xl bg-amber-500/[0.1] py-2"><p className="text-[16px] font-extrabold tabular-nums">{e.winners.length}</p><p className="text-[11px] font-semibold text-gray-600 dark:text-zinc-400">winners</p></div>
                                     </div>
                                     {e.winners.length > 0 && <p className="-mt-2 mb-3 truncate text-[12px] text-gray-500"><Trophy size={12} className="mr-1 inline text-amber-500" />{e.winners.map(w => w.name).join(', ')}</p>}
@@ -324,12 +324,12 @@ const GiveawayManager = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                             {rows.map(e => (
                                 <li key={e.g.id} className={cn('flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5', busyId === e.g.id && 'opacity-60')}>
                                     <Link to={participantsPath(e.g)} className="flex min-w-0 flex-1 items-center gap-3">
-                                        <span className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-rose-500/10 text-rose-500">
+                                        <span className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/[0.04] text-gray-800">
                                             {e.g.posterUrl ? <img src={e.g.posterUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : <Gift size={16} />}
                                         </span>
                                         <span className="min-w-0">

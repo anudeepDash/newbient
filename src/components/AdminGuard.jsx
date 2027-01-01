@@ -1,12 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../lib/store';
-import Lock from '../icons/lock';
-import LogIn from '../icons/log-in';
-import Clock from '../icons/clock';
 import Send from '../icons/send';
-import Home from '../icons/home';
-import AccessNotice from './admin/workspace/AccessNotice';
+import AdminDoor from './admin/workspace/AdminDoor';
 import { Button } from './admin/ui';
 import GlobalLoader from './ui/GlobalLoader';
 import useDynamicMeta from '../hooks/useDynamicMeta';
@@ -55,6 +51,8 @@ const getAdminTitle = (pathname) => {
     return 'Admin';
 };
 
+const hello = (h = new Date().getHours()) => (h >= 5 && h < 12 ? 'Good morning.' : h >= 12 && h < 17 ? 'Good afternoon.' : 'Good evening.');
+
 const AdminGuard = ({ children }) => {
     const { user, authInitialized, setAuthModal } = useStore();
     const location = useLocation();
@@ -92,16 +90,16 @@ const AdminGuard = ({ children }) => {
         const isPending = user?.role === 'pending';
         const canRequest = user?.role === 'unauthorized';
         return (
-            <AccessNotice
-                icon={!user ? LogIn : isPending ? Clock : Lock}
-                tone={!user ? 'blue' : isPending ? 'amber' : 'gray'}
-                title={!user ? 'Sign in to open the admin' : isPending ? 'Your request is waiting for approval' : "You don't have admin access"}
+            <AdminDoor
+                {...(!user ? { before: hello(), title: 'Let’s run', word: 'the show.' }
+                    : isPending ? { before: 'Almost in.', title: 'We’re', word: 'on it.' }
+                        : { before: 'Team only.', title: 'This one’s', word: 'locked.' })}
                 note={user?.email ? `Signed in as ${user.email}` : undefined}
                 actions={(
                     <>
                         {!user ? (
-                            <Button variant="primary" onClick={() => setAuthModal(true)} className="h-12 w-full">
-                                <LogIn size={16} /> Sign in
+                            <Button variant="primary" onClick={() => setAuthModal(true)} className="h-14 w-full text-[17px]">
+                                Sign in
                             </Button>
                         ) : canRequest ? (
                             <Button
@@ -116,25 +114,25 @@ const AdminGuard = ({ children }) => {
                                         setRequesting(false);
                                     }
                                 }}
-                                className="h-12 w-full"
+                                className="h-14 w-full text-[17px]"
                             >
                                 <Send size={15} /> {requesting ? 'Sending request…' : 'Ask for admin access'}
                             </Button>
                         ) : null}
-                        <Button variant="secondary" onClick={() => navigate('/')} className="h-12 w-full">
-                            <Home size={15} /> Go to the website
-                        </Button>
+                        <button type="button" onClick={() => navigate('/')} className="min-h-12 text-[16px] font-bold underline decoration-black/25 underline-offset-4 hover:decoration-current dark:decoration-white/30">
+                            Go to the website
+                        </button>
                     </>
                 )}
             >
                 {!user
-                    ? 'The admin is for the Newbi team. Sign in with the account your team added.'
+                    ? 'For the Newbi team. Use the account your team added.'
                     : isPending
                         ? "A founder will review it soon. You'll get an email when you're in, then reload this page."
                         : canRequest
                             ? 'This account is not on the team yet. You can ask for access and a founder will review it.'
                             : "This account can't open this part of the admin. Ask a founder if you need it."}
-            </AccessNotice>
+            </AdminDoor>
         );
     }
 

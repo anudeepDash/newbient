@@ -186,7 +186,7 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
 
     return (
         <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatTile icon={Calendar} tone="orange" label="Coming up" value={stats.live} hint={`${stats.ticketed} ticketed · ${stats.guestlists} with a guestlist`} />
                 {!isScanner && (
                     <StatTile icon={Clock} tone="amber" label="Payments to verify" value={stats.pending}
@@ -257,7 +257,7 @@ const EventList = ({ events, ordersByEvent, onOpen, canSeeMoney, onNewGuestlist,
                         return (
                             <div key={event.id} className="relative flex">
                             <button type="button" onClick={() => onOpen(event.id)}
-                                className="group flex w-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
+                                className="group flex w-full flex-col overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 text-left transition-all hover:-translate-y-0.5 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/20">
                                 <EventThumb event={event} className="aspect-video w-full" />
                                 <div className="flex flex-1 flex-col gap-2 p-4">
                                     <p className="line-clamp-2 text-[15px] font-bold leading-snug">{event.title || 'Untitled event'}</p>

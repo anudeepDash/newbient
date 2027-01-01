@@ -204,7 +204,7 @@ export const PayeeEditorSheet = ({ open, onClose, payee, payees, onSaved, onOpen
                         {MODES.map(m => (
                             <button key={m} type="button" onClick={() => set('paymentMode')(m)} aria-pressed={form.paymentMode === m}
                                 className={cn('h-11 rounded-xl border text-[13px] font-semibold transition-colors',
-                                    form.paymentMode === m ? cn(accent('teal').border, accent('teal').soft, 'text-gray-900 dark:text-white') : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300')}>
+                                    form.paymentMode === m ? cn(accent('ink').border, accent('ink').soft, 'text-gray-900 dark:text-white') : 'border-black/10 text-gray-600 hover:border-black/20 dark:border-white/10 dark:text-zinc-300')}>
                                 {m === 'Bank Transfer' ? 'Bank' : m}
                             </button>
                         ))}
@@ -331,9 +331,9 @@ export const PayeeDetailSheet = ({ payee, open, onClose, payees, spends, canDele
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-3 gap-2">
-                        <div className={cn('rounded-xl p-3', accent('teal').soft)}>
+                        <div className={cn('rounded-xl p-3', accent('ink').soft)}>
                             <p className="text-[12px] font-bold text-gray-500">Paid so far</p>
-                            <p className={cn('text-[17px] font-extrabold tabular-nums', accent('teal').text)}>{inr(paid)}</p>
+                            <p className={cn('text-[17px] font-extrabold tabular-nums', accent('ink').text)}>{inr(paid)}</p>
                         </div>
                         <div className={cn('rounded-xl p-3', pending ? accent('orange').soft : 'bg-black/[0.03] dark:bg-white/[0.03]')}>
                             <p className="text-[12px] font-bold text-gray-500">To pay</p>
@@ -556,8 +556,8 @@ export const RegistrationLinkSheet = ({ open, onClose, events = [] }) => {
                 )}
 
                 {link && (
-                    <div className={cn('space-y-3 rounded-2xl border p-4', accent('teal').border, accent('teal').soft)}>
-                        <p className="flex items-center gap-2 text-[13px] font-bold"><Check size={15} className={accent('teal').text} /> Copied to your clipboard</p>
+                    <div className={cn('space-y-3 rounded-2xl border p-4', accent('ink').border, accent('ink').soft)}>
+                        <p className="flex items-center gap-2 text-[13px] font-bold"><Check size={15} className={accent('ink').text} /> Copied to your clipboard</p>
                         <p className="break-all rounded-xl bg-white p-3 font-mono text-[13px] dark:bg-black/30">{link}</p>
                         <div className="grid grid-cols-3 gap-2">
                             <Button variant="secondary" className="h-11" onClick={() => copyText(link, 'Link')}><Copy size={14} /> Copy</Button>

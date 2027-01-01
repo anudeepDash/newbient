@@ -282,7 +282,7 @@ const FinanceDashboard = () => {
             ) : (
                 <div className="space-y-5">
                     {/* Period KPIs */}
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                         <StatTile icon={ArrowDownLeft} tone={IN_TONE} label="Money in" value={inr(totals.income)} hint={`${inr(totals.invoiceIn)} invoices · ${inr(totals.gatewayIn)} Razorpay · ${inr(totals.otherIn)} other`} />
                         <StatTile icon={ArrowUpRight} tone={OUT_TONE} label="Money out" value={inr(totals.out)} hint={`${periodRows.filter(r => r.direction === 'out' && r.source === 'spend').length} payouts${razorpay.fees ? ` · ${inr(razorpay.fees)} Razorpay fees` : ' made'}`} to={`/admin/spends${periodQuery ? `?${periodQuery}&status=Paid` : '?status=Paid'}`} />
                         <StatTile icon={Scale} tone={totals.net >= 0 ? 'green' : 'red'} label="Net" value={`${totals.net < 0 ? '−' : ''}${inr(Math.abs(totals.net))}`} hint={totals.net >= 0 ? 'More came in than went out' : 'More went out than came in'} />
@@ -310,7 +310,7 @@ const FinanceDashboard = () => {
                     )}
 
                     {/* Right now */}
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                         <StatTile icon={Wallet} tone={now.toPayCount ? 'orange' : 'gray'} label="To pay out" value={inr(now.toPay)} hint={now.toPayCount ? `${now.toPayCount} pending` : 'Nothing pending'} to="/admin/spends?month=all&status=Pending" />
                         <StatTile icon={AlertCircle} tone={now.overdueCount ? 'red' : 'gray'} label="Overdue" value={inr(now.overdue)} hint={now.overdueCount ? `${now.overdueCount} past due` : 'Nothing overdue'} to="/admin/invoices?filter=overdue" />
                         <StatTile icon={Clock} tone={now.verifyingCount ? 'amber' : 'gray'} label="Claims to check" value={now.verifyingCount} hint={now.verifyingCount ? 'Clients say they paid' : 'No claims waiting'} to="/admin/invoices?filter=verifying" />
@@ -407,7 +407,7 @@ const FinanceDashboard = () => {
                                     {now.overdueList.slice(0, 4).map(inv => (
                                         <li key={`o-${inv.id}`}>
                                             <Link to={`/admin/invoices?invoice=${inv.id}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                                                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('red').chip)}><AlertCircle size={15} /></span>
+                                                <AlertCircle size={20} aria-hidden="true" className={cn('shrink-0', accent('red').text)} />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-[14px] font-semibold">{inv.clientName || 'Client'}</span>
                                                     <span className="block truncate text-[12px] text-gray-500">Overdue · {inv.invoiceNumber || 'invoice'}</span>
@@ -419,7 +419,7 @@ const FinanceDashboard = () => {
                                     {now.pendingSpends.slice(0, 5).map(sp => (
                                         <li key={`s-${sp.id}`}>
                                             <Link to={`/admin/spends?month=all&status=Pending&q=${encodeURIComponent(sp.title || spendPayee(sp))}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                                                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('orange').chip)}><Wallet size={15} /></span>
+                                                <Wallet size={20} aria-hidden="true" className={cn('shrink-0', accent('orange').text)} />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-[14px] font-semibold">{spendPayee(sp) || sp.title || 'Payout'}</span>
                                                     <span className="block truncate text-[12px] text-gray-500">To pay · {SPEND_TYPES[spendType(sp)].label}{spendDay(sp) ? ` · ${formatDay(spendDay(sp))}` : ''}</span>
@@ -431,7 +431,7 @@ const FinanceDashboard = () => {
                                     {personal.held > 0 && (
                                         <li>
                                             <Link to={`/admin/other-income?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                                                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accent('violet').chip)}><HandCoins size={15} /></span>
+                                                <HandCoins size={20} aria-hidden="true" className={cn('shrink-0', accent('ink').text)} />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-[14px] font-semibold">Income in personal accounts</span>
                                                     <span className="block truncate text-[12px] text-gray-500">{personal.heldCount} {personal.heldCount === 1 ? 'entry' : 'entries'} to move to Newbi</span>
@@ -501,14 +501,14 @@ const FinanceDashboard = () => {
                         </Panel>
                         <Panel title="Personal accounts" hint={`${periodName} · money that went through a team member's own account`}>
                             <div className="grid grid-cols-2 gap-3">
-                                <Link to={`/admin/spends?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className={cn('rounded-xl p-3.5 transition-colors hover:opacity-90', accent('violet').soft)}>
+                                <Link to={`/admin/spends?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className={cn('rounded-xl p-3.5 transition-colors hover:opacity-90', accent('ink').soft)}>
                                     <p className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">Paid by the team</p>
-                                    <p className={cn('mt-0.5 text-[20px] font-extrabold tabular-nums', accent('violet').text)}>{inr(personal.spent)}</p>
+                                    <p className={cn('mt-0.5 text-[20px] font-extrabold tabular-nums', accent('ink').text)}>{inr(personal.spent)}</p>
                                     <p className="text-[12px] text-gray-500">{personal.spentCount} {personal.spentCount === 1 ? 'spend' : 'spends'} to reimburse</p>
                                 </Link>
-                                <Link to={`/admin/other-income?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className={cn('rounded-xl p-3.5 transition-colors hover:opacity-90', accent('fuchsia').soft)}>
+                                <Link to={`/admin/other-income?account=personal${periodQuery ? `&${periodQuery}` : ''}`} className={cn('rounded-xl p-3.5 transition-colors hover:opacity-90', accent('ink').soft)}>
                                     <p className="text-[12px] font-bold text-gray-500 dark:text-zinc-400">Received by the team</p>
-                                    <p className={cn('mt-0.5 text-[20px] font-extrabold tabular-nums', accent('fuchsia').text)}>{inr(personal.held)}</p>
+                                    <p className={cn('mt-0.5 text-[20px] font-extrabold tabular-nums', accent('ink').text)}>{inr(personal.held)}</p>
                                     <p className="text-[12px] text-gray-500">{personal.heldCount} {personal.heldCount === 1 ? 'entry' : 'entries'} to move to Newbi</p>
                                 </Link>
                             </div>

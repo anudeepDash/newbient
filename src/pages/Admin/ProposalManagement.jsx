@@ -291,7 +291,7 @@ const ProposalManagement = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Send} tone="blue" label="Sent, not opened" value={counts.sent} hint={kpis.waiting ? `${inr(kpis.pipeline)} awaiting replies` : 'Nothing waiting'} active={filter === 'sent'} onClick={() => setParam('filter', filter === 'sent' ? null : 'sent')} />
                     <StatTile icon={Eye} tone="violet" label="Viewed, no reply" value={counts.viewed} hint={counts.viewed ? 'Good time to follow up' : 'No open views'} active={filter === 'viewed'} onClick={() => setParam('filter', filter === 'viewed' ? null : 'viewed')} />
                     <StatTile icon={TrendingUp} tone="green" label="Won this month" value={inr(kpis.wonMonth)} hint={`${counts.accepted} accepted in total`} active={filter === 'accepted'} onClick={() => setParam('filter', filter === 'accepted' ? null : 'accepted')} />
@@ -353,7 +353,7 @@ const ProposalManagement = () => {
                                     <p className="mt-3 text-[22px] font-extrabold tracking-tight tabular-nums">{value ? inr(value) : '—'}</p>
                                     <div className="mt-1 space-y-0.5 text-[12px] text-gray-500">
                                         <p>Created {formatDay(created)}</p>
-                                        <p className={cn(viewed && 'font-semibold text-purple-700 dark:text-purple-400')}>{viewed ? `Viewed ${relative(viewed)} · ${views} ${views === 1 ? 'view' : 'views'}` : 'Not opened yet'}</p>
+                                        <p className={cn(viewed && 'font-semibold text-gray-950 dark:text-white')}>{viewed ? `Viewed ${relative(viewed)} · ${views} ${views === 1 ? 'view' : 'views'}` : 'Not opened yet'}</p>
                                         {expiry && state !== 'accepted' && state !== 'declined' && <p className={cn(state === 'expired' && 'text-amber-700 dark:text-amber-400')}>{state === 'expired' ? 'Expired' : 'Valid until'} {formatDay(expiry)}</p>}
                                         {state === 'accepted' && p.approvalMetadata?.signedBy && <p className="text-emerald-700 dark:text-neon-green">Signed by {p.approvalMetadata.signedBy}</p>}
                                     </div>

@@ -273,11 +273,11 @@ const FormManager = () => {
             action={<Button as={Link} to="/admin/forms/create" variant="primary" className="h-11 w-full sm:w-auto"><Plus size={15} /> New form</Button>}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Radio} tone="green" label="Live" value={tally.live} hint="Taking responses" active={filter === 'live'} onClick={() => setParam('filter', filter === 'live' ? null : 'live')} />
                     <StatTile icon={Timer} tone="amber" label="Filling fast" value={tally.filling} hint="Marked as urgent" active={filter === 'filling'} onClick={() => setParam('filter', filter === 'filling' ? null : 'filling')} />
                     <StatTile icon={Inbox} tone="indigo" label="Responses" value={tally.responses} hint={`Across ${tally.native} built-in form${tally.native === 1 ? '' : 's'}`} />
-                    <StatTile icon={Lock} tone="red" label="Closed" value={tally.closed} hint="Not taking responses" active={filter === 'closed'} onClick={() => setParam('filter', filter === 'closed' ? null : 'closed')} />
+                    <StatTile icon={Lock} tone="gray" label="Closed" value={tally.closed} hint="Not taking responses" active={filter === 'closed'} onClick={() => setParam('filter', filter === 'closed' ? null : 'closed')} />
                 </div>
 
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -300,7 +300,7 @@ const FormManager = () => {
                 {!loaded && forms.length === 0 ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-64 rounded-2xl bg-black/[0.04] dark:bg-white/[0.04]" />)}</div>
                 ) : rows.length === 0 ? (
-                    <div className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <EmptyState
                             icon={ClipboardList}
                             title={forms.length ? 'No matching forms' : 'No forms yet'}
@@ -311,7 +311,7 @@ const FormManager = () => {
                 ) : view === 'cards' ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {rows.map(e => (
-                            <article key={e.f.id} className={cn('flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.f.id && 'opacity-60')}>
+                            <article key={e.f.id} className={cn('flex flex-col overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 transition-colors hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15', busyId === e.f.id && 'opacity-60')}>
                                 <button type="button" onClick={() => navigate(`/admin/forms/edit/${e.f.id}`)} className="relative block h-32 w-full overflow-hidden text-left" aria-label={`Edit ${e.f.title}`}>
                                     {e.f.image ? (
                                         <img src={sizedImage(e.f.image, 720)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -337,7 +337,7 @@ const FormManager = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <div className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
                         <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                             {rows.map(e => (
                                 <li key={e.f.id} className={cn('flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5', busyId === e.f.id && 'opacity-60')}>

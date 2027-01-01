@@ -14,6 +14,9 @@ import Sparkles from '../../icons/sparkles';
 import TrendingUp from '../../icons/trending-up';
 import FileText from '../../icons/file-text';
 import Briefcase from '../../icons/briefcase';
+import Wallet from '../../icons/wallet';
+import Globe from '../../icons/globe';
+import Smartphone from '../../icons/smartphone';
 import Ticket from '../../icons/ticket';
 import Calendar from '../../icons/calendar';
 import ClipboardList from '../../icons/clipboard-list';
@@ -26,13 +29,8 @@ import Radio from '../../icons/radio';
 import Music from '../../icons/music';
 import FileSpreadsheet from '../../icons/file-spreadsheet';
 import Scale from '../../icons/scale';
-import Pencil from '../../icons/pencil';
 import Check from '../../icons/check';
 import ChevronRight from '../../icons/chevron-right';
-import Wallet from '../../icons/wallet';
-import MapPin from '../../icons/map-pin';
-import Globe from '../../icons/globe';
-import Smartphone from '../../icons/smartphone';
 
 import { buildAttention, attentionNeeds } from '../../components/admin/dashboard/attention';
 import { useStore } from '../../lib/store';
@@ -42,10 +40,15 @@ import { useStoreSnapshot } from '../../hooks/useStoreSubscription';
 import { useMemberCounts } from '../../hooks/useConsolidatedMembers';
 import { FINANCE_ROLES, SCANNER_ROLES, FULL_ACCESS_ROLES } from '../../constants/roles';
 import { getAdminNav, getNavPages, getQuickActions } from '../../constants/adminNavigation';
-import { Card, Button, Badge, StatTile } from '../../components/admin/ui';
+import { Badge, Button, EmptyState, IconTile, StatTile, SURFACE } from '../../components/admin/ui';
+import { PAGE } from '../../components/admin/AdminCommunityHubLayout';
+import Headline from '../../app/pages/Headline';
 import Sheet from '../../components/admin/Sheet';
+import SalesCard from '../../components/admin/dashboard/SalesCard';
+import { ticketsByDay, collectedByMonth } from '../../components/admin/dashboard/sales';
 import { accent } from '../../components/admin/theme';
-import { RoleBadge } from '../../components/admin/workspace/roles';
+import { sizedImage } from '../../lib/image';
+import { brandThumb } from '../../lib/brandThumbs';
 import { invoiceTotal, invoiceBalance, isInvoiceOverdue, invoiceState, invoiceCollectedSince } from '../../lib/invoicing';
 import { proposalState } from '../../lib/proposals';
 import { campaignStatus } from '../../components/admin/campaigns/campaignModel';
@@ -56,7 +59,10 @@ import { giveawayState } from '../../components/admin/giveaways/giveawayUtils';
 const DEFAULT_WIDGETS = ['total_members', 'active_users', 'administrators', 'ticket_sales'];
 const MEMBER_METRICS = new Set(['total_members', 'active_users', 'suspended_accounts']);
 
-const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+const inr = (n) => {
+    const v = Math.round(Number(n) || 0);
+    return `${v < 0 ? '−' : ''}₹${Math.abs(v).toLocaleString('en-IN')}`;
+};
 const compact = (num) => {
     if (!num || isNaN(num)) return '0';
     if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
@@ -106,53 +112,104 @@ const greeting = () => {
 };
 
 
-// Icon tiles take the shared accent colours (purple maps to violet).
-const chip = (tone) => accent(tone).chip;
-
-// Status badges on the "recently edited" list.
+// Status words on the "recently edited" list.
 const statusTone = (status) => (['Paid', 'Accepted', 'Executed'].includes(status) ? 'green'
     : ['Rejected'].includes(status) ? 'red'
         : ['Sent', 'Final', 'Verification Pending'].includes(status) ? 'amber' : 'gray');
 
-// Pinned metric: big number first (money values can be long, so it truncates).
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/* One part of the admin (Landing site, App, Money): its key numbers, each opening its page, then extras. */
-const AreaCard = ({ title, subtitle, icon: Icon, tone, to, rows = [], children }) => (
-    <Card className="space-y-4 rounded-2xl p-4 sm:p-5">
-        <Link to={to} className="group flex items-center gap-3">
-            <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><Icon size={18} /></span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-extrabold tracking-tight">{title}</span>
-                <span className="block text-[12px] text-gray-500">{subtitle}</span>
-            </span>
-            <ChevronRight size={16} className="shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 dark:text-zinc-600" />
-        </Link>
-        {rows.length > 0 && (
-            <ul className="divide-y divide-black/[0.05] rounded-xl border border-black/[0.05] dark:divide-white/[0.05] dark:border-white/[0.06]">
-                {rows.map(r => (
-                    <li key={r.label}>
-                        <Link to={r.to} className="flex min-h-[52px] items-center gap-3 px-3.5 py-2 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[13px] font-bold">{r.label}</span>
-                                {r.hint && <span className="block truncate text-[11px] text-gray-500">{r.hint}</span>}
-                            </span>
-                            <span className={cn('shrink-0 text-[15px] font-extrabold tabular-nums', r.tone && accent(r.tone).text)}>{r.value}</span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        )}
+const MUTED = 'text-gray-600 dark:text-zinc-400';
+const HAIR = 'divide-y divide-black/[0.08] dark:divide-white/[0.1]';
+const H2 = 'text-[24px] font-extrabold leading-tight tracking-[-0.03em] lg:text-[28px]';
+const H3 = 'text-[21px] font-extrabold leading-tight tracking-[-0.03em] lg:text-[23px]';
+const WORD_LINK = 'inline-flex min-h-11 items-center whitespace-nowrap text-[15px] font-bold underline decoration-black/25 underline-offset-4 transition-colors hover:decoration-current dark:decoration-white/30';
+
+/* A section: its title in the app's heading type, one quiet link on the right, then text rows. */
+const Section = ({ title, count, action, children, className, id }) => (
+    <section id={id} className={cn('min-w-0 scroll-mt-24', className)}>
+        <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 className={cn(H2, 'flex items-center gap-2.5')}>
+                {title}
+                {count > 0 && <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-gray-950 px-2 text-[14px] font-bold tabular-nums tracking-normal text-white dark:bg-white dark:text-black">{count}</span>}
+            </h2>
+            {action}
+        </div>
         {children}
-    </Card>
+    </section>
 );
 
-const SectionTitle = ({ children, action }) => (
-    <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-bold text-gray-900 dark:text-white">{children}</h2>
-        {action}
-    </div>
+/* One line of a list: what it is, a quiet line under it, and a number or state on the right. */
+const Line = ({ to, icon: Icon, iconClass, title, hint, end, endClass }) => (
+    <li>
+        <Link to={to} style={{ WebkitTapHighlightColor: 'transparent' }} className="group flex items-start gap-4 py-3.5 transition-opacity active:opacity-60">
+            {Icon && <Icon size={21} aria-hidden="true" className={cn('mt-0.5 shrink-0', iconClass || 'text-gray-800 dark:text-zinc-200')} />}
+            <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-bold leading-snug tracking-[-0.01em] underline-offset-4 [overflow-wrap:anywhere] group-hover:underline group-hover:decoration-1">{title}</span>
+                {hint && <span className={cn('mt-0.5 line-clamp-2 block text-[14px] leading-[1.45]', MUTED)}>{hint}</span>}
+            </span>
+            {end !== undefined && end !== null ? <span className={cn('shrink-0 text-[16px] font-bold tabular-nums', endClass)}>{end}</span> : <ChevronRight size={18} className="mt-1 shrink-0 text-gray-400" />}
+        </Link>
+    </li>
 );
+
+const Lines = ({ rows }) => (
+    <ul className={HAIR}>
+        {rows.map(r => <Line key={r.label} to={r.to} title={r.label} hint={r.hint} end={r.value} endClass={r.tone && r.tone !== 'pink' ? accent(r.tone).text : undefined} />)}
+    </ul>
+);
+
+/* One part of the business: a white card, its icon and its lines. */
+const AreaCard = ({ title, icon, children }) => (
+    <section className={cn(SURFACE, 'min-w-0 p-5 pb-2 sm:p-6 sm:pb-3')}>
+        <div className="mb-2 flex items-center gap-3">
+            <IconTile icon={icon} />
+            <h2 className={H3}>{title}</h2>
+        </div>
+        {children}
+    </section>
+);
+
+/* One thing waiting on you: its icon tinted by what it is, and where to go. */
+const MoveRow = ({ item }) => {
+    const { icon: Icon } = item;
+    return (
+        <li>
+            <Link to={item.link} style={{ WebkitTapHighlightColor: 'transparent' }} className="group -mx-3 flex items-start gap-3.5 rounded-2xl px-3 py-3 transition-colors hover:bg-black/[0.03] active:bg-black/[0.05] dark:hover:bg-white/[0.05]">
+                <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.8rem]', accent(item.tone).chip)}><Icon size={20} /></span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-snug tracking-[-0.01em]">{item.title}</span>
+                    <span className={cn('mt-0.5 line-clamp-2 block text-[14px] leading-[1.4]', MUTED)}>{item.detail}</span>
+                </span>
+                {item.priority === 1 ? <Badge tone="red" className="mt-0.5 shrink-0">Urgent</Badge> : <ChevronRight size={18} className="mt-1 shrink-0 text-gray-400" />}
+            </Link>
+        </li>
+    );
+};
+
+/* A show coming up, as its poster. */
+const ShowCard = ({ event, sold }) => {
+    const days = daysUntil(event.when);
+    const places = (event.ticketCategories || []).reduce((n, c) => n + (Number(c.capacity) || 0), 0);
+    return (
+        <Link to={`/admin/ticketing?eventId=${encodeURIComponent(event.id)}`} style={{ WebkitTapHighlightColor: 'transparent' }} className={cn(SURFACE, 'group flex h-full w-full flex-col overflow-hidden transition-transform duration-200 active:scale-[0.98] lg:hover:-translate-y-0.5')}>
+            <span className="relative block aspect-video overflow-hidden bg-black">
+                <img src={event.image ? sizedImage(event.image, 640) : brandThumb(event.title)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span className={cn('absolute left-3 top-3 rounded-full px-3 py-1 text-[13px] font-bold text-black', days <= 1 ? 'bg-neon-green' : 'bg-white shadow-sm')}>{days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}</span>
+            </span>
+            <span className="flex flex-1 flex-col p-4">
+                <span className="line-clamp-2 text-[17px] font-extrabold leading-tight tracking-[-0.02em]">{event.title || 'Untitled event'}</span>
+                <span className={cn('mt-1 truncate text-[14px]', MUTED)}>{[event.when.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }), event.location].filter(Boolean).join(' · ')}</span>
+                {event.isTicketed && (
+                    <span className="mt-auto block pt-3">
+                        <span className="text-[14px] font-bold tabular-nums">{sold}{places > 0 ? ` of ${places}` : ''} sold</span>
+                        {places > 0 && <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10"><span className="block h-full rounded-full bg-emerald-500 dark:bg-neon-green" style={{ width: `${Math.min(100, (sold / places) * 100)}%` }} /></span>}
+                    </span>
+                )}
+            </span>
+        </Link>
+    );
+};
 
 // Mounted only when a members metric is visible: server-side counts, no listeners.
 const MemberCounts = ({ onChange }) => {
@@ -254,7 +311,7 @@ const WidgetPicker = ({ open, onClose, registry, current, onSave }) => {
             size="lg"
             header={(
                 <div>
-                    <h2 className="text-lg font-extrabold tracking-tight">Dashboard metrics</h2>
+                    <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em]">Your numbers</h2>
                     <p className="mt-0.5 text-[13px] text-gray-500">Pick 4 to pin at the top · {selected.length} of 4 picked</p>
                     <div className="mt-3 grid grid-cols-4 gap-1.5">
                         {[0, 1, 2, 3].map(i => (
@@ -281,7 +338,7 @@ const WidgetPicker = ({ open, onClose, registry, current, onSave }) => {
                             const on = selected.includes(metric.key);
                             const disabled = !on && selected.length >= 4;
                             const Icon = metric.icon;
-                            const a = accent(metric.tone);
+                            const a = accent('ink');
                             return (
                                 <button
                                     key={metric.key}
@@ -295,9 +352,7 @@ const WidgetPicker = ({ open, onClose, registry, current, onSave }) => {
                                         disabled && 'opacity-35'
                                     )}
                                 >
-                                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', on ? a.solid : a.chip)}>
-                                        {on ? <Check size={15} /> : <Icon size={15} />}
-                                    </span>
+                                    {on ? <Check size={18} className="shrink-0" /> : <Icon size={18} className={cn('shrink-0', MUTED)} />}
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[13px] font-bold">{metric.label}</span>
                                         <span className="block truncate text-[12px] text-gray-600 dark:text-zinc-400">{metric.detail}</span>
@@ -339,7 +394,7 @@ const Dashboard = () => {
     // Collections the attention list, schedule and recent activity read.
     const baseNeeds = useMemo(() => {
         const keys = attentionNeeds(visible, { isFinance });
-        if (showEvents) keys.push('upcomingEvents');
+        if (showEvents) keys.push('upcomingEvents', 'ticketOrders');
         // The Landing site and App areas.
         if (visible.has('inbox')) keys.push('messages');
         if (visible.has('portfolio')) keys.push('portfolio');
@@ -384,7 +439,7 @@ const Dashboard = () => {
         [state.invoices, state.spends, state.ticketOrders, state.upcomingEvents, state.proposals, state.agreements, state.creators, state.campaigns, state.giveaways, state.emailCampaigns, state.admins, state.messages, state.maintenanceState, visible, isFinance, isFullAccess]
     );
     const [showAllAttention, setShowAllAttention] = useState(false);
-    const attentionShown = showAllAttention ? attention : attention.slice(0, 6);
+    const attentionShown = showAllAttention ? attention : attention.slice(0, 5);
 
     // ── schedule ──
     const upcoming = useMemo(() => {
@@ -501,227 +556,119 @@ const Dashboard = () => {
     const firstName = (user?.displayName || '').split(' ')[0] || (user?.email || '').split('@')[0];
     const dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
+    // ── sales chart ──
+    const salesViews = useMemo(() => {
+        const views = [];
+        if (showEvents) {
+            const bars = ticketsByDay(state.ticketOrders);
+            const sum = (k) => bars.reduce((n, b) => n + b[k], 0);
+            views.push({
+                id: 'tickets', label: 'Tickets', title: 'Tickets sold in 14 days', total: sum('value').toLocaleString('en-IN'), bars,
+                note: isFinance ? `${inr(sum('extra'))} from paid orders.` : 'Paid orders only.', to: '/admin/ticketing', link: 'Ticket sales',
+                say: b => plural(b.value, 'ticket'), say2: isFinance ? b => inr(b.extra) : undefined,
+            });
+        }
+        if (visible.has('invoices')) {
+            const bars = collectedByMonth(state.invoices);
+            views.push({
+                id: 'invoices', label: 'Invoices', title: 'Collected on invoices in 6 months', total: inr(bars.reduce((n, b) => n + b.value, 0)), bars,
+                note: finance?.outstanding > 0 ? `${inr(finance.outstanding)} still to come.` : 'Nothing outstanding.', to: '/admin/invoices', link: 'Invoices',
+                say: b => inr(b.value),
+            });
+        }
+        return views;
+    }, [showEvents, isFinance, visible, state.ticketOrders, state.invoices, finance]);
+
+    const waiting = attention.length;
+
     return (
-        <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-5 font-heading sm:px-6 lg:px-10 lg:pt-8">
+        <div className={cn(PAGE, 'space-y-11 lg:space-y-14')}>
             {showMemberCounts && <MemberCounts onChange={setMembers} />}
 
-            {/* Header */}
-            <header className="mb-6 flex flex-col gap-4 lg:mb-8 xl:flex-row xl:items-end xl:justify-between">
-                <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-gray-500 dark:text-zinc-400">{dateLabel}</p>
-                    <h1 className="mt-1 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
-                        {greeting()}{firstName ? `, ${firstName}` : ''}
-                    </h1>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <RoleBadge role={role} />
-                        {maintenanceState?.global && (
-                            <Link to="/admin/system-command">
-                                <Badge tone="red"><ShieldAlert size={11} /> Site is in maintenance mode</Badge>
-                            </Link>
-                        )}
-                    </div>
-                </div>
+            {/* The app's two-line opening: hello, then how much is waiting. */}
+            <div>
+                <Headline
+                    before={`${greeting()}${firstName ? `, ${firstName}` : ''}.`}
+                    title={waiting ? (waiting === 1 ? 'One thing' : `${waiting} things`) : 'You’re all'}
+                    word={waiting ? (waiting === 1 ? 'needs you.' : 'need you.') : 'caught up.'}
+                    to={waiting === 1 ? attention[0].link : undefined}
+                />
+                <p className={cn('mt-4 text-[15px]', MUTED)}>
+                    {dateLabel}
+                    {maintenanceState?.global && <> · <Link to="/admin/system-command" className={cn('font-bold underline underline-offset-4', accent('red').text)}>The site is in maintenance mode</Link></>}
+                </p>
                 {quickActions.length > 0 && (
-                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 xl:justify-end [&::-webkit-scrollbar]:hidden">
-                        {quickActions.slice(0, 4).map((action, i) => (
-                            <Button key={action.id} as={Link} to={action.path} variant={i === 0 ? 'primary' : 'secondary'}>
-                                <action.icon size={15} /> {action.name}
-                            </Button>
-                        ))}
-                    </div>
+                    <nav aria-label="Start something" className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
+                        {quickActions.filter(q => q.id !== 'new-event').slice(0, 7).map((q, i) => <Button key={q.id} as={Link} to={q.path} variant={i === 0 ? 'primary' : 'secondary'}><q.icon size={16} /> {q.name}</Button>)}
+                    </nav>
                 )}
-            </header>
-
-            {/* Pinned metrics */}
-            <section className="mb-8">
-                <SectionTitle
-                    action={isFullAccess && (
-                        <button type="button" onClick={() => setPickerOpen(true)} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-900 dark:hover:bg-white/5 dark:hover:text-white">
-                            <Pencil size={13} /> Customize
-                        </button>
-                    )}
-                >
-                    At a glance
-                </SectionTitle>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {widgets.map(w => <StatTile key={w.key} to={w.link} tone={w.tone} icon={w.icon} label={w.label} value={w.value} hint={w.detail} />)}
-                </div>
-            </section>
-
-            {/* Needs attention: everything waiting on you, across the site, the app and money. */}
-            <div className="mb-8">
-            <section>
-                <SectionTitle action={attention.length > 0 && (
-                    <span className="text-[12px] font-semibold text-gray-500">
-                        {attention.filter(i => i.priority === 1).length ? `${attention.filter(i => i.priority === 1).length} urgent · ` : ''}{plural(attention.length, 'thing')}
-                    </span>
-                )}>Needs attention</SectionTitle>
-                <Card className="overflow-hidden rounded-2xl">
-                    {attention.length === 0 ? (
-                        <div className="flex items-center gap-3 p-5">
-                            <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', chip('green'))}><CheckCircle2 size={18} /></span>
-                            <div>
-                                <p className="text-sm font-bold">You're all caught up</p>
-                                <p className="text-[12px] text-gray-500">Nothing is waiting on you right now.</p>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                                {attentionShown.map(item => {
-                                    const Icon = item.icon;
-                                    return (
-                                        <li key={item.id}>
-                                            <Link to={item.link} className="relative flex min-h-[68px] items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] active:bg-black/[0.04] dark:hover:bg-white/[0.02] dark:active:bg-white/[0.04] sm:px-5">
-                                                {item.priority === 1 && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-red-500" aria-hidden="true" />}
-                                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', chip(item.tone))}><Icon size={18} /></span>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="flex items-center gap-2">
-                                                        <span className="min-w-0 truncate text-sm font-bold">{item.title}</span>
-                                                        {item.priority === 1 && <Badge tone="red" className="shrink-0">Urgent</Badge>}
-                                                    </span>
-                                                    <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-gray-500 dark:text-zinc-400">{item.detail}</span>
-                                                </span>
-                                                <ChevronRight size={16} className="shrink-0 text-gray-300 dark:text-zinc-600" />
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                            {attention.length > 6 && (
-                                <button type="button" onClick={() => setShowAllAttention(v => !v)} className="flex h-11 w-full items-center justify-center border-t border-black/[0.05] text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:border-white/[0.05] dark:hover:text-white">
-                                    {showAllAttention ? 'Show fewer' : `Show all ${attention.length}`}
-                                </button>
-                            )}
-                        </>
-                    )}
-                </Card>
-            </section>
-
             </div>
 
-            {/* The three parts of the admin, like the sidebar: Landing site · App · Money. */}
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
-                {siteArea && (
-                    <AreaCard title="Landing site" subtitle="newbi.live" icon={Globe} tone="cyan" to="/admin/site" rows={siteArea} />
-                )}
-                {appArea && (
-                    <AreaCard title="App" subtitle="app.newbi.live" icon={Smartphone} tone="pink" to="/admin/campaigns" rows={appArea}>
-                    {showEvents && (
-                        <section className="pt-2">
-                            <SectionTitle action={<Link to="/admin/ticketing" className="text-[12px] font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white">All events</Link>}>Coming up</SectionTitle>
-                            <Card className="overflow-hidden rounded-2xl">
-                                {upcoming.length === 0 ? (
-                                    <div className="p-5">
-                                        <p className="text-sm font-bold">No upcoming events</p>
-                                        <p className="mt-0.5 text-[12px] text-gray-500">Add one so it shows on the website.</p>
-                                        <Button as={Link} to="/admin/ticketing?new=sale" size="sm" variant="secondary" className="mt-3">Add event</Button>
-                                    </div>
-                                ) : (
-                                    <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                                        {upcoming.map(event => {
-                                            const days = daysUntil(event.when);
-                                            const sold = ordersByEvent[event.id] || 0;
-                                            return (
-                                                <li key={event.id}>
-                                                    <Link to={`/admin/ticketing?eventId=${encodeURIComponent(event.id)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.02] active:bg-black/[0.04] dark:hover:bg-white/[0.02] sm:px-5">
-                                                        <div className={cn('flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl', accent('pink').soft)}>
-                                                            <span className={cn('text-[11px] font-bold', accent('pink').text)}>{event.when.toLocaleDateString('en-IN', { month: 'short' })}</span>
-                                                            <span className="text-lg font-extrabold leading-none">{event.when.getDate()}</span>
-                                                        </div>
-                                                        <div className="min-w-0 flex-1">
-                                                            <p className="truncate text-[14px] font-bold">{event.title || 'Untitled event'}</p>
-                                                            <p className="flex items-center gap-1 truncate text-[12px] text-gray-500">
-                                                                {event.location && <><MapPin size={11} className="shrink-0" /><span className="truncate">{event.location}</span><span>·</span></>}
-                                                                <span className="shrink-0">{days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}</span>
-                                                            </p>
-                                                        </div>
-                                                        {event.isTicketed && (
-                                                            <span className="shrink-0 text-right">
-                                                                <span className="block text-sm font-extrabold tabular-nums">{sold}</span>
-                                                                <span className="block text-[11px] font-semibold text-gray-500">sold</span>
-                                                            </span>
-                                                        )}
-                                                    </Link>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-                            </Card>
-                        </section>
+            {/* How it's selling, and everything waiting on you across the site, the app and money. */}
+            <div className={cn('grid grid-cols-1 gap-4', salesViews.length > 0 && 'xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]')}>
+                {salesViews.length > 0 && <SalesCard views={salesViews} className="max-xl:order-2" />}
+                <section id="waiting" aria-label="Your move" className={cn(SURFACE, 'flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-6')}>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <h2 className={cn(H3, 'flex items-center gap-2')}>Your move {waiting > 0 && <span className={cn('text-[0.8em] tabular-nums tracking-normal', MUTED)}>{waiting}</span>}</h2>
+                        {waiting > 5 && <button type="button" onClick={() => setShowAllAttention(v => !v)} className={cn(WORD_LINK, '-my-2')}>{showAllAttention ? 'Show fewer' : 'Show all'}</button>}
+                    </div>
+                    {waiting > 0 ? <ul>{attentionShown.map(item => <MoveRow key={item.id} item={item} />)}</ul> : (
+                        <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                            <IconTile icon={CheckCircle2} size="lg" />
+                            <p className="mt-4 text-[20px] font-extrabold tracking-[-0.03em]">All done</p>
+                            <p className={cn('mt-1 text-[15px]', MUTED)}>Nothing is waiting on you right now.</p>
+                        </div>
                     )}
+                </section>
+            </div>
+
+            {/* Pinned numbers */}
+            <Section
+                title="In numbers"
+                action={isFullAccess && <Button size="sm" onClick={() => setPickerOpen(true)}>Choose</Button>}
+            >
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    {widgets.map(w => <StatTile key={w.key} to={w.link} tone={w.tone} icon={w.icon} label={w.label} value={w.value} hint={w.detail} />)}
+                </div>
+            </Section>
+
+            {showEvents && (
+                <Section title="Coming up" action={<Link to="/admin/ticketing" className={WORD_LINK}>All shows</Link>}>
+                    {upcoming.length === 0 ? (
+                        <div className={SURFACE}><EmptyState icon={Ticket} title="No shows ahead" description="Add one and it shows up here with its sales." action={<Button as={Link} to="/admin/ticketing?new=sale" variant="primary">New ticket sale</Button>} /></div>
+                    ) : (
+                        <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                            {upcoming.map(event => <li key={event.id} className="w-[78%] max-w-[330px] shrink-0 snap-start"><ShowCard event={event} sold={ordersByEvent[event.id] || 0} /></li>)}
+                        </ul>
+                    )}
+                </Section>
+            )}
+
+            {/* The three parts of the business: the app, money, the website. */}
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {appArea?.length > 0 && <AreaCard title="The app" icon={Smartphone}><Lines rows={appArea} /></AreaCard>}
+                {(finance || siteArea?.length > 0) && (
+                <div className="space-y-4">
+                {finance && (
+                    <AreaCard title="Money" icon={Wallet}>
+                        <ul className={HAIR}>
+                            <Line to="/admin/invoices?filter=unpaid" title="Still owed to us" hint={`${finance.unpaidCount} unpaid ${finance.unpaidCount === 1 ? 'invoice' : 'invoices'}`} end={inr(finance.outstanding)} endClass={finance.outstanding > 0 ? accent('amber').text : undefined} />
+                            <Line to="/admin/invoices" title="Collected this month" hint={`${finance.total} invoices in total`} end={inr(finance.paidThisMonth)} endClass={finance.paidThisMonth > 0 ? accent('green').text : undefined} />
+                            {finance.byClient.slice(0, 4).map(c => (
+                                <Line key={c.name} to={`/admin/invoices?filter=unpaid&q=${encodeURIComponent(c.name)}`} title={c.name} hint={`Owes on ${plural(c.count, 'invoice')}${c.overdue ? ', overdue' : ''}`} end={inr(c.balance)} endClass={c.overdue ? accent('red').text : undefined} />
+                            ))}
+                        </ul>
+                        {finance.byClient.length > 4 && <Link to="/admin/invoices?filter=unpaid" className={WORD_LINK}>{finance.byClient.length - 4} more clients</Link>}
                     </AreaCard>
                 )}
-                {(finance || recent.length > 0) && (
-                    <AreaCard title="Money" subtitle="Finance & documents" icon={Wallet} tone="teal" to={visible.has('finance') ? '/admin/finance' : '/admin/proposals'}>
-                    {finance && (
-                        <section>
-                            <SectionTitle action={<Link to="/admin/finance" className="text-[12px] font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white">Finance board</Link>}>Invoices</SectionTitle>
-                            <Card className="grid grid-cols-2 divide-x divide-black/[0.05] rounded-2xl dark:divide-white/[0.05]">
-                                <Link to="/admin/invoices?filter=unpaid" className="p-4 sm:p-5">
-                                    <p className="text-[12px] font-bold text-gray-500">Outstanding</p>
-                                    <p className={cn('mt-1 truncate text-xl font-extrabold tracking-tight tabular-nums', finance.outstanding > 0 && accent('amber').text)}>{inr(finance.outstanding)}</p>
-                                    <p className="text-[11px] text-gray-500">{finance.unpaidCount} unpaid {finance.unpaidCount === 1 ? 'invoice' : 'invoices'}</p>
-                                </Link>
-                                <Link to="/admin/invoices" className="p-4 sm:p-5">
-                                    <p className="text-[12px] font-bold text-gray-500">Collected this month</p>
-                                    <p className="mt-1 truncate text-xl font-extrabold tracking-tight tabular-nums text-emerald-700 dark:text-neon-green">{inr(finance.paidThisMonth)}</p>
-                                    <p className="text-[11px] text-gray-500">{finance.total} invoices in total</p>
-                                </Link>
-                            </Card>
-                            {finance.byClient.length > 0 && (
-                                <Card className="mt-3 overflow-hidden rounded-2xl">
-                                    <p className="px-4 pb-1 pt-3 text-[12px] font-bold text-gray-500 sm:px-5">Outstanding by client</p>
-                                    <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                                        {finance.byClient.slice(0, 6).map(c => (
-                                            <li key={c.name}>
-                                                <Link to={`/admin/invoices?filter=unpaid&q=${encodeURIComponent(c.name)}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:px-5">
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="block truncate text-[14px] font-bold">{c.name}</span>
-                                                        <span className={cn('block text-[11px]', c.overdue ? 'font-semibold text-red-700 dark:text-red-400' : 'text-gray-500')}>
-                                                            {c.count} {c.count === 1 ? 'invoice' : 'invoices'}{c.overdue ? ' · overdue' : ''}
-                                                        </span>
-                                                    </span>
-                                                    <span className="shrink-0 text-[14px] font-extrabold tabular-nums">{inr(c.balance)}</span>
-                                                </Link>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    {finance.byClient.length > 6 && (
-                                        <Link to="/admin/invoices?filter=unpaid" className="block border-t border-black/[0.05] px-4 py-2.5 text-[12px] font-bold text-gray-500 hover:text-gray-900 dark:border-white/[0.05] dark:hover:text-white sm:px-5">
-                                            +{finance.byClient.length - 6} more clients
-                                        </Link>
-                                    )}
-                                </Card>
-                            )}
-                        </section>
-                    )}
-
-                    {recent.length > 0 && (
-                        <section>
-                            <SectionTitle>Recently edited</SectionTitle>
-                            <Card className="overflow-hidden rounded-2xl">
-                                <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                                    {recent.map(row => {
-                                        const Icon = row.icon;
-                                        return (
-                                            <li key={row.id}>
-                                                <Link to={row.link} className="flex min-h-[60px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-black/[0.02] active:bg-black/[0.04] dark:hover:bg-white/[0.02] sm:px-5">
-                                                    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', chip(row.tone))}><Icon size={16} /></span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="block truncate text-[14px] font-bold">{row.title}</span>
-                                                        <span className="block truncate text-[12px] text-gray-500">{row.kind}{row.meta ? ` · ${row.meta}` : ''} · {relative(row.at)}</span>
-                                                    </span>
-                                                    {row.status && <Badge tone={statusTone(row.status)} className="hidden shrink-0 sm:inline-flex">{row.status}</Badge>}
-                                                </Link>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </Card>
-                        </section>
-                    )}
+                {siteArea?.length > 0 && <AreaCard title="The website" icon={Globe}><Lines rows={siteArea} /></AreaCard>}
+                </div>
+                )}
+                {recent.length > 0 && (
+                    <AreaCard title="Recently edited" icon={FileText}>
+                        <ul className={HAIR}>
+                            {recent.map(row => <Line key={row.id} to={row.link} title={row.title} hint={[row.kind, row.meta, relative(row.at)].filter(Boolean).join(' · ')} end={row.status ? <Badge tone={statusTone(row.status)}>{row.status}</Badge> : undefined} />)}
+                        </ul>
                     </AreaCard>
                 )}
             </div>

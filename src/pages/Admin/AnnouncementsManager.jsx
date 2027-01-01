@@ -268,14 +268,14 @@ const AnnouncementsManager = () => {
             studioHeader={{ title: 'Announcements', icon: Radio, description: 'The website banner, and notifications on the app’s notification page' }}
             action={(
                 <div className="flex w-full gap-2 sm:w-auto">
-                    <Button variant="secondary" onClick={() => setComposer({})} className="flex-1 sm:flex-none"><Plus size={15} /> New announcement</Button>
-                    <Button variant="accent" onClick={() => setNotifyOpen(true)} className="flex-1 sm:flex-none"><Bell size={15} /> Send notification</Button>
+                    <Button variant="secondary" onClick={() => setComposer({})} className="flex-1 sm:flex-none"><Plus size={15} /> <span className="max-sm:hidden">New announcement</span><span className="sm:hidden">Announce</span></Button>
+                    <Button variant="accent" onClick={() => setNotifyOpen(true)} className="flex-1 sm:flex-none"><Bell size={15} /> <span className="max-sm:hidden">Send notification</span><span className="sm:hidden">Notify</span></Button>
                 </div>
             )}
         >
             <NotificationComposer open={notifyOpen} onClose={closeNotify} />
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <StatTile icon={Radio} tone="green" label="Live" value={counts.live} hint={counts.live ? 'Inside their show dates' : 'Nothing live'} active={filter === 'live'} onClick={() => setFilter(filter === 'live' ? 'all' : 'live')} />
                     <StatTile icon={Megaphone} tone="amber" label="Website banner" value={banner ? 'On' : 'Off'} hint={banner ? banner.a.title : 'Pin one to show it'} active={filter === 'pinned'} onClick={() => setFilter(filter === 'pinned' ? 'all' : 'pinned')} />
                     <StatTile icon={CalendarClock} tone="blue" label="Scheduled" value={counts.scheduled} hint={counts.scheduled ? 'Start on their own' : 'None waiting'} active={filter === 'scheduled'} onClick={() => setFilter(filter === 'scheduled' ? 'all' : 'scheduled')} />
@@ -307,10 +307,10 @@ const AnnouncementsManager = () => {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {shown.map(({ a, state, inBanner }) => (
                             <Card key={a.id} className={cn('relative flex flex-col overflow-hidden rounded-2xl transition-colors hover:border-black/15 dark:hover:border-white/15', inBanner && 'border-amber-500/40 dark:border-amber-300/40', state === 'ended' && 'opacity-75')}>
-                                <div className="relative aspect-[16/7] overflow-hidden bg-amber-500/[0.07] dark:bg-amber-400/[0.06]">
+                                <div className="relative aspect-[16/7] overflow-hidden bg-black/[0.05] dark:bg-white/[0.06]">
                                     {a.image
                                         ? <div className="absolute inset-0" style={framedBackground(a.image, a.imageTransform)} />
-                                        : <div className="absolute inset-0 flex items-center justify-center text-amber-600/60 dark:text-amber-300/50"><Megaphone size={30} /></div>}
+                                        : <div className="absolute inset-0 flex items-center justify-center text-gray-400 dark:text-zinc-500"><Megaphone size={30} /></div>}
                                 </div>
                                 <div className="flex flex-1 flex-col p-4">
                                     {badges(a, state, inBanner)}
@@ -319,7 +319,7 @@ const AnnouncementsManager = () => {
                                         <p className="mt-1 line-clamp-2 text-[13px] text-gray-500 dark:text-zinc-400">{stripHtml(a.content) || a.tagline || ' '}</p>
                                     </button>
                                     <div className="mt-3 space-y-0.5 text-[12px] text-gray-500">
-                                        <p className={cn(state === 'scheduled' && 'font-semibold text-sky-700 dark:text-neon-blue')}>{windowText(a)}</p>
+                                        <p className={cn(state === 'scheduled' && 'font-semibold text-gray-950 dark:text-white')}>{windowText(a)}</p>
                                         <p>{notifiedText(a)}</p>
                                     </div>
                                     <div className="flex-1" />
@@ -339,7 +339,7 @@ const AnnouncementsManager = () => {
                         <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
                             {shown.map(({ a, state, inBanner }) => (
                                 <li key={a.id} className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', state === 'ended' && 'opacity-75')}>
-                                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-amber-500/[0.08] dark:bg-amber-400/[0.08]">
+                                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-black/[0.05] dark:bg-white/[0.06]">
                                         {a.image ? <div className="absolute inset-0" style={framedBackground(a.image, a.imageTransform)} /> : <div className="flex h-full w-full items-center justify-center text-amber-700 dark:text-amber-300"><Megaphone size={18} /></div>}
                                     </div>
                                     <button type="button" onClick={() => setComposer({ record: a })} className="min-w-0 flex-1 text-left">

@@ -17,7 +17,7 @@
         // First paint: match the page background (refined per page once the app runs).
         var isAdmin = location.pathname.indexOf('/admin') === 0;
         if (isAdmin) document.documentElement.classList.add('admin-route');
-        window.__nbFirstChrome = isAdmin ? (isDark ? '#07080b' : '#f6f7f9') : (isDark ? '#000000' : '#F8F9FA');
+        window.__nbFirstChrome = isAdmin ? (isDark ? '#050608' : '#f4f4f1') : (isDark ? '#000000' : '#F8F9FA');
       } catch(e) {}
     })();
   </script>
@@ -44,8 +44,8 @@
   <style>
     #nb-splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#F8F9FA;transition:opacity .22s ease;-webkit-tap-highlight-color:transparent}
     html.dark #nb-splash{background:#000}
-    html.admin-route #nb-splash{background:#f6f7f9}
-    html.dark.admin-route #nb-splash{background:#07080b}
+    html.admin-route #nb-splash{background:#f4f4f1}
+    html.dark.admin-route #nb-splash{background:#050608}
     #nb-splash.nb-splash-out{opacity:0;pointer-events:none}
     #nb-splash[hidden]{display:none}
     #nb-splash .nb-splash-box{position:relative;width:104px;height:104px}

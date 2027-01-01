@@ -105,7 +105,7 @@ const EmailPreview = ({ html, subject, preheader, fromName, fromEmail, theme, on
             </div>
 
             {/* How it looks in the inbox list */}
-            <div className="flex items-start gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <div className="flex items-start gap-3 rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
                 <Avatar name={fromName || 'Newbi'} size={36} />
                 <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">

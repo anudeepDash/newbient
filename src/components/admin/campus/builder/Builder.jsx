@@ -19,7 +19,7 @@ const Frame = ({ title, status, onBack, buttons, children }) => {
     const root = useRef(null);
     useEffect(() => { const before = document.activeElement; root.current?.focus(); return () => before?.focus?.(); }, []);
     return createPortal(
-        <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex h-dvh flex-col bg-[#f6f7f9] font-heading text-gray-900 outline-none dark:bg-[#07080b] dark:text-white">
+        <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex h-dvh flex-col bg-[#f4f4f1] font-heading text-gray-900 outline-none dark:bg-[#050608] dark:text-white">
             <header className={cn('flex shrink-0 items-center gap-2 border-b bg-white px-2 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] dark:bg-[#0c0e14] sm:px-4', LINE)}>
                 <button type="button" onClick={onBack} aria-label="Close" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"><ArrowLeft size={19} /></button>
                 <div className="min-w-0 flex-1"><h1 className="truncate text-[16px] font-bold leading-tight">{title}</h1>{status && <p className="truncate text-[13px] text-gray-500 dark:text-zinc-400">{status}</p>}</div>

@@ -77,7 +77,7 @@ const AnswerValue = ({ field, value }) => {
         );
     }
     if (field.type === 'url' && /^https?:\/\//.test(String(value))) {
-        return <a href={value} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-sky-700 dark:text-neon-blue">{value}</a>;
+        return <a href={value} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30">{value}</a>;
     }
     if (Array.isArray(value)) {
         return <div className="flex flex-wrap gap-1.5">{value.map(v => <Badge key={v} tone="violet">{v}</Badge>)}</div>;

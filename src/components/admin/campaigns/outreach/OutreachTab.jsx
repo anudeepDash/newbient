@@ -221,7 +221,7 @@ const OutreachTab = ({ campaign }) => {
     );
 
     const bulkBar = selected.size > 0 && (
-        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur dark:border-white/10 dark:bg-[#14161d]/95">
+        <div className="sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 flex lg:top-20 flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/95 p-2 shadow-lg backdrop-blur dark:border-white/10 dark:bg-[#14161d]/95">
             <span className="px-2 text-[13px] font-bold">{selected.size} selected</span>
             <Button variant="accent" size="sm" disabled={!canShortlist.length} onClick={() => addToShortlist(canShortlist.map(a => a.id))}><Star size={13} /> {canShortlist.length ? `Add ${canShortlist.length} to shortlist` : 'Add to shortlist'}</Button>
             <Button size="sm" disabled={!canRemove.length} onClick={() => setConfirmRemove(canRemove.map(a => a.id))}>{canRemove.length ? `Remove ${canRemove.length}` : 'Remove'}</Button>

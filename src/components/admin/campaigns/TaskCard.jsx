@@ -56,10 +56,10 @@ const CityDetails = ({ task, cities, set }) => {
                         aria-selected={c === current}
                         onClick={() => setCity(c)}
                         className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors',
-                            c === current ? cn(accent('pink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
+                            c === current ? cn(accent('ink').solid, 'border-transparent') : 'border-black/10 text-gray-600 hover:border-black/25 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25')}
                     >
                         {c}
-                        {changed(c) && <span className={cn('h-1.5 w-1.5 rounded-full', c === current ? 'bg-current' : accent('pink').dot)} aria-label="(changed)" />}
+                        {changed(c) && <span className={cn('h-1.5 w-1.5 rounded-full', c === current ? 'bg-current' : accent('ink').dot)} aria-label="(changed)" />}
                     </button>
                 ))}
             </div>
@@ -112,12 +112,12 @@ const LinkPair = ({ icon: Icon, tone, title, hint, label, url, onLabel, onUrl, l
     <div className="rounded-xl border border-black/[0.06] p-3 dark:border-white/[0.08]">
         <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2 text-[13px] font-bold">
-                <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', accent(tone).chip)}><Icon size={14} /></span>
+                <Icon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
                 <span className="truncate">{title}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1">
                 {url && (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-sky-700 hover:bg-black/5 dark:text-neon-blue dark:hover:bg-white/5">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-gray-950 underline decoration-black/25 underline-offset-4 hover:decoration-current dark:text-white dark:decoration-white/30 hover:bg-black/5 dark:text-zinc-200 dark:hover:bg-white/5">
                         Test <ExternalLink size={11} />
                     </a>
                 )}
@@ -153,10 +153,10 @@ const TaskCard = ({
     const due = daysUntil(task.deadline);
 
     return (
-        <div className={cn('overflow-hidden rounded-2xl border transition-colors', open ? 'border-pink-500/30 dark:border-neon-pink/30' : 'border-black/[0.08] dark:border-white/[0.08]')}>
+        <div className={cn('overflow-hidden rounded-2xl border transition-colors', open ? 'border-black/15 dark:border-white/20' : 'border-black/[0.08] dark:border-white/[0.08]')}>
             <div className="flex items-center gap-2 p-2 pr-2 sm:p-3">
                 <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accent(tone).chip)}><TypeIcon size={18} /></span>
+                    <TypeIcon size={20} aria-hidden="true" className={cn('shrink-0', accent(tone).text)} />
                     <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                             <span className="truncate text-[14px] font-bold">{task.title || `Deliverable ${index + 1}`}</span>

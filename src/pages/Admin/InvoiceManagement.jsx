@@ -253,8 +253,8 @@ const InvoiceManagement = () => {
             )}
         >
             <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <StatTile icon={Wallet} tone="gray" label="Outstanding" value={inr(kpis.outstanding)} hint={`${counts.unpaid + counts.verifying} unpaid invoices`} active={filter === 'unpaid'} onClick={() => setParam('filter', filter === 'unpaid' ? null : 'unpaid')} />
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    <StatTile icon={Wallet} tone="amber" label="Outstanding" value={inr(kpis.outstanding)} hint={`${counts.unpaid + counts.verifying} unpaid invoices`} active={filter === 'unpaid'} onClick={() => setParam('filter', filter === 'unpaid' ? null : 'unpaid')} />
                     <StatTile icon={AlertCircle} tone={counts.overdue ? 'red' : 'gray'} label="Overdue" value={inr(kpis.overdue)} hint={counts.overdue ? `${counts.overdue} past their due date` : 'Nothing overdue'} active={filter === 'overdue'} onClick={() => setParam('filter', filter === 'overdue' ? null : 'overdue')} />
                     <StatTile icon={Clock} tone={counts.verifying ? 'amber' : 'gray'} label="Claimed paid" value={counts.verifying} hint={counts.verifying ? 'Check your bank, then confirm' : 'No claims waiting'} active={filter === 'verifying'} onClick={() => setParam('filter', filter === 'verifying' ? null : 'verifying')} />
                     <StatTile icon={TrendingUp} tone="green" label="Collected this month" value={inr(kpis.collectedMonth)} hint="Payments and invoices marked paid" active={false} onClick={() => setParam('filter', 'paid')} />

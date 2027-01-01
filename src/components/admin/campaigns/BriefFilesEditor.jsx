@@ -152,7 +152,7 @@ const BriefFilesEditor = ({
                     const Icon = KIND_ICON[kind];
                     return (
                         <div key={`${f.url}-${i}`} className="flex items-center gap-2 rounded-xl border border-black/10 p-2 dark:border-white/10">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-300"><Icon size={18} /></span>
+                            <Icon size={22} aria-hidden="true" className="shrink-0 text-gray-800 dark:text-zinc-200" />
                             <div className="min-w-0 flex-1">
                                 <input
                                     aria-label="File name creators see"
@@ -174,10 +174,10 @@ const BriefFilesEditor = ({
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
                     disabled={files.length >= MAX_BRIEF_FILES}
-                    className="flex min-h-[64px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-black/15 px-4 py-3 text-center transition-colors hover:border-sky-500/50 hover:bg-sky-500/[0.04] disabled:opacity-50 dark:border-white/15"
+                    className="flex min-h-[64px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-black/15 px-4 py-3 text-center transition-colors hover:border-sky-500/50 hover:bg-black/[0.04] disabled:opacity-50 dark:border-white/15"
                 >
                     <span className="flex items-center gap-2 text-[14px] font-semibold">
-                        {uploading ? <Spinner /> : <Upload size={15} className="text-sky-600 dark:text-sky-300" />}
+                        {uploading ? <Spinner /> : <Upload size={15} className="text-gray-800 dark:text-zinc-200" />}
                         {uploading ? `Uploading ${uploading} file${uploading === 1 ? '' : 's'}…` : files.length ? 'Add another file' : 'Upload the brief'}
                     </span>
                     <span className="text-[12px] text-gray-500">Drop files here or tap to choose · up to {MAX_MB} MB each</span>
@@ -203,7 +203,7 @@ const BriefFilesEditor = ({
                 {!pdfCount && <p className="text-[12px] text-gray-500">Upload the brief as a PDF to read its scripts automatically, or add them by hand.</p>}
 
                 {found && (
-                    <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-500/[0.06] p-3">
+                    <div className="space-y-2 rounded-xl border border-black/15 bg-black/[0.04] p-3">
                         <p className="text-[13px] font-bold">Found {found.length} script{found.length === 1 ? '' : 's'} in the brief</p>
                         <p className="text-[12px] text-gray-600 dark:text-zinc-400">{found.map(s => `${s.no}. ${s.title || s.text.slice(0, 40)}`).join(' · ')}</p>
                         <div className="flex gap-2">

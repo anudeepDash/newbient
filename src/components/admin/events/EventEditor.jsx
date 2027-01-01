@@ -204,8 +204,8 @@ const EventEditor = ({ event, categories = [], guestlist = false, prefill = null
                 contentRef={scrollRef}
                 summary={{ label: offerDraft ? 'When you publish' : 'When you save', value: outcome, text: true }}
                 banner={source ? (
-                    <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 sm:flex-row sm:items-center">
-                        <p className="min-w-0 flex-1 text-[13px] font-semibold text-sky-900 dark:text-sky-200">This is the home page card for a {source.label.toLowerCase()}. Sign-ups and details are managed there; changes here only change the card.</p>
+                    <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-black/15 bg-black/[0.04] p-4 sm:flex-row sm:items-center">
+                        <p className="min-w-0 flex-1 text-[13px] font-semibold text-sky-900 dark:text-zinc-200">This is the home page card for a {source.label.toLowerCase()}. Sign-ups and details are managed there; changes here only change the card.</p>
                         <Button as={Link} to={source.to} variant="secondary" className="h-10 shrink-0">Open the {source.label.toLowerCase()}</Button>
                     </div>
                 ) : null}

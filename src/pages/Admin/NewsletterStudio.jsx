@@ -372,7 +372,7 @@ const NewsletterStudio = () => {
                     </aside>
                 </div>
 
-                <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-black/[0.06] bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/95 sm:hidden">
+                <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 rounded-[1.5rem] border border-black/[0.08] bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#0a0b10]/95 sm:hidden">
                     {problems.length > 0 && <p className="mb-2 truncate text-[12px] font-semibold text-amber-700 dark:text-amber-300">{problems[0]}</p>}
                     <div className="flex gap-2">{actionButtons(true)}</div>
                 </div>

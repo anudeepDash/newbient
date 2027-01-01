@@ -56,7 +56,7 @@ export const useConfirm = () => {
 
 /** Sticky bar at the top of a full-page editor. */
 export const EditorBar = ({ backLabel, onBack, title, children }) => (
-    <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 mb-5 flex items-center gap-2 border-b border-black/[0.06] bg-white/90 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/90 sm:-mx-6 sm:px-6 lg:top-0">
+    <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 mb-5 flex items-center gap-2 border-b border-black/[0.06] bg-[#f4f4f1]/90 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#050608]/90 sm:-mx-6 sm:px-6 lg:top-[4.5rem]">
         <button type="button" onClick={onBack} className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">
             <ChevronLeft size={16} /> {backLabel}
         </button>
@@ -67,7 +67,7 @@ export const EditorBar = ({ backLabel, onBack, title, children }) => (
 
 /** Fixed save bar on phones (sits above the admin's bottom tab bar). */
 export const PhoneBar = ({ children }) => (
-    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-black/[0.06] bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-white/[0.06] dark:bg-[#0a0b10]/95 sm:hidden">
+    <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 rounded-[1.5rem] border border-black/[0.08] bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#0a0b10]/95 sm:hidden">
         <div className="flex gap-2">{children}</div>
     </div>
 );
@@ -294,7 +294,7 @@ export const InfoRow = ({ label, children, className }) => (
 
 /** Section wrapper used inside sheets. */
 export const SheetSection = ({ title, action, children, className }) => (
-    <section className={cn('rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.03]', className)}>
+    <section className={cn('rounded-[1.5rem] border border-black/[0.06] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]', className)}>
         {(title || action) && (
             <div className="mb-3 flex items-center justify-between gap-3">
                 {title && <h3 className="text-[15px] font-bold">{title}</h3>}
@@ -314,7 +314,7 @@ export const SelectBox = ({ checked, onChange, label, className }) => (
 
 /** Bar shown while rows are selected. */
 export const BulkBar = ({ count, onClear, children }) => (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-[#11131a]/95 sm:bottom-4">
+    <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-[#11131a]/95 sm:bottom-4">
         <span className="px-2 text-[13px] font-bold">{count} selected</span>
         <button type="button" onClick={onClear} className="h-10 rounded-xl px-3 text-[13px] font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white">Clear</button>
         <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
