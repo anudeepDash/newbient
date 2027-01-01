@@ -173,8 +173,6 @@ const Card = ({
                 // Pressed: in quickly; released: back out gently.
                 'group flex h-full w-full select-none flex-col rounded-[1.75rem] text-left transition-[transform,box-shadow] duration-300 ease-out active:duration-100',
                 BRAND_GLASS,
-                // Phones: no live blur per card (lists of them are heavy on iPhone Safari); a near-solid tint instead.
-                'max-sm:backdrop-blur-none max-sm:backdrop-saturate-100 max-sm:bg-white/85 dark:max-sm:bg-[#101219]',
                 // Hover only where there is a pointer: on a phone a tap left the card lifted.
                 interactive && 'cursor-pointer active:scale-[0.975] [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:ring-emerald-500/40 dark:[@media(hover:hover)]:hover:ring-neon-green/40',
                 className
