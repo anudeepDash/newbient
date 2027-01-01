@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeFirestore, fakeReq, fakeRes } from './helpers/fakeFirestore.js';
 import { handleClientAction, clearSalesCache } from '../api/_lib/clientDashboard.js';
 import { parseDelimited } from '../src/lib/outreach/importSheet.js';
+import { mainColor } from '../src/pages/Client/logoColor.js';
 import clientMail from '../api/_lib/mail/templates/client-dashboard.js';
 import {
     CLIENT_SECTIONS, clientMenu, adsTableText, sectionsOf, readAdsTable, adTotals, explainAds, previousReport, ticketSummary, fillDays, clientTodos, driveFolderId, httpsLink, cellDate,
@@ -118,6 +119,26 @@ describe('who gets in', () => {
         expect(got.client.invoiceIds).toBeUndefined();
         expect(got.client.settlements).toBeUndefined();
         expect((await call('client-admin-options', {}, EDITOR)).body.invoices).toEqual([]);
+    });
+});
+
+describe('the sign-in page', () => {
+    it('gets the name and logo from the link, and nothing else', async () => {
+        db.store.set(W, { ...(await doc(W)), logo: 'https://x.test/logo.png' });
+        const res = await call('client-door', { id: 'w1' }, null);
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toEqual({ success: true, client: { name: 'Brand', logo: 'https://x.test/logo.png' } });
+    });
+    it('answers a closed dashboard like a link that doesn’t exist', async () => {
+        db.store.set(W, { ...(await doc(W)), status: 'paused' });
+        expect((await call('client-door', { id: 'w1' }, null)).body).toEqual({ success: true, client: null });
+        expect((await call('client-door', { id: 'nope' }, null)).body).toEqual({ success: true, client: null });
+        expect((await call('client-door', { id: 'a/b' }, null)).statusCode).toBe(400);
+    });
+    it('takes the logo’s colour, and none from a black and white one', () => {
+        const px = (...list) => list.flat();
+        expect(mainColor(px([255, 255, 255, 255], [220, 20, 20, 255], [220, 20, 20, 255]))).toMatchObject({ h: 0 });
+        expect(mainColor(px([255, 255, 255, 255], [0, 0, 0, 255], [90, 90, 90, 255], [255, 0, 0, 0]))).toBe(null);
     });
 });
 

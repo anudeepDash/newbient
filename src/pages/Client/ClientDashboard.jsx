@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import LogIn from '../../icons/log-in';
 import LogOut from '../../icons/log-out';
 import Lock from '../../icons/lock';
-import MailCheck from '../../icons/mail-check';
 import ChevronLeft from '../../icons/chevron-left';
 import ChevronRight from '../../icons/chevron-right';
 import AlertCircle from '../../icons/alert-circle';
@@ -28,6 +26,9 @@ import Files from './sections/Files';
 import Billing from './sections/Billing';
 import Chat from './sections/Chat';
 import { BottomMenu, TopMenu } from './Menu';
+import SignIn from './SignIn';
+import ConfirmEmail from './ConfirmEmail';
+import { useLogoColor } from './logoColor';
 
 /*
  * The client's dashboard: /client lists theirs, /client/:id/:section shows one.
@@ -51,11 +52,14 @@ const Logo = ({ client, size = 'h-9 w-9' }) => (client?.logo
     ? <img src={sizedImage(client.logo, 160)} alt="" className={cn('shrink-0 rounded-xl border border-black/[0.06] bg-white object-contain dark:border-white/10', size)} />
     : <span className={cn('flex shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold', accent('green').chip, size)}>{(client?.name || 'N').charAt(0).toUpperCase()}</span>);
 
-const Shell = ({ email, onSignOut, client, items, children }) => (
+/* `color`: the client's own, in place of the green in the wash. `wide`: room for two columns. */
+const Shell = ({ email, onSignOut, client, items, color, wide, children }) => {
+    const wash = (alpha) => (color ? `hsl(${color.h} ${color.s}% 50% / ${alpha + 0.06})` : `rgba(57,255,20,${alpha})`);
+    return (
     <div className="relative isolate min-h-dvh bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white print:bg-white">
         {/* The app's soft colour wash (src/app/AppLayout.jsx). */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 dark:hidden print:hidden" style={{ background: 'radial-gradient(60% 40% at 100% 0%, rgba(57,255,20,0.22), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.14), transparent 70%)' }} />
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 hidden dark:block" style={{ background: 'radial-gradient(60% 40% at 100% 0%, rgba(57,255,20,0.14), transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.08), transparent 70%)' }} />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 dark:hidden print:hidden" style={{ background: `radial-gradient(60% 40% at 100% 0%, ${wash(0.22)}, transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.14), transparent 70%)` }} />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 hidden dark:block" style={{ background: `radial-gradient(60% 40% at 100% 0%, ${wash(0.14)}, transparent 70%), radial-gradient(50% 40% at 0% 100%, rgba(56,189,248,0.08), transparent 70%)` }} />
         <header className="sticky top-0 z-30 border-b border-black/[0.05] bg-[#f4f4f1]/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/[0.05] dark:bg-[#050608]/80">
             <div className="relative mx-auto flex h-14 max-w-[84rem] items-center gap-3 px-4 lg:h-[4.5rem] lg:px-8">
                 <Link to="/client" aria-label="Your dashboards"><NewbiLogo className="h-6 w-auto" /></Link>
@@ -66,10 +70,11 @@ const Shell = ({ email, onSignOut, client, items, children }) => (
                 )}
             </div>
         </header>
-        <main className={cn('mx-auto px-4 pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', items ? 'max-w-[84rem] pb-[calc(env(safe-area-inset-bottom)+6.5rem)] lg:px-8' : 'max-w-3xl pb-10')}>{children}</main>
+        <main className={cn('mx-auto px-4 pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', wide || items ? 'max-w-[84rem] lg:px-8' : 'max-w-3xl', items ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]' : 'pb-10')}>{children}</main>
         {items && <BottomMenu items={items} />}
     </div>
-);
+    );
+};
 
 /** The menu for a page of this dashboard. A place opens on whatever is waiting there. */
 const menuItems = (view, base, section) => {
@@ -110,12 +115,22 @@ const ClientDashboard = ({ preview = false }) => {
     const navigate = useNavigate();
     const user = useStore(s => s.user);
     const authInitialized = useStore(s => s.authInitialized);
-    const setAuthModal = useStore(s => s.setAuthModal);
     // Holds the answer for one key ('' is the list); another key shows as loading.
     const [state, setState] = useState({ key: null, data: null, error: null });
     const key = id || '';
     const uid = user?.uid;
     const loadedAt = useRef(0);
+    // Signed out: whose dashboard this is ({ name, logo }, or null), for the sign-in page.
+    const [door, setDoor] = useState({ key: null, client: null });
+    const signedOut = authInitialized && !uid && !preview;
+    const doorClient = signedOut && door.key === key ? door.client : null;
+    const doorColor = useLogoColor(doorClient?.logo);
+    useEffect(() => {
+        if (!signedOut || !key) return undefined;
+        let live = true;
+        callPoc('client-door', { id: key }).then(res => { if (live) setDoor({ key, client: (res.ok && res.data.client) || null }); });
+        return () => { live = false; };
+    }, [signedOut, key]);
     const data = state.key === key ? state.data : null;
     const name = id ? data?.view?.name : '';
     useDynamicMeta({ title: name || 'Client dashboard', noindex: true, url: typeof window !== 'undefined' ? window.location.href : '' });
@@ -164,26 +179,22 @@ const ClientDashboard = ({ preview = false }) => {
 
     if (!authInitialized) return <Shell>{loading}</Shell>;
     if (!uid) {
-        return (
-            <Shell>
-                <AccessNotice icon={LogIn} tone="green" title="Sign in to your dashboard" actions={<Button variant="primary" onClick={() => setAuthModal(true)} className="h-12 w-full"><LogIn size={16} /> Sign in</Button>}>
-                    Use the email the Newbi team added for you. Google sign-in works.
-                </AccessNotice>
-            </Shell>
-        );
+        if (key && door.key !== key) return <Shell>{loading}</Shell>;
+        return <Shell wide color={doorColor}><SignIn client={doorClient} color={doorColor} /></Shell>;
     }
     const shell = { email: user.email, onSignOut: signOut };
     if (state.key !== key) return <Shell {...shell}>{loading}</Shell>;
     const code = state.error?.code;
-    if (['unverified', 'no_access', 'paused'].includes(code)) {
+    if (code === 'unverified') return <Shell {...shell}><ConfirmEmail email={user.email} onConfirmed={reload} onSignOut={signOut} /></Shell>;
+    if (['no_access', 'paused'].includes(code)) {
         return (
             <Shell {...shell}>
                 <AccessNotice
-                    icon={code === 'unverified' ? MailCheck : Lock}
-                    tone={code === 'unverified' ? 'amber' : 'gray'}
-                    title={code === 'unverified' ? 'Verify your email first' : code === 'paused' ? 'This dashboard is closed' : 'You don’t have access to this dashboard'}
+                    icon={Lock}
+                    tone="gray"
+                    title={code === 'paused' ? 'This dashboard is closed' : 'You don’t have access to this dashboard'}
                     note={user.email ? `Signed in as ${user.email}` : undefined}
-                    actions={<>{key && code !== 'unverified' && <Button as={Link} to="/client" className="h-12 w-full">Your dashboards</Button>}<Button variant="ghost" onClick={signOut} className="h-12 w-full"><LogOut size={15} /> Use another account</Button></>}
+                    actions={<>{key && <Button as={Link} to="/client" className="h-12 w-full">Your dashboards</Button>}<Button variant="ghost" onClick={signOut} className="h-12 w-full"><LogOut size={15} /> Use another account</Button></>}
                 >
                     {state.error.error}
                 </AccessNotice>
