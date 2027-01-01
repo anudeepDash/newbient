@@ -1755,3 +1755,12 @@ html.dark .nb-deck .nb-deck-face { background-color: #101219; }
   @keyframes nb-id-hello { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 45% { transform: scale(1.12) rotate(10deg); opacity: 1; } 65% { transform: rotate(-8deg); } 82% { transform: rotate(5deg); } }
   .nb-id-hello { animation: nb-id-hello 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) 0.25s backwards; }
 }
+
+/* A page's headline (app/pages/Headline.jsx): the lines rise, then the green word lands like a sticker. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes nb-head-rise { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes nb-head-stick { from { transform: scale(1.35) rotate(-7deg); opacity: 0; } 65% { transform: scale(0.97) rotate(1deg); opacity: 1; } }
+  .nb-head-line { animation: nb-head-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .nb-head-line-2 { animation-delay: 0.06s; }
+  .nb-head-word { animation: nb-head-stick 0.38s cubic-bezier(0.3, 0.7, 0.3, 1) 0.24s backwards; }
+}

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { isScrollLocked } from '../../../hooks/useBodyScrollLock';
 import BadgeCheck from '../../../icons/badge-check';
-import ChevronRight from '../../../icons/chevron-right';
 import Megaphone from '../../../icons/megaphone';
 import { useAppStore } from '../../../lib/store/appStore';
 import { Card, Button } from '../../../components/app';
@@ -12,9 +11,8 @@ import useDynamicMeta from '../../../hooks/useDynamicMeta';
 import { campaignCard } from '../../cards';
 import { useT } from '../../../i18n';
 import PageHeader, { PageBody } from '../../pages/PageHeader';
-import { greetingFor } from '../../pages/greeting';
+import Headline from '../../pages/Headline';
 import { CardGrid, CardSkeleton, EmptyState, HeroPanel, SectionHeader } from '../../pages/parts';
-import Sticker from '../../../components/brand/Sticker';
 import { cn } from '../../../lib/utils';
 import { compactCount, creatorPhoto, handleOf } from '../format';
 import { Notice, StatusChip, SubTabs } from '../ui';
@@ -33,7 +31,6 @@ import BadgeUnlock from '../badges/BadgeUnlock';
 import { byRarity } from '../../../lib/creator/achievements';
 import { useBadges } from '../badges/useBadges';
 import { useConnectReady } from '../useInstagramConnect';
-import { sizedImage } from '../../../lib/image';
 
 /*
  * /creator: creator home. Openings, Deliverables, Referrals, Badges and
@@ -45,57 +42,42 @@ import { sizedImage } from '../../../lib/image';
 const SECTIONS = ['', 'deliverables', 'referrals', 'badges', 'profile'];
 
 /*
- * The hello, set like Home's: no box, big type, then your rarest badges. Points are in the top
- * bar and everything else is counted on the tabs, so neither is repeated here.
+ * The top: your handle, then what's waiting on you. Under it, who you are on Instagram and your
+ * rarest badges. Points are in the top bar and everything else is counted on the tabs.
  */
 const CreatorHeader = ({ creator, profile, badges, todo }) => {
+    const t = useT();
     const handle = handleOf(creator.instagram);
     const followers = compactCount(creator.instagramFollowers);
-    const photo = creatorPhoto(creator, profile);
-    const name = creator.name || creator.displayName || profile?.name;
-    const t = useT();
-    const { hello } = greetingFor({ signedIn: true });
-    const firstName = (name || '').trim().split(/\s+/)[0];
+    const name = (creator.name || creator.displayName || profile?.name || '').trim();
     const approved = creator.profileStatus === 'approved';
     const earned = badges.filter(b => b.earned).sort(byRarity);
-    const line = todo === 1 ? t('1 task waiting on you.') : todo > 1 ? t('{n} tasks waiting on you.', { n: todo }) : t('Pick an opening below.');
     return (
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-4 lg:gap-5">
-                {photo ? (
-                    <img src={sizedImage(photo, 200)} alt="" referrerPolicy="no-referrer" className="h-[68px] w-[68px] shrink-0 -rotate-3 rounded-[1.4rem] border-2 border-black object-cover shadow-[3px_3px_0_#39FF14] dark:border-white lg:h-24 lg:w-24" />
-                ) : (
-                    <span className="flex h-[68px] w-[68px] shrink-0 -rotate-3 items-center justify-center rounded-[1.4rem] border-2 border-black bg-neon-green font-heading text-[30px] font-extrabold text-black shadow-[3px_3px_0_#000] dark:shadow-[3px_3px_0_#fff] lg:h-24 lg:w-24 lg:text-[42px]" aria-hidden="true">
-                        {(name || '?').trim().charAt(0).toUpperCase()}
-                    </span>
+        <Headline
+            before={`${name.split(/\s+/)[0] || t('Creator')},`}
+            face={{ photo: creatorPhoto(creator, profile), name: name || handle }}
+            title={todo === 1 ? t('1 task to') : todo > 1 ? t('{n} tasks to', { n: todo }) : t('pick your')}
+            word={todo ? t('send.') : t('next one.')}
+            to={todo ? appPath('/creator/deliverables') : undefined}
+        >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:justify-end">
+                {!approved && <StatusChip status={creator.profileStatus} />}
+                {handle && (
+                    <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 items-center gap-1.5 text-[15px] font-bold underline-offset-4 hover:underline">
+                        <span className="truncate">@{handle}{followers ? ` · ${followers}` : ''}</span>
+                        {approved && <BadgeCheck size={16} className="shrink-0 text-emerald-600 dark:text-neon-green" aria-label={t('Approved')} />}
+                    </a>
                 )}
-                <div className="min-w-0">
-                    <h1 className="font-heading text-[28px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[46px]">
-                        {hello}{firstName ? <>, <Sticker subtle>{`${firstName}.`}</Sticker></> : '.'}
-                    </h1>
-                    <p className="mt-1.5 text-[15px] text-gray-600 dark:text-zinc-400 lg:text-[17px]">{line}</p>
-                    {(handle || !approved) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                            {!approved && <StatusChip status={creator.profileStatus} />}
-                            {handle && (
-                                <a href={`https://instagram.com/${handle}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-gray-700 underline-offset-4 hover:underline dark:text-zinc-300">
-                                    <span className="truncate">@{handle}{followers ? ` · ${followers}` : ''}</span>
-                                    {approved && <BadgeCheck size={16} className="shrink-0 text-emerald-600 dark:text-neon-green" aria-label={t('Approved')} />}
-                                </a>
-                            )}
-                        </div>
-                    )}
-                </div>
+                {earned.length > 0 && (
+                    <Link to={appPath('/creator/badges')} aria-label={earned.length === 1 ? t('1 badge') : t('{n} badges', { n: earned.length })} className="flex min-h-11 items-center gap-2 rounded-2xl">
+                        <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                            {earned.slice(0, 3).map((b, i) => <span key={b.id} className="relative" style={{ zIndex: 3 - i }}><BadgeMedal badge={b} size={36} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" /></span>)}
+                        </span>
+                        {earned.length > 3 && <span className="text-[15px] font-bold" aria-hidden="true">+{earned.length - 3}</span>}
+                    </Link>
+                )}
             </div>
-            {earned.length > 0 && (
-                <Link to={appPath('/creator/badges')} className="group flex min-h-11 items-center gap-3 self-start rounded-2xl lg:self-auto">
-                    <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
-                        {earned.slice(0, 5).map((b, i) => <span key={b.id} className={cn('relative', i === 4 && 'max-[359px]:hidden')} style={{ zIndex: 5 - i }}><BadgeMedal badge={b} size={42} compact animate={false} className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" /></span>)}
-                    </span>
-                    <span className="flex items-center gap-1 text-[15px] font-bold underline-offset-4 group-hover:underline">{earned.length === 1 ? t('1 badge') : t('{n} badges', { n: earned.length })}<ChevronRight size={16} className="text-gray-400" /></span>
-                </Link>
-            )}
-        </header>
+        </Headline>
     );
 };
 
@@ -147,7 +129,7 @@ const BecomeCreator = () => {
     const loaded = useAppStore(s => s.campaignsLoaded);
     return (
         <>
-            <PageHeader eyebrow={t('Creators')} title={t('Become a Newbi')} highlight={t('creator.')} />
+            <PageHeader title={t('Become a Newbi')} highlight={t('creator.')} />
             <HeroPanel title={t('Get passes, products and paid work for posting about the shows you love.')}>
                 <p className="text-[15px] text-gray-600 dark:text-zinc-300">{t('Add your Instagram, niche and rates. Approved creators get invited to campaigns from brands and events.')}</p>
                 <div className="pt-1"><Button to={appPath('/creator/apply')} state={{ backgroundLocation: location }}>{t('Apply as a creator')}</Button></div>

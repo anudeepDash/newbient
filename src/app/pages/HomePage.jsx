@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
 import Megaphone from '../../icons/megaphone';
-import Sticker from '../../components/brand/Sticker';
+import Headline from './Headline';
 import { greetingFor } from './greeting';
 import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { useStore as useLegacyStore } from '../../lib/store.js';
@@ -169,7 +169,6 @@ const HomePage = () => {
     const next = tickets.find(r => r.pass?.status === 'issued')?.pass;
     const greet = greetingFor({
         name: firstName,
-        city: profile?.city || '',
         signedIn: Boolean(authUser),
         // The lead already says it, so the greeting doesn't say it again.
         nextPass: lead?.kind !== 'ticket' && next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
@@ -210,13 +209,13 @@ const HomePage = () => {
             <AccountBanner />
 
             {authUser ? (
-                // One line of hello: what's below is the point of the page. Streak and points are in the top bar.
-                <header>
-                    <h1 className="font-heading text-[30px] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[36px] lg:text-[46px]">
-                        {greet.hello}{greet.name ? <>, <Sticker subtle>{`${greet.name}.`}</Sticker></> : '.'}
-                    </h1>
-                    <p className="mt-1.5 text-[15px] text-gray-600 dark:text-zinc-400 lg:text-[17px]">{greet.line}</p>
-                </header>
+                // Hello, then the one thing worth saying. Streak and points are in the top bar.
+                <Headline
+                    before={greet.name ? `${greet.hello}, ${greet.name}.` : `${greet.hello}.`}
+                    title={greet.title}
+                    word={greet.word}
+                    to={greet.about === 'pass' ? appPath(`/p/${next.ref}`) : greet.about === 'tasks' ? appPath('/creator/deliverables') : appPath('/explore')}
+                />
             ) : (
                 <HeroPanel
                     eyebrow={format(new Date(), 'EEEE, d MMMM')}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { hasTaste, learn, rankCampaigns, rankForYou, rankOursFirst, tagsOf, tasteFrom } from '../src/lib/taste.js';
 import { campaignRows, leadFor, movesFor, ticketRows, weekDays } from '../src/app/home/homeRows.js';
-import { greetingFor } from '../src/app/pages/greeting.js';
+import { greetingFor, shortTitle } from '../src/app/pages/greeting.js';
 
 const NOW = new Date('2027-01-05T10:00:00').getTime();
 const DAY = 86400000;
@@ -111,9 +111,18 @@ describe('the greeting', () => {
     const now = new Date('2027-01-05T10:00:00');
     const pass = (days) => ({ title: 'Gig', when: new Date(now.getTime() + days * DAY) });
     it('says a ticket for tomorrow first, then tasks, then a ticket later in the week', () => {
-        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(1) }).line).toContain('tomorrow');
-        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(4) }).line).toContain('2 tasks');
-        expect(greetingFor({ signedIn: true, now, nextPass: pass(4) }).line).toContain('in 4 days');
+        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(1) }).word).toBe('tomorrow.');
+        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(4) }).title).toBe('2 tasks to');
+        expect(greetingFor({ signedIn: true, now, nextPass: pass(4) })).toMatchObject({ title: 'Gig is in', word: '4 days.' });
+    });
+});
+
+describe('a show’s name in the headline', () => {
+    it('drops brackets and tails, and cuts a long one at a word', () => {
+        expect(shortTitle('Rooftop Sessions (sample)')).toBe('Rooftop Sessions');
+        expect(shortTitle('Karan Aujla | Live in Delhi')).toBe('Karan Aujla');
+        expect(shortTitle('(Untitled)')).toBe('(Untitled)');
+        expect(shortTitle('The Very Long Night of Techno and Friends')).toBe('The Very Long Night of Techno…');
     });
 });
 
