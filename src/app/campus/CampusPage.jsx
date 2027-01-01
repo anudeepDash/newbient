@@ -314,7 +314,7 @@ const CampusPage = () => {
             {verified ? (
                 // Their college, their campus. The ID is the photo beside it, a tap away.
                 <Headline before={student.college} title={t('{name}’s', { name: student.name.split(/\s+/)[0] })} word={t('campus.')}>
-                    <div className="flex min-w-0 items-center gap-2.5"><NewbiId s={student} brands={brands} /><BrandChip brands={brands} /></div>
+                    <div className="flex min-w-0 items-center gap-2.5 lg:max-w-[50%] lg:shrink-0"><NewbiId s={student} brands={brands} /><BrandChip brands={brands} /></div>
                 </Headline>
             ) : <PageHeader title={t('College,')} highlight={t('but better.')} />}
             {uid && !student ? (error ? <Failed error={error} onRetry={reload} /> : <Bones />) : verified ? <Open student={student} brands={brands} items={items} showsReady={showsReady} city={city} />
