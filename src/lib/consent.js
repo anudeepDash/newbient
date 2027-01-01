@@ -16,7 +16,9 @@ import { safeLocalStorage } from './storage';
  *   music  Spotify's artist player, in a frame without lasting storage where the
  *          browser has one (components/app/ArtistLineup). Off, it waits for a tap.
  *
- * A browser that sends Global Privacy Control gets "essential only".
+ * A browser that sends Global Privacy Control (Brave does by default) gets no videos.
+ * Spotify's player still shows there (owner, 2027-01-02), but only where its frame can't
+ * keep cookies, unless the visitor used the Spotify switch: their own choice wins.
  * The choice is kept in localStorage and a cookie shared across *.newbi.live (so the
  * landing site and the app agree), with the date and the policy version it was given
  * under. A new VERSION forgets the old choices.
@@ -41,6 +43,9 @@ const cookieDomain = () => {
     return /(^|\.)newbi\.live$/i.test(host) ? '; domain=.newbi.live' : '';
 };
 
+/* The browser can load a frame that keeps no cookies or storage (the "credentialless" one). */
+const hasStoragelessFrames = () => typeof HTMLIFrameElement !== 'undefined' && 'credentialless' in HTMLIFrameElement.prototype;
+
 export const sendsGlobalPrivacyControl = () => typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true;
 
 const parse = (raw) => {
@@ -48,8 +53,8 @@ const parse = (raw) => {
         const c = JSON.parse(raw);
         if (!c || c.v !== CONSENT_VERSION || typeof c.at !== 'number') return null;
         if (Date.now() - c.at > MAX_AGE * 1000) return null;
-        // A choice saved before music had its own switch covered both.
-        return { media: c.media === true, music: (c.music ?? c.media) === true, at: c.at, v: c.v };
+        // Older choices only asked about videos, so only Spotify's own switch turns Spotify off.
+        return { media: c.media === true, music: c.music !== false, musicSet: typeof c.music === 'boolean', at: c.at, v: c.v };
     } catch {
         return null;
     }
@@ -64,8 +69,8 @@ function read() {
             if (m) saved = parse(decodeURIComponent(m[1]));
         } catch { /* cookies blocked */ }
     }
-    // Global Privacy Control is a "no" to everything optional, whatever was saved before.
-    if (sendsGlobalPrivacyControl()) return { media: false, music: false, at: saved?.at || 0, v: CONSENT_VERSION, gpc: true };
+    // Global Privacy Control is a "no" to anything that sets cookies, whatever was saved before.
+    if (sendsGlobalPrivacyControl()) return { media: false, music: saved?.musicSet ? saved.music : hasStoragelessFrames(), at: saved?.at || 0, v: CONSENT_VERSION, gpc: true };
     return saved;
 }
 
