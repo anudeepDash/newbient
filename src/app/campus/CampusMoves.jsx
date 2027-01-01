@@ -15,6 +15,7 @@ import { niceDay } from './parts';
 /*
  * Things to do on Campus, as the bright cards Home uses for "Your move": today's check-in
  * (rewards/ClaimCard) and open tasks first, then a few that are always there (campusRows.campusMoves).
+ * `locked` is for someone not verified yet: what a task's button says, and it leads to verifying.
  */
 const LOOK = {
     creator: { icon: Zap, box: 'bg-neon-green' },
@@ -22,7 +23,7 @@ const LOOK = {
     fest: { icon: PartyPopper, box: 'bg-[#ff5fa2]' },
 };
 
-const CampusMoves = ({ moves }) => {
+const CampusMoves = ({ moves, locked = '' }) => {
     const t = useT();
     const claim = useClaimMove();
     const rail = useRailStart([claim.show, ...moves.map(m => m.key)].join());
@@ -42,7 +43,7 @@ const CampusMoves = ({ moves }) => {
                     const w = m.task ? {
                         big: m.task.title,
                         small: again ? t('Sent back. See what to fix.') : [m.task.points > 0 ? t('+{n} NB points', { n: m.task.points }) : m.task.extra, t('ends {date}', { date: niceDay(m.task.ends) })].filter(Boolean).join(' · '),
-                        cta: again ? t('Fix it') : t('Do it'), to: `/campus?task=${m.task.id}`,
+                        cta: locked || (again ? t('Fix it') : t('Do it')), to: locked ? '/campus/verify' : `/campus?task=${m.task.id}`,
                     } : words[m.kind];
                     const body = (
                         <>

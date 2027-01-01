@@ -51,6 +51,12 @@ export const campusMoves = ({ tasks = [], lead = null, isCreator = false }) => {
     return [...rest.map(task => ({ key: task.id, kind: 'task', task })), ...always.slice(0, Math.max(2, 5 - rest.length)).map(kind => ({ key: kind, kind }))];
 };
 
+/* Before verifying: every open programme, theirs first when we know a city, and tasks they could do from there. */
+export const openHere = ({ programs = [], tasks = [], city = '' }) => {
+    const near = (x) => !city || !x.city || isNear(x.city, city);
+    return { programs: [...programs].sort((a, b) => near(b) - near(a) || a.closes.localeCompare(b.closes)), tasks: tasks.filter(near).map(x => ({ ...x, mine: null, left: null })) };
+};
+
 /*
  * Campus on Home, for a verified student: the little that matters there, the rest stays in
  * Campus. `lead` only when it can't wait: something sent back, or closing within two days.
