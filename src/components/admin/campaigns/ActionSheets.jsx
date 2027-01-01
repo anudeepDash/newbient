@@ -8,9 +8,10 @@ import { useStore } from '../../../lib/store';
 import { notifySpecificUser } from '../../../lib/notificationTriggers';
 import { sendTemplateEmail } from '../../../lib/mailApi';
 import { creatorCampaignPath } from '../../../lib/campaignLinks';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import { Button, Avatar } from '../ui';
-import { Choice, Field, fieldCls, areaCls, Toggle } from '../uploads/UploadKit';
+import { Choice, Field, JobProgress, fieldCls, areaCls, Toggle } from '../uploads/UploadKit';
 import { PAYOUT_METHODS } from '../../../lib/outreach/deliverables';
 import { Spinner } from './parts';
 import { callOutreach } from './outreach/outreachApi';
@@ -46,8 +47,8 @@ export const MessageSheet = ({ open, onClose, campaign, entries }) => {
     const [inApp, setInApp] = useState(true);
     const [email, setEmail] = useState(false);
     const [whatsapp, setWhatsapp] = useState(false);
-    const [sending, setSending] = useState(false);
-    const [progress, setProgress] = useState(0);
+    const { job, run } = usePanelJob({ open });
+    const sending = Boolean(job);
     const template = useWhatsAppTemplate({ active: open && whatsapp, campaign: true });
 
     useEffect(() => {
@@ -57,7 +58,6 @@ export const MessageSheet = ({ open, onClose, campaign, entries }) => {
             setInApp(true);
             setEmail(false);
             setWhatsapp(false);
-            setProgress(0);
             template.reset();
         }
     }, [open, campaign?.title]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -81,62 +81,80 @@ export const MessageSheet = ({ open, onClose, campaign, entries }) => {
         return { queued: r.data.queued, skipped: r.data.skipped.length + (entries.length - withPhone.length) };
     };
 
-    const send = async () => {
-        if (sending || !canSend) return;
-        setSending(true);
-        setProgress(0);
+    const sendAll = async ({ report, count }) => {
         let mailFailed = 0;
-        try {
-            if (inApp) await Promise.all(entries.map(e => notifySpecificUser(creatorRef(e.creator), title.trim(), body.trim(), creatorCampaignPath(campaign.id), 'campaign')));
-            if (email) {
-                for (let i = 0; i < withEmail.length; i += 1) {
-                    const e = withEmail[i];
-                    try {
-                        await sendTemplateEmail({ template: 'creator-message', to: e.creator.email, data: { name: e.creator.name || 'Creator', subject: title.trim(), message: body.trim() } });
-                    } catch {
-                        mailFailed += 1;
-                    }
-                    setProgress(Math.round(((i + 1) / withEmail.length) * 100));
+        report(0, 'Sending');
+        if (inApp) await Promise.all(entries.map(e => notifySpecificUser(creatorRef(e.creator), title.trim(), body.trim(), creatorCampaignPath(campaign.id), 'campaign')));
+        if (email) {
+            for (const [i, e] of withEmail.entries()) {
+                count(i, withEmail.length, 'Emailed');
+                try {
+                    await sendTemplateEmail({ template: 'creator-message', to: e.creator.email, data: { name: e.creator.name || 'Creator', subject: title.trim(), message: body.trim() } });
+                } catch {
+                    mailFailed += 1;
                 }
             }
-            const waResult = whatsapp ? await sendWhatsApp() : null;
-            if (waResult?.error) {
-                addToast(waResult.error, 'error', { title: needsText ? 'Sent, but not on WhatsApp' : 'Not sent on WhatsApp' });
-                if (!needsText) return;
-            } else if (waResult) {
-                addToast(
-                    `${waResult.queued} queued on WhatsApp${waResult.skipped ? `, ${waResult.skipped} skipped (no number, or stopped updates)` : ''}. They go out a few a minute, and wait if Meta is holding the number.`,
-                    waResult.queued ? 'success' : 'warning',
-                    { title: 'WhatsApp' },
-                );
-            }
-            if (mailFailed) addToast(`${mailFailed} email${mailFailed === 1 ? '' : 's'} didn't go through.`, 'warning', { title: 'Message sent in the app' });
-            else if (needsText) addToast(entries.length === 1 ? 'Message sent.' : `Message sent to ${entries.length} creators.`, 'success');
-            onClose();
-        } catch {
-            addToast('Check your connection and try again.', 'error', { title: 'Message not sent' });
-        } finally {
-            setSending(false);
         }
+        if (whatsapp) report(95, 'Queueing WhatsApp');
+        return { mailFailed, waResult: whatsapp ? await sendWhatsApp() : null };
+    };
+
+    const finished = ({ mailFailed, waResult }) => {
+        if (waResult?.error) {
+            addToast(waResult.error, 'error', { title: needsText ? 'Sent, but not on WhatsApp' : 'Not sent on WhatsApp' });
+            if (!needsText) return;
+        } else if (waResult) {
+            addToast(
+                `${waResult.queued} queued on WhatsApp${waResult.skipped ? `, ${waResult.skipped} skipped (no number, or stopped updates)` : ''}. They go out a few a minute, and wait if Meta is holding the number.`,
+                waResult.queued ? 'success' : 'warning',
+                { title: 'WhatsApp' },
+            );
+        }
+        if (mailFailed) addToast(`${mailFailed} email${mailFailed === 1 ? '' : 's'} didn't go through.`, 'warning', { title: 'Message sent in the app' });
+        else if (needsText) addToast(entries.length === 1 ? 'Message sent.' : `Message sent to ${entries.length} creators.`, 'success');
+        onClose();
+    };
+
+    const send = () => {
+        if (sending || !canSend) return;
+        run({
+            title: `Message to ${entries.length === 1 ? entries[0].creator.name || 'a creator' : `${entries.length} creators`}`,
+            work: sendAll,
+            retry: false,
+            say: ({ mailFailed, waResult }) => ({
+                problem: Boolean(mailFailed || waResult?.error),
+                text: [
+                    needsText && !mailFailed && 'Sent.',
+                    mailFailed && `${mailFailed} email${mailFailed === 1 ? '' : 's'} didn't go through.`,
+                    waResult?.error && `Not sent on WhatsApp: ${waResult.error}`,
+                    waResult && !waResult.error && `${waResult.queued} queued on WhatsApp${waResult.skipped ? `, ${waResult.skipped} skipped` : ''}.`,
+                ].filter(Boolean).join(' '),
+            }),
+            onDone: finished,
+            onError: () => addToast('Check your connection and try again.', 'error', { title: 'Message not sent' }),
+        });
     };
 
     return (
         <Sheet
             open={open}
-            onClose={sending ? () => {} : onClose}
+            onClose={onClose}
             title="Message creators"
             subtitle="In the Newbi app, by email, and on WhatsApp with an approved template."
             size="md"
             footer={(
-                <div className="flex gap-2">
-                    {wa && (
-                        <Button as="a" variant="secondary" href={`https://wa.me/${wa}?text=${encodeURIComponent(body || `Hi ${single.creator.name || ''}!`)}`} target="_blank" rel="noopener noreferrer" className="h-11">
-                            <MessageCircle size={14} /> WhatsApp
+                <div className="space-y-3">
+                    {job && <JobProgress job={job} />}
+                    <div className="flex gap-2">
+                        {wa && (
+                            <Button as="a" variant="secondary" href={`https://wa.me/${wa}?text=${encodeURIComponent(body || `Hi ${single.creator.name || ''}!`)}`} target="_blank" rel="noopener noreferrer" className="h-11">
+                                <MessageCircle size={14} /> WhatsApp
+                            </Button>
+                        )}
+                        <Button variant="accent" onClick={send} disabled={sending || !canSend} className="h-11 flex-1">
+                            {sending ? <Spinner /> : <Send size={14} />} {sending ? 'Sending…' : 'Send'}
                         </Button>
-                    )}
-                    <Button variant="accent" onClick={send} disabled={sending || !canSend} className="h-11 flex-1">
-                        {sending ? <Spinner /> : <Send size={14} />} {sending && email ? `Sending… ${progress}%` : 'Send'}
-                    </Button>
+                    </div>
                 </div>
             )}
         >

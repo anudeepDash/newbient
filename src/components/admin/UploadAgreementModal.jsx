@@ -5,10 +5,11 @@ import { useStore } from '../../lib/store';
 import { cn } from '../../lib/utils';
 import { guessFields, nameFromFileName } from '../../lib/pdfInspect';
 import { todayKey } from '../../lib/invoicing';
+import { usePanelJob } from '../../lib/backgroundJobs';
 import Sheet from './Sheet';
 import { Button } from './ui';
 import {
-    Choice, DocumentDrop, Field, Section, SignatureField, Toggle, UploadProgress,
+    Choice, DocumentDrop, Field, JobProgress, Section, SignatureField, Toggle,
     areaCls, fieldCls, formatBytes, useDocumentIntake,
 } from './uploads/UploadKit';
 import ThemedSelect from './ThemedSelect';
@@ -72,7 +73,7 @@ const fromAgreement = (a) => ({
 const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSuccess }) => {
     const [form, setForm] = useState(emptyForm);
     const [auto, setAuto] = useState({});
-    const [saving, setSaving] = useState(null);
+    const { job, run } = usePanelJob({ open: isOpen, key: editingAgreement?.id ? `agreement:${editingAgreement.id}` : '' });
     const [error, setError] = useState('');
     const [showCompany, setShowCompany] = useState(false);
 
@@ -105,13 +106,12 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
         if (!isOpen) return;
         setForm(editingAgreement ? fromAgreement(editingAgreement) : emptyForm());
         setAuto({});
-        setSaving(null);
         setError('');
         setShowCompany(false);
         intake.clear();
     }, [isOpen, editingAgreement]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const submit = async (e) => {
+    const submit = (e) => {
         e.preventDefault();
         setError('');
         if (!intake.file && !existing) return setError('Add the contract file first.');
@@ -121,15 +121,15 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
         // Never move a signed contract back to an earlier stage by re-saving.
         const status = editingAgreement?.status === 'Executed' ? 'Executed' : form.status;
 
-        try {
+        const work = async ({ report }) => {
             let fileUrl = editingAgreement?.fileUrl || '';
             let fileName = editingAgreement?.fileName || '';
             let fileSize = editingAgreement?.fileSize || '';
             let fileType = editingAgreement?.fileType || 'pdf';
 
             if (intake.file) {
-                setSaving({ percent: 5, step: 'Uploading' });
-                const result = await uploadAgreementFile(intake.file, (p) => setSaving({ percent: Math.max(5, p * 0.95), step: 'Uploading' }));
+                report(5, 'Uploading');
+                const result = await uploadAgreementFile(intake.file, (p) => report(Math.max(5, p * 0.95), 'Uploading'));
                 if (!result?.url) throw new Error("Couldn't upload the file.");
                 fileUrl = result.url;
                 fileName = result.fileName || intake.file.name;
@@ -137,7 +137,7 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
                 fileType = result.fileType || 'pdf';
             }
 
-            setSaving({ percent: 98, step: 'Saving' });
+            report(98, 'Saving');
             const client = form.clientName.trim();
             const data = {
                 agreementNumber: form.agreementNumber.trim() || newNumber(),
@@ -189,40 +189,41 @@ const UploadAgreementModal = ({ isOpen, onClose, editingAgreement = null, onSucc
                 updatedAt: new Date().toISOString(),
             };
 
-            let id = editingAgreement?.id;
-            if (id) {
-                await updateAgreement(id, data);
-                addToast('Contract updated.', 'success');
-            } else {
-                id = await addAgreement(data);
-                addToast('Share the signing link from its details.', 'success', { title: 'Contract added' });
-            }
-            onSuccess?.(id);
-            onClose();
-        } catch (err) {
-            console.error('Error saving uploaded contract:', err);
-            setError(err.message || "Couldn't save the contract. Please try again.");
-        } finally {
-            setSaving(null);
-        }
+            const id = editingAgreement?.id;
+            if (id) await updateAgreement(id, data);
+            return id || addAgreement(data);
+        };
+
+        return run({
+            title: `Contract with ${form.clientName.trim()}`,
+            work,
+            say: () => (editingAgreement ? 'Updated.' : 'Added. Share the signing link from its details.'),
+            onDone: (id) => {
+                if (editingAgreement) addToast('Contract updated.', 'success');
+                else addToast('Share the signing link from its details.', 'success', { title: 'Contract added' });
+                onSuccess?.(id);
+                onClose();
+            },
+            onError: (err) => setError(err.message || "Couldn't save the contract. Please try again."),
+        });
     };
 
-    const busy = Boolean(saving);
+    const busy = Boolean(job);
     const signed = editingAgreement?.status === 'Executed';
 
     return (
         <Sheet
             open={isOpen}
-            onClose={busy ? () => {} : onClose}
+            onClose={onClose}
             size="lg"
             title={editingAgreement ? 'Edit uploaded contract' : 'Add a contract'}
             subtitle="The other party gets a link to read and e-sign it, and you see when they open it"
             footer={(
                 <div className="space-y-3">
-                    {busy && <UploadProgress percent={saving.percent} step={saving.step} />}
+                    {busy && <JobProgress job={job} />}
                     {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
-                        <Button variant="ghost" onClick={onClose} disabled={busy} className="h-12">Cancel</Button>
+                        <Button variant="ghost" onClick={onClose} className="h-12">{busy ? 'Close' : 'Cancel'}</Button>
                         <Button variant="primary" type="submit" form="upload-contract-form" disabled={busy || intake.reading} className="h-12 flex-1">
                             {busy ? 'Saving…' : editingAgreement ? 'Save changes' : 'Add contract'}
                         </Button>

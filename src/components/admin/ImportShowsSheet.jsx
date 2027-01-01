@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Copy from '../../icons/copy';
 import Check from '../../icons/check';
 import ExternalLink from '../../icons/external-link';
+import { usePanelJob } from '../../lib/backgroundJobs';
 import Sheet from './Sheet';
 import CityInput from './CityInput';
 import ThemedDate from './ThemedDate';
 import { Button } from './ui';
-import { Field, areaCls, fieldCls } from './uploads/UploadKit';
+import { Field, JobProgress, areaCls, fieldCls } from './uploads/UploadKit';
 import { copyToClipboard } from '../../lib/clipboard';
 import { bringsDetails, readShowList, showListPrompt } from '../../lib/showList';
 import { showsApi } from '../../lib/showsApi';
@@ -34,12 +35,12 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
     const [ask, setAsk] = useState({ city: '', from: today, to: plus(today, 30) });
     const [reply, setReply] = useState('');
     const [off, setOff] = useState([]);
-    const [progress, setProgress] = useState(null); // { done, of }
+    const { job, run } = usePanelJob({ open, key: 'import-shows' });
     const [result, setResult] = useState(null);     // { added, skipped, error }
     useEffect(() => {
         if (!open) return;
         setAsk(a => ({ city: a.city, from: today, to: plus(today, 30) }));
-        setReply(''); setOff([]); setProgress(null); setResult(null);
+        setReply(''); setOff([]); setResult(null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
 
@@ -49,10 +50,10 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
         const ok = await copyToClipboard(showListPrompt({ ...ask, have }));
         useStore.getState().addToast(ok ? 'Prompt copied. Paste it into Claude.' : 'Couldn’t copy. Try again.', ok ? 'success' : 'error');
     };
-    const add = async () => {
+    const importAll = async ({ count }) => {
         const out = { added: [], updated: [], skipped: [...read.skipped], error: '' };
         for (let i = 0; i < picked.length; i += GROUP) {
-            setProgress({ done: i, of: picked.length });
+            count(i, picked.length, 'Checking ticket pages:');
             const r = await showsApi('admin-import', { shows: picked.slice(i, i + GROUP) }, { timeoutMs: 60000 });
             // What's already added stays: the same list can be pasted again, and those are skipped.
             if (!r.ok) { out.error = r.error; break; }
@@ -60,10 +61,21 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
             out.updated.push(...(r.data.updated || []));
             out.skipped.push(...r.data.skipped);
         }
-        setProgress(null);
+        // The list behind takes them in whether or not this sheet is still open.
         if (out.added.length || out.updated.length) onAdded([...out.added, ...out.updated], out.added.length > 0);
-        setResult(out);
+        return out;
     };
+    const add = () => run({
+        title: `Adding ${picked.length} ${picked.length === 1 ? 'show' : 'shows'}`,
+        work: importAll,
+        onDone: setResult,
+        onError: (err) => setResult({ added: [], updated: [], skipped: [], error: err.message }),
+        retry: false,
+        say: (out) => {
+            const did = [out.added.length && `${out.added.length} added`, out.updated.length && `${out.updated.length} filled in`, out.skipped.length && `${out.skipped.length} left out`].filter(Boolean).join(', ') || 'Nothing new to add';
+            return out.error ? { problem: true, text: `${did}. It stopped early: ${out.error} Paste the same list again to add the rest.` } : `${did}.`;
+        },
+    });
     const fills = picked.filter(s => bringsDetails(s) && listed.includes(s.ticketUrl)).length;
     const fresh = picked.length - fills;
     const addLabel = [fresh > 0 || !fills ? autoOn ? `Add ${fresh} ${fresh === 1 ? 'show' : 'shows'}` : `Add ${fresh} as ${fresh === 1 ? 'a draft' : 'drafts'}` : '', fills > 0 ? `${fresh > 0 ? 'fill' : 'Fill'} in ${fills} already listed` : ''].filter(Boolean).join(', ');
@@ -74,12 +86,13 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
     return (
         <Sheet
             open={open}
-            onClose={progress ? () => {} : onClose}
+            onClose={onClose}
             size="lg"
             title="Add shows with Claude"
             subtitle={autoOn ? 'Claude finds them. Sure matches go live, you check the rest' : 'Claude finds them, you check and publish'}
             footer={result ? <Button variant="accent" className="h-12 w-full" onClick={onClose}>{drafts.length ? 'Check them' : 'Close'}</Button>
-                : read && <Button variant="accent" className="h-12 w-full" onClick={add} disabled={!picked.length || Boolean(progress)}>{progress ? `Checking ticket pages… ${progress.done} of ${progress.of}` : addLabel}</Button>}
+                : job ? <JobProgress job={job} />
+                    : read && <Button variant="accent" className="h-12 w-full" onClick={add} disabled={!picked.length}>{addLabel}</Button>}
         >
             {result ? (
                 <div className="space-y-5">

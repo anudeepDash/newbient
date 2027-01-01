@@ -15,10 +15,10 @@ import { useStore } from '../../../lib/store';
 import { downloadCsv, fileDate } from '../../../lib/xlsx';
 import GoogleSheetsButton from '../GoogleSheetsButton';
 import { passesPost, fileToBase64 } from '../../../lib/passesApi';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import { Avatar, Badge, Button, SegmentedTabs } from '../ui';
-import { Field, fieldCls, Choice } from '../uploads/UploadKit';
-import { Spinner } from './parts';
+import { Field, JobProgress, fieldCls, Choice } from '../uploads/UploadKit';
 import { creatorPhotoOf, formatDay } from './campaignModel';
 import {
     TEMPLATE_COLUMNS, ROW_STATUS, canGetTicket, evaluateRows, passFor, passesByCreator, readTicketCsv, templateRows,
@@ -119,8 +119,9 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
     const tasks = (campaign?.tasks || []).filter(t => t?.id);
 
     const [mode, setMode] = useState('qr');
-    const [phase, setPhase] = useState('edit'); // edit | sending | done
-    const [progress, setProgress] = useState({ done: 0, total: 0, step: '' });
+    const [phase, setPhase] = useState('edit'); // edit | done
+    const { job, run } = usePanelJob({ open, key: `campaign-tickets:${campaign?.id}` });
+    const sending = Boolean(job);
     const [results, setResults] = useState([]);
 
     // Who gets them: 'all' shortlisted, 'done-all' (every required deliverable) or 'task:<id>'.
@@ -260,45 +261,81 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
         return res.ok ? res.data.uploadId : null;
     };
 
+    const settledHere = useRef(false); // the send ended with the sheet that started it still open
+    /** work sends and resolves to each person's result: the list here, or a line in the corner tray if this was closed. */
+    const send = (work, title, allSent) => {
+        settledHere.current = false;
+        setPhase('edit'); // sending again starts from the results
+        const split = (all) => ({ all, failed: all.filter(r => r.outcome === 'failed') });
+        run({
+            title,
+            work,
+            retry: false,
+            say: (all) => {
+                const { failed } = split(all);
+                if (!failed.length) return allSent;
+                const names = failed.slice(0, 3).map(r => `${byCreator.get(r.creatorId)?.creator.name || 'A creator'}: ${r.error || 'not sent'}`).join('. ');
+                return { problem: true, text: `Sent ${all.length - failed.length} of ${all.length}. ${names}${failed.length > 3 ? `. And ${failed.length - 3} more` : ''}.` };
+            },
+            onDone: (list) => {
+                settledHere.current = true;
+                const { all, failed } = split(list);
+                setResults(all);
+                setPhase('done');
+                if (failed.length) addToast(`${failed.length} couldn't be sent. Check the list below and try those again.`, 'warning', { title: `Sent ${all.length - failed.length} of ${all.length}` });
+                else addToast(allSent, 'success');
+            },
+            onError: (err) => { settledHere.current = true; addToast(err.message, 'error', { title: 'Sending stopped' }); },
+        });
+    };
+
+    // Opened again while it was still sending: who's ticked is out of date by the end, so close
+    // (the tray has the result) instead of offering to send to them twice.
+    const wasSending = useRef(false);
+    useEffect(() => {
+        if (wasSending.current && open && !sending && !settledHere.current) onClose();
+        wasSending.current = open && sending;
+        if (!open) settledHere.current = false;
+    }, [open, sending]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // `only` and `allowOver`: sending again to those the full ticket sale refused.
-    const sendQr = async ({ only = null, allowOver = false } = {}) => {
+    const sendQr = ({ only = null, allowOver = false } = {}) => {
         const list = only ? eligible.filter(e => only.includes(e.creator.id)) : qrList;
         const ids = list.map(e => e.creator.id);
         if (!ids.length) return;
         const inPerson = passKind === 'inperson';
-        setPhase('sending');
-        setProgress({ done: 0, total: ids.length, step: inPerson ? 'Saving' : 'Sending passes' });
-        // Passes given in person aren't a send, so they stay out of the send log.
-        const uploadId = inPerson ? null : await startLog({ rows: ids.length, matched: ids.length, sending: ids.length });
-        // One request group per category, so each gets its own tier and ticket count.
-        const groups = new Map();
-        list.forEach(e => {
-            const t = tierOf(e);
-            // A category set on their in-person record (an upgrade) stays unless another is picked here.
-            const kept = e.key in tierPick ? '' : passFor(existing, e.creator)?.tier || '';
-            const g = inPerson
-                ? { tier: e.key in tierPick && t ? t.name : tier, qty: handQty }
-                // Fewer now than they're due: the pass keeps their full count, for sending the remaining later.
-                : { tier: kept || (t ? t.name : tier), qty: String(wantedFor(e)), due: wantedFor(e) < usualFor(e) ? usualFor(e) : undefined };
-            const key = `${g.tier}|${g.qty}|${g.due || ''}`;
-            if (!groups.has(key)) groups.set(key, { ...g, ids: [] });
-            groups.get(key).ids.push(e.creator.id);
-        });
-        const all = [];
-        for (const g of groups.values()) {
-            for (const batch of chunks(g.ids, QR_BATCH)) {
-                const res = await passesPost('issue-campaign', { campaignId: campaign.id, creatorIds: batch, kind: passKind, qty: g.qty, due: g.due, tier: g.tier, note, uploadId, allowOver }, { timeoutMs: 60000 });
-                if (res.ok) all.push(...res.data.results);
-                else all.push(...batch.map(creatorId => ({ creatorId, outcome: 'failed', error: res.error })));
-                setProgress(p => ({ ...p, done: Math.min(p.total, p.done + batch.length) }));
+        const verb = inPerson ? 'Saved' : 'Sent';
+        const work = async ({ count }) => {
+            count(0, ids.length, verb);
+            // Passes given in person aren't a send, so they stay out of the send log.
+            const uploadId = inPerson ? null : await startLog({ rows: ids.length, matched: ids.length, sending: ids.length });
+            // One request group per category, so each gets its own tier and ticket count.
+            const groups = new Map();
+            list.forEach(e => {
+                const t = tierOf(e);
+                // A category set on their in-person record (an upgrade) stays unless another is picked here.
+                const kept = e.key in tierPick ? '' : passFor(existing, e.creator)?.tier || '';
+                const g = inPerson
+                    ? { tier: e.key in tierPick && t ? t.name : tier, qty: handQty }
+                    // Fewer now than they're due: the pass keeps their full count, for sending the remaining later.
+                    : { tier: kept || (t ? t.name : tier), qty: String(wantedFor(e)), due: wantedFor(e) < usualFor(e) ? usualFor(e) : undefined };
+                const key = `${g.tier}|${g.qty}|${g.due || ''}`;
+                if (!groups.has(key)) groups.set(key, { ...g, ids: [] });
+                groups.get(key).ids.push(e.creator.id);
+            });
+            const all = [];
+            for (const g of groups.values()) {
+                for (const batch of chunks(g.ids, QR_BATCH)) {
+                    const res = await passesPost('issue-campaign', { campaignId: campaign.id, creatorIds: batch, kind: passKind, qty: g.qty, due: g.due, tier: g.tier, note, uploadId, allowOver }, { timeoutMs: 60000 });
+                    if (res.ok) all.push(...res.data.results);
+                    else all.push(...batch.map(creatorId => ({ creatorId, outcome: 'failed', error: res.error })));
+                    count(all.length, ids.length, verb);
+                }
             }
-        }
-        if (uploadId) await passesPost('upload-finish', { uploadId });
-        setResults(all);
-        setPhase('done');
-        const failed = all.filter(r => r.outcome === 'failed').length;
-        if (failed) addToast(`${failed} couldn't be sent. Check the list below and try those again.`, 'warning', { title: `Sent ${all.length - failed} of ${all.length}` });
-        else addToast(inPerson ? 'Saved. Their QR pass later will be for the rest.' : passKind === 'guestlist' ? "Added to the guestlist. They've been told." : passKind === 'confirmation' ? 'Confirmations sent.' : 'Passes sent.', 'success');
+            if (uploadId) await passesPost('upload-finish', { uploadId });
+            return all;
+        };
+        send(work, `${inPerson ? 'Saving' : 'Sending'} ${ids.length} ${passWord(ids.length)}`, inPerson ? 'Saved. Their QR pass later will be for the rest.' : passKind === 'guestlist' ? "Added to the guestlist. They've been told." : passKind === 'confirmation' ? 'Confirmations sent.' : 'Passes sent.');
     };
 
     // Switching QR ↔ confirmation drops anyone who can't get that kind.
@@ -309,11 +346,12 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
     const passWord = (n) => (passKind === 'confirmation' ? (n === 1 ? 'confirmation' : 'confirmations') : (n === 1 ? 'pass' : 'passes'));
     const sendLabel = (n) => (passKind === 'inperson' ? `Mark ${n} as given in person` : passKind === 'guestlist' ? `Add ${n} to the guestlist` : `Send ${n} ${passWord(n)}`);
 
-    const sendCsv = async () => {
-        if (!toSend.length) return;
-        setPhase('sending');
+    const sendRows = async ({ report }) => {
         const pdfRows = toSend.filter(r => r.kind === 'pdf');
-        setProgress({ done: 0, total: toSend.length + pdfRows.length, step: pdfRows.length ? 'Uploading PDFs' : 'Sending tickets' });
+        const total = toSend.length + pdfRows.length;
+        let done = 0;
+        const step = (n, label) => { done += n; report((done / total) * 100, label); };
+        step(0, pdfRows.length ? 'Uploading PDFs' : 'Sending tickets');
         const uploadId = await startLog({ rows: evaluated.length, matched: counts.ready, unmatched: counts.unmatched, duplicate: counts.duplicate, problem: counts.problem, sending: toSend.length }, csvName);
 
         const failed = [];
@@ -331,45 +369,41 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                 } catch {
                     failed.push({ ...base, outcome: 'failed', error: 'Could not read the PDF' });
                 } finally {
-                    setProgress(p => ({ ...p, done: p.done + 1 }));
+                    step(1, 'Uploading PDFs');
                 }
             } else {
                 ready.push({ ...base, kind: 'link', url: r.url });
             }
         }
-        setProgress(p => ({ ...p, step: 'Sending tickets' }));
+        step(0, 'Sending tickets');
         const all = [...failed];
         for (const batch of chunks(ready, CSV_BATCH)) {
             const res = await passesPost('issue-campaign-external', { campaignId: campaign.id, uploadId, rows: batch }, { timeoutMs: 60000 });
             if (res.ok) all.push(...res.data.results);
             else all.push(...batch.map(b => ({ creatorId: b.creatorId, row: b.row, outcome: 'failed', error: res.error })));
-            setProgress(p => ({ ...p, done: p.done + batch.length }));
+            step(batch.length, 'Sending tickets');
         }
         if (uploadId) await passesPost('upload-finish', { uploadId });
-        setResults(all);
-        setPhase('done');
-        const n = all.filter(r => r.outcome === 'failed').length;
-        if (n) addToast(`${n} couldn't be sent. Check the list below and try those again.`, 'warning', { title: `Sent ${all.length - n} of ${all.length}` });
-        else addToast('Tickets sent.', 'success');
+        return all;
     };
+    const sendCsv = () => { if (toSend.length) send(sendRows, `Sending ${toSend.length} ${toSend.length === 1 ? 'ticket' : 'tickets'}`, 'Tickets sent.'); };
 
-    const sending = phase === 'sending';
     const footer = phase === 'done' ? (
         <Button variant="accent" onClick={onClose} className="h-11 w-full">Done</Button>
-    ) : mode === 'qr' ? (
-        <Button variant="accent" onClick={() => sendQr()} disabled={sending || !qrList.length} className="h-11 w-full">
-            {sending ? <><Spinner /> {passKind === 'inperson' ? 'Saving' : 'Sending'} {progress.done}/{progress.total}</> : <><Send size={14} /> {sendLabel(qrList.length)}</>}
+    ) : sending ? <JobProgress job={job} /> : mode === 'qr' ? (
+        <Button variant="accent" onClick={() => sendQr()} disabled={!qrList.length} className="h-11 w-full">
+            <Send size={14} /> {sendLabel(qrList.length)}
         </Button>
     ) : (
-        <Button variant="accent" onClick={sendCsv} disabled={sending || !toSend.length} className="h-11 w-full">
-            {sending ? <><Spinner /> {progress.step} {progress.done}/{progress.total}</> : <><Send size={14} /> Send {toSend.length} {toSend.length === 1 ? 'ticket' : 'tickets'}</>}
+        <Button variant="accent" onClick={sendCsv} disabled={!toSend.length} className="h-11 w-full">
+            <Send size={14} /> Send {toSend.length} {toSend.length === 1 ? 'ticket' : 'tickets'}
         </Button>
     );
 
     return (
         <Sheet
             open={open}
-            onClose={sending ? () => {} : onClose}
+            onClose={onClose}
             title="Send tickets"
             subtitle="In the app, by email and on WhatsApp. A failed WhatsApp never holds up the rest."
             size="lg"
@@ -606,12 +640,6 @@ const TicketsSheet = ({ open, onClose, campaign, applicants, preselected, passes
                                     <p className="text-[12px] text-gray-500">Nothing is sent until you tap Send. Unmatched, duplicate and problem rows are left out unless you fix them.</p>
                                 </>
                             )}
-                        </div>
-                    )}
-
-                    {sending && (
-                        <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
-                            <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 dark:bg-neon-green" style={{ width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%` }} />
                         </div>
                     )}
                 </div>

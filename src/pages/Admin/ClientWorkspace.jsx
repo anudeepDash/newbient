@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Handshake from '../../icons/handshake';
 import AlertCircle from '../../icons/alert-circle';
@@ -10,6 +10,7 @@ import SettingsIcon from '../../icons/settings';
 import Eye from '../../icons/eye';
 import { useStore } from '../../lib/store';
 import { callPoc } from '../../lib/pocApi';
+import { useJobFinished } from '../../lib/backgroundJobs';
 import { CLIENT_TYPES } from '../../lib/clientDashboard';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
 import { Badge, Button, Card, EmptyState, SegmentedTabs } from '../../components/admin/ui';
@@ -27,16 +28,21 @@ const ClientWorkspace = () => {
     const { id } = useParams();
     const [params, setParams] = useSearchParams();
     const [state, setState] = useState({ id: null, data: null, error: '' });
+    // Uploads carry on in the background, so an answer can come back after another client was opened.
+    const shownId = useRef(id);
+    useEffect(() => { shownId.current = id; }, [id]);
     const load = useCallback(async () => {
         const res = await callPoc('client-admin-get', { id });
+        if (shownId.current !== id) return;
         setState(s => (res.ok ? { id, data: res.data, error: '' } : { id, data: s.id === id ? s.data : null, error: res.error }));
     }, [id]);
     useEffect(() => { load(); }, [load]);
+    useJobFinished(`client:${id}`, load);
     /** Runs an action for this client. → the answer, or null after saying what went wrong. */
     const call = async (action, body) => {
         const res = await callPoc(action, { id, ...body });
         if (!res.ok) { useStore.getState().addToast(res.error, 'error', { title: 'Not saved' }); return null; }
-        if (res.data.client) setState(s => ({ ...s, data: { ...s.data, client: res.data.client } }));
+        if (res.data.client) setState(s => (s.id === id ? { ...s, data: { ...s.data, client: res.data.client } } : s));
         return res.data;
     };
     const save = (patch, tell = false) => call('client-admin-save', { patch, tell });
@@ -86,7 +92,7 @@ const ClientWorkspace = () => {
                         {parts.map(x => <button key={x.value} type="button" aria-pressed={x.value === part} onClick={() => go(x.value)} className={`h-11 shrink-0 border-b-2 text-[14px] font-bold ${x.value === part ? 'border-gray-900 dark:border-white' : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'}`}>{x.label}{x.count ? ` (${x.count})` : ''}</button>)}
                     </div>
                 )}
-                {part === 'creatives' && <CreativesPanel creatives={creatives} call={call} reload={load} />}
+                {part === 'creatives' && <CreativesPanel clientId={id} creatives={creatives} call={call} reload={load} />}
                 {part === 'ads' && <ReportsPanel reports={reports} call={call} reload={load} />}
                 {part === 'work' && <WorkPanel client={client} save={save} />}
                 {part === 'shared' && <SharedPanel client={client} can={can} save={save} />}

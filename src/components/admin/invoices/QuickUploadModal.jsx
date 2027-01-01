@@ -3,9 +3,10 @@ import ThemedDate from '../ThemedDate';
 import { useStore } from '../../../lib/store';
 import { nextInvoiceNumber, todayKey } from '../../../lib/invoicing';
 import { guessFields, nameFromFileName, isPdfFile } from '../../../lib/pdfInspect';
+import { usePanelJob } from '../../../lib/backgroundJobs';
 import Sheet from '../Sheet';
 import { Button } from '../ui';
-import { DocumentDrop, Field, Section, Toggle, UploadProgress, fieldCls, useDocumentIntake } from '../uploads/UploadKit';
+import { DocumentDrop, Field, Section, Toggle, JobProgress, fieldCls, useDocumentIntake } from '../uploads/UploadKit';
 
 /*
  * Track an invoice made outside Newbi (Tally, Zoho, Word…). Drop the PDF and
@@ -13,9 +14,13 @@ import { DocumentDrop, Field, Section, Toggle, UploadProgress, fieldCls, useDocu
  * keeps a link, so it counts in Outstanding / Collected like any other.
  */
 
+// Numbers of invoices still uploading in the background: taken, though not in the list yet.
+const uploading = new Set();
+const withUploading = (invoices) => [...invoices, ...[...uploading].map(invoiceNumber => ({ invoiceNumber }))];
+
 const blank = (invoices) => ({
     clientName: '', clientEmail: '', clientGst: '', amount: '',
-    invoiceNumber: nextInvoiceNumber(invoices), issueDate: todayKey(), dueDate: '',
+    invoiceNumber: nextInvoiceNumber(withUploading(invoices)), issueDate: todayKey(), dueDate: '',
     paid: false, paidOn: todayKey(),
 });
 
@@ -23,7 +28,7 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
     const addToast = useStore(s => s.addToast);
     const [form, setForm] = useState(() => blank(invoices));
     const [auto, setAuto] = useState({});
-    const [progress, setProgress] = useState(null);
+    const { job, run } = usePanelJob({ open });
     const [error, setError] = useState('');
 
     const set = (patch) => {
@@ -43,7 +48,7 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
             put('clientGst', g.gst);
             put('amount', g.amount ? String(g.amount) : '');
             put('dueDate', g.dueDate);
-            if (g.number && f.invoiceNumber === nextInvoiceNumber(invoices)) { patch.invoiceNumber = g.number; filled.invoiceNumber = true; }
+            if (g.number && f.invoiceNumber === nextInvoiceNumber(withUploading(invoices))) { patch.invoiceNumber = g.number; filled.invoiceNumber = true; }
             if (g.issueDate && f.issueDate === todayKey()) { patch.issueDate = g.issueDate; filled.issueDate = true; }
             setAuto(filled);
             return { ...f, ...patch };
@@ -56,14 +61,13 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
         if (!open) return;
         setForm(blank(invoices));
         setAuto({});
-        setProgress(null);
         setError('');
         intake.clear();
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const duplicate = form.invoiceNumber.trim() && invoices.some(i => String(i.invoiceNumber || '').trim().toUpperCase() === form.invoiceNumber.trim().toUpperCase());
+    const duplicate = form.invoiceNumber.trim() && withUploading(invoices).some(i => String(i.invoiceNumber || '').trim().toUpperCase() === form.invoiceNumber.trim().toUpperCase());
 
-    const submit = async (e) => {
+    const submit = (e) => {
         e.preventDefault();
         setError('');
         if (!intake.file) return setError('Add the invoice PDF first.');
@@ -74,9 +78,9 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
         if (duplicate) return setError(`${form.invoiceNumber} is already used by another invoice.`);
         if (form.dueDate && form.dueDate < form.issueDate) return setError('The due date is before the issue date.');
 
-        setProgress(0);
-        try {
-            const uploaded = await useStore.getState().uploadProposalFile(intake.file, setProgress);
+        const number = form.invoiceNumber.trim();
+        const work = async ({ report }) => {
+            const uploaded = await useStore.getState().uploadProposalFile(intake.file, (p) => report(p, 'Uploading the PDF'));
             if (!uploaded?.url) throw new Error('Upload failed');
             const amount = Math.round(Number(form.amount) * 100) / 100;
             const now = new Date().toISOString();
@@ -98,31 +102,41 @@ const QuickUploadModal = ({ open, onClose, invoices, onCreated }) => {
                 pageCount: intake.info?.pages || null,
                 createdAt: now,
             });
-            addToast(form.paid ? 'Invoice added as paid.' : 'Invoice added.', 'success');
-            onCreated?.(ref?.id);
-            onClose();
-        } catch (err) {
-            console.error(err);
-            setError(err.message || "Couldn't upload the file. Please try again.");
-            setProgress(null);
-        }
+            uploading.delete(number);
+            return ref;
+        };
+        uploading.add(number);
+        return run({
+            title: `Invoice ${number}`,
+            work,
+            say: () => (form.paid ? 'Added as paid.' : 'Added.'),
+            onDone: (ref) => {
+                addToast(form.paid ? 'Invoice added as paid.' : 'Invoice added.', 'success');
+                onCreated?.(ref?.id);
+                onClose();
+            },
+            onError: (err) => {
+                uploading.delete(number);
+                setError(err.message || "Couldn't upload the file. Please try again.");
+            },
+        });
     };
 
-    const busy = progress !== null;
+    const busy = Boolean(job);
 
     return (
         <Sheet
             open={open}
-            onClose={busy ? () => {} : onClose}
+            onClose={onClose}
             size="lg"
             title="Add an existing invoice"
             subtitle="Made in another tool? Drop the PDF and it's tracked here."
             footer={(
                 <div className="space-y-3">
-                    {busy && <UploadProgress percent={progress} step="Uploading the PDF" />}
+                    {busy && <JobProgress job={job} />}
                     {error && <p role="alert" className="text-[13px] font-semibold text-red-700 dark:text-red-400">{error}</p>}
                     <div className="flex gap-2">
-                        <Button variant="ghost" onClick={onClose} disabled={busy} className="h-12">Cancel</Button>
+                        <Button variant="ghost" onClick={onClose} className="h-12">{busy ? 'Close' : 'Cancel'}</Button>
                         <Button variant="primary" type="submit" form="quick-upload-form" disabled={busy || intake.reading} className="h-12 flex-1">
                             {busy ? 'Uploading…' : form.paid ? 'Add as paid' : 'Add invoice'}
                         </Button>

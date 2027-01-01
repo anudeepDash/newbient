@@ -57,7 +57,7 @@ const RESULTS = {
 const Lead = ({ to, r }) => (
     <Card className="flex h-full flex-col p-5 sm:p-7">
         <Link to={to} className="group flex items-start gap-4">
-            {r.image && <img src={sizedImage(r.image, 160)} alt="" className="h-20 w-16 shrink-0 rounded-xl object-cover" />}
+            {r.image && <img src={sizedImage(r.image, 320)} alt="" className="aspect-video w-28 shrink-0 rounded-xl object-cover sm:w-36" />}
             <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-gray-500 dark:text-zinc-400">{r.kicker}</span><span className="mt-0.5 block text-balance text-[22px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[26px]">{r.title}</span></span>
             <ChevronRight size={20} className="mt-1 shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5" />
         </Link>
