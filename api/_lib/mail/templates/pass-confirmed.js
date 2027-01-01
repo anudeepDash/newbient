@@ -1,5 +1,5 @@
 import { firstName, formatDate } from '../layout.js';
-import { bought, hi, top } from './shared.js';
+import { bought, hi } from './shared.js';
 
 /**
  * A confirmed place: guestlist spot, RSVP, free ticket or a paid order the
@@ -63,9 +63,8 @@ export default (data = {}) => {
             preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the gate again.',
             before: hi(data.name),
             title: `Your ${day ? `${day} ` : ''}pass is ready.`,
-            word: 'pass',
             blocks: [
-                { panel: { ...top(data.image, data.eventName, 'top-ticket'), label: [day, data.time].filter(Boolean).join(', '), big: data.eventName || 'Your event', line: data.newCode ? 'Show this new code at the gate' : 'Show the same code at the gate', qr: data.ref, code: data.ref, codeLabel: 'Pass code' } },
+                { ticket: { image: data.image, alt: data.eventName, label: [day, data.time].filter(Boolean).join(', '), big: data.eventName || 'Your event', line: data.newCode ? 'Show this new code at the gate' : 'Show the same code at the gate', qr: data.ref, code: data.ref, codeLabel: 'Pass code' } },
                 {
                     p: data.newCode
                         ? `This is a new pass${day ? ` for ${day}` : ''}. Your earlier QR code no longer works, so use this one.`
@@ -85,11 +84,11 @@ export default (data = {}) => {
         preheader: rsvp ? `Your spot at ${event} is saved.` : confirmation ? `Your booking for ${event} is confirmed.` : `Your pass for ${event} is ready. Show the QR code at the gate.`,
         before: hi(data.name),
         title: rsvp ? 'You’re on the list.' : confirmation ? 'Your booking is confirmed.' : 'Your pass is ready.',
-        word: rsvp ? 'list' : confirmation ? 'confirmed' : 'pass',
         blocks: [
             {
-                panel: {
-                    ...top(data.image, data.eventName, rsvp ? 'top-list' : 'top-ticket'),
+                ticket: {
+                    image: data.image,
+                    alt: data.eventName,
                     label: [data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) }), data.time].filter(Boolean).join(', '),
                     big: data.eventName || 'Your event',
                     line: rsvp ? 'Give your name at the door' : confirmation ? 'Give your name or this reference at the entrance' : 'Show this at the gate',

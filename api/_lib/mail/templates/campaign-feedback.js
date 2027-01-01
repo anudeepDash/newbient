@@ -1,9 +1,9 @@
-import { hi, top } from './shared.js';
+import { campaignTop, hi } from './shared.js';
 
 /**
  * The day after a campaign's event: asks everyone who took part how it went,
  * for a short testimonial, and whether we may publish it (api/_lib/campaignFeedback.js).
- * data: { name, campaignTitle, eventName, image, formUrl }
+ * data: { name, campaignTitle, eventName, brand, brandLogo, image, formUrl }
  */
 export default (data = {}) => {
     const title = data.campaignTitle || data.eventName || 'the campaign';
@@ -15,9 +15,8 @@ export default (data = {}) => {
         client: 'Creators',
         before: hi(data.name),
         title: 'How was the campaign?',
-        word: 'campaign',
         blocks: [
-            { panel: { ...top(data.image, title, 'top-rate'), label: 'Thank you for creating for', big: title } },
+            campaignTop(data, { title, brand: 'Thank you for creating for', url: data.formUrl }),
             { p: 'We’d love to hear how it went for you: what worked, and what we should fix before the next one.' },
             {
                 numbered: true,

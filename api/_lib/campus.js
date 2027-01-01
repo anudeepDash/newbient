@@ -194,7 +194,7 @@ const readPhoto = async (dataUrl) => {
     } catch { throw new CampusError('VALIDATION', 'We couldn’t open that photo. Try another one.', 400, { errors: { photo: 'We couldn’t open that photo. Try another one.' } }); }
 };
 
-const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) => {
+const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam, tell }) => {
     const details = detailsFrom(body, today);
     const ref = db.collection(STUDENTS).doc(uid);
     const before = (await ref.get()).data();
@@ -214,6 +214,7 @@ const idSend = async (db, body, uid, { today, saveFile, removeFile, tellTeam }) 
     } catch (e) { await removeFile(idFile).catch(() => {}); throw e; }
     if (before?.idFile) await removeFile(before.idFile).catch(() => {});
     await tellTeam(db, s).catch(e => console.warn('[campus] team not told:', e.message));
+    await tell('campus-id-received', uid, { college: s.college }).catch(e => console.warn('[campus] not told:', e.message));
     return { student: publicStudent(s, today) };
 };
 
@@ -315,7 +316,7 @@ const saveProfile = async (db, body, uid, { today }) => {
     });
 };
 
-const ambassadorApply = async (db, body, uid, { today, tellWaiting }) => {
+const ambassadorApply = async (db, body, uid, { today, tellWaiting, tell }) => {
     const s = await requireStudent(db, uid, today);
     const id = idOf(body.id);
     const why = String(body.why ?? '').trim().slice(0, 600);
@@ -334,9 +335,10 @@ const ambassadorApply = async (db, body, uid, { today, tellWaiting }) => {
         if (missing.length) throw new CampusError('DETAILS', `First add ${missing.map(m => labelOf(m)).join(', ')}.`, 400, { missing });
         const a = { program: id, uid, brand: p.brand, kind: kindOf(p), role: p.role || '', name: s.name, college: s.college, course: s.course || '', city: s.city, gradYear: s.gradYear, why, answer, instagram: handle, status: 'sent', done: 0, at: nowIso() };
         tx.set(mine, a);
-        return { a, program: publicProgram(id, p, a, today) };
+        return { a, p, program: publicProgram(id, p, a, today) };
     });
     await tellWaiting(db, out.a).catch(e => console.warn('[campus] team not told:', e.message));
+    await tell('campus-applied', uid, { brand: out.a.brand, kind: out.a.kind, role: out.a.role, program: id, logo: out.p.logo || '', gets: out.p.gets || '', closes: out.p.closes }).catch(e => console.warn('[campus] not told:', e.message));
     return { program: out.program };
 };
 
@@ -577,11 +579,13 @@ const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
     if (live && missing.length) throw new CampusError('VALIDATION', `Before it goes live, add ${missing.join(', ')}.`);
     const ref = body.id ? db.collection(TASKS).doc(idOf(body.id)) : db.collection(TASKS).doc();
     let fresh = false;
+    let logo = '';
     const next = await db.runTransaction(async (tx) => {
         const old = (await tx.get(ref)).data();
         if (body.id && !old) throw new CampusError('NOT_FOUND', 'That task isn’t here any more.', 404);
         if (t.program) {
             const p = (await tx.get(db.collection(PROGRAMS).doc(t.program))).data();
+            logo = p?.logo || '';
             if (!p || (live && (p.status !== 'live' || programOver(p, today)))) throw new CampusError('OVER', 'That programme isn’t running, so nobody would see this task.', 409);
         }
         fresh = live && old?.status !== 'live';
@@ -590,7 +594,7 @@ const adminTaskSave = async (db, body, { today, staffEmail, tell }) => {
         return row;
     });
     // Its ambassadors hear about a new one; other tasks are found in the tab.
-    if (fresh && t.program) await tellAll(await pickedFor(db, t.program), a => tell('campus-ambassador-task', a.uid, { brand: t.by, title: t.title, task: ref.id, ends: t.ends }));
+    if (fresh && t.program) await tellAll(await pickedFor(db, t.program), a => tell('campus-ambassador-task', a.uid, { brand: t.by, title: t.title, task: ref.id, ends: t.ends, points: t.points, logo }));
     return { task: { id: ref.id, ...next } };
 };
 
@@ -676,7 +680,7 @@ const endProgram = async (db, id, { by, tell, today }) => {
         return { ...old, ...change };
     });
     const people = await pickedFor(db, id);
-    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', program: id, ends: p.ends }));
+    await tellAll(people, a => tell('campus-certificate', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', program: id, ends: p.ends, logo: p.logo || '' }));
     return { program: { id, ...p }, told: people.length };
 };
 const adminProgramEnd = (db, body, { staffEmail, tell, today }) => endProgram(db, idOf(body.id), { by: staffEmail, tell, today });
@@ -701,7 +705,7 @@ const adminAmbassador = async (db, body, { today, staffEmail, tell }) => {
         if (change) tx.update(programRef, { picked: Math.max(0, (prog.picked || 0) + change) });
         return { a: next, was: old.status, p: prog };
     });
-    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', note, ends: p.ends }).catch(e => console.warn('[campus] not told:', e.message));
+    await tell(ok ? 'campus-ambassador-yes' : was === 'picked' ? 'campus-ambassador-off' : 'campus-ambassador-no', a.uid, { brand: p.brand, kind: kindOf(p), role: p.role || '', note, ends: p.ends, starts: p.starts, gets: p.gets || '', logo: p.logo || '' }).catch(e => console.warn('[campus] not told:', e.message));
     return { ambassador: { id: ref.id, ...a } };
 };
 

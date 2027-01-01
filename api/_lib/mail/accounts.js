@@ -75,6 +75,7 @@ export const SENDERS = {
     creators: { key: 'CREATORS', name: 'Newbi Creators', email: 'creators@newbi.live' },
     security: { key: 'SECURITY', name: 'Newbi Security', email: 'noreply@newbi.live' },
     noreply: { key: 'NOREPLY', name: 'Newbi', email: 'noreply@newbi.live' },
+    campus: { key: 'CAMPUS', name: 'Newbi Campus', email: 'noreply@newbi.live', replyTo: 'partnership@newbi.live' },
     support: { key: 'SUPPORT', name: 'Newbi', email: 'noreply@newbi.live', replyTo: 'partnership@newbi.live' },
     finance: { key: 'BILLING', name: 'Newbi Finance', email: 'partnership@newbi.live' },
     partnerships: { key: 'PARTNERSHIP', name: 'Newbi Partnerships', email: 'partnership@newbi.live' },

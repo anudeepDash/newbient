@@ -1,5 +1,5 @@
 import { formatDate } from '../layout.js';
-import { hi, top } from './shared.js';
+import { hi } from './shared.js';
 
 /**
  * A ticket sent to a creator for their campaign (Newbi QR pass, a link from
@@ -25,10 +25,11 @@ const listName = (data) => {
     return `${String(data.name || '').trim() || 'Your name'}${extra ? ` + ${extra}` : ''}`;
 };
 
-/* The bright block: the event, or the name to give when it's a guestlist place. */
+/* The ticket: the event, or the name to give when it's a guestlist place. */
 const ticket = (data, line) => ({
-    panel: {
-        ...top(data.image, data.eventName || data.campaignTitle, data.guestlist ? 'top-list' : 'top-ticket'),
+    ticket: {
+        image: data.image,
+        alt: data.eventName || data.campaignTitle,
         ...(data.guestlist
             ? { label: 'Name on the list', big: listName(data), line: data.eventName }
             : { label: [data.dateLabel || formatDate(data.date, { withTime: !data.time && /T\d\d:/.test(String(data.date || '')) }), data.time].filter(Boolean).join(', '), big: data.eventName || data.campaignTitle || 'Your event', line }),
@@ -76,7 +77,6 @@ export default (data = {}) => {
             subject: `Your ${day ? `${day} ` : ''}pass${data.eventName ? ` for ${data.eventName}` : ''}`,
             preheader: data.newCode ? 'A new QR code: your earlier one no longer works.' : 'Show your pass at the entrance again.',
             title: `Your ${day ? `${day} ` : ''}pass is ready.`,
-            word: 'pass',
             blocks: [
                 ticket(data, day),
                 {
@@ -94,7 +94,6 @@ export default (data = {}) => {
             subject: `You've been upgraded to ${data.upgradedTo}${data.eventName ? ` · ${data.eventName}` : ''}`,
             preheader: `Your ${what} is now ${data.upgradedTo}. All the details inside.`,
             title: `You’re upgraded to ${data.upgradedTo}.`,
-            word: data.upgradedTo,
             blocks: [
                 ticket(data, `Now ${data.upgradedTo}`),
                 { p: `Your ${what}${data.campaignTitle ? ` for the ${data.campaignTitle} campaign` : ''} is now ${data.upgradedTo}${data.previousTier ? ` (was ${data.previousTier})` : ''}. ${noPass ? 'Nothing else to do' : 'Same pass and code, nothing else to do'}.` },
@@ -108,7 +107,6 @@ export default (data = {}) => {
             subject: `You're on the guestlist${data.eventName ? ` for ${data.eventName}` : ''}${data.campaignTitle && data.campaignTitle !== data.eventName ? ` · ${data.campaignTitle}` : ''}`,
             preheader: `Thanks for completing the campaign. Your name is on the guestlist as ${listName(data)}.`,
             title: 'You’re on the guestlist.',
-            word: 'guestlist',
             blocks: [
                 ticket(data),
                 { p: `Thank you for completing ${data.campaignTitle ? `the ${data.campaignTitle} campaign` : 'the campaign'}! As a thank-you, your name has been added to the guestlist${data.eventName ? ` for ${data.eventName}` : ''}.` },
@@ -124,7 +122,6 @@ export default (data = {}) => {
             : `Your ticket${data.eventName ? ` for ${data.eventName}` : ''}${data.campaignTitle ? ` · ${data.campaignTitle}` : ''}`,
         preheader: data.hasPdf ? 'Your ticket is attached and in your campaign.' : `Your ${what} is ready in your campaign.`,
         title: data.confirmation ? 'Your place is confirmed.' : 'Your ticket is ready.',
-        word: data.confirmation ? 'confirmed' : 'ticket',
         blocks: [
             ticket(data, data.confirmation ? 'Confirmed' : data.hasPdf ? 'Attached to this email' : data.ticketUrl ? 'Open it with the button below' : ''),
             {

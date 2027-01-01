@@ -1,9 +1,9 @@
-import { hi } from './shared.js';
+import { campaignTop, hi } from './shared.js';
 
 /**
  * Sent only when the team asks, from a campaign's Payouts (outreach-ask-payout):
  * where should we pay you? The button opens their payout details page.
- * data: { name, campaignTitle, image, payUrl }
+ * data: { name, campaignTitle, image, brandLogo, payUrl }
  */
 export default (data = {}) => {
     const title = data.campaignTitle || 'your campaign';
@@ -15,9 +15,8 @@ export default (data = {}) => {
         client: 'Creators',
         before: hi(data.name),
         title: 'Where should we pay you?',
-        word: 'pay',
         blocks: [
-            { panel: { art: 'top-payout', label: 'Your payout for', big: title } },
+            campaignTop(data, { title, brand: 'Your payout for', url: data.payUrl }),
             {
                 numbered: true,
                 lines: [

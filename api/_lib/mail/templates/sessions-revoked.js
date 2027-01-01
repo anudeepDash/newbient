@@ -9,10 +9,9 @@ export default (data = {}) => ({
     preheader: 'Every device signed in to your Newbi account has been logged out.',
     before: hi(data.name),
     title: 'You’re signed out everywhere.',
-    word: 'signed out',
     blocks: [
-        { panel: { art: 'top-key', label: 'Logged out', big: 'Every device', line: formatDate(data.when || new Date().toISOString(), { withTime: true }) } },
-        { rows: [['Done from', data.device], ['IP address', data.ip]] },
+        { p: 'Every device signed in to your account has been logged out.' },
+        { rows: [['When', formatDate(data.when || new Date().toISOString(), { withTime: true })], ['Done from', data.device], ['IP address', data.ip]] },
         { p: 'If you did this, there’s nothing else to do. If you didn’t, reset your password straight away.' },
     ],
     cta: { label: 'Sign in again', url: data.loginUrl || '/' },

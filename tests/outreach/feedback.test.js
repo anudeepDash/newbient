@@ -13,6 +13,7 @@ import { handleFeedbackAction, collectRecipients, runCampaignFeedback, FEEDBACK_
 import { feedbackToken, runQueue, contactIdFor } from '../../api/_lib/outreachQueue.js';
 import { validateFeedback, sendDayFor, addDays } from '../../src/lib/campaignFeedback.js';
 import { render } from '../../api/_lib/mail/templates/index.js';
+import { campaignPicture } from '../../src/lib/outreach/campaignMail.js';
 
 const ADMIN = { uid: 'u-admin', email: 'ops@newbi.live', email_verified: true };
 const EDITOR = { uid: 'u-ed', email: 'ed@newbi.live', email_verified: true };
@@ -97,9 +98,9 @@ describe('asking', () => {
         expect(requests()).toHaveLength(6);
         expect(vi.mocked(sendTransactional).mock.calls.map(c => c[1]).sort()).toEqual(['ishaan@example.com', 'meera@example.com', 'riya@example.com']);
         expect(vi.mocked(sendTransactional).mock.calls[0][2].formUrl).toMatch(/\/f\//);
-        // The feedback card, not the campaign's own picture.
+        // The campaign's own picture in the email, or the feedback card when it has none.
         expect(FEEDBACK_CARD_URL).toBe('https://app.newbi.live/og/wa-feedback-v1.jpg');
-        expect(vi.mocked(sendTransactional).mock.calls.every(c => c[2].image === FEEDBACK_CARD_URL)).toBe(true);
+        expect(vi.mocked(sendTransactional).mock.calls.every(c => c[2].image === (campaignPicture(db.store.get('campaigns/c1')) || FEEDBACK_CARD_URL))).toBe(true);
 
         await runQueue({ db, deadline: Date.now() + 5000, sleep: async () => {} });
         expect(sent).toHaveLength(4); // the four with phones

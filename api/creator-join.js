@@ -21,6 +21,7 @@ import { POC_ACTIONS, handlePocAction } from './_lib/campaignPocs.js';
 import { CLIENT_ACTIONS, handleClientAction } from './_lib/clientDashboard.js';
 import { NB_ACTIONS, handleNbAction } from './_lib/nbPoints.js';
 import { queueCityWelcome } from './_lib/creatorWelcome.js';
+import { openCampaigns } from './_lib/mail/openCampaigns.js';
 
 export const maxDuration = 60;
 
@@ -286,6 +287,7 @@ const sendWelcomeEmail = async (toEmail, creatorName, verificationUrl, creatorDa
         cityGroupUrl: cityGroup?.groupUrl || '',
         verifyUrl: creatorData.isEmailVerified ? '' : verificationUrl,
         dashboardUrl: `${new URL(verificationUrl).origin}/creator-dashboard`,
+        campaigns: await openCampaigns(adminDb, city),
     }, { uid, idempotencyKey: uid ? `creator-welcome_${uid}` : undefined });
 };
 

@@ -1,5 +1,7 @@
 import { renderEmailTemplate } from './emailTemplates';
 import { queueCampaign } from './mailApi';
+import { useStore } from './store';
+import { openCampaignCards } from './outreach/campaignMail';
 
 /**
  * The creator-group invite email (server template creator-group-invite), as
@@ -8,7 +10,7 @@ import { queueCampaign } from './mailApi';
  * `messageHtml` is the admin editor's HTML; the layout sanitises it.
  */
 export const renderCreatorGroupInvite = ({ name = '{{first_name}}', city = '', groupUrl = '', messageHtml = '', otherGroups = [] } = {}) => (
-    renderEmailTemplate('creator-group-invite', { name, city, groupUrl, messageHtml, otherGroups })
+    renderEmailTemplate('creator-group-invite', { name, city, groupUrl, messageHtml, otherGroups, campaigns: openCampaignCards(useStore.getState().campaigns, city, 'https://app.newbi.live') })
 );
 
 /**

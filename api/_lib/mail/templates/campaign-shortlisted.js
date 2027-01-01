@@ -1,9 +1,10 @@
 import { formatDate } from '../layout.js';
-import { hi, top } from './shared.js';
+import { campaignTop, eventLine, hi } from './shared.js';
 
 /**
  * A creator was shortlisted for a campaign: join the group, then submit in the campaign.
- * data: { name, campaignTitle, brand, reward, deadline, groupLink, campaignUrl, message }
+ * data: { name, campaignTitle, brand, reward, deadline, groupLink, campaignUrl, message, and campaignMailData's
+ *         image, brandLogo, payout, event, artists, posts (src/lib/outreach/campaignMail.js) }
  */
 export default (data = {}) => ({
     sender: 'creators',
@@ -13,11 +14,12 @@ export default (data = {}) => ({
     client: 'Creators',
     before: hi(data.name),
     title: 'You’re shortlisted.',
-    word: 'shortlisted',
     blocks: [
-        { panel: { ...top(data.image, data.campaignTitle, 'top-approved'), label: data.brand, big: data.campaignTitle || 'A Newbi campaign', line: 'You’ve been picked' } },
+        campaignTop(data, { title: data.campaignTitle || 'A Newbi campaign', line: eventLine(data.event) }),
         { bubble: data.message, from: 'The Newbi team' },
-        { rows: [['What you get', data.reward], ['Deadline', formatDate(data.deadline).replace(/^\w+,\s*/, '')]] },
+        { rows: [['Reward', data.reward], ['Payout', data.payout], ['Deadline', formatDate(data.deadline).replace(/^\w+,\s*/, '')]] },
+        data.posts?.length ? { title: 'What to post', numbered: true, lines: data.posts.map(p => [p.title, [p.platform, p.due ? `due ${formatDate(p.due).replace(/,\s*\d{4}$/, '')}` : ''].filter(Boolean).join(', ') || 'Details in the app']) } : null,
+        { title: 'Who’s playing', artists: data.artists || [] },
         {
             title: 'What happens next',
             numbered: true,

@@ -597,7 +597,7 @@ export const handleAskPayout = async (req, res, { db, actor, now = nowIso() }) =
             updatedAt: now,
         }, { merge: true });
         const out = await notify('campaign-payout-details', app.uid || null, {
-            name: app.fullName, campaignTitle: campaign.title, campaignId, image: campaignImageOf(campaign) || '', payUrl,
+            name: app.fullName, campaignTitle: campaign.title, campaignId, image: campaignImageOf(campaign) || '', brand: campaign.brand || campaign.brandName || '', brandLogo: campaign.brandLogo || '', payUrl,
         }, { to: { email: app.email || undefined, name: app.fullName }, skip: ['whatsapp'] }).catch(e => { console.warn('[outreach] payout details notice failed:', e.message); return null; });
         if (out?.email) channels.email = out.email.status;
         if (out?.inApp) channels.inApp = out.inApp.status;
