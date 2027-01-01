@@ -14,8 +14,8 @@ import { useStore } from '../../lib/store';
 
 /*
  * Listed shows → Add with Claude: copy a prompt for a city and some dates, paste
- * what Claude found, and add it as drafts. The server opens each ticket page
- * and compares, so the queue says which ones match and which need a look.
+ * what Claude found, and add it as drafts (or live, for sure matches when
+ * "Automatic" is on). The server opens each ticket page and compares, so the queue says which ones match and which need a look.
  */
 
 const GROUP = 6;
@@ -29,7 +29,7 @@ const LeftOut = ({ list }) => (list.length > 0 && (
     </div>
 ));
 
-const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed = [], onAdded }) => {
+const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed = [], autoOn = false, onAdded }) => {
     const today = todayProp || new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const [ask, setAsk] = useState({ city: '', from: today, to: plus(today, 30) });
     const [reply, setReply] = useState('');
@@ -66,8 +66,10 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
     };
     const fills = picked.filter(s => bringsDetails(s) && listed.includes(s.ticketUrl)).length;
     const fresh = picked.length - fills;
-    const addLabel = [fresh > 0 || !fills ? `Add ${fresh} as ${fresh === 1 ? 'a draft' : 'drafts'}` : '', fills > 0 ? `${fresh > 0 ? 'fill' : 'Fill'} in ${fills} already listed` : ''].filter(Boolean).join(', ');
-    const matched = result?.added.filter(s => s.check === 'match').length || 0;
+    const addLabel = [fresh > 0 || !fills ? autoOn ? `Add ${fresh} ${fresh === 1 ? 'show' : 'shows'}` : `Add ${fresh} as ${fresh === 1 ? 'a draft' : 'drafts'}` : '', fills > 0 ? `${fresh > 0 ? 'fill' : 'Fill'} in ${fills} already listed` : ''].filter(Boolean).join(', ');
+    const live = result?.added.filter(s => s.status === 'live').length || 0;
+    const drafts = result?.added.filter(s => s.status !== 'live') || [];
+    const matched = drafts.filter(s => s.check === 'match').length;
 
     return (
         <Sheet
@@ -75,16 +77,22 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
             onClose={progress ? () => {} : onClose}
             size="lg"
             title="Add shows with Claude"
-            subtitle="Claude finds them, you check and publish"
-            footer={result ? <Button variant="accent" className="h-12 w-full" onClick={onClose}>{result.added.length ? 'Check them' : 'Close'}</Button>
+            subtitle={autoOn ? 'Claude finds them. Sure matches go live, you check the rest' : 'Claude finds them, you check and publish'}
+            footer={result ? <Button variant="accent" className="h-12 w-full" onClick={onClose}>{drafts.length ? 'Check them' : 'Close'}</Button>
                 : read && <Button variant="accent" className="h-12 w-full" onClick={add} disabled={!picked.length || Boolean(progress)}>{progress ? `Checking ticket pages… ${progress.done} of ${progress.of}` : addLabel}</Button>}
         >
             {result ? (
                 <div className="space-y-5">
-                    {result.added.length > 0 && (
+                    {live > 0 && (
                         <p role="status" className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-[14px] font-bold text-emerald-800 dark:text-emerald-300">
                             <Check size={17} className="mt-0.5 shrink-0" />
-                            <span>{result.added.length} added to “To check”. {matched === result.added.length ? 'All match their ticket pages.' : `${matched} ${matched === 1 ? 'matches its' : 'match their'} ticket page. Look at the other ${result.added.length - matched} yourself.`}</span>
+                            <span>{live === 1 ? '1 show matches its ticket page and is live.' : `${live} shows match their ticket pages and are live.`}</span>
+                        </p>
+                    )}
+                    {drafts.length > 0 && (
+                        <p role="status" className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-[14px] font-bold text-emerald-800 dark:text-emerald-300">
+                            <Check size={17} className="mt-0.5 shrink-0" />
+                            <span>{drafts.length} added to “To check”. {autoOn ? 'Look at each one before it goes live.' : matched === drafts.length ? 'All match their ticket pages.' : `${matched} ${matched === 1 ? 'matches its' : 'match their'} ticket page. Look at the other ${drafts.length - matched} yourself.`}</span>
                         </p>
                     )}
                     {result.error && <p role="alert" className="text-[14px] font-semibold text-red-700 dark:text-red-300">It stopped early: {result.error} Paste the same list again to add the rest.</p>}
@@ -96,7 +104,7 @@ const ImportShowsSheet = ({ open, onClose, today: todayProp, have = [], listed =
                     )}
                     {!result.added.length && !result.updated.length && !result.error && <p className="text-[14px]">Nothing new to add.</p>}
                     <LeftOut list={result.skipped} />
-                    {result.added.length > 0 && <p className="text-[13px] text-gray-500">Nobody sees these until you publish them.</p>}
+                    {drafts.length > 0 && <p className="text-[13px] text-gray-500">Nobody sees drafts until you publish them.</p>}
                 </div>
             ) : (
                 <div className="space-y-6">

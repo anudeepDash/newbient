@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAppStore } from '../../lib/store/appStore';
 import { showsApi } from '../../lib/showsApi';
 import { getJson } from '../../lib/earlyFetch';
+import { lastDay } from '../../lib/showListings';
 
 /*
  * Shows sold on other apps, read once per page load from the edge-cached list,
@@ -25,15 +26,15 @@ const devSamples = () => {
     try { return JSON.parse(sessionStorage.getItem('nb-sample-listings') || '[]'); } catch { return []; }
 };
 
+const todayInIndia = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+
 /* The list as it was last time (public, a day at most), so coming back shows it at once while the new one arrives. */
 const LAST = 'nb-shows';
 const readLast = () => {
     try {
         const { at, shows } = JSON.parse(localStorage.getItem(LAST) || '{}');
         if (!Array.isArray(shows) || Date.now() - at > 86400000) return null;
-        const d = new Date();
-        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        return shows.filter(s => (s.endDate || s.date) >= today);
+        return shows;
     } catch { return null; }
 };
 const keepLast = (shows) => { try { localStorage.setItem(LAST, JSON.stringify({ at: Date.now(), shows })); } catch { /* blocked or full */ } };
@@ -58,7 +59,10 @@ const load = () => {
 export const useShowListings = () => {
     const s = useSyncExternalStore(subscribe, snapshot, snapshot);
     useEffect(load, []);
-    return { shows: s.shows, loaded: s.loaded };
+    // The list can be a few minutes old, or the app left open overnight: a show that's over goes either way.
+    const today = todayInIndia();
+    const shows = useMemo(() => s.shows.filter(x => lastDay(x) >= today), [s.shows, today]);
+    return { shows, loaded: s.loaded };
 };
 
 /* The full page of one show. The list leaves this out, since songs for every show would make Explore slow to open. */

@@ -16,6 +16,7 @@ import CheckCircle from '../../icons/circle-check';
 import TrendingUp from '../../icons/trending-up';
 import RefreshCw from '../../icons/refresh-cw';
 import Music from '../../icons/music';
+import Zap from '../../icons/zap';
 import Star from '../../icons/star';
 import Trash2 from '../../icons/trash-2';
 import AdminCommunityHubLayout from '../../components/admin/AdminCommunityHubLayout';
@@ -31,6 +32,7 @@ import WeekendNoteSheet from '../../components/admin/WeekendNoteSheet';
 import LineupEditor from '../../components/admin/events/LineupEditor';
 import SongsCheckSheet, { unsureArtists } from '../../components/admin/shows/SongsCheckSheet';
 import { BulkBar, SelectBox } from '../../components/admin/forms/kit';
+import AutoShowsSheet from '../../components/admin/shows/AutoShowsSheet';
 import SavedArtistsSheet from '../../components/admin/shows/SavedArtistsSheet';
 import { artistsOf, fillArtists } from '../../components/admin/shows/fillArtists';
 import { askConfirm } from '../../components/ui/askConfirm';
@@ -53,6 +55,8 @@ import { APP_ORIGIN } from '../../app/host';
  * (components/admin/ImportShowsSheet). Shows we sell ourselves are in Ticket sales.
  * "To check" holds drafts and anything the daily check or a visitor flagged.
  * Drafts whose ticket page couldn't be read can be looked at again, all together.
+ * "Automatic" lets sure matches go live by themselves and the weekly list send
+ * itself (components/admin/shows/AutoShowsSheet, api/_lib/showAuto.js).
  * Each show's page also gets its artists, their songs and what to know before
  * going, read from the ticket page (components/admin/shows).
  */
@@ -271,6 +275,7 @@ const Row = ({ s, today, onEdit, onStatus, onTaps, onCheck, onDelete, selected, 
                     <span className="block truncate text-[13px] text-gray-500">{[niceDate(s.date), s.venue, s.city].filter(Boolean).join(' · ')}</span>
                     {(flagged || (s.status === 'draft' && s.flags?.length > 0)) && <span className="mt-0.5 block text-[12px] font-semibold text-amber-700 dark:text-amber-300">{s.flags.join('. ')}</span>}
                     {checked && <span className={`mt-0.5 block text-[12px] font-semibold ${s.check === 'match' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{checked}</span>}
+                    {s.status === 'live' && s.autoAt && !flagged && <span className="mt-0.5 block text-[12px] text-gray-500">Went live by itself</span>}
                     {missing.length > 0 && <span className="mt-0.5 block text-[12px] text-gray-500">Still needs {missing.join(', ')}</span>}
                     {s.status === 'draft' && !s.image && <span className="mt-0.5 block text-[12px] text-gray-500">No banner, so it shows a Newbi one</span>}
                 </span>
@@ -293,7 +298,7 @@ const Row = ({ s, today, onEdit, onStatus, onTaps, onCheck, onDelete, selected, 
                     {s.status === 'live' && <MenuItem icon={Copy} hint="Counted as WhatsApp" onClick={() => copy(shareLinkOf(s, 'whatsapp'), 'Ticket link copied.')}>Copy ticket link for WhatsApp</MenuItem>}
                     {s.status === 'draft' && s.ticketUrl && <MenuItem icon={RefreshCw} hint="Takes the price from its ticket page" onClick={() => onCheck([s])}>Check it again</MenuItem>}
                     {s.ticketUrl && <MenuItem icon={ExternalLink} as="a" href={s.ticketUrl} target="_blank" rel="noopener noreferrer">Open ticket page</MenuItem>}
-                    {s.status === 'live' ? <MenuItem icon={EyeOff} onClick={() => onStatus(s, 'hidden')}>Hide from Explore</MenuItem> : <MenuItem icon={Eye} onClick={() => onStatus(s, 'live')}>Publish</MenuItem>}
+                    {s.status === 'live' ? <MenuItem icon={EyeOff} onClick={() => onStatus(s, 'hidden')}>Hide from Explore</MenuItem> : !over && <MenuItem icon={Eye} onClick={() => onStatus(s, 'live')}>Publish</MenuItem>}
                     {s.status === 'draft' && <MenuItem icon={EyeOff} hint="Keeps it out of the next list too" onClick={() => onStatus(s, 'hidden')}>Don’t list this one</MenuItem>}
                     <MenuItem icon={Trash2} danger onClick={() => onDelete([s])}>Delete</MenuItem>
                 </Menu>
@@ -314,6 +319,9 @@ const ShowListings = () => {
     const [importing, setImporting] = useState(false);
     const [checking, setChecking] = useState(null); // { done, of }
     const [filling, setFilling] = useState(null); // { done, of }
+    const [auto, setAuto] = useState(null); // { on, connected, connectedAt, last }
+    const [autoOpen, setAutoOpen] = useState(false);
+    const [publishing, setPublishing] = useState(null); // { done, of }
     const [songs, setSongs] = useState(false);
     const [artists, setArtists] = useState(false);
     const [selected, setSelected] = useState(() => new Set());
@@ -323,7 +331,7 @@ const ShowListings = () => {
     const load = useCallback(async () => {
         const res = await showsApi('admin-list', {});
         if (!res.ok) { setLoadError(res.error); return; }
-        setLoadError(''); setRows(res.data.shows); setToday(res.data.today);
+        setLoadError(''); setRows(res.data.shows); setToday(res.data.today); setAuto(res.data.auto || null);
         if (res.data.shows.some(s => s.status === 'draft' || s.flags?.length)) setFilter('check');
     }, []);
     useEffect(() => { load(); }, [load]);
@@ -333,6 +341,20 @@ const ShowListings = () => {
         if (!res.ok) { toast(res.error, 'error'); return; }
         replace(res.data.show);
         toast(to === 'live' ? 'It’s live.' : 'Hidden from Explore.');
+    };
+    // Every draft that matches its ticket page, in one press.
+    const publishAll = async (list) => {
+        if (publishing) return;
+        let done = 0;
+        for (const s of list) {
+            setPublishing({ done, of: list.length });
+            const res = await showsApi('admin-status', { id: s.id, status: 'live' });
+            if (!res.ok) { toast(done ? `${done} are live, then it stopped: ${res.error}` : res.error, 'error'); break; }
+            replace(res.data.show);
+            done += 1;
+        }
+        setPublishing(null);
+        if (done === list.length) toast(done === 1 ? 'It’s live.' : `${done} shows are live.`);
     };
     // A few at a time: each one opens a page on someone else's site.
     const checkAgain = async (list) => {
@@ -434,6 +456,7 @@ const ShowListings = () => {
         };
     }, [rows, today]);
     const current = [...parts.live, ...parts.check.filter(s => s.status === 'draft')];
+    const ready = parts.check.filter(s => s.status === 'draft' && s.check === 'match' && !s.flags?.length && !s.soldOut && !missingToPublish(s).length);
     const unread = parts.check.filter(s => s.status === 'draft' && s.check === 'unread' && s.ticketUrl && !REFUSES_US.includes(s.platform));
     // Sites that turn our server away: their details come in with a list made on the team's computer.
     const closed = current.filter(s => REFUSES_US.includes(s.platform) && !s.address && !s.know?.length && !s.ticketTypes?.length);
@@ -469,8 +492,17 @@ const ShowListings = () => {
                     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                         <SegmentedTabs value={filter} onChange={show} items={[['check', 'To check'], ['live', 'Live'], ['hidden', 'Hidden'], ['over', 'Over']].map(([value, label]) => ({ value, label, count: parts[value].length }))} />
                     </div>
-                    <Button variant="secondary" className="h-11 lg:ml-auto" onClick={() => setArtists(true)}><Star size={15} /> Saved artists</Button>
+                    <div className="flex gap-2 lg:ml-auto">
+                        <Button variant="secondary" className="h-11 flex-1 lg:flex-none" disabled={!auto} onClick={() => setAutoOpen(true)}><Zap size={15} /> Automatic{auto ? `: ${auto.on ? 'on' : 'off'}` : ''}</Button>
+                        <Button variant="secondary" className="h-11 flex-1 lg:flex-none" onClick={() => setArtists(true)}><Star size={15} /> Saved artists</Button>
+                    </div>
                 </div>
+                {filter === 'check' && (ready.length > 0 || publishing) && (
+                    <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-[14px] font-semibold">{publishing ? `Publishing ${publishing.done + 1} of ${publishing.of}…` : ready.length === 1 ? '1 show matches its ticket page and is ready.' : `${ready.length} shows match their ticket pages and are ready.`}</p>
+                        <Button variant="accent" className="h-10 shrink-0" disabled={Boolean(publishing)} onClick={() => publishAll(ready)}><CheckCircle size={14} /> {publishing ? 'Publishing…' : ready.length === 1 ? 'Publish it' : `Publish all ${ready.length}`}</Button>
+                    </Panel>
+                )}
                 {filter === 'check' && (unread.length > 0 || checking) && (
                     <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-[14px] font-semibold">{checking ? `Checking ${Math.min(checking.done + 6, checking.of)} of ${checking.of}…` : unread.length === 1 ? 'We couldn’t check 1 show against its ticket page.' : `We couldn’t check ${unread.length} shows against their ticket pages.`}</p>
@@ -529,8 +561,9 @@ const ShowListings = () => {
                 )}
             </div>
             <ShowSheet open={Boolean(editing)} show={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(s) => { replace(s); loadSavedArtists(); if (!s.artistsAt) fillPages([s]); }} />
-            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter('check'); fillPages(list); }} />
+            <ImportShowsSheet open={importing} onClose={() => setImporting(false)} today={today} autoOn={auto?.on === true} have={parts.live.concat(parts.check).map(s => s.title)} listed={(rows || []).map(s => s.ticketUrl)} onAdded={(list, isNew) => { list.forEach(replace); if (isNew) setFilter(list.some(s => s.status === 'draft') ? 'check' : 'live'); fillPages(list); }} />
             <SongsCheckSheet open={songs} onClose={() => { setSongs(false); loadSavedArtists(); }} shows={current} onSaved={replace} />
+            <AutoShowsSheet open={autoOpen} auto={auto} onClose={() => setAutoOpen(false)} onChange={setAuto} />
             <SavedArtistsSheet open={artists} onClose={() => setArtists(false)} onShows={list => list.forEach(replace)} />
             <WeekendNoteSheet open={note} onClose={() => setNote(false)} />
             <TapsSheet show={taps} onClose={() => setTaps(null)} />

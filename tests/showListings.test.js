@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeFirestore } from './helpers/fakeFirestore.js';
-import { checkAgainst, handleGo, handleShows, runShowChecks, runShowReminders } from '../api/_lib/showListings.js';
+import { checkAgainst, closePastShows, handleGo, handleShows, runShowChecks, runShowReminders } from '../api/_lib/showListings.js';
 import sharp from 'sharp';
 import { readShowList } from '../src/lib/showList.js';
 import { setMediaBucketForTests, savePicture } from '../api/_lib/media.js';
@@ -291,6 +291,84 @@ describe('Shows sold on other apps', () => {
         expect(await songs(1, true)).toMatchObject({ unsure: true });
         expect(await songs(2, false)).toMatchObject({ unsure: false, songs: [song(2)] });
         expect((await songs(3, false)).songs).toEqual([song(2)]);
+    });
+
+    it('puts only sure matches live by itself, and only once that’s switched on', async () => {
+        const admin = async (action, body) => (await call(db, { action, body, user: team, staff: true })).data;
+        const entry = (n, extra = {}) => ({ ...SHOW, title: `Nightshift ${n}`, ticketUrl: `https://www.skillboxes.com/events/${n}`, ...extra });
+        const send = async (shows, page = PAGE()) => (await call(db, { action: 'admin-import', body: { shows }, user: team, staff: true, reader: async () => ({ status: 200, html: page }), banner: async () => '' })).data;
+        const status = async (...a) => (await send(...a)).added[0].status;
+        expect(await status([entry('off')])).toBe('draft');
+        expect((await admin('admin-auto', { on: true })).auto).toMatchObject({ on: true, connected: false });
+        expect(await status([entry('sure')])).toBe('live');
+        // The day, the name, the place, the price, sold out and a page we can't read each keep it back.
+        expect(await status([entry('day', { date: '2099-02-15' })])).toBe('draft');
+        expect(await status([entry('name', { title: 'Hip-hop Live with Someone Else Entirely' })])).toBe('draft');
+        expect(await status([entry('venue', { venue: 'Another Hall' })])).toBe('draft');
+        expect(await status([entry('price')], PAGE({ offers: [] }))).toBe('draft');
+        expect(await status([entry('sold')], PAGE({ offers: [{ price: 799, availability: 'SoldOut' }] }))).toBe('draft');
+        expect(await status([entry('unread')], '<html></html>')).toBe('draft');
+        // A waiting draft goes live once its page agrees, unless a person has edited or hidden it.
+        const draft = (t) => [...db.store].find(([k, v]) => k.startsWith('show_listings/') && v.title === t);
+        const again = (id) => call(db, { action: 'admin-check', body: { ids: [id] }, user: team, staff: true, reader: async () => ({ status: 200, html: PAGE() }), banner: async () => '' });
+        const idOf = (t) => draft(t)[0].split('/')[1];
+        expect((await again(idOf('Nightshift price'))).data.shows[0].status).toBe('live');
+        await admin('admin-save', { id: idOf('Nightshift sold'), show: draft('Nightshift sold')[1] });
+        expect((await again(idOf('Nightshift sold'))).data.shows[0].status).toBe('draft');
+    });
+
+    it('the weekly list sends itself with a key that opens nothing else', async () => {
+        const post = (key, action = 'auto-import', body = { run: 'r1', shows: [SHOW] }) => {
+            const res = { headers: {}, code: 200, setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
+            return handleShows({ method: 'POST', query: { action }, body, headers: { 'x-newbi-list-key': key } }, res, { db, verify: async () => null, staff: async () => false, reader: async () => ({ status: 200, html: PAGE() }), banner: async () => '' }).then(() => res);
+        };
+        const admin = async (action, body = {}) => (await call(db, { action, body, user: team, staff: true })).data;
+        expect((await post(undefined)).code).toBe(401);
+        expect((await call(db, { action: 'admin-auto-key', body: {}, user: { uid: 'x' } })).code).toBe(403);
+        const { key } = await admin('admin-auto-key');
+        expect(JSON.stringify([...db.store])).not.toContain(key);
+        expect((await post(`${key.slice(0, -1)}${key.endsWith('A') ? 'B' : 'A'}`)).code).toBe(401);
+        expect((await post(key, 'admin-list')).code).toBe(401);
+        // Off: it still arrives, as a draft to check.
+        expect((await post(key)).data).toMatchObject({ live: [], waiting: [{ title: 'Nightshift' }] });
+        await admin('admin-auto', { on: true });
+        expect((await post(key, 'auto-import', { run: 'r1', shows: [{ ...SHOW, title: 'Nightshift two', ticketUrl: 'https://www.skillboxes.com/events/2' }] })).data.live).toEqual(['Nightshift two']);
+        expect((await admin('admin-list')).auto).toMatchObject({ on: true, connected: true, last: { live: 1, waiting: 1 } });
+        await admin('admin-auto-key', { remove: true });
+        expect((await post(key)).code).toBe(401);
+    });
+
+    it('takes a show down once its last day has passed, and lists the next date from the same page', async () => {
+        const dayFrom = (n) => new Date(Date.now() + 330 * 60000 + n * 86_400_000).toISOString().slice(0, 10);
+        const past = await publish();
+        const tonight = await publish({ title: 'Tonight', date: dayFrom(0) });
+        const fest = await publish({ title: 'Fest', date: dayFrom(-2), endDate: dayFrom(0) });
+        const put = (id, patch) => db.collection('show_listings').doc(id).update(patch);
+        await put(past.id, { date: dayFrom(-1) });
+        const code = async (id, action = 'show') => (await call(db, { method: action === 'show' ? 'GET' : 'POST', action, query: { id }, body: { id, on: true }, user: { uid: 'u1' } })).code;
+        const go = async (show) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end() {} }; await handleGo({ query: { code: show.go }, headers: {} }, res, { db }); return res.headers.Location; };
+        // Gone at once, before the sweep has run.
+        expect([await code(past.id), await code(past.id, 'going'), await go(past)]).toEqual([404, 404, 'https://app.newbi.live/explore']);
+        expect([await code(tonight.id), await code(fest.id), await go(tonight)]).toEqual([200, 200, SHOW.ticketUrl]);
+        expect(await closePastShows(db)).toEqual({ closed: 1 });
+        const status = (id) => db.store.get(`show_listings/${id}`).status;
+        expect([status(past.id), status(tonight.id), status(fest.id)]).toEqual(['over', 'live', 'live']);
+        const again = await call(db, { action: 'admin-status', body: { id: past.id, status: 'live' }, user: team, staff: true });
+        expect(again.data.error).toMatch(/date has passed/);
+        // The same ticket page, now selling the next date: a new show, unless the old one was hidden.
+        await put(tonight.id, { ticketUrl: 'https://x.example/1' });
+        await put(fest.id, { ticketUrl: 'https://x.example/2' });
+        const next = async (title) => (await call(db, { action: 'admin-import', body: { shows: [{ ...SHOW, title, date: '2099-04-01' }] }, user: team, staff: true, reader: async () => ({ status: 403, html: '' }) })).data;
+        expect((await next('Nightshift')).added).toHaveLength(1);
+        await db.collection('show_listings').doc([...db.store].find(([, v]) => v.date === '2099-04-01')[0].split('/')[1]).delete();
+        await put(past.id, { status: 'hidden' });
+        expect((await next('Nightshift')).skipped[0].why).toBe('you’ve hidden it');
+    });
+
+    it('reads a long list whole', () => {
+        const long = [...Array(250)].map((_, i) => ({ ...SHOW, title: `Show ${i}`, ticketUrl: `https://www.district.in/events/${i}` }));
+        const { shows, skipped } = readShowList(JSON.stringify(long), '2098-01-01');
+        expect([shows.length, skipped.length]).toEqual([250, 0]);
     });
 
     it('takes Spotify pages from the list or the admin’s lookup, and never swaps one that’s there', async () => {

@@ -4,6 +4,7 @@
 // Humans get the same HTML and the SPA takes over.
 //
 // Page copy and image rules live in src/app/seo.js (shared with useDynamicMeta).
+import { lastDay } from '../src/lib/showListings.js';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import fs from 'fs';
@@ -326,6 +327,8 @@ const loaders = {
         const snap = await db.collection('show_listings').doc(id).get();
         if (!snap.exists || snap.data().status !== 'live') return null;
         const data = snap.data();
+        // Over, in India time: the page says it isn't listed any more.
+        if (data.date && lastDay(data) < new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)) return null;
         const where = [data.venue, data.city].filter(Boolean).map(stripHtml).join(', ');
         return {
             title: `${stripHtml(data.title)}${data.city ? ` | ${stripHtml(data.city)}` : ''}`,
