@@ -6,9 +6,7 @@ import Share2 from '../../icons/share-2';
 import { Button } from '../../components/app';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { programWords } from '../../lib/campusRoles';
-import { copyToClipboard } from '../../lib/clipboard';
 import { campusApi } from '../../lib/showsApi';
-import { useStore as useLegacyStore } from '../../lib/store.js';
 import { useAppStore } from '../../lib/store/appStore';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
@@ -24,6 +22,7 @@ import { BrandLogo } from './parts';
 import ProgramBody, { programFacts } from './ProgramBody';
 import ProgramSheet from './ProgramSheet';
 import SheetHero, { Standing } from './SheetHero';
+import { shareProgram } from './share';
 import { useCampus } from './useCampus';
 
 /*
@@ -78,12 +77,6 @@ const ApplyPage = () => {
     }, [asked, uid, status, p, go, setParams]);
 
     if (!on) return authReady ? <AppNotFound /> : null;
-    const share = async () => {
-        const url = `${window.location.origin}${location.pathname}`;
-        if (navigator.share) { navigator.share({ title: words.title, url }).catch(() => {}); return; }
-        const ok = await copyToClipboard(url);
-        useLegacyStore.getState().addToast?.(ok ? t('Link copied.') : t('Copy the link from the address bar.'), ok ? 'success' : 'error');
-    };
     const mine = p?.mine?.status;
     const next = !uid ? t('Sign in, verify your college, then answer a question or two.') : ['none', 'again', 'ended'].includes(status) ? t('First verify your college, with your college email or student ID.') : '';
     const cta = (hint) => (canApply && status !== 'pending' ? (
@@ -115,7 +108,7 @@ const ApplyPage = () => {
                             <ProgramBody p={p} status={mine} student={student} />
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                                 {cta(false)}
-                                <Button size="lg" variant="secondary" icon={Share2} onClick={share}>{t('Share')}</Button>
+                                <Button size="lg" variant="secondary" icon={Share2} onClick={() => shareProgram(p)}>{t('Share')}</Button>
                                 {!canApply && <Button size="lg" variant="secondary" to={appPath('/campus')}>{t('Go to Campus')}</Button>}
                             </div>
                         </div>

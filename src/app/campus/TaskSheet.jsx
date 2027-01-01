@@ -6,8 +6,10 @@ import { uploadFile } from '../../lib/media';
 import { campusApi } from '../../lib/showsApi';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
+import ShareFooter from './ShareFooter';
 import { Standing } from './SheetHero';
 import TaskAsk, { TaskHero } from './TaskBody';
+import { canShareTask, shareTask } from './share';
 import { setTask } from './useCampus';
 
 /* One task: what to do, what it gives, and sending proof. The team checks it, then the points arrive. */
@@ -57,7 +59,11 @@ const TaskSheet = ({ task, onClose }) => {
             title={x.title}
             bleed
             bodyClassName="p-0"
-            footer={canSend && !full ? <Button size="lg" className="w-full" onClick={ready ? send : begin} loading={busy}>{ready ? t('Send it') : t(PROOFS[x.proof].ask)}</Button> : undefined}
+            footer={(canSend && !full) || canShareTask(x) ? (
+                <ShareFooter onShare={canShareTask(x) ? () => shareTask(x) : undefined}>
+                    {canSend && !full && <Button size="lg" className="w-full" onClick={ready ? send : begin} loading={busy}>{ready ? t('Send it') : t(PROOFS[x.proof].ask)}</Button>}
+                </ShareFooter>
+            ) : undefined}
         >
             <TaskHero x={x} />
             <div className="space-y-7 px-5 pb-6 pt-11 sm:px-8">

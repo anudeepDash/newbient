@@ -21,7 +21,7 @@ export const TaskHero = ({ x }) => {
     return (
         <SheetHero
             box={status === 'again' ? 'bg-[#ffb21f]' : status === 'done' ? 'bg-neon-green' : x.ambassadors ? 'bg-[#6fdcff]' : 'bg-[#ffd83d]'}
-            eyebrow={x.ambassadors ? t('For you, from {brand}', { brand: x.by }) : x.by || t(TASK_KINDS[x.kind])}
+            eyebrow={x.ambassadors ? t('For you, from {brand}', { brand: x.by }) : x.by || t(TASK_KINDS[x.kind] || 'Task for you')}
             title={x.title}
             facts={[
                 x.points > 0 && { text: t('+{n} NB points', { n: x.points }), strong: true },

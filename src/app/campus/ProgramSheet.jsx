@@ -10,7 +10,9 @@ import { useConfirm } from './ConfirmSheet';
 import DetailsForm, { FIELD, useDetails } from './DetailsForm';
 import { BrandLogo } from './parts';
 import ProgramBody, { programFacts } from './ProgramBody';
+import ShareFooter from './ShareFooter';
 import SheetHero, { Standing } from './SheetHero';
+import { shareProgram } from './share';
 import { reloadHome, setProgram, useCampus } from './useCampus';
 
 const WHY_MIN = 20;
@@ -100,10 +102,10 @@ const ProgramSheet = ({ program, onClose, start = false, onChange }) => {
             title={p.brand}
             bleed
             bodyClassName="p-0"
-            footer={!canApply ? undefined : step === 'why'
+            footer={!canApply ? (p.open ? <ShareFooter onShare={() => shareProgram(p)} /> : undefined) : step === 'why'
                 ? <Button size="lg" className="w-full" loading={busy} disabled={!ready} onClick={() => run('ambassador-apply', { why, answer })}>{t('Send my application')}</Button>
                 : step === 'details' ? <Button size="lg" className="w-full" loading={details.busy} onClick={async () => { if (await details.next()) setStep('why'); }}>{t('Next')}</Button>
-                    : <Button size="lg" className="w-full" onClick={() => setStep(complete ? 'why' : 'details')}>{t('I want this')}</Button>}
+                    : <ShareFooter onShare={() => shareProgram(p)}><Button size="lg" className="w-full" onClick={() => setStep(complete ? 'why' : 'details')}>{t('I want this')}</Button></ShareFooter>}
         >
             <div ref={top} />
             {!applying && (
