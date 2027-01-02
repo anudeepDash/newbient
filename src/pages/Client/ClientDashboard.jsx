@@ -70,7 +70,7 @@ const Shell = ({ email, onSignOut, client, items, color, wide, children }) => {
                 )}
             </div>
         </header>
-        <main className={cn('mx-auto px-4 pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', wide || items ? 'max-w-[84rem] lg:px-8' : 'max-w-3xl', items ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]' : 'pb-10')}>{children}</main>
+        <main className={cn('mx-auto px-4 pt-4 sm:pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', wide || items ? 'max-w-[84rem] lg:px-8' : 'max-w-3xl', items ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]' : 'pb-10')}>{children}</main>
         {items && <BottomMenu items={items} />}
     </div>
     );
@@ -95,7 +95,7 @@ const Dashboard = ({ view, base, section, act, reload, setCreative }) => {
             <AccentContext.Provider value={tone}>
                 <div>
                     {tabs.length > 0 && (
-                        <div className="print-hidden mb-7 flex gap-6 border-b border-black/[0.08] dark:border-white/[0.09]">
+                        <div className="print-hidden mb-5 flex gap-6 sm:mb-7 border-b border-black/[0.08] dark:border-white/[0.09]">
                             {tabs.map(s => (
                                 <Link key={s} to={`${base}/${s}`} replace aria-current={s === section ? 'page' : undefined} className={cn('-mb-px flex h-11 items-center gap-1.5 border-b-2 text-[15px] font-bold transition-colors', s === section ? 'border-gray-900 dark:border-white' : 'border-transparent text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white')}>
                                     {CLIENT_SECTIONS[s].label}

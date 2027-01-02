@@ -42,6 +42,7 @@ import { invoiceState, invoiceAmounts, invoiceTotal } from '../../src/lib/invoic
 import { proposalState, proposalValue, PROPOSAL_STATE_LABEL, PROPOSAL_STATUS } from '../../src/lib/proposals.js';
 import { contractState, contractTitle, contractParty, contractValue, CONTRACT_STATE_LABEL, CONTRACT_STATUS } from '../../src/lib/contracts.js';
 import { isTrip } from '../../src/lib/ticketing.js';
+import { eventOrders, hasSeatLimit, issuedLines } from './eventSeats.js';
 import {
     cleanSections, CLIENT_MAX_PEOPLE, WORK_STATUSES, AD_PLATFORMS, clientType, CLIENT_TYPES, sectionsOf, latestVersion, creativeKind,
     httpsLink, cleanAdRows, cleanBreakdowns, cleanExtras, hasAdNumbers, adGoals, ticketSummary, explainAds, adTotals, adsByDay, resultWord, rupees, countWords, CLIENT_SECTIONS,
@@ -128,8 +129,9 @@ export const clearSalesCache = () => salesCache.clear();
 const salesOf = async (db, event) => {
     const hit = salesCache.get(event.id);
     if (hit && hit.until > Date.now()) return hit.value;
-    const snap = await db.collection('ticket_orders').where('eventId', '==', event.id).get();
-    const value = ticketSummary(event, snap.docs.map(d => d.data()));
+    // Tickets sent from campaigns and on ticket sheets take seats too, so what's left matches Ticket sales.
+    const [orders, issued] = await Promise.all([eventOrders(db, event.id), hasSeatLimit(event) ? issuedLines(db, event.id) : []]);
+    const value = ticketSummary(event, orders, new Date(), issued);
     if (salesCache.size > 200) salesCache.clear();
     salesCache.set(event.id, { value, until: Date.now() + 60000 });
     return value;

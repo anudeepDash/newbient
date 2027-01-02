@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Download from '../../../icons/download';
 import ChevronRight from '../../../icons/chevron-right';
-import Printer from '../../../icons/printer';
 import { cn } from '../../../lib/utils';
-import { Button, Card, SegmentedTabs, Select } from '../../../components/admin/ui';
+import { Button, Card, SegmentedTabs } from '../../../components/admin/ui';
 import { Spinner } from '../../../components/admin/campaigns/parts';
 import { formatBytes } from '../../../components/admin/uploads/UploadKit';
 import {
@@ -12,22 +11,11 @@ import {
     hasAdNumbers, previousReport, resultWord, rupees,
 } from '../../../lib/clientDashboard';
 import { Empty, Heading, day, downloadFile, number, period, Swipe } from '../parts';
-import { Change, DayChart, HundredDots, RankBars } from '../charts';
+import { RankBars } from '../charts';
+import { Highlights, KeepCopy, ReportHero, ReportTitle, Series, Stats, block } from '../report';
 import { Tile } from '../icons';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const block = 'break-inside-avoid';
-
-/* The page as a PDF, through the browser's own print window. Always on white paper. */
-const savePdf = () => {
-    const root = document.documentElement;
-    const dark = root.classList.contains('dark');
-    const back = () => { if (dark) root.classList.add('dark'); window.removeEventListener('afterprint', back); };
-    window.addEventListener('afterprint', back);
-    root.classList.remove('dark');
-    // Let the page repaint light first.
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
-};
 
 /** The finished reports the team added, to download. */
 const ReportFiles = ({ files }) => {
@@ -45,40 +33,6 @@ const ReportFiles = ({ files }) => {
         </Card>
     );
 };
-
-/* The report in one look: the sentence, and out of a hundred clicks how many did what the ads were for. */
-const Hero = ({ report, totals: t }) => {
-    const m = adMetric(report);
-    const rate = m.key === 'results' && t.clicks > t.results ? (t.results / t.clicks) * 100 : 0;
-    const lit = Math.round(rate);
-    // The numbers are the loud part of the sentence.
-    const words = adHeadline(report).split(/(₹?\d[\d,.]*\d(?: lakh| crore)?|\d+(?: lakh| crore)?)/);
-    return (
-        <section className={cn('relative isolate overflow-hidden rounded-[1.75rem] bg-[#0b0d10] p-6 text-white [print-color-adjust:exact] dark:ring-1 dark:ring-inset dark:ring-white/10 sm:p-9', block)}>
-            <div aria-hidden="true" className="absolute inset-0 -z-10 [print-color-adjust:exact]" style={{ background: 'radial-gradient(55% 90% at 100% 0%, rgba(57,255,20,0.22), transparent 70%), radial-gradient(50% 80% at 0% 100%, rgba(56,189,248,0.16), transparent 70%)' }} />
-            <div className={cn('grid items-center gap-8', lit > 0 && lit < 90 && 'md:grid-cols-[1fr_210px] lg:gap-14')}>
-                <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-white/70">{[AD_PLATFORMS[report.platform], period(report.from, report.to)].join(' · ')}</p>
-                    <h1 className="mt-3 text-balance text-[30px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[44px]">{words.map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap text-neon-green">{w}</span> : w))}</h1>
-                </div>
-                {lit > 0 && lit < 90 && (
-                    <figure className="flex items-center gap-5 md:block">
-                        <HundredDots lit={lit} label={`${lit} of 100 dots lit`} className="w-28 shrink-0 md:w-full" />
-                        <figcaption className="text-[14px] leading-snug text-white/75 md:mt-4">Out of every 100 clicks, about <b className="font-extrabold text-white">{lit}</b> {lit === 1 ? 'turned into one of the' : 'turned into'} {m.word}.</figcaption>
-                    </figure>
-                )}
-            </div>
-        </section>
-    );
-};
-
-const Stat = ({ label, value, pct, good }) => (
-    <div className="min-w-0 bg-white p-5 dark:bg-[#111316] sm:p-6">
-        <p className="text-[14px] font-semibold text-gray-500 dark:text-zinc-400">{label}</p>
-        <p className="mt-1 truncate text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[34px]">{value}</p>
-        <Change pct={pct} good={good} />
-    </div>
-);
 
 const OF = { impressions: 'views', clicks: 'clicks', landingViews: 'visits', carts: 'carts', checkouts: 'checkouts' };
 /* Each step from seeing an ad to buying, with how many carried on. Not drawn to scale: the last steps would be too small to see. */
@@ -179,9 +133,7 @@ const OneReport = ({ report: r, previous }) => {
         t.impressions > 0 && { value: 'impressions', label: 'Times shown', say: (n) => `Shown ${number(n)} times` },
         t.spend > 0 && { value: 'spend', label: 'Spent', say: rupees, money: true },
     ].filter(Boolean);
-    const [picked, setPicked] = useState('');
-    const measure = measures.find(x => x.value === picked) || measures[0];
-    const series = measure ? adSeries(r, measure.value) : { points: [] };
+    const rate = m.key === 'results' && t.clicks > t.results ? Math.round((t.results / t.clicks) * 100) : 0;
     const stats = [
         t.spend > 0 && { label: 'Spent on ads', value: rupees(t.spend), pct: change.spend },
         t.costPerResult && { label: `Cost of each ${resultWord(r, 1)}`, value: rupees(t.costPerResult), pct: change.costPerResult, good: 'down' },
@@ -191,8 +143,13 @@ const OneReport = ({ report: r, previous }) => {
     const plan = (r.next || '').split('\n').map(s => s.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean);
     return (
         <div className="space-y-5">
-            <Hero report={r} totals={t} />
-            {stats.length > 0 && <div className={cn('grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-black/[0.06] dark:border-white/[0.08] dark:bg-white/[0.08]', stats.length === 4 && 'lg:grid-cols-4', stats.length === 3 && 'lg:grid-cols-3 [&>:last-child]:max-lg:col-span-2', stats.length === 1 && 'grid-cols-1', block)}>{stats.map(s => <Stat key={s.label} {...s} />)}</div>}
+            <ReportHero
+                kicker={[AD_PLATFORMS[r.platform], period(r.from, r.to)].join(' · ')}
+                headline={adHeadline(r)}
+                lit={rate < 90 ? rate : 0}
+                caption={<>Out of every 100 clicks, about <b className="font-extrabold text-white">{rate}</b> {rate === 1 ? 'turned into one of the' : 'turned into'} {m.word}.</>}
+            />
+            <Stats items={stats} />
 
             {goals.length > 0 && <Goals goals={goals} />}
 
@@ -205,24 +162,8 @@ const OneReport = ({ report: r, previous }) => {
 
             {funnel.length > 1 && <Card className={cn('p-5 sm:p-6', block)}><h2 className="mb-4 text-[18px] font-extrabold tracking-[-0.02em]">How views turned into {funnel[funnel.length - 1].key === 'results' ? resultWord(r) : funnel[funnel.length - 1].label.toLowerCase()}</h2><Journey steps={funnel} /></Card>}
 
-            {series.points.length > 1 && (
-                <Card className={cn('p-5 sm:p-6', block)}>
-                    <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-[18px] font-extrabold tracking-[-0.02em]">{measure.label}, {series.unit} by {series.unit}</h2>
-                        {measures.length > 1 && <div className="print-hidden -mx-5 max-w-[calc(100%+2.5rem)] overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0"><SegmentedTabs value={measure.value} onChange={setPicked} items={measures} /></div>}
-                    </div>
-                    <DayChart key={measure.value} points={series.points} say={measure.say} money={measure.money} label={`${measure.label}, ${series.unit} by ${series.unit}`} />
-                </Card>
-            )}
-
-            {highlights.length > 0 && (
-                <section className={block}>
-                    <Heading>What stood out</Heading>
-                    <Swipe label="What stood out" className={cn('sm:grid sm:grid-cols-2 sm:gap-3', highlights.length === 1 && 'sm:grid-cols-1', highlights.length === 4 && 'lg:grid-cols-4', highlights.length === 3 && 'lg:grid-cols-3')}>
-                        {highlights.map(h => <Card key={h.id} className="p-5"><p className="break-words text-[17px] font-extrabold leading-snug tracking-[-0.02em]">{h.title}</p><p className="mt-2 text-[15px] leading-snug text-gray-600 dark:text-zinc-300">{h.text}</p></Card>)}
-                    </Swipe>
-                </section>
-            )}
+            <Series measures={measures} read={(key) => adSeries(r, key)} />
+            <Highlights items={highlights} />
 
             <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-5', (t.returnPerRupee || extras.length > 0) && 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]')}>
                 <Compare report={r} metric={m} />
@@ -246,20 +187,13 @@ const Ads = ({ view }) => {
     const open = (id) => { setParams({ report: id }); window.scrollTo({ top: 0 }); };
     return (
         <div className="space-y-6">
-            <style>{'@media print { @page { margin: 11mm; } }'}</style>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0"><h1 className="break-words text-[24px] font-extrabold tracking-[-0.03em] sm:text-[28px]">{r.title}</h1><p className="hidden text-[14px] text-gray-600 print:block">{view.name}</p></div>
-                <div className="print-hidden w-full empty:hidden sm:w-auto">
-                    {others.length > 0 && <Select label="Report" value={r.id} onChange={open} options={view.reports.map(x => ({ value: x.id, label: `${x.title} · ${period(x.from, x.to)}` }))} className="w-full sm:w-72" />}
-                </div>
-            </div>
+            <ReportTitle title={r.title} client={view.name} picker={others.length > 0 && { label: 'Report', value: r.id, onChange: open, options: view.reports.map(x => ({ value: x.id, label: `${x.title} · ${period(x.from, x.to)}` })) }} />
             {numbers ? <OneReport key={r.id} report={r} previous={previousReport(view.reports, r)} /> : (r.note || r.next) && <Card className="space-y-4 p-5 text-[16px] leading-relaxed sm:p-6">{[r.note, r.next].filter(Boolean).map(x => <p key={x} className="whitespace-pre-line">{x}</p>)}</Card>}
             {(files.length > 0 || r.link || canPrint) && (
-                <section className="print-hidden">
-                    <Heading action={canPrint && <Button onClick={savePdf}><Printer size={16} /> Save this page as PDF</Button>}>Keep a copy</Heading>
+                <KeepCopy canPrint={canPrint}>
                     {files.length > 0 && <ReportFiles files={files} />}
                     {r.link && <Button as="a" href={r.link} target="_blank" rel="noopener noreferrer" className={files.length ? 'mt-3' : ''}>Open the linked report</Button>}
-                </section>
+                </KeepCopy>
             )}
             {others.length > 0 && (
                 <section className="print-hidden pt-2">
@@ -270,7 +204,7 @@ const Ads = ({ view }) => {
                             const m = adMetric(x);
                             return (
                                 <button key={x.id} type="button" onClick={() => open(x.id)} className="flex min-h-[4.75rem] w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
-                                    <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-bold">{x.title}</span><span className="block text-[14px] text-gray-500 dark:text-zinc-400">{period(x.from, x.to)}</span></span>
+                                    <span className="min-w-0 flex-1"><span className="block break-words text-[16px] font-bold leading-snug">{x.title}</span><span className="block text-[14px] text-gray-500 dark:text-zinc-400">{period(x.from, x.to)}</span></span>
                                     {hasAdNumbers(x) ? <span className="shrink-0 text-right"><span className="block text-[16px] font-extrabold tabular-nums">{countWords(m.total)} {m.word}</span><span className="block text-[14px] text-gray-500 dark:text-zinc-400">{rupees(t.spend)} spent</span></span> : <span className="shrink-0 text-[14px] text-gray-500 dark:text-zinc-400">File to download</span>}
                                     <ChevronRight size={18} className="shrink-0 text-gray-400" />
                                 </button>

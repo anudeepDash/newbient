@@ -128,14 +128,13 @@ const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
 export const reportDays = (report) => Math.round((ms(report?.to) - ms(report?.from)) / DAY) + 1 || 0;
 
 /**
- * One number over the report's days, quiet days as zero; weeks when there are too many days to read.
- * → { unit: 'day' | 'week', points: [{ date, end, value }] }
+ * One number over some days ([{ date, [key] }], sorted), quiet days as zero; weeks when there are too many days to read.
+ * `from` and `to` can widen it. → { unit: 'day' | 'week', points: [{ date, end, value }] }
  */
-export const adSeries = (report, key, maxDays = 45) => {
-    const days = adsByDay(report);
-    if (!days.length) return { unit: 'day', points: [] };
-    const first = Math.min(ms(days[0].date), ms(report.from) || Infinity);
-    const last = Math.max(ms(days[days.length - 1].date), ms(report.to) || 0);
+export const daySeries = (days, key, { from, to, maxDays = 45 } = {}) => {
+    if (!days?.length) return { unit: 'day', points: [] };
+    const first = Math.min(ms(days[0].date), ms(from) || Infinity);
+    const last = Math.max(ms(days[days.length - 1].date), ms(to) || 0);
     const byDate = new Map(days.map(d => [d.date, d[key] || 0]));
     const step = (last - first) / DAY + 1 > maxDays ? 7 : 1;
     const points = [];
@@ -147,6 +146,7 @@ export const adSeries = (report, key, maxDays = 45) => {
     }
     return { unit: step === 7 ? 'week' : 'day', points };
 };
+export const adSeries = (report, key, maxDays = 45) => daySeries(adsByDay(report), key, { from: report?.from, to: report?.to, maxDays });
 
 /* ── In words ── */
 

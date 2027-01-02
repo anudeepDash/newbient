@@ -127,7 +127,7 @@ const Creatives = ({ view, act, setCreative }) => {
                     <Swipe label="Waiting for approval" item="max-sm:[&>*]:w-[88%]" className={cn('sm:grid sm:gap-4', waiting.length > 1 && 'lg:grid-cols-2')}>
                         {waiting.map(c => (
                             <Card key={c.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:gap-6 sm:p-5">
-                                <button type="button" onClick={() => show(c.id)} aria-label={`Open ${c.title}`} className="shrink-0"><CreativeThumb creative={c} width={960} className="aspect-square w-full rounded-2xl sm:aspect-[4/5] sm:w-44" /></button>
+                                <button type="button" onClick={() => show(c.id)} aria-label={`Open ${c.title}`} className="shrink-0"><CreativeThumb creative={c} width={960} className="aspect-square w-full rounded-2xl max-sm:object-contain sm:aspect-[4/5] sm:w-44" /></button>
                                 <div className="flex min-w-0 flex-1 flex-col">
                                     <p className="break-words text-[18px] font-extrabold leading-snug tracking-[-0.02em] sm:text-[20px]">{c.title}</p>
                                     <p className="mt-0.5 text-[14px] text-gray-500 dark:text-zinc-400">{[c.group, latestVersion(c)?.n > 1 ? `version ${latestVersion(c).n}` : ''].filter(Boolean).join(' · ')}</p>
@@ -142,7 +142,7 @@ const Creatives = ({ view, act, setCreative }) => {
             )}
             {rest.length > 0 && (
                 <section>
-                    <Heading action={files.length > 1 && <Button size="sm" onClick={saveAll} disabled={saving} className="h-11">{saving ? <Spinner /> : <Download size={15} />} Download all approved</Button>}>{waiting.length ? 'Everything else' : 'Made for you'}</Heading>
+                    <Heading action={files.length > 1 && <Button size="sm" onClick={saveAll} disabled={saving} className="h-11">{saving ? <Spinner /> : <Download size={15} />} Download all<span className="max-sm:sr-only"> approved</span></Button>}>{waiting.length ? 'Everything else' : 'Made for you'}</Heading>
                     <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-4">
                         {(all ? rest : rest.slice(0, PAGE)).map(c => (
                             <button key={c.id} type="button" onClick={() => show(c.id)} className="min-w-0 text-left">

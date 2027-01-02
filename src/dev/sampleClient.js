@@ -3,7 +3,7 @@
  * /client/sample and /admin/clients/sample. Made-up, kept in the page's memory: nothing is sent or
  * saved, and a reload starts again. /client/empty is a brand new dashboard.
  */
-import { AD_PLATFORMS, CLIENT_TYPES, readAdsTable } from '../lib/clientDashboard';
+import { AD_PLATFORMS, CLIENT_TYPES, readAdsTable, ticketSummary } from '../lib/clientDashboard';
 import { parseDelimited } from '../lib/outreach/importSheet';
 
 const iso = (n) => new Date(Date.now() + n * 86400000).toISOString();
@@ -39,9 +39,15 @@ const creative = (id, title, status, a, b, age, extra = {}) => ({
 });
 const person = (key, name, followers, city, work) => ({ key, name, instagram: key, followers, city, niches: [], photo: '', work });
 
+/* Made-up orders as they are saved, so the samples go through the same counting as real ones. `back`: the sale's last day, in days ago. */
+const sampleOrders = (days, back, kinds, scale = 1) => Array.from({ length: days }, (_, d) => Array.from({ length: Math.round((7 + 5 * Math.sin(d / 2) + d / 3) * scale) }, (_x, i) => {
+    const [id, price] = kinds[(d * 3 + i) % kinds.length];
+    const n = [2, 1, 2, 4, 2, 6, 1, 3][(d + i * 5) % 8];
+    const free = (d + i) % 29 === 0;
+    return { status: back > 1 && (d + i) % 6 ? 'attended' : 'confirmed', totalAmount: free ? 0 : price * n, items: [{ id, name: id, count: n, price }], createdAt: `${day(d - days - back + 1)}T${String([14, 15, 9, 13, 16, 6, 12, 19][(d + i * 3) % 8]).padStart(2, '0')}:10:00Z` };
+})).flat();
+
 const build = () => {
-    const sales = Array.from({ length: 24 }, (_, i) => ({ date: day(i - 24), tickets: Math.round(18 + 14 * Math.sin(i / 2) + i), amount: 0 })).map(d => ({ ...d, amount: d.tickets * 899 }));
-    const sold = sales.reduce((a, d) => a + d.tickets, 0);
     return {
         id: 'sample', name: 'Paperplane (sample)', type: 'full', logo: art('P', '#0f766e', '#22c55e', [300, 300]), intro: 'Everything we’re doing for the winter launch, in one place.',
         contact: { name: 'Sample Manager', phone: '+91 90000 00000', email: 'hello@example.com' }, sections: CLIENT_TYPES.full.sections,
@@ -51,8 +57,8 @@ const build = () => {
             { id: 'w3', title: 'January ads plan', status: 'next', due: day(12), note: '' }, { id: 'w4', title: 'Launch poster', status: 'done', due: '', note: '' }, { id: 'w5', title: 'Store shoot', status: 'done', due: '', note: '' },
         ],
         tickets: [
-            { id: 'e1', title: 'Rooftop Sessions', date: day(16), venue: 'Sample Terrace, Bengaluru', image: art('Rooftop', '#f97316', '#be185d', [1600, 900]), capacity: 1200, sold, waiting: 4, free: 30, bookings: 340, revenue: sold * 899, checkedIn: 0, soldToday: 21, days: sales, tiers: [{ name: 'General', price: 799, sold: sold - 120, capacity: 1000, revenue: (sold - 120) * 799, checkedIn: 0 }, { name: 'Front row', price: 1999, sold: 120, capacity: 200, revenue: 120 * 1999, checkedIn: 0 }] },
-            { id: 'e2', title: 'Open Mic', date: day(-40), venue: 'Sample Cafe', image: '', capacity: null, sold: 86, waiting: 0, free: 0, bookings: 60, revenue: 17200, checkedIn: 71, soldToday: 0, days: [], tiers: [{ name: 'Entry', price: 200, sold: 86, capacity: null, revenue: 17200, checkedIn: 71 }] },
+            ticketSummary({ id: 'e1', title: 'Rooftop Sessions', date: day(16), location: 'Sample Terrace, Bengaluru', image: art('Rooftop', '#f97316', '#be185d', [1600, 900]), ticketCategories: [{ id: 'g', name: 'General', price: 799, capacity: 1000 }, { id: 'f', name: 'Front row', price: 1999, capacity: 180 }, { id: 'b', name: 'Balcony table for friends', price: 1299, capacity: 140 }] }, sampleOrders(24, 1, [['g', 799], ['g', 799], ['f', 1999], ['g', 799], ['b', 1299]])),
+            ticketSummary({ id: 'e2', title: 'Open Mic', date: day(-40), location: 'Sample Cafe', ticketCategories: [{ id: 'e', name: 'Entry', price: 200 }] }, sampleOrders(12, 41, [['e', 200]], 0.5)),
         ],
         settlements: [{ id: 's1', date: day(-20), amount: 17200, reference: 'SAMPLE-1', note: '' }],
         reports: [

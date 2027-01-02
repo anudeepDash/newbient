@@ -17,10 +17,10 @@
  * Browsers never read or write these (firestore.rules has no rule for them, so they
  * are denied): every call goes through the server, which checks the person each time.
  */
-import { computeAvailability, isIssuedOrder, isTrip, orderItems, SOLD_STATUSES } from './ticketing.js';
-import { round2, rupees } from './adReports.js';
+import { rupees } from './adReports.js';
 
 export * from './adReports.js';
+export * from './ticketReports.js';
 
 export const CLIENT_MAX_PEOPLE = 20;
 
@@ -114,72 +114,6 @@ export const driveFolderId = (url) => {
     } catch {
         return '';
     }
-};
-
-/* ── Ticket sales ── */
-
-const istDay = (v) => {
-    const ms = typeof v?.toMillis === 'function' ? v.toMillis() : (typeof v?.seconds === 'number' ? v.seconds * 1000 : Date.parse(v || ''));
-    return Number.isFinite(ms) ? new Date(ms + 330 * 60000).toISOString().slice(0, 10) : '';
-};
-
-/** One event's sales as its organiser sees them. Counts and money only: never a buyer's name, phone or email. */
-export const ticketSummary = (event, orders, now = new Date()) => {
-    const availability = computeAvailability(event, orders, now);
-    const tiers = Object.values(availability.tiers).map(t => ({
-        name: String(t.name || 'Ticket'), price: Number(t.price) || 0, sold: t.sold, capacity: t.capacity, revenue: t.revenue, checkedIn: t.checkedIn,
-    }));
-    const days = new Map();
-    let revenue = 0;
-    let free = 0;
-    let bookings = 0;
-    (orders || []).filter(o => SOLD_STATUSES.includes(o.status)).forEach(o => {
-        const count = orderItems(o).reduce((a, it) => a + it.count, 0) || 1;
-        const amount = Number(o.totalAmount) || 0;
-        revenue += amount;
-        // Free tickets and coupons over 99% off are issued, not sold.
-        if (!isTrip(event) && isIssuedOrder(o)) { free += count; return; }
-        bookings += 1;
-        const day = istDay(o.createdAt);
-        if (!day) return;
-        const cur = days.get(day) || { date: day, tickets: 0, amount: 0 };
-        cur.tickets += count;
-        cur.amount = round2(cur.amount + amount);
-        days.set(day, cur);
-    });
-    const today = istDay(now.toISOString());
-    const capacity = availability.total.capacity ?? (tiers.length && tiers.every(t => t.capacity !== null) ? tiers.reduce((a, t) => a + t.capacity, 0) : null);
-    return {
-        id: String(event?.id || ''),
-        title: String(event?.title || 'Event'),
-        date: String(event?.date || ''),
-        venue: String(event?.location || event?.venue || ''),
-        image: String(event?.image || event?.poster || ''),
-        capacity,
-        sold: availability.total.sold,
-        waiting: Math.max(0, availability.total.held - availability.total.sold - availability.total.issued),
-        free,
-        bookings,
-        revenue: round2(revenue),
-        checkedIn: tiers.reduce((a, t) => a + t.checkedIn, 0),
-        soldToday: days.get(today)?.tickets || 0,
-        tiers,
-        days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
-    };
-};
-
-/** Days with no sales filled in with zero, so a chart's time axis is honest. At most the last `max` days. */
-export const fillDays = (days, key, max = 30) => {
-    if (!days?.length) return [];
-    const byDate = new Map(days.map(d => [d.date, d]));
-    const last = Date.parse(`${days[days.length - 1].date}T00:00:00Z`);
-    const first = Math.max(Date.parse(`${days[0].date}T00:00:00Z`), last - (max - 1) * 86400000);
-    const out = [];
-    for (let t = first; t <= last; t += 86400000) {
-        const date = new Date(t).toISOString().slice(0, 10);
-        out.push({ date, value: Number(byDate.get(date)?.[key]) || 0 });
-    }
-    return out;
 };
 
 /**

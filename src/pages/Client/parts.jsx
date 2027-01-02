@@ -50,20 +50,23 @@ export const SectionTitle = ({ title, hint, action }) => (
  */
 export const Swipe = ({ label, className, item = 'max-sm:[&>*]:w-[82%]', inCard, children }) => {
     const many = React.Children.toArray(children).length > 1;
+    // The outer box takes the page's spacing, which would otherwise undo the margins that make room for shadows.
     return (
-        <div
-            role="group"
-            aria-label={label}
-            tabIndex={many ? 0 : undefined}
-            className={cn(
-                'outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40',
-                many && 'max-sm:-my-3 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:py-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start',
-                many && (inCard ? 'max-sm:-mx-5 max-sm:scroll-px-5 max-sm:px-5' : 'max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4'),
-                many && item,
-                className,
-            )}
-        >
-            {children}
+        <div>
+            <div
+                role="group"
+                aria-label={label}
+                tabIndex={many ? 0 : undefined}
+                className={cn(
+                    'outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40',
+                    many && 'max-sm:-mb-9 max-sm:-mt-3 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:pb-9 max-sm:pt-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start',
+                    many && (inCard ? 'max-sm:-mx-5 max-sm:scroll-px-5 max-sm:px-5' : 'max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4'),
+                    many && item,
+                    className,
+                )}
+            >
+                {children}
+            </div>
         </div>
     );
 };

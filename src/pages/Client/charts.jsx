@@ -29,8 +29,8 @@ export const DayChart = ({ points, say = number, money, label, className }) => {
     const spot = (i) => ((i + 0.5) / points.length) * 100;
     return (
         <div role="group" aria-label={label} className={className}>
-            <div className="flex h-48 gap-3 sm:h-56">
-                <div aria-hidden="true" className="flex w-10 shrink-0 flex-col justify-between text-right text-[12px] tabular-nums text-gray-500 dark:text-zinc-400">
+            <div className="flex h-44 gap-2 sm:h-56 sm:gap-3">
+                <div aria-hidden="true" className="flex w-8 shrink-0 flex-col sm:w-10 justify-between text-right text-[12px] tabular-nums text-gray-500 dark:text-zinc-400">
                     {[max, max / 2, 0].map(t => <span key={t} className="leading-none">{money && t ? '₹' : ''}{short(t)}</span>)}
                 </div>
                 <div className="relative min-w-0 flex-1" onPointerLeave={() => setAt(null)}>
@@ -50,7 +50,7 @@ export const DayChart = ({ points, say = number, money, label, className }) => {
                     )}
                 </div>
             </div>
-            <div aria-hidden="true" className="relative ml-[3.25rem] mt-2 h-4 text-[12px] text-gray-500 dark:text-zinc-400">
+            <div aria-hidden="true" className="relative ml-10 mt-2 sm:ml-[3.25rem] h-4 text-[12px] text-gray-500 dark:text-zinc-400">
                 {ticks.map(i => <span key={i} className="absolute whitespace-nowrap" style={{ left: `${spot(i)}%`, transform: `translateX(-${i === 0 ? 0 : i === points.length - 1 ? 100 : 50}%)` }}>{points[i].tick || dayMonth(points[i].date)}</span>)}
             </div>
         </div>
@@ -90,12 +90,12 @@ export const HundredDots = ({ lit, label, className }) => (
     </div>
 );
 
-/** Up or down on the report before. `good`: which way is better ('up', 'down'), or neither. */
-export const Change = ({ pct, good }) => {
+/** Up or down on the report before. `good`: which way is better ('up', 'down'), or neither. `than`: what it is compared with. */
+export const Change = ({ pct, good, than = 'last time' }) => {
     if (pct === undefined || pct === null) return null;
-    if (Math.abs(pct) < 3) return <p className="mt-1 text-[13px] font-semibold text-gray-500 dark:text-zinc-400">About the same as last time</p>;
+    if (Math.abs(pct) < 3) return <p className="mt-1 text-[13px] font-semibold text-gray-500 dark:text-zinc-400">About the same as {than}</p>;
     const up = pct > 0;
     const Icon = up ? ArrowUp : ArrowDown;
     const tone = !good ? 'text-gray-600 dark:text-zinc-300' : (good === 'up') === up ? 'text-emerald-700 dark:text-neon-green' : 'text-red-700 dark:text-red-300';
-    return <p className={cn('mt-1 flex items-center gap-1 text-[13px] font-bold', tone)}><Icon size={13} className="shrink-0" /> {Math.abs(pct)}% {up ? 'more' : 'less'} than last time</p>;
+    return <p className={cn('mt-1 flex items-center gap-1 text-[13px] font-bold', tone)}><Icon size={13} className="shrink-0" /> {Math.abs(pct)}% {up ? 'more' : 'less'} than {than}</p>;
 };

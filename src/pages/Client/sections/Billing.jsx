@@ -59,7 +59,7 @@ const Billing = ({ view, reload }) => {
 
     if (!view.invoices.length && !view.documents.length) return <Empty icon="billing" title="Nothing here yet">Invoices, proposals and contracts will show here.</Empty>;
     return (
-        <div className={`grid items-start gap-8 ${past.length && (toPay.length || toAnswer.length) ? 'lg:grid-cols-2' : ''}`}>
+        <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-8 ${past.length && (toPay.length || toAnswer.length) ? 'lg:grid-cols-2' : ''}`}>
             {(toPay.length > 0 || toAnswer.length > 0) && <div className="space-y-8">
             {toPay.length > 0 && (
                 <section>
@@ -72,9 +72,9 @@ const Billing = ({ view, reload }) => {
                                 <p className={`text-[14px] ${i.state === 'overdue' ? 'font-semibold text-red-600 dark:text-red-300' : 'text-gray-500 dark:text-zinc-400'}`}>
                                     {[i.dueDate ? `${i.state === 'overdue' ? 'Was due' : 'Due'} ${day(i.dueDate)}` : (i.state === 'overdue' ? 'Overdue' : ''), i.paid > 0 && `${rupees(i.paid)} already paid`].filter(Boolean).join(' · ')}
                                 </p>
-                                <div className="mt-4 flex gap-2">
+                                <div className="mt-4 flex flex-wrap gap-2">
                                     {i.payOnline && canPay && <Button variant="primary" onClick={() => pay(i)} disabled={Boolean(paying)} className="h-12 flex-1 sm:flex-none sm:px-8">{paying === i.id && <Spinner />} Pay now</Button>}
-                                    <Button as="a" href={`/invoice/${i.id}`} target="_blank" rel="noopener noreferrer" className="h-12">See invoice</Button>
+                                    <Button as="a" href={`/invoice/${i.id}`} target="_blank" rel="noopener noreferrer" className="h-12 max-[359px]:flex-1">See invoice</Button>
                                 </div>
                                 {!i.payOnline && <p className="mt-3 text-[14px] text-gray-500 dark:text-zinc-400">Online payment is off for this one. Message us to pay it.</p>}
                                 {problem.id === i.id && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-[14px] font-semibold text-red-600 dark:text-red-300">{problem.text}</p>}

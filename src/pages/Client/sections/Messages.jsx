@@ -30,7 +30,7 @@ export const Conversation = ({ messages, side, onSend, readOnly, placeholder = '
         setBusy(false);
     };
     return (
-        <Card className={cn('flex flex-col overflow-hidden', tall ? 'h-[calc(100dvh-14rem)] min-h-[26rem] lg:h-[calc(100dvh-11rem)]' : 'h-[65dvh] min-h-[24rem]')}>
+        <Card className={cn('flex flex-col overflow-hidden', tall ? 'h-[calc(100dvh-11.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[22rem] sm:h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-11rem)]' : 'h-[65dvh] min-h-[24rem]')}>
             {header && <div className="shrink-0 border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.07] sm:px-6">{header}</div>}
             <div ref={box} className="flex-1 overflow-y-auto bg-black/[0.015] px-4 py-5 dark:bg-black/20 sm:px-6">
                 {messages.length === 0 && <div className="flex h-full flex-col items-center justify-center text-center"><p className="text-[17px] font-bold">{readOnly ? 'No messages yet' : 'Say hello'}</p><p className="mt-1 max-w-xs text-[15px] text-gray-500 dark:text-zinc-400">{side === 'client' ? 'Ask us anything about the work. We reply here and by email.' : 'What you write here also goes to them by email.'}</p></div>}

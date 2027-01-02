@@ -12,7 +12,7 @@ import { Empty, Swipe, day } from '../parts';
 
 /* Where one post is, in the client's words. */
 const STATES = {
-    submitted: { label: 'Waiting for your approval', dot: 'bg-amber-500', text: 'text-amber-800 dark:text-amber-300' },
+    submitted: { label: 'Waiting for you', dot: 'bg-amber-500', text: 'text-amber-800 dark:text-amber-300' },
     approved: { label: 'Approved', dot: 'bg-emerald-600 dark:bg-neon-green', text: 'text-emerald-700 dark:text-neon-green' },
     rejected: { label: 'You asked for changes', dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-300' },
     none: { label: 'Not posted yet', dot: 'bg-black/20 dark:bg-white/25', text: 'text-gray-500 dark:text-zinc-400' },
@@ -24,8 +24,8 @@ const CreatorCard = ({ person: p, tasks, waiting, canReview, busy, onApprove, on
     const handle = String(p.instagram || '').replace(/^@/, '');
     return (
         <Card className={cn('flex flex-col overflow-hidden', waiting && '!border-amber-500 ring-1 ring-amber-500')}>
-            <div className="flex items-center gap-4 p-5">
-                <Avatar src={p.photo} name={nameOf(p)} size={64} />
+            <div className="flex items-center gap-4 p-4 sm:p-5">
+                <Avatar src={p.photo} name={nameOf(p)} size={56} />
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-[18px] font-extrabold tracking-[-0.02em]">{nameOf(p)}</p>
                     {handle && <a href={`https://instagram.com/${encodeURIComponent(handle)}`} target="_blank" rel="noopener noreferrer" className="-my-1 inline-flex max-w-full items-center gap-1 py-1 text-[14px] font-semibold text-gray-600 hover:text-gray-900 dark:text-zinc-300 dark:hover:text-white"><span className="truncate">@{handle}</span><ArrowUpRight size={14} className="shrink-0" /></a>}
@@ -39,7 +39,7 @@ const CreatorCard = ({ person: p, tasks, waiting, canReview, busy, onApprove, on
                         const state = STATES[w?.status] || STATES.none;
                         const id = `${p.key}|${t.id}`;
                         return (
-                            <li key={t.id} className="px-5 py-3.5">
+                            <li key={t.id} className="px-4 py-3 sm:px-5 sm:py-3.5">
                                 <div className="flex min-h-11 items-center justify-between gap-3">
                                     <span className="min-w-0">
                                         <span className="block truncate text-[15px] font-bold">{t.title}</span>
@@ -81,10 +81,10 @@ const Creators = ({ view, act, reload }) => {
     const count = (status) => c.creators.reduce((a, p) => a + has(p, status), 0);
     const followers = c.creators.reduce((a, p) => a + (p.followers || 0), 0);
     const counts = [
-        [c.creators.length, c.creators.length === 1 ? 'creator working for you' : 'creators working for you'],
-        followers > 0 && [countWords(followers), 'followers between them'],
+        [c.creators.length, c.creators.length === 1 ? 'creator' : 'creators'],
+        followers > 0 && [countWords(followers), 'followers in all'],
         [count('approved'), count('approved') === 1 ? 'post approved' : 'posts approved'],
-        [count('submitted'), 'waiting for your approval'],
+        [count('submitted'), 'waiting for you'],
     ].filter(Boolean);
     // Anyone with something to approve comes first.
     const people = [...c.creators].sort((a, b) => has(b, 'submitted') - has(a, 'submitted'));
@@ -95,16 +95,16 @@ const Creators = ({ view, act, reload }) => {
                 <h1 className="min-w-0 break-words text-[26px] font-extrabold tracking-[-0.03em] sm:text-[32px]">{c.title}</h1>
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     {view.campaigns.length > 1 && <Select label="Campaign" value={c.id} onChange={setId} options={view.campaigns.map(x => ({ value: x.id, label: x.title }))} className="min-w-0 flex-1 sm:w-64" />}
-                    {c.canPick && !view.me.preview && <Button as={Link} to={reviewPath(c.id)} variant="primary">Pick creators ({c.applied} applied)</Button>}
+                    {c.canPick && !view.me.preview && <Button as={Link} to={reviewPath(c.id)} variant="primary" className="max-sm:h-12 max-sm:w-full">Pick creators ({c.applied} applied)</Button>}
                 </div>
             </div>
             {c.creators.length === 0 ? <Empty icon="creators" title="Nobody picked yet">The team is choosing creators for this campaign.</Empty> : (
                 <>
-                    <Card className="grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:p-7 lg:grid-cols-4">
-                        {counts.map(([n, label]) => <p key={label} className="min-w-0"><span className="block text-[28px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[34px]">{n}</span><span className="text-[14px] text-gray-500 dark:text-zinc-400">{label}</span></p>)}
+                    <Card className="grid grid-cols-2 gap-x-6 gap-y-4 p-4 sm:gap-y-5 sm:p-7 lg:grid-cols-4">
+                        {counts.map(([n, label]) => <p key={label} className="min-w-0"><span className="block text-[24px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[34px]">{n}</span><span className="text-[14px] text-gray-500 dark:text-zinc-400">{label}</span></p>)}
                     </Card>
                     {/* Past a handful, swiping through everyone is slower than scrolling. */}
-                    <Row label="Creators" className="sm:grid sm:gap-4 md:grid-cols-2 xl:grid-cols-3 max-sm:[&:not([tabindex])]:grid max-sm:gap-4">
+                    <Row label="Creators" item={people.length <= 8 ? 'max-sm:[&>*]:w-[90%]' : undefined} className="sm:grid sm:gap-4 md:grid-cols-2 xl:grid-cols-3 max-sm:[&:not([tabindex])]:grid max-sm:gap-4">
                         {people.map(p => <CreatorCard key={p.key} person={p} tasks={c.tasks} waiting={has(p, 'submitted') > 0} canReview={canReview} busy={busy} onApprove={(person, task) => review(person, task, 'approved').catch(() => {})} onChanges={(person, task) => setChanges({ person, task })} />)}
                     </Row>
                 </>
