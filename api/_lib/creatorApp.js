@@ -48,6 +48,7 @@ import { lookupPerson, checkAdminMerge, linkCreatorProfile, setProfileEmail } fr
 import { isStaffCaller, staffRoleOf } from './mailing.js';
 import { isTesterRole } from '../../src/constants/roles.js';
 import { sendShortlistWelcome } from './mail/events.js';
+import { payReferral, quietly } from './earnPoints.js';
 import { taskWindow, submitNeeds } from '../../src/lib/creator/tasks.js';
 import { FieldPath } from 'firebase-admin/firestore';
 import { tellPhoneChanged } from './securityAlerts.js';
@@ -383,6 +384,7 @@ const settlePendingCreator = async (db, creator, { followers, ownershipVerified,
     }, { merge: true });
     await db.collection('users').doc(uid).set({ creatorStatus: status }, { merge: true });
     if (status === 'approved') {
+        await quietly(payReferral(db, creator.id));
         await notify('creator-approved', uid, { name: creator.name || creator.displayName, dashboardUrl: `${APP_URL}/creator`, campaigns: await openCampaigns(db, creator.city) }, { idempotencyKey: `creator-approved_${uid}` }).catch(e => console.warn('[creator] approve notify:', e.message));
     }
     return status;
@@ -655,6 +657,7 @@ export const handleApply = async (req, res, { db, token }) => {
     }
     await db.collection('users').doc(uid).set(userPatch, { merge: true });
 
+    if (newlyApproved || (isNew && profileStatus === 'approved')) await quietly(payReferral(db, docId));
     if (newlyApproved) {
         await notify('creator-approved', uid, { name: id.name, dashboardUrl: `${APP_URL}/creator`, campaigns: await openCampaigns(db, id.city) }, { idempotencyKey: `creator-approved_${uid}` }).catch(e => console.warn('[creator] approve notify:', e.message));
     }

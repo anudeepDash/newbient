@@ -3,6 +3,8 @@ import { format } from 'date-fns';
 import Coins from '../../icons/coins';
 import Flame from '../../icons/flame';
 import Gift from '../../icons/gift';
+import Target from '../../icons/target';
+import UserPlus from '../../icons/user-plus';
 import Zap from '../../icons/zap';
 import Sparkles from '../../icons/sparkles';
 import MessageCircle from '../../icons/message-circle';
@@ -13,6 +15,7 @@ import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { ASK_POINTS, closePoints, DAILY_POINTS, STREAK_WEEK, streakState, todayWorth, useNbPoints, usePointsOpen, WEEK_BONUS, weekDone } from './useNbPoints';
 import { useAskOn } from '../ask/askOn';
+import { CAMPAIGN_POINTS, REFERRAL_POINTS } from '../../lib/pointsRules';
 
 /*
  * NB points, opened from the top bar on any page: this week's streak with today's claim,
@@ -96,9 +99,10 @@ const PointsSheet = () => {
                         <Row icon={Flame} title={t('Check in every day')} text={t('Once per day, India time. Miss a day and the streak starts again.')} value={`+${DAILY_POINTS}`} />
                         <Row icon={Sparkles} title={t('7 days in a row')} text={t('A bonus on every 7th day of your streak.')} value={`+${WEEK_BONUS}`} />
                         {askOn && <Row icon={MessageCircle} title={t('Ask Newbi something')} text={t('For your first question of the day.')} value={`+${ASK_POINTS}`} />}
+                        <Row icon={Target} title={t('Finish a campaign')} text={t('When all your required posts are approved.')} value={`+${CAMPAIGN_POINTS}`} />
+                        <Row icon={UserPlus} title={t('Bring a creator')} text={t('When someone who joined with your creator link is approved.')} value={`+${REFERRAL_POINTS}`} />
                         <Row icon={Zap} title={t('Become a Newbi creator')} text={t('Approved creators get their welcome points on their next check-in.')} />
                     </ul>
-                    <p className="pt-1 text-[13px] text-gray-600 dark:text-zinc-400">{t('More ways to earn are on the way: events you attend, friends you bring and campaigns you finish.')}</p>
                 </div>
 
                 <div className="rounded-3xl border border-dashed border-emerald-500/30 bg-emerald-500/[0.05] p-4 dark:border-neon-green/25 dark:bg-neon-green/[0.04]">

@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '2 January 2027';
+const UPDATED = '3 January 2027';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -85,7 +85,7 @@ const sections = [
                     'Creators’ show links: when a creator shares their own link to a show, we count how many people went on to the ticket page from it. We don’t keep who they were.',
                     'Giveaway entries: your name, contact details, city, college, Instagram handle, your answer, tasks and referral points. The top entries’ names and scores, and the winner’s name, are shown on the giveaway page.',
                     'Searches in Explore: when you use the smart search, the words you type or say go to our AI provider to find shows (see Service providers). Voice search uses your browser’s own speech recognition, which may send the audio to the browser maker (Google in Chrome, Apple in Safari); we only receive the text. The microphone is only used when you tap it.',
-                    'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in or a streak bonus), and your balance. Points are not money and are only ever used inside Newbi.',
+                    'NB points and your daily streak: the days you check in, the points you earn and why (for example a daily check-in, a campaign you finished, or the first name of a creator who joined with your link), and your balance. Points are not money and are only ever used inside Newbi.',
                     'Volunteer gig applications, form responses (whatever the form asks, including uploaded files), newsletter sign-ups, and enquiries you send us through the contact form.',
                     'WhatsApp messages you send to our number, including photos and voice notes. We store the text and keep a reference to media files held by Meta; we don’t keep a copy of the files.',
                 ]} />

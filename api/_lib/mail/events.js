@@ -25,6 +25,7 @@ import { approvedSummary } from '../../../src/lib/outreach/whatsappTemplate.js';
 import { ticketDeliveryOf, isTrip, TRIP_BRAND } from '../../../src/lib/ticketing.js';
 import { campaignMailData, campaignPicture } from '../../../src/lib/outreach/campaignMail.js';
 import { openCampaigns } from './openCampaigns.js';
+import { payCampaign, payReferral, quietly } from '../earnPoints.js';
 
 // The admin has its own host; staff emails link there.
 const ADMIN_URL = 'https://admin.newbi.live';
@@ -278,6 +279,7 @@ const creatorDecision = (event) => async ({ creatorId, reason }, caller) => {
     const want = event === 'creator-approved' ? 'approved' : 'rejected';
     if (String(creator.profileStatus || '').toLowerCase() !== want) throw new EventError(`This creator isn't ${want}.`, 409);
     const uid = creator.uid || creatorId;
+    if (event === 'creator-approved') await quietly(payReferral(getDb(), creatorId));
     const delivery = await notify(event, uid, {
         name: creator.displayName || creator.name,
         reason: event === 'creator-rejected' ? String(reason || creator.rejectionReason || '').slice(0, 600) : undefined,
@@ -454,6 +456,8 @@ const submissionReviewed = async ({ campaignId, reviews = [], campaignPath }, ca
     // Once a creator's last required post is approved, one "all approved" message (never one per post).
     const approvedUids = [...new Set(list.filter(r => idOk(r.uid) && r.status === 'approved').map(r => r.uid))];
     for (const uid of approvedUids) {
+        // Before the message below: it marks the campaign as finished.
+        await quietly(payCampaign(getDb(), campaignId, campaign, uid));
         const done = await allPostsApproved(campaignId, campaign, uid);
         if (done) results.push({ uid, allApproved: done });
     }
@@ -477,6 +481,31 @@ const allPostsApproved = async (campaignId, campaign, uid) => {
         campaignUrl: `${CAMPAIGN_ORIGIN}/c/${encodeURIComponent(campaignId)}`,
     }, { idempotencyKey: `all_approved_${campaignId}_${uid}` });
     return delivery;
+};
+
+/* ---------- NB points (earnPoints.js checks each record itself) ---------- */
+
+const PAY_MAX = 200;
+const inTens = async (ids, pay) => {
+    let paid = 0;
+    for (let i = 0; i < ids.length; i += 10) paid += (await Promise.all(ids.slice(i, i + 10).map(id => quietly(pay(id))))).filter(Boolean).length;
+    return paid;
+};
+const idList = (v) => [...new Set((Array.isArray(v) ? v : []).filter(idOk))].slice(0, PAY_MAX);
+
+/* Work marked done by the team (a sheet, or by hand), which sends no review message: { campaignId, creatorIds }. */
+const pointsCampaign = async ({ campaignId, creatorIds }, caller) => {
+    if (!caller.staff) throw new EventError('Forbidden', 403);
+    if (!idOk(campaignId)) throw new EventError('Missing campaign.');
+    const snap = await getDb().collection('campaigns').doc(campaignId).get();
+    if (!snap.exists) throw new EventError('Campaign not found.', 404);
+    return { paid: await inTens(idList(creatorIds), id => payCampaign(getDb(), campaignId, snap.data(), id)) };
+};
+
+/* Creators approved in bulk, which sends no message either: { creatorIds }. */
+const pointsReferral = async ({ creatorIds }, caller) => {
+    if (!caller.staff) throw new EventError('Forbidden', 403);
+    return { paid: await inTens(idList(creatorIds), id => payReferral(getDb(), id)) };
 };
 
 /* ---------- Everything else ---------- */
@@ -662,6 +691,8 @@ const HANDLERS = {
     'guestlist-task-changes': guestlistTaskChanges,
     'guestlist-spot-freed': guestlistSpotFreed,
     'posts-opened': postsOpened,
+    'points-campaign': pointsCampaign,
+    'points-referral': pointsReferral,
     'event-changed': passHoldersNotice('changed'),
     'event-cancelled': passHoldersNotice('cancelled'),
 };

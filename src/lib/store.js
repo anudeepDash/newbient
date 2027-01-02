@@ -4428,7 +4428,14 @@ export const useStore = create((set, get) => ({
      * in when the app submission has none.
      *   items: [{ taskId, creatorUid, keys, link }]
      */
-    markDeliverablesDone: async (campaignId, items = [], { sheet = null } = {}) => {
+    markDeliverablesDone: async (campaignId, items = [], opts = {}) => {
+        const done = await get().saveDeliverablesDone(campaignId, items, opts);
+        // NB points for anyone this finishes the campaign for (the server checks).
+        const creatorIds = [...new Set(items.map(i => i.creatorUid).filter(Boolean))];
+        for (let i = 0; i < creatorIds.length; i += 200) notifyEvent('points-campaign', { campaignId, creatorIds: creatorIds.slice(i, i + 200) });
+        return done;
+    },
+    saveDeliverablesDone: async (campaignId, items = [], { sheet = null } = {}) => {
         if (!items.length) return 0;
         const keysOf = (r) => Array.from(new Set([...(r.keys || []), r.creatorUid].filter(Boolean)));
         const existing = (campaign, r) => {
@@ -4793,6 +4800,7 @@ export const useStore = create((set, get) => ({
             }
         });
         await Promise.all(updatePromises);
+        if (status === 'approved') notifyEvent('points-referral', { creatorIds: uidArray });
         set(state => ({
             creators: (state.creators || []).map(c => 
                 uidArray.includes(c.uid) || uidArray.includes(c.id)
