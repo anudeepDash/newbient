@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Zap from '../../icons/zap';
 import Globe from '../../icons/globe';
 import { openConsentSettings } from '../../lib/consent';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PointsRow from '../rewards/PointsRow';
 import PassTicket from '../passes/PassTicket';
 import { bySoonest, isUpcomingPass } from '../passes/passCards';
@@ -25,6 +25,10 @@ import { useT } from '../../i18n';
 import LayoutDashboard from '../../icons/layout-dashboard';
 import PartyPopper from '../../icons/party-popper';
 import CirclePlay from '../../icons/circle-play';
+import GraduationCap from '../../icons/graduation-cap';
+import Sparkles from '../../icons/sparkles';
+import { useCampusOn } from '../campus/launch';
+import { pickPath, resetPaths } from '../paths/paths';
 import { isAdminRole } from '../../constants/roles';
 import { newYearFor, replayNewYear } from '../newyear/season';
 import { isPresent } from '../../lib/present';
@@ -153,6 +157,27 @@ const YourDetails = () => {
     );
 };
 
+/*
+ * The ways into Creator and Campus for someone who is neither yet: the same two as the
+ * cards on Home, and still here after those are closed. Picking one puts its tab in the bar.
+ */
+const PathRows = () => {
+    const t = useT();
+    const navigate = useNavigate();
+    const isCreator = useAppStore(s => hasCapability(s, 'creator'));
+    const isStudent = useAppStore(s => hasCapability(s, 'campus'));
+    const campusOn = useCampusOn();
+    const go = (id, to) => () => { pickPath(id); navigate(appPath(to)); };
+    return (
+        <>
+            {!isCreator && <Row icon={Zap} title={t('I’m a creator')} onClick={go('creator', '/creator')}>{t('Passes and paid work for posting about shows')}</Row>}
+            {campusOn && !isStudent && <Row icon={GraduationCap} title={t('I’m a student')} onClick={go('campus', '/campus')}>{t('Student prices, and tasks that earn points')}</Row>}
+            {/* While developing: play the welcome film again. */}
+            {import.meta.env.DEV && <Row icon={Sparkles} title="Play the first visit again" onClick={() => { resetPaths(); navigate(appPath('/')); }}>Dev only: clears what was picked on this phone</Row>}
+        </>
+    );
+};
+
 const More = () => {
     const t = useT();
     const { search } = useLocation();
@@ -165,9 +190,8 @@ const More = () => {
             <div className={HAIR}>
                 {/* Staff: the way into the admin on phones, where the top bar doesn't carry it. */}
                 {isAdminRole(role) && <Row icon={LayoutDashboard} title={t('Admin')} to="/admin">{t('Run Newbi: sales, campaigns and people')}</Row>}
-                {isCreator
-                    ? <Row icon={Zap} title={t('Creator profile')} to={appPath('/creator/profile')}>{t('Rates, bio and Instagram')}</Row>
-                    : <Row icon={Zap} title={t('Become a Newbi creator')} to={appPath('/creator/apply')}>{t('Get your creator ID in 30 seconds')}</Row>}
+                {isCreator && <Row icon={Zap} title={t('Creator profile')} to={appPath('/creator/profile')}>{t('Rates, bio and Instagram')}</Row>}
+                <PathRows />
                 {/* ?picks=1: "Change what I get" on the weekend note opens it straight away. */}
                 <PicksRow plain startOpen={new URLSearchParams(search).get('picks') === '1'} />
                 <Row icon={CirclePlay} title={t('Take a tour')} to={appPath(isCreator ? '/guide/creator' : '/guide')}>{t('Newbi shows you around, on the real screens')}</Row>
@@ -234,7 +258,15 @@ const ProfilePage = () => {
                 </div>
             </AuthGate>
             {/* Signed out: light or dark, cookies and the policies don't need an account. */}
-            {ready && !signedIn && <div data-tour="you-settings" className="pt-6 lg:max-w-[50%] lg:pr-8"><Settings /></div>}
+            {ready && !signedIn && (
+                <div className="space-y-12 pt-6 lg:max-w-[50%] lg:pr-8">
+                    <section className="space-y-1">
+                        <Heading title={t('More than shows')} />
+                        <div className={HAIR}><PathRows /></div>
+                    </section>
+                    <div data-tour="you-settings"><Settings /></div>
+                </div>
+            )}
         </PageBody>
     );
 };
