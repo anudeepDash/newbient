@@ -9,6 +9,8 @@
  *   ticket-availability   seats left, the sale state, whether the sale is free
  *   ticket-coupon         validate a code
  *   ticket-check          the cart again, the amount, and a booking reference
+ *   ticket-left           the checkout reached the price summary with these tickets (signed in only):
+ *                         kept so the team can remind people who stopped there (api/_lib/ticketLeft.js)
  *   ticket-order          free orders only: confirmed at once
  *   ticket-gateway-start  Razorpay is the only way to pay: holds the seats for 15 min
  *                         and opens a Razorpay order (needs RAZORPAY_KEY_ID and
@@ -35,6 +37,7 @@ import {
 import { tripDeposit, tripPlatformFee, tripFeePerPerson, platformFeeWhen, cleanTravellerNames, travellerNamesProblem, cleanTravellerGenders, travellerGendersProblem, onlyGenderOf, onlyGenderProblem, bookerGenderCheck } from '../../src/lib/trips.js';
 import { TRIP_ACTIONS, TripError, settleTripBalanceByGatewayOrder } from './trips.js';
 import { FINANCE_ACTIONS, FinanceError } from './financeRazorpay.js';
+import { forgetLeft, recordLeft } from './ticketLeft.js';
 
 class TicketError extends Error {
     constructor(code, message, status = 400) {
@@ -372,6 +375,8 @@ const placeOrder = async (db, body, decodedToken, method) => {
 
 const orderAction = async (db, body, decodedToken) => {
     const { event, result } = await placeOrder(db, body, decodedToken, 'free');
+    // Booked: what they'd picked at the price summary isn't kept any more.
+    await forgetLeft(db, event.id, decodedToken?.uid);
     return sendFirstEmail(result, result.orderId, event);
 };
 
@@ -431,6 +436,8 @@ const settleOrder = async (db, orderRef, order, paymentId) => {
         } : {}),
         ...(late ? { overCapacity: true, overCapacityNote: 'Paid online after the seat hold expired. Check capacity.' } : {}),
     });
+    // Booked: what they'd picked at the price summary isn't kept any more.
+    await forgetLeft(db, order.eventId, order.userId);
     const result = { success: true, paid: true, status: 'dispatched', bookingRef: order.bookingRef, orderId: orderRef.id };
     return sendFirstEmail(result, orderRef.id, null);
 };
@@ -592,6 +599,7 @@ const ACTIONS = {
     'ticket-availability': availabilityAction,
     'ticket-coupon': couponAction,
     'ticket-check': checkAction,
+    'ticket-left': recordLeft,
     'ticket-order': orderAction,
     'ticket-gateway-start': gatewayStartAction,
     'ticket-gateway-confirm': gatewayConfirmAction,

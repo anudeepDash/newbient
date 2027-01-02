@@ -82,6 +82,8 @@ const sampleTicketService = () => {
         const deposit = tripDeposit(event, lines, free ? 0 : subtotal, new Date(), platformFee);
         const part = deposit.available ? deposit : null;
         const action = body.action;
+        // The price summary was reached: a sample keeps nothing.
+        if (action === 'ticket-left') return json({ success: true, saved: false });
         if (action === 'ticket-availability') return json({ success: true, availability });
         if (action === 'ticket-check') return json({ success: true, availability, bookingRef: 'SAMPLE-0001', platformFee, total, part });
         if (action === 'ticket-order') return json({ success: true, bookingRef: 'SAMPLE-0001', status: 'confirmed', totalAmount: 0, emailed: false });
@@ -90,11 +92,48 @@ const sampleTicketService = () => {
     };
 };
 
+/*
+ * Ticketing → an event → Left before paying (components/admin/ticketing/LeftBookingsSheet.jsx), with the
+ * stand-in account: made-up people, so the screen can be looked at. Nothing is read, saved or sent.
+ */
+const sampleLeftService = () => {
+    if (window.__nbSampleLeft) return;
+    const real = window.fetch.bind(window);
+    window.__nbSampleLeft = true;
+    const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const people = [
+        { key: '919000000011', name: 'Riya Sharma', phone: '+919000000011', stage: 'payment', picked: '2× GA – Day 1', amount: 1998, leftAt: ago(48), told: null },
+        { key: '919000000012', name: 'Aman Verma', phone: '+919000000012', stage: 'summary', picked: '1× VIP Standing – Day 1, 2× GA – Day 2', amount: 4497, leftAt: ago(190), told: null },
+        { key: '919000000013', name: 'Kabir Singh', phone: '+919000000013', stage: 'summary', picked: '4× Student Pass', amount: 1596, leftAt: ago(60 * 26), told: 'sent' },
+        { key: '919000000014', name: '', phone: '+919000000014', stage: 'payment', picked: '1× Season Pass', amount: 2999, leftAt: ago(60 * 70), told: 'failed' },
+    ];
+    let auto = false;
+    window.fetch = async (input, init) => {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        if (!url.includes('/api/creator-join?action=left-booking-')) return real(input, init);
+        const action = new URL(url, window.location.origin).searchParams.get('action');
+        const autoState = { on: auto, afterMinutes: 60, from: 9, to: 21 };
+        if (action === 'left-booking-auto') { auto = JSON.parse(init?.body || '{}').on === true; return json({ success: true, auto: { ...autoState, on: auto } }); }
+        if (action === 'left-booking-send') {
+            const keys = JSON.parse(init?.body || '{}').keys || [];
+            people.forEach((p) => { if (keys.includes(p.key)) p.told = 'queued'; });
+            return json({ success: true, queued: keys.length, skipped: { already: 0, notListed: 0, paid: 0 }, rate: { perMinute: 20, dailyCap: 1000, sentToday: keys.length } });
+        }
+        return json({
+            success: true,
+            event: { id: 'sample', title: 'Sample show', trip: false, problem: null, facts: { title: 'Pinnaca Music Festival', when: 'Sat, 19 Dec, 4:00 PM', where: 'Ekana Football Stadium, Lucknow' } },
+            people, skipped: { noNumber: 2, whatsappOff: 1, optedOut: 1 }, booking: 3,
+            template: 'booking_left_reminder', live: true, auto: autoState, rate: { perMinute: 20, dailyCap: 1000, sentToday: 0 },
+        });
+    };
+};
+
 export const startPreview = () => {
     applyAccount();
     // The real sign-in check can finish after this and clear the stand-in: put it back.
     useStore.subscribe((state) => { if (state.user?.uid !== 'preview-user' && read('nb-preview-account')) applyAccount(); });
     if (read('nb-sample-events')) sampleTicketService();
+    if (read('nb-preview-account')) sampleLeftService();
     // After the ticket service: it answers for the sample trip and passes the rest on.
     if (read('nb-preview-account')?.sample) sampleTripService();
 };

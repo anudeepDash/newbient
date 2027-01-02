@@ -386,6 +386,22 @@ export const TEMPLATES = [
         footer: MEMBER_FOOTER,
     },
     {
+        // Ticketing → an event → Left before paying (api/_lib/ticketLeft.js): one reminder to someone who got as far as
+        // the price, or opened the payment window, and didn't book. The show (or trip), when, where and what they
+        // picked, with Finish booking (app.newbi.live/tickets/<id>) and Stop updates. Sent by the team, or by itself
+        // an hour later where they switched that on. It says nothing about money: a payment can still be on its way.
+        name: 'booking_left_reminder',
+        category: 'MARKETING',
+        body: "🎟️ *Hi {{1}}, your booking for {{2}} isn't finished*\n\n*When:* {{3}}\n*Where:* {{4}}\n*You picked:* {{5}}\n\nIt isn't booked yet. Tap *Finish booking* to pick up where you left off, while it's still available.",
+        samples: ['Riya', 'Pinnaca Music Festival', 'Sat, 19 Dec, 4:00 PM', 'Ekana Football Stadium, Lucknow', '2× GA – Day 1'],
+        header: { image: 'public/og/wa-ticket-v1.jpg' },
+        buttons: [
+            { type: 'URL', text: 'Finish booking', url: `${APP}/tickets/{{1}}`, example: [`${APP}/tickets/sample-event`] },
+            { type: 'QUICK_REPLY', text: 'Stop updates' },
+        ],
+        footer: MEMBER_FOOTER,
+    },
+    {
         // A buyer's tickets from the ticketing partner (e.g. District), cut from the sheet the team uploaded
         // (Ticketing → Send passes → Ticket sheets): the PDF as the document header, "Open ticket" to the
         // ticket page (app.newbi.live/t/<signed token>). A booking the person made, so Utility.
@@ -634,13 +650,16 @@ const uploadSample = (auth, file) => uploadHeaderSample(auth, {
 const main = async () => {
     const submit = process.argv.includes('--submit');
     const status = process.argv.includes('--status');
+    // --only=pass_ticket_qr_v2 checks and sends just that one, so a problem in another template doesn't hold it up.
+    const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
+    if (only && !TEMPLATES.some(x => x.name === only)) { console.log(`There is no template called ${only}.`); process.exit(1); }
     let bad = 0;
-    for (const t of TEMPLATES) {
+    for (const t of TEMPLATES.filter(x => !only || x.name === only)) {
         const problems = problemsWith(t);
         if (problems.length) { bad += 1; console.log(`✗ ${t.name}: ${problems.join('; ')}`); }
     }
     if (bad && !status) { console.log(`${bad} template(s) need fixing first.`); process.exit(1); }
-    if (!bad) console.log(`All ${TEMPLATES.length} templates pass the checks.`);
+    if (!bad) console.log(only ? `${only} passes the checks.` : `All ${TEMPLATES.length} templates pass the checks.`);
     if (!submit && !status) {
         console.log('Nothing sent. Run with --submit to send them to Meta.');
         return;
@@ -672,8 +691,6 @@ const main = async () => {
         return;
     }
     const have = new Map((existing.data || []).map(x => [x.name, x.status]));
-    // --only=pass_ticket_qr_v2 sends just that one.
-    const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
     for (const t of TEMPLATES.filter(x => !only || x.name === only)) {
         if (have.has(t.name)) { console.log(`– ${t.name}: already in Meta (${have.get(t.name)}), skipped`); continue; }
         let handle = null;

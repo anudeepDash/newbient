@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callTicketApi } from '../../lib/ticketApi';
+import { auth } from '../../lib/firebase';
+import { sendsGlobalPrivacyControl } from '../../lib/consent';
 import { loadRazorpay, preloadRazorpay, razorpayBrand, razorpayMethodOptions } from '../../lib/razorpayCheckout';
 import {
     applyCoupon, cartProblem, eventMaxPerOrder, eventSaleState, eventTiers, linesAdmit,
@@ -21,7 +23,8 @@ import { freshenTicketedEvents } from './useTicketedEvents';
  *
  * Server calls (api/_lib/tickets.js): ticket-availability, ticket-coupon,
  * ticket-check (seats, coupon and the amount, plus a booking reference),
- * ticket-order (free orders), ticket-gateway-start / -confirm.
+ * ticket-order (free orders), ticket-gateway-start / -confirm, and ticket-left
+ * (the price summary was reached: see the effect below).
  *
  * The draft (cart, coupon, step, reference) is kept in sessionStorage per
  * event, so a reload comes back to the payment screen.
@@ -92,6 +95,19 @@ export function useTicketCheckout(event, { open }) {
         if (step === 'done') { writeDraft(eventId, null); return; }
         writeDraft(eventId, { cart, coupon, step, amountDue, bookingRef, agreed });
     }, [open, eventId, cart, coupon, step, amountDue, bookingRef, agreed]);
+
+    // Reached the price summary, signed in: the server keeps what was picked, so the team can send one
+    // WhatsApp reminder to someone who stops here (api/_lib/ticketLeft.js; deleted when they book, and after
+    // 30 days). Once per cart, nothing waits on it, and not from a browser that asks not to be followed.
+    const toldLeft = useRef('');
+    useEffect(() => {
+        if (!open || !eventId || initFor.current !== eventId || step !== 'review') return;
+        const items = Object.entries(cart).map(([id, n]) => ({ id, count: n })).filter(i => i.count > 0);
+        const key = `${eventId}:${JSON.stringify(items)}`;
+        if (!items.length || toldLeft.current === key || !auth?.currentUser || sendsGlobalPrivacyControl()) return;
+        toldLeft.current = key;
+        callTicketApi('ticket-left', { eventId, items, step: 'review' });
+    }, [open, eventId, step, cart]);
 
     const refreshAvailability = useCallback(async () => {
         if (!eventId || !event?.isTicketed) return null;

@@ -46,6 +46,7 @@ const sections = [
                 <UL items={[
                     'Your name, email and phone number, what you booked, the amount, any coupon, and the Razorpay payment reference for your payment.',
                     'Your passes and their QR codes, and for some lists the task you submit (a link, a file or a short answer) and how many guests you bring.',
+                    'A booking you didn’t finish: if you’re signed in and get as far as the price, or open the payment window, and stop there, we keep which tickets you picked so we can remind you once on WhatsApp. It’s deleted as soon as you book, and after 30 days if you don’t. We don’t keep it from a browser that sends Global Privacy Control.',
                 ]} />
                 <H3>Group trips (Ghumi Ghumi India)</H3>
                 <UL items={[
@@ -129,12 +130,12 @@ const sections = [
             <>
                 <P>
                     We send WhatsApp messages from our business number through Meta’s WhatsApp Business Platform:
-                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, giveaway wins, answers about your student verification, Campus tasks and applications, updates on a client dashboard you were given access to, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
+                    sign-in and verification codes when you ask for one on WhatsApp, tickets and passes, order and guestlist updates, one reminder about a booking you started and didn’t finish, giveaway wins, answers about your student verification, Campus tasks and applications, updates on a client dashboard you were given access to, and, if you’re a creator who opted in, campaign updates (a welcome with your city’s creators community when you register, new campaigns that match you, shortlists,
                     group invites, reminders, deliverable requests, payout details requests, payouts and a feedback request after the campaign). Meta processes these messages under its own terms
                     and policies.
                 </P>
                 <UL items={[
-                    'Reply STOP (or tap “Stop updates”) to stop campaign updates, the weekend note, Campus messages and client dashboard updates on WhatsApp. Reply START to turn them back on.',
+                    'Reply STOP (or tap “Stop updates”) to stop campaign updates, the weekend note, reminders about unfinished bookings, Campus messages and client dashboard updates on WhatsApp. Reply START to turn them back on.',
                     'The day after an event you were checked in to, we may email you once to ask how it was. Turn off event emails in your settings, or unsubscribe from the email, to stop these.',
                     'Every marketing email has an unsubscribe link. Ticket, pass and account emails still reach you because they’re part of the service.',
                     'Push notifications only arrive on devices where you allowed them, and you can turn them off in your browser or phone settings.',
@@ -225,6 +226,7 @@ const sections = [
                 <UL items={[
                     'Sign-in and verification codes: only a scrambled (hashed) version is stored, for 10 minutes, and each code works once.',
                     'WhatsApp messages in our inbox: 12 months, then deleted automatically.',
+                    'Tickets you picked in a booking you didn’t finish: until you book, or 30 days.',
                     'Your account, profile, tickets, passes, NB points and applications: for as long as your account is open, then deleted or anonymised as described below.',
                     'Instagram access tokens: until you delete your creator profile or disconnect; Instagram tokens also expire after 60 days unless refreshed.',
                     'Payment, ticket and payout records: as long as Indian tax and accounting law requires, even after your account is deleted.',

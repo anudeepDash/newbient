@@ -73,6 +73,8 @@ const IMAGE_HEADERS = {
     weekend_note_2: 'wa-ticket',
     weekend_note_3: 'wa-ticket',
     event_ticket_offer: 'wa-ticket',
+    // Ticketing → Left before paying (api/_lib/ticketLeft.js): the event's picture, else the ticket card.
+    booking_left_reminder: 'wa-ticket',
     // Ghumi Ghumi India trips: the trip's own picture, else the card.
     trip_new_listing: 'wa-ticket',
     trip_offer: 'wa-ticket',
@@ -127,7 +129,9 @@ const AUTO_LIVE = new Set(['weekend_note_1', 'weekend_note_2', 'weekend_note_3',
     'campus_verified', 'campus_id_again', 'campus_task_approved', 'campus_task_changes', 'campus_selected', 'campus_role_ended', 'campus_new_task', 'campus_certificate_ready',
     'client_dashboard_ready', 'client_approval_needed', 'client_report_ready', 'client_message', 'client_invoice_ready',
     // Cancelled orders, giveaway winners and the team's daily sales, added 1 Jan 2027.
-    'order_cancelled', 'giveaway_winner', 'team_sales_summary']);
+    'order_cancelled', 'giveaway_winner', 'team_sales_summary',
+    // The reminder for people who left the checkout before paying, added 2 Jan 2027.
+    'booking_left_reminder']);
 const APPROVED_TTL_MS = 10 * 60 * 1000;
 let approved = { at: 0, names: new Set() };
 let approvedLoading = null;

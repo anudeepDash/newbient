@@ -23,6 +23,8 @@ import Megaphone from '../../icons/megaphone';
 import ArchiveRestore from '../../icons/archive-restore';
 import Archive from '../../icons/archive';
 import PromoteSheet from '../../components/admin/ticketing/PromoteSheet';
+import LeftBookingsSheet from '../../components/admin/ticketing/LeftBookingsSheet';
+import ShoppingCart from '../../icons/shopping-cart';
 import SendPassesSheet from '../../components/admin/ticketing/SendPassesSheet';
 import TicketSheetsSheet from '../../components/admin/ticketing/TicketSheetsSheet';
 import ReentrySheet from '../../components/admin/ticketing/ReentrySheet';
@@ -369,6 +371,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
     const [eventEditor, setEventEditor] = useState(null); // { event } | { event: null } for a new event without tickets
     const [saleEditor, setSaleEditor] = useState(null); // { event } | { event: null } for a new ticket sale
     const [promoting, setPromoting] = useState(false);
+    const [leftOpen, setLeftOpen] = useState(false);
     const [sendingPasses, setSendingPasses] = useState(false);
     const [ticketSheets, setTicketSheets] = useState(false);
     const [reentry, setReentry] = useState(false);
@@ -637,6 +640,10 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                         {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
                             <Button variant="secondary" className="h-11" onClick={() => setPromoting(true)}><Megaphone size={14} /> Promote</Button>
                         )}
+                        {/* People who saw the price or opened payment and didn't book: one WhatsApp reminder each. */}
+                        {!isScanner && event.isTicketed && event.source === 'event' && canSeeOutreach(user?.role) && (
+                            <Button variant="secondary" className="h-11" onClick={() => setLeftOpen(true)}><ShoppingCart size={14} /> Left before paying</Button>
+                        )}
                         {/* Archived events come back to Upcoming with everything attached: orders, passes, sheets, guestlist. */}
                         {!isScanner && event.source === 'archive' && (
                             <Button variant="secondary" className="h-11" onClick={() => askArchive({
@@ -719,6 +726,7 @@ const TicketingManagement = ({ mode = 'tickets' }) => {
                 } : null}
             />
             <PromoteSheet open={promoting} onClose={() => setPromoting(false)} event={event} />
+            <LeftBookingsSheet open={leftOpen} onClose={() => setLeftOpen(false)} event={event} />
             <SendPassesSheet open={sendingPasses} onClose={() => setSendingPasses(false)} event={event} orders={orders} />
             <ReentrySheet open={reentry} onClose={() => setReentry(false)} eventId={event.id} title={event.title} />
             <TicketSheetsSheet

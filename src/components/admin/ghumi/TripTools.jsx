@@ -8,6 +8,8 @@ import { Button } from '../ui';
 import Sheet from '../Sheet';
 import CouponsPanel from '../ticketing/CouponsPanel';
 import PromoteSheet from '../ticketing/PromoteSheet';
+import LeftBookingsSheet from '../ticketing/LeftBookingsSheet';
+import ShoppingCart from '../../../icons/shopping-cart';
 import SendPassesSheet from '../ticketing/SendPassesSheet';
 import { canSeeOutreach } from '../campaigns/outreach/outreachApi';
 import { useStore } from '../../../lib/store';
@@ -25,13 +27,14 @@ const TripTools = ({ event }) => {
     const coupons = useStore(s => s.coupons);
     const ticketOrders = useStore(s => s.ticketOrders);
     const orders = useMemo(() => (ticketOrders || []).filter(o => o.eventId === event.id), [ticketOrders, event.id]);
-    const [open, setOpen] = useState(null); // 'promote' | 'coupons' | 'passes'
+    const [open, setOpen] = useState(null); // 'promote' | 'left' | 'coupons' | 'passes'
     const close = () => setOpen(null);
     const qr = ticketDeliveryOf(event) === 'qr';
 
     return (
         <div className="flex flex-wrap gap-2">
             {canSeeOutreach(role) && !event.draft && !event.isHidden && <Button className="h-11" onClick={() => setOpen('promote')}><Megaphone size={14} /> Promote on WhatsApp</Button>}
+            {canSeeOutreach(role) && !event.draft && !event.isHidden && <Button className="h-11" onClick={() => setOpen('left')}><ShoppingCart size={14} /> Left before paying</Button>}
             <Button className="h-11" onClick={() => setOpen('coupons')}><Tag size={14} /> Coupons</Button>
             {qr && <Button className="h-11" onClick={() => setOpen('passes')}><QrCode size={14} /> Send passes</Button>}
             {qr && <Button as={Link} to={`/admin/scanner?eventId=${encodeURIComponent(event.id)}`} className="h-11"><ScanLine size={14} /> Scan passes</Button>}
@@ -39,6 +42,7 @@ const TripTools = ({ event }) => {
                 <CouponsPanel eventId={event.id} coupons={coupons || []} orders={orders} />
             </Sheet>
             <PromoteSheet open={open === 'promote'} onClose={close} event={event} />
+            <LeftBookingsSheet open={open === 'left'} onClose={close} event={event} />
             <SendPassesSheet open={open === 'passes'} onClose={close} event={event} orders={orders} />
         </div>
     );

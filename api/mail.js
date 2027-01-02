@@ -10,6 +10,7 @@ import { retryFailedWhatsApp } from './_lib/whatsapp.js';
 import { runQueue as runOutreachQueue, kickWorker as kickOutreachWorker } from './_lib/outreachQueue.js';
 import { handleEvent, isEvent } from './_lib/mail/events.js';
 import { runEventReminders } from './_lib/eventReminders.js';
+import { cleanLeft, runLeftReminders } from './_lib/ticketLeft.js';
 import { runEventFeedback } from './_lib/eventFeedback.js';
 import { runSalesSummary } from './_lib/salesSummary.js';
 import { runPostReminders } from './_lib/postReminders.js';
@@ -140,6 +141,11 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     const taskReminders = depth === 0
         ? await runTaskReminders().catch(e => { console.error('[MAIL] task reminders failed:', e.message); return null; })
         : null;
+    // People who left a checkout before paying, for events where the team switched the reminder on (one small query
+    // when none has): queued for the pass below.
+    const leftBookings = depth === 0
+        ? await runLeftReminders({ deadline: Date.now() + 8000 }).catch(e => { console.error('[MAIL] left-booking reminders failed:', e.message); return null; })
+        : null;
     // Campaign outreach: leftover sends and due join reminders (the queue keeps to its own rate limit).
     const outreach = depth === 0
         ? await runOutreachQueue({ deadline: started + 20000 }).catch(e => { console.error('[MAIL] outreach queue failed:', e.message); return null; })
@@ -164,6 +170,8 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     if (sweeps) await closePastShows(getDb()).catch(e => console.error('[MAIL] past shows failed:', e.message));
     // Shows sold elsewhere: is each ticket page still there, and does it still say the same?
     if (sweeps) await runShowChecks(getDb(), { deadline: Date.now() + 6000 }).catch(e => console.error('[MAIL] show checks failed:', e.message));
+    // What people picked at a price summary and never booked: deleted after 30 days.
+    if (sweeps) await cleanLeft(getDb()).catch(e => console.error('[MAIL] left-booking clean-up failed:', e.message));
     // Student ID photos nobody checked in time are deleted.
     if (sweeps) await runCampusCleanup(getDb()).catch(e => console.error('[MAIL] campus clean-up failed:', e.message));
     // Students: one message a day at most about what's new or closing in Campus.
@@ -171,7 +179,7 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     const campaigns = await runCampaignWorker({ deadline: started + budgetMs }).catch(e => { console.error('[MAIL] campaign worker failed:', e); return { campaigns: 0, sent: 0, more: false }; });
     let chained = false;
     if (campaigns.more || feedback?.waiting) chained = await chainWorker(req, depth);
-    return { retried, waRetried, outreachSent: outreach?.sent || 0, feedback, remindersSent: reminders?.sent || 0, postReminders: posts, taskReminders, postsOpen: opening, ...campaigns, chained, ms: Date.now() - started };
+    return { retried, waRetried, outreachSent: outreach?.sent || 0, feedback, remindersSent: reminders?.sent || 0, leftBookings: leftBookings?.queued || 0, postReminders: posts, taskReminders, postsOpen: opening, ...campaigns, chained, ms: Date.now() - started };
 };
 
 /* ---------- Free-form staff mail (the composer screens) ---------- */
