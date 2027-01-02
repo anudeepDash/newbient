@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
@@ -33,9 +33,11 @@ import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnNote from '../home/LearnNote';
-import CampusBanner from '../campus/CampusBanner';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
+import { useCampusOn } from '../campus/launch';
+import PathCards from '../paths/PathCards';
+import { markPathsSeen, usePaths } from '../paths/paths';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
@@ -47,6 +49,9 @@ import { cn, getCampaignSpotsInfo } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { creatorCity, matchesCollege, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
 import { useOutreachMine } from '../creator/home/useOutreachMine';
+
+// The welcome film is for a first visit only, so its pictures never load for anyone else.
+const Welcome = lazy(() => import('../paths/Welcome'));
 
 /*
  * Home is about you. Top to bottom:
@@ -148,6 +153,13 @@ const HomePage = () => {
 
     // ── What leads ──
     const isStudent = useCapability('campus');
+    // The first visit plays the welcome film, which ends on "what's you?". A creator or a
+    // student already knows Newbi: no film. Decided once we know who they are, so it never flashes.
+    const paths = usePaths();
+    const campusOn = useCampusOn();
+    const known = useAppStore(s => s.authReady && (!s.authUser || (s.profileLoaded && s.creatorLoaded)));
+    const firstVisit = known && !paths.seen && !isCreator && !isStudent;
+    useEffect(() => { if (known && !paths.seen && (isCreator || isStudent)) markPathsSeen(); }, [known, paths.seen, isCreator, isStudent]);
     const { home: campusHome, error: campusError } = useCampusHome();
     const campusBrands = useCampusBrands();
     const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);
@@ -212,6 +224,8 @@ const HomePage = () => {
             {/* Signed in but missing a verified phone, an email or a name: one banner, after sign-in. */}
             <AccountBanner />
 
+            {firstVisit && <Suspense fallback={null}><Welcome campus={campusOn} /></Suspense>}
+
             {authUser ? (
                 // Hello for the hour and a line for the day, then anything coming up. Streak and points are in the top bar.
                 <div>
@@ -243,8 +257,6 @@ const HomePage = () => {
             <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
             <WeekStrip days={days} city={near.city} loading={!settled} />
 
-            {!authUser && <JoinPaths />}
-
             {(otherTickets.length > 0 || otherCampaigns.length > 0) && (
                 <div className={cn('grid grid-cols-1 gap-8 lg:items-start lg:gap-6', both && 'lg:grid-cols-2')}>
                     <YourTickets rows={otherTickets} more={lead?.kind === 'ticket'} />
@@ -252,7 +264,6 @@ const HomePage = () => {
                 </div>
             )}
 
-            <CampusBanner />
             {campusHome && <HomeCampus home={campusHome} items={items} city={near.city} />}
 
             {isCreator && campaignsSection}
@@ -280,9 +291,12 @@ const HomePage = () => {
                 </section>
             )}
 
-            {!isCreator && campaignsSection}
+            {/* Open campaigns are for creators, and for someone who said "I'm a creator". */}
+            {!isCreator && paths.picked.creator && campaignsSection}
 
-            {authUser && <JoinPaths />}
+            {/* Under the shows: the two other things Newbi does, then the community. */}
+            <PathCards isCreator={isCreator} isStudent={isStudent} campus={campusOn} />
+            <JoinPaths />
 
             {genres.length > 0 && (
                 <section className="space-y-3">

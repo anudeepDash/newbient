@@ -11,6 +11,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useSafariChrome } from '../hooks/useSafariChrome';
 import { useAppStore, useAppSession, hasCapability } from '../lib/store/appStore';
 import { visibleTabs, moduleForPath, warmPages } from './modules';
+import { pathForPage, pickPath, shownTabs, usePaths } from './paths/paths';
 import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
@@ -141,8 +142,24 @@ const AppLayout = () => {
         pageFadeRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }, [moduleId]);
 
-    const tabs = useMemo(() => visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), [isCreator, isCampus]);
+    // Home, Explore and You for everyone. Creator and Campus are there for a creator, a verified
+    // student, someone who picked them (paths.js), and while you're on one of their pages.
+    const { picked, seen: welcomed } = usePaths();
     const activeModule = moduleForPath(path);
+    const activeId = activeModule?.id;
+    const tabs = useMemo(
+        () => shownTabs(visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), picked, activeId),
+        [isCreator, isCampus, picked, activeId],
+    );
+    // Someone who starts applying or verifying keeps that tab from then on.
+    useEffect(() => { const id = pathForPage(path); if (id) pickPath(id); }, [path]);
+    // A tab that joins the bar after the first draw pops in (nb-tab-in); the ones it opened with don't.
+    const knownTabs = useRef(null);
+    if (knownTabs.current === null) knownTabs.current = new Set(tabs.map(({ module }) => module.id));
+    useEffect(() => {
+        const timer = setTimeout(() => { knownTabs.current = new Set(tabs.map(({ module }) => module.id)); }, 1600);
+        return () => clearTimeout(timer);
+    }, [tabs]);
     const onTabPage = canPlayOn(path, tabs.map(({ module }) => module.path));
     // A campaign (and its brief), guestlist, giveaway, form, show (ticket), feedback, payout details or event payment page has its own bottom bar; the tab pill steps aside there on phones.
     const ownBottomBar = /^\/(c|community\/g|community\/giveaways|forms|tickets|shows|s|f|pay|pay\/c|pay\/t)\/[^/]+\/?$/.test(path) || /^\/c\/[^/]+\/brief\/?$/.test(path);
@@ -169,9 +186,11 @@ const AppLayout = () => {
                                 <Link
                                     key={module.id}
                                     to={appPath(module.path)}
+                                    data-tab={module.id}
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
                                         'relative flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-bold transition-colors',
+                                        !knownTabs.current.has(module.id) && 'nb-tab-in-wide',
                                         active ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                                     )}
                                 >
@@ -245,11 +264,13 @@ const AppLayout = () => {
                             <Link
                                 key={module.id}
                                 to={appPath(module.path)}
+                                data-tab={module.id}
                                 aria-current={active ? 'page' : undefined}
                                 aria-label={active ? undefined : t(label)}
                                 className={cn(
                                     'relative flex h-12 items-center justify-center rounded-full transition-[padding,color] duration-300',
-                                    // Under 360px the five tabs plus a label don't fit, so the active tab is icon-only there too.
+                                    !knownTabs.current.has(module.id) && 'nb-tab-in',
+                                    // Under 360px five tabs plus a label don't fit, so the active tab is icon-only there too.
                                     active ? cn('gap-2 pl-4 pr-5 text-gray-900 dark:text-white', fits.tab) : 'w-12 text-gray-600 active:scale-95 dark:text-zinc-400'
                                 )}
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
@@ -280,7 +301,8 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            <NewYear auto={onTabPage} />
+            {/* Not over the welcome film: the fireworks wait for it. */}
+            <NewYear auto={onTabPage && welcomed} />
         </div>
     );
 };
