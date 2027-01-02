@@ -24,6 +24,8 @@ import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
 import LayoutDashboard from '../../icons/layout-dashboard';
 import PartyPopper from '../../icons/party-popper';
+import CirclePlay from '../../icons/circle-play';
+import { useTutorialOn } from '../guide/tutorialOn';
 import GraduationCap from '../../icons/graduation-cap';
 import Sparkles from '../../icons/sparkles';
 import { useCampusOn } from '../campus/launch';
@@ -177,6 +179,14 @@ const PathRows = () => {
     );
 };
 
+/* The tours, kept here for whoever wants one again: every tour ends by pointing at this tab (guide/AppTour.jsx). */
+const TourRow = () => {
+    const t = useT();
+    const on = useTutorialOn();
+    if (!on) return null;
+    return <Row icon={CirclePlay} title={t('Take a tour')} to={appPath('/guide')}>{t('Newbi shows you around again, any time')}</Row>;
+};
+
 const More = () => {
     const t = useT();
     const { search } = useLocation();
@@ -193,6 +203,7 @@ const More = () => {
                 <PathRows />
                 {/* ?picks=1: "Change what I get" on the weekend note opens it straight away. */}
                 <PicksRow plain startOpen={new URLSearchParams(search).get('picks') === '1'} />
+                <TourRow />
                 {isPresent(whatsapp) && <Row icon={WhatsAppLogo} title={t('WhatsApp community')} href={whatsapp}>{t('First word on drops, guestlists and giveaways')}</Row>}
                 {/* 1 to 7 January. */}
                 {newYearFor() && <Row icon={PartyPopper} title={t('New Year fireworks')} onClick={replayNewYear}>{t('Play them again')}</Row>}
@@ -249,9 +260,9 @@ const ProfilePage = () => {
                     <Passes />
                     <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
                         {/* Desktop: settings sit under your details, with the longer list beside both. */}
-                        <div><YourDetails /></div>
+                        <div data-tour="you-details"><YourDetails /></div>
                         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><More /></div>
-                        <div><Settings /></div>
+                        <div data-tour="you-settings"><Settings /></div>
                     </div>
                 </div>
             </AuthGate>
@@ -260,9 +271,9 @@ const ProfilePage = () => {
                 <div className="space-y-12 pt-6 lg:max-w-[50%] lg:pr-8">
                     <section className="space-y-1">
                         <Heading title={t('More than shows')} />
-                        <div className={HAIR}><PathRows /></div>
+                        <div className={HAIR}><PathRows /><TourRow /></div>
                     </section>
-                    <Settings />
+                    <div data-tour="you-settings"><Settings /></div>
                 </div>
             )}
         </PageBody>

@@ -38,6 +38,8 @@ import { useCampusOn } from '../campus/launch';
 import PathCards from '../paths/PathCards';
 import { usePaths } from '../paths/paths';
 import { useWelcomeDue } from '../paths/useWelcome';
+import { useTour } from '../../tour/store';
+import { useTutorialOn } from '../guide/tutorialOn';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
@@ -158,7 +160,11 @@ const HomePage = () => {
     // (paths/useWelcome), and it waits until we know who they are, so it never flashes by.
     const paths = usePaths();
     const campusOn = useCampusOn();
-    const firstVisit = useWelcomeDue();
+    // Never over a tour: someone sent a tour's link sees that, not the film (guide/AppTour.jsx).
+    const tutorial = useTutorialOn();
+    const touring = Boolean(useTour()) && tutorial;
+    const filmDue = useWelcomeDue();
+    const firstVisit = filmDue && !touring;
     const { home: campusHome, error: campusError } = useCampusHome();
     const campusBrands = useCampusBrands();
     const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);
@@ -243,7 +249,8 @@ const HomePage = () => {
             </div>
 
             {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
-            {lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
+            {/* data-tour: what the live tour points at (src/tour/tours/app.js). */}
+            <div data-tour="home-lead" className="empty:hidden">{lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}</div>
             <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
             <WeekStrip days={days} city={near.city} loading={!settled} />
 

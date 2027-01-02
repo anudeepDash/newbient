@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Search from '../../../icons/search';
@@ -10,6 +10,7 @@ import ExternalLink from '../../../icons/external-link';
 import Smartphone from '../../../icons/smartphone';
 import { useStore } from '../../../lib/store';
 import { cn } from '../../../lib/utils';
+import { useTour } from '../../../tour/store';
 import { useTheme } from '../../../hooks/useTheme';
 import { useStoreSubscription } from '../../../hooks/useStoreSubscription';
 import { isAdminRole } from '../../../constants/roles';
@@ -24,6 +25,9 @@ import { Menu, MenuItem } from '../ui';
 import NewbiLogo from '../../brand/NewbiLogo';
 import { appUrl, landingUrl } from '../../../app/host';
 import { sizedImage } from '../../../lib/image';
+
+// The live tours of the admin (src/tour): loaded only once someone starts one.
+const AdminTour = lazy(() => import('./AdminTour'));
 
 /*
  * The admin shell, built like the app's (src/app/AppLayout.jsx): the same paper and
@@ -89,7 +93,10 @@ const AdminShell = () => {
     const maintenanceState = useStore(s => s.maintenanceState);
     const messages = useStore(s => s.messages);
     const { isDark, toggleTheme } = useTheme();
-    const cards = maintenanceState?.features || {};
+    // The admin's own tours go by the same switch as the app's (Site > App).
+    const tutorial = useStore(s => s.siteSettings?.showTutorial === true) || import.meta.env.DEV;
+    const features = maintenanceState?.features;
+    const cards = useMemo(() => ({ ...features, tutorial: !tutorial }), [features, tutorial]);
     const role = user?.role;
     const isAdmin = isAdminRole(role);
     const immersive = isImmersiveAdminPath(location.pathname);
@@ -106,6 +113,7 @@ const AdminShell = () => {
     const badges = { ...pageBadges, inbox: unread };
 
     const [moreOpen, setMoreOpen] = useState(false);
+    const touring = Boolean(useTour()) && tutorial;
     const [paletteOpen, setPaletteOpen] = useState(false);
 
     // Close overlays whenever the route changes.
@@ -283,6 +291,7 @@ const AdminShell = () => {
             </Sheet>
 
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} nav={nav} actions={quickActions} />
+            {touring && <Suspense fallback={null}><AdminTour /></Suspense>}
         </div>
     );
 };

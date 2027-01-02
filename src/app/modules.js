@@ -61,6 +61,7 @@ const CampusReachPage = lazy(() => import('./campus/ReachPage'));
 const CampusBadgesPage = lazy(() => import('./campus/BadgesPage'));
 const CampusCertificatePage = lazy(() => import('./campus/CertificatePage'));
 const GigLinkPage = lazy(() => import('./community/GigLinkPage'));
+const GuidePage = lazy(() => import('./guide/GuidePage'));
 
 /*
  * Downloads the pages people go to next, once this one has settled, so a tap opens them
@@ -205,6 +206,9 @@ export const STANDALONE_ROUTES = [
     { path: 'pay/t/:id', Component: PayPage },
     // A volunteer gig, from the link the team shares (gigs aren't listed in the app).
     { path: 'gig/:id', Component: GigLinkPage },
+    // The guide: the live tours of the app (src/tour). A tour's own link starts it at once.
+    { path: 'guide', Component: GuidePage },
+    { path: 'guide/:tour', Component: GuidePage },
 ];
 
 /* Route definitions for the router, relative to the app root. */

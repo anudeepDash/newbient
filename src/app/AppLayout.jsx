@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Bell from '../icons/bell';
@@ -32,6 +32,14 @@ import AskButton from './ask/AskButton';
 import { useAskOn } from './ask/askOn';
 import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
+import { useTour, useTourOffer } from '../tour/store';
+import { useTabGuide } from './guide/useTabGuide';
+import { useTutorialOn } from './guide/tutorialOn';
+
+// The live tour (src/tour): its code and words load only once someone starts one.
+const AppTour = lazy(() => import('./guide/AppTour'));
+// The N. asking whether to show them something: after the welcome film, and on a tab's first visit.
+const TourOffer = lazy(() => import('./guide/TourOffer'));
 
 /*
  * The app shell (app.newbi.live, or /app on localhost).
@@ -95,6 +103,10 @@ const AppLayout = () => {
     const isStaff = isAdminRole(authUser?.role);
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
+    // Nothing of the tours without the admin's switch (guide/tutorialOn.js).
+    const tutorial = useTutorialOn();
+    const touring = Boolean(useTour()) && tutorial;
+    const offering = Boolean(useTourOffer()) && tutorial;
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.
@@ -150,6 +162,7 @@ const AppLayout = () => {
     // The film plays once for a person: this phone and their account keep each other told.
     usePathsSync();
     const welcomeOn = useWelcomeOn();
+    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), off: touring || !tutorial, filmOff: welcomeOn === false });
     const activeModule = moduleForPath(path);
     const activeId = activeModule?.id;
     const tabs = useMemo(
@@ -306,8 +319,10 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            {/* Not over the welcome film: the fireworks wait for it, unless the film is switched off. */}
-            <NewYear auto={onTabPage && (welcomed || welcomeOn === false)} />
+            {/* Not over the welcome film (unless it's switched off), a tour, or the N. asking: the fireworks wait for them. */}
+            <NewYear auto={onTabPage && (welcomed || welcomeOn === false) && !touring && !offering} />
+            {touring && <Suspense fallback={null}><AppTour /></Suspense>}
+            {offering && <Suspense fallback={null}><TourOffer /></Suspense>}
         </div>
     );
 };

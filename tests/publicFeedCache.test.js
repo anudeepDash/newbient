@@ -26,6 +26,14 @@ describe('public feed caching', () => {
         expect(r.body.partial).toBeUndefined();
     });
 
+    it('keeps the tutorial off until the admin turns it on', async () => {
+        const feed = async (general) => { const r = res(); await handlePublicFeed(new FakeFirestore(general ? { 'site_settings/general': general } : {}), { method: 'GET' }, r); return r.body.settings.showTutorial; };
+        expect(await feed(null)).toBe(false);
+        expect(await feed({ showUpcomingEvents: true })).toBe(false);
+        expect(await feed({ showTutorial: 'yes' })).toBe(false);
+        expect(await feed({ showTutorial: true })).toBe(true);
+    });
+
     it("doesn't cache a feed built from failed reads", async () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const r = res();

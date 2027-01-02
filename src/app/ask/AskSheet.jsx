@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTutorialOn } from '../guide/tutorialOn';
 import { useLocation } from 'react-router-dom';
 import ArrowUp from '../../icons/arrow-up';
 import Mic from '../../icons/mic';
@@ -47,11 +48,12 @@ const Thread = ({ onAsk }) => {
     const working = useRef(null);
     const ends = useRef({});
     // What the answer is worked out from is read when it is asked, not when the effect was set up.
-    const latest = useRef(data);
+    const guides = useTutorialOn();
+    const latest = useRef({ ...data, guides });
     // The artists we list, so someone asking after a person finds them (./askArtist).
     const { artists } = useArtists();
     const known = useRef(artists);
-    useEffect(() => { latest.current = data; known.current = artists; });
+    useEffect(() => { latest.current = { ...data, guides }; known.current = artists; });
     const pending = turns.find(x => !x.answer) || null;
     // The lists are usually in already. If one is slow, answer from what has arrived rather than keep them waiting.
     const [waited, setWaited] = useState(false);
@@ -75,7 +77,7 @@ const Thread = ({ onAsk }) => {
             const all = useAsk.getState().turns;
             const prior = all.slice(0, all.findIndex(x => x.id === pending.id)).filter(x => x.answer);
             const last = prior[prior.length - 1]?.answer || null;
-            let ask = carryOn(last?.ask || null, readAsk(pending.q, { cities: d.cities }));
+            let ask = carryOn(last?.ask || null, readAsk(pending.q, { cities: d.cities, guides: d.guides }));
             // "Cheaper ones": under the dearest of what was just shown.
             if (ask.follow && ask.budget === null && /\b(cheaper|sasta|saste|kam)\b/i.test(ask.text)) {
                 const prices = (last?.cards || []).map(c => Number(c.thing.price)).filter(Boolean);
@@ -110,14 +112,15 @@ const Thread = ({ onAsk }) => {
                 // "Something different" leaves out everything this chat has already shown.
                 const hide = ask.fresh ? prior.flatMap(x => (x.answer.cards || []).map(c => c.thing.key)) : similarTo ? [similarTo.key] : [];
                 const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown, hide });
-                const own = pending.ai || offTopic(pending.q) ? null : appCanAnswer(ask, short);
+                // The tour's example (guide/askDemo.js) is always the app's own answer, and isn't a question anyone asked.
+                const own = pending.local ? { ask, short } : pending.ai || offTopic(pending.q) ? null : appCanAnswer(ask, short);
                 if (own && !short.list.length && !d.loaded) {
                     // Nothing has arrived yet, which isn't the same as there being nothing on.
                     answer = { layout: 'none', lead: t('Still'), word: t('loading'), text: t('The listings are slow to arrive right now. Ask me again in a moment.'), cards: [], next: [pending.q.slice(0, 40)], by: 'app' };
                 } else if (own) {
                     ask = own.ask;
                     answer = localAnswer(t, own);
-                    alone = { layout: answer.layout, found: foundFor(own) };
+                    if (!pending.local) alone = { layout: answer.layout, found: foundFor(own) };
                 } else {
                     ask = { ...ask, deep: true };
                     const res = await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people, found: foundFor({ ask, short }) });
@@ -166,7 +169,7 @@ const Thread = ({ onAsk }) => {
             {turns.map((turn, i) => (
                 <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>
                     <Mine {...who}>{turn.q}</Mine>
-                    {turn.answer ? <Answer onRedo={turn.answer.by === 'app' && !turn.answer.note && !turn.ai ? () => redoTurn(turn.id) : null} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
+                    {turn.answer ? <Answer onRedo={turn.answer.by === 'app' && !turn.answer.note && !turn.ai && !turn.local ? () => redoTurn(turn.id) : null} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
                 </section>
             ))}
             {turns.length > 0 && !pending && (

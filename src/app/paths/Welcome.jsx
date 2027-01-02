@@ -11,6 +11,7 @@ import town from '../../assets/landing/stage/8.webp';
 import townAtNight from '../../assets/landing/stage/encore.webp';
 import logo from '../../assets/logo/newbi-logo.svg';
 import { PATHS, flyToTab, markPathsSeen, pickPath } from './paths';
+import { markNew, offerTour } from '../../tour/store';
 
 /*
  * The first time someone opens Home: a short film over the whole screen, staged on the 3D
@@ -172,6 +173,9 @@ const Welcome = ({ campus = true }) => {
         const chosen = Object.keys(PATHS).filter(id => offer[id] && picked[id]).map(id => ({ id, from: refs[id].current?.getBoundingClientRect() }));
         setLeaving(true);
         setTimeout(() => {
+            // Then the N. asks whether to show them around (guide/TourOffer.jsx), once the last tab has landed.
+            markNew();
+            offerTour({ tour: 'around', title: 'Hi, I’m *Newbi.*', body: chosen.length ? 'Let me show you around, your new tab too. It’s quick.' : 'Let me show you around. It’s quick.', path: window.location.pathname, wait: chosen.length ? 620 + (chosen.length - 1) * 380 : 250 });
             markPathsSeen();
             chosen.forEach(({ id, from }, n) => setTimeout(() => { pickPath(id); flyToTab(from, id); }, 150 + n * 380));
         }, reduced ? 0 : 720);

@@ -93,6 +93,8 @@ function publicSettings(general) {
         showPastClients: general.showPastClients !== false,
         showCreatorTestimonials: general.showCreatorTestimonials !== false,
         showUpcomingEvents: general.showUpcomingEvents !== false,
+        // Newbi's tours in the app: off until someone turns them on in Admin > Site > App.
+        showTutorial: general.showTutorial === true,
         // The app's welcome film: off until someone turns it on in Admin > Site > App.
         showWelcome: general.showWelcome === true,
     };

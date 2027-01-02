@@ -206,6 +206,18 @@ const SiteContentManager = ({ view = 'site' }) => {
                                     onChange={(v) => setSetting('showWelcome', v, 'The welcome film')}
                                 />
                             </BuilderCard>
+                            <BuilderCard
+                                title="Newbi's tutorial"
+                                hint="Newbi shows new people around: once on Home, and once on each tab they open"
+                                action={<Badge tone={siteSettings.showTutorial === true ? 'green' : 'gray'}>{siteSettings.showTutorial === true ? 'On' : 'Off'}</Badge>}
+                            >
+                                <Toggle
+                                    label="Show the tutorial"
+                                    hint="Off hides all of it: the offers, “Take a tour”, its links, and guides in Ask Newbi. A change can take a few minutes to reach everyone."
+                                    checked={siteSettings.showTutorial === true}
+                                    onChange={(v) => setSetting('showTutorial', v, 'The tutorial')}
+                                />
+                            </BuilderCard>
                             <BuilderCard title="More app settings" hint="The rest lives with the part of the app it changes">
                                 <div className="space-y-2">
                                     <LinkRow to="/admin/creators/settings" icon={Zap} tone="pink" title="Creator settings" hint="Instagram check, minimum followers, welcome points, new sign-ups" />
