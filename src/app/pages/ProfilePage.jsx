@@ -165,6 +165,7 @@ const YourDetails = () => {
 const PathRows = () => {
     const t = useT();
     const navigate = useNavigate();
+    const role = useAppStore(s => s.authUser?.role);
     const isCreator = useAppStore(s => hasCapability(s, 'creator'));
     const isStudent = useAppStore(s => hasCapability(s, 'campus'));
     const campusOn = useCampusOn();
@@ -173,8 +174,8 @@ const PathRows = () => {
         <>
             {!isCreator && <Row icon={Zap} title={t('Join as creator')} onClick={go('creator', '/creator')}>{t('Passes and paid work for posting about shows')}</Row>}
             {campusOn && !isStudent && <Row icon={GraduationCap} title={t('I’m a student')} onClick={go('campus', '/campus')}>{t('Student prices, and tasks that earn points')}</Row>}
-            {/* While developing: play the welcome film again. */}
-            {import.meta.env.DEV && <Row icon={Sparkles} title="Play the first visit again" onClick={() => { resetPaths(); navigate(appPath('/')); }}>Dev only: clears what was picked on this phone</Row>}
+            {/* The team, and anyone developing: play the welcome film again, as a first visit would see it. */}
+            {(import.meta.env.DEV || isAdminRole(role)) && <Row icon={Sparkles} title="Play the welcome film again" onClick={() => { resetPaths(); navigate(appPath('/')); }}>Team only. It needs the film switched on in Admin</Row>}
         </>
     );
 };

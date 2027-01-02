@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { visibleTabs } from '../src/app/modules.js';
-import { CARD_DAYS, cardsOpen, pathForPage, picksToAdopt, picksToSave, shownTabs, welcomeDue } from '../src/app/paths/paths.js';
+import { choiceCards, CARD_DAYS, cardsOpen, pathForPage, picksToAdopt, picksToSave, shownTabs, welcomeDue } from '../src/app/paths/paths.js';
 
 const labels = tabs => tabs.map(t => t.label);
 const nobody = () => visibleTabs(() => false);
@@ -74,5 +74,16 @@ describe('tabs by who you are', () => {
         expect(picksToAdopt({}, { campus: true })).toEqual(['campus']);
         expect(picksToAdopt({ campus: true }, { campus: true })).toEqual([]);
         expect(picksToAdopt({ creator: true }, {})).toEqual([]);
+    });
+
+    it('always offers creator and student, ticked for what someone already is', () => {
+        expect(choiceCards({})).toEqual([{ id: 'creator', held: false }, { id: 'campus', held: false }]);
+        // A creator still sees the student card, and the other way round.
+        expect(choiceCards({ isCreator: true })).toEqual([{ id: 'creator', held: true }, { id: 'campus', held: false }]);
+        expect(choiceCards({ isStudent: true })).toEqual([{ id: 'creator', held: false }, { id: 'campus', held: true }]);
+        // Both: nobody is left with the shows card alone.
+        expect(choiceCards({ isCreator: true, isStudent: true })).toEqual([{ id: 'creator', held: true }, { id: 'campus', held: true }]);
+        // Campus not launched: no student card at all.
+        expect(choiceCards({ isCreator: true, campus: false })).toEqual([{ id: 'creator', held: true }]);
     });
 });

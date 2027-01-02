@@ -10,7 +10,7 @@ import { useCapability } from '../../lib/store/appStore';
 import town from '../../assets/landing/stage/8.webp';
 import townAtNight from '../../assets/landing/stage/encore.webp';
 import logo from '../../assets/logo/newbi-logo.svg';
-import { PATHS, flyToTab, markPathsSeen, pickPath } from './paths';
+import { choiceCards, PATHS, flyToTab, markPathsSeen, pickPath } from './paths';
 import { markNew, offerTour } from '../../tour/store';
 
 /*
@@ -80,6 +80,11 @@ const CHOICES = {
     creator: { ...PATHS.creator, line: 'Get paid to post.' },
     campus: { ...PATHS.campus, line: 'Pay less for shows.' },
 };
+// The same two for someone who already is one: named plainly, ticked, and not theirs to untick.
+const HELD = {
+    creator: { label: 'Creator', line: 'You’re already one.' },
+    campus: { label: 'Student', line: 'You’re verified.' },
+};
 
 /* Ticked or not: a ring that fills green. */
 const Tick = ({ on }) => (
@@ -125,10 +130,11 @@ const LINE = 'text-[17px] leading-snug text-zinc-300';
 
 const Welcome = ({ campus = true }) => {
     const t = useT();
-    // Everyone sees the film once. A creator or a student isn't asked to add what they already have.
+    // Everyone sees the film once, and everyone sees both cards: what they already are is ticked.
     const isCreator = useCapability('creator');
     const isStudent = useCapability('campus');
-    const offer = { creator: !isCreator, campus: campus && !isStudent };
+    const cards = choiceCards({ isCreator, isStudent, campus });
+    const held = Object.fromEntries(cards.map(c => [c.id, c.held]));
     const scenes = useMemo(() => SCENES.filter(s => campus || s.id !== 'campus'), [campus]);
     const last = scenes.length - 1;
     const [at, setAt] = useState(0);
@@ -170,7 +176,7 @@ const Welcome = ({ campus = true }) => {
     // The camera dives in as the film lifts, then what they picked flies down into the bar, one after the other.
     const finish = () => {
         if (leaving) return;
-        const chosen = Object.keys(PATHS).filter(id => offer[id] && picked[id]).map(id => ({ id, from: refs[id].current?.getBoundingClientRect() }));
+        const chosen = cards.filter(c => !c.held && picked[c.id]).map(({ id }) => id).map(id => ({ id, from: refs[id].current?.getBoundingClientRect() }));
         setLeaving(true);
         setTimeout(() => {
             // Then the N. asks whether to show them around (guide/TourOffer.jsx), once the last tab has landed.
@@ -230,7 +236,7 @@ const Welcome = ({ campus = true }) => {
                                 />
                                 {/* The choice: the part of town they add lights up in the dark. */}
                                 {Object.entries(SPOT).map(([id, where]) => (
-                                    <div key={id} className={cn('absolute aspect-square w-[46%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500', picking && picked[id] ? 'opacity-100' : 'opacity-0')} style={{ ...where, background: 'radial-gradient(circle, rgba(57,255,20,0.42) 0%, rgba(57,255,20,0.14) 42%, transparent 68%)' }} />
+                                    <div key={id} className={cn('absolute aspect-square w-[46%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500', picking && (picked[id] || held[id]) ? 'opacity-100' : 'opacity-0')} style={{ ...where, background: 'radial-gradient(circle, rgba(57,255,20,0.42) 0%, rgba(57,255,20,0.14) 42%, transparent 68%)' }} />
                                 ))}
                             </div>
                         </motion.div>
@@ -326,12 +332,12 @@ const Welcome = ({ campus = true }) => {
                                     <div className="mt-5 space-y-2.5">
                                         {/* Shows: for everyone, so it is already ticked. */}
                                         <Choice label={t('I’m here for shows')} line={t('Concerts, festivals and guestlists.')} on delay={1.25} reduced={reduced} />
-                                        {(offer.creator || offer.campus) && (
-                                            <div className={cn('grid gap-2.5', offer.creator && offer.campus ? 'grid-cols-2' : 'grid-cols-1')}>
-                                                {offer.creator && <Choice ref={refs.creator} label={t(CHOICES.creator.label)} line={t(CHOICES.creator.line)} on={Boolean(picked.creator)} delay={1.4} reduced={reduced} onClick={toggle('creator')} />}
-                                                {offer.campus && <Choice ref={refs.campus} label={t(CHOICES.campus.label)} line={t(CHOICES.campus.line)} on={Boolean(picked.campus)} delay={1.5} reduced={reduced} onClick={toggle('campus')} />}
-                                            </div>
-                                        )}
+                                        <div className={cn('grid gap-2.5', cards.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+                                            {cards.map(({ id, held: mine }, n) => (mine
+                                                ? <Choice key={id} label={t(HELD[id].label)} line={t(HELD[id].line)} on delay={1.4 + n * 0.1} reduced={reduced} />
+                                                : <Choice key={id} ref={refs[id]} label={t(CHOICES[id].label)} line={t(CHOICES[id].line)} on={Boolean(picked[id])} delay={1.4 + n * 0.1} reduced={reduced} onClick={toggle(id)} />
+                                            ))}
+                                        </div>
                                     </div>
                                     <Rise reduced={reduced} delay={1.7} className="pt-6">
                                         <Button size="lg" className="w-full" onClick={finish}>{t('Let’s go')}</Button>

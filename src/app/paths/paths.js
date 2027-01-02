@@ -68,6 +68,17 @@ export const shownTabs = (tabs, picked = {}, activeId = null) => tabs.filter(({ 
 /* Starting to apply as a creator, or to verify as a student, is saying "that's me". */
 export const pathForPage = (path = '') => (/^\/creator\/apply(\/|$)/.test(path) ? 'creator' : /^\/campus\/verify(\/|$)/.test(path) ? 'campus' : null);
 
+/*
+ * The cards under "I'm here for shows" on the welcome film's last screen. Creator and student
+ * are always both there, so nobody is left looking at one card: what someone already is comes
+ * ticked and can't be unticked (`held`), and the other is theirs to add. Campus only when it
+ * can be seen at all.
+ */
+export const choiceCards = ({ isCreator = false, isStudent = false, campus = true } = {}) => [
+    { id: 'creator', held: Boolean(isCreator) },
+    campus && { id: 'campus', held: Boolean(isStudent) },
+].filter(Boolean);
+
 /* The two paths, in the words used everywhere they're offered. */
 export const PATHS = {
     creator: { id: 'creator', to: '/creator', label: 'Join as creator', tab: 'Creator', text: 'Passes and paid work for posting about shows.' },
