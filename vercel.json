@@ -3,6 +3,9 @@
         "api/og.js": {
             "includeFiles": "dist/app-shell.html"
         },
+        "api/creator-join.js": {
+            "includeFiles": "public/og/wa-*"
+        },
         "api/qr.js": {
             "includeFiles": "api/_lib/ticket-assets/**",
             "maxDuration": 20

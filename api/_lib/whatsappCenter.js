@@ -23,6 +23,9 @@
  *
  * Env: WHATSAPP_WABA_ID (the WhatsApp Business Account id, for the template list).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { nowIso } from './db.js';
 import { isWhatsAppConfigured, sendTemplate, toE164, imageHeaderFor, headerImageUrl, campaignImageOf } from './whatsapp.js';
 import { acquireSlot, joinPayload, submitToken, enqueueJob, kickWorker, runQueue } from './outreachQueue.js';
@@ -416,6 +419,25 @@ const handleLog = async (req, res, { db }) => {
     return send(res, 200, { success: true, rows });
 };
 
+/*
+ * The sample picture or PDF Meta reviews a template with (a path from scripts/submit-wa-templates.mjs, like
+ * public/og/wa-ticket-v1.jpg). Read from the function's own files: vercel.json ships public/og/wa-* with
+ * api/creator-join.js. Asking the site for it stopped working when Bot Protection went on (1 Jan 2027): our
+ * own server gets a 429 challenge page. The site is still tried last, in case a file wasn't shipped.
+ * → { bytes } or { error }
+ */
+const SAMPLE_ROOTS = [process.cwd(), fileURLToPath(new URL('../..', import.meta.url))];
+export const readSample = async (file, { roots = SAMPLE_ROOTS, fetchImpl = fetch } = {}) => {
+    const rel = String(file || '').replace(/^public\//, '');
+    if (!/^og\/[\w.-]+$/.test(rel)) return { error: 'That sample file isn’t one of ours.' };
+    for (const root of roots) {
+        try { return { bytes: fs.readFileSync(path.join(root, 'public', rel)) }; } catch { /* not here: try the next place */ }
+    }
+    const res = await fetchImpl(`${APP_ORIGIN}/${rel}`).catch(() => null);
+    if (res?.ok && !/text\/html/i.test(res.headers?.get?.('content-type') || '')) return { bytes: Buffer.from(await res.arrayBuffer()) };
+    return { error: `Couldn’t load the sample file ${rel.split('/').pop()}: it isn’t in the server’s files, and the site ${res ? `answered ${res.status}` : 'didn’t answer'}.` };
+};
+
 /* Submits one of our own templates (the list in scripts/submit-wa-templates.mjs) to Meta with the live
    token, for when WhatsApp Manager won't open. Already in Meta (any status) = nothing to do. */
 const handleSubmitTemplate = async (req, res) => {
@@ -434,10 +456,10 @@ const handleSubmitTemplate = async (req, res) => {
     if (t.header?.image || t.header?.document) {
         // The sample Meta reviews the template with: a picture, or a PDF for a document header.
         const file = (t.header.image || t.header.document).replace(/^public\//, '');
-        const img = await fetch(`${APP_ORIGIN}/${file}`);
-        if (!img.ok) return send(res, 502, { success: false, error: 'Couldn’t load the sample file.' });
+        const sample = await readSample(file);
+        if (!sample.bytes) return send(res, 502, { success: false, error: sample.error });
         try {
-            handle = await uploadHeaderSample(auth, { bytes: Buffer.from(await img.arrayBuffer()), type: /\.pdf$/i.test(file) ? 'application/pdf' : /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', fileName: file.split('/').pop() });
+            handle = await uploadHeaderSample(auth, { bytes: sample.bytes, type: /\.pdf$/i.test(file) ? 'application/pdf' : /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', fileName: file.split('/').pop() });
         } catch (err) { return send(res, 502, { success: false, error: err.message }); }
     }
     const out = await (await fetch(base, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payloadFor(t, handle)) })).json().catch(() => ({}));
