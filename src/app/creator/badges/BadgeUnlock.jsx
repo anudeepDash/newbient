@@ -7,6 +7,8 @@ import { useT } from '../../../i18n';
 import BadgeMedal from './BadgeMedal';
 import { Stage, TierChip } from './BadgeParts';
 import { readSeen, writeSeen } from './useBadges';
+import { useTour, useTourOffer } from '../../../tour/store';
+import { useTutorialOn } from '../../guide/tutorialOn';
 
 /*
  * The unlock moment: when the creator has badges this device hasn't
@@ -33,9 +35,14 @@ export const useFreshBadges = ({ uid, badges, ready }) => {
     const earnedKey = badges.filter(b => b.earned).map(b => b.id).join(',');
     const latest = useRef(badges);
     latest.current = badges;
+    // Never over a tour, or the N. asking about one: it waits, and comes after.
+    const tutorial = useTutorialOn();
+    const tour = useTour();
+    const offer = useTourOffer();
+    const touring = Boolean(tour || offer) && tutorial;
 
     useEffect(() => {
-        if (!uid || !ready || !earnedKey) return undefined;
+        if (touring || !uid || !ready || !earnedKey) return undefined;
         const timer = setTimeout(() => {
             const seen = readSeen(uid) || new Set();
             const earned = latest.current.filter(b => b.earned);
@@ -45,7 +52,7 @@ export const useFreshBadges = ({ uid, badges, ready }) => {
             setFresh(unseen);
         }, SETTLE_MS);
         return () => clearTimeout(timer);
-    }, [uid, ready, earnedKey]);
+    }, [uid, ready, earnedKey, touring]);
 
     const open = fresh.length > 0;
     useEffect(() => { if (open) confetti(); }, [open]);

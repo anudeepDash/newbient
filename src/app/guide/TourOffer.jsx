@@ -5,7 +5,7 @@ import { isScrollLocked } from '../../hooks/useBodyScrollLock';
 import { homeSpot } from '../../tour/find';
 import { GO, LINK } from '../../tour/look';
 import { Newbi, Sentence } from '../../tour/Newbi';
-import { dropOffer, markAsked, startTour, useTourOffer } from '../../tour/store';
+import { dropOffer, hush, markAsked, startTour, useTourOffer } from '../../tour/store';
 
 /*
  * The N. hops off the Ask Newbi button and asks whether to show them something: the way
@@ -29,14 +29,15 @@ const Offer = ({ offer }) => {
         return () => document.documentElement.classList.remove('nb-touring');
     }, []);
     useEffect(() => {
-        markAsked(offer.tour);
         const timer = setTimeout(() => setUp(true), 120);
+        // Asked, once it has been up long enough to be read: someone just passing through is asked next time.
+        const read = setTimeout(() => markAsked(offer.tour), 2500);
         const onResize = () => setHome(homeSpot());
         window.addEventListener('resize', onResize);
-        return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
+        return () => { clearTimeout(timer); clearTimeout(read); window.removeEventListener('resize', onResize); };
     }, [offer.tour]);
 
-    const no = () => { setUp(false); setLeaving(true); setTimeout(dropOffer, 520); };
+    const no = () => { markAsked(offer.tour); if (offer.tour === 'around') hush('home'); setUp(false); setLeaving(true); setTimeout(dropOffer, 520); };
     useEffect(() => {
         const onKey = (e) => { if (e.key === 'Escape') no(); };
         window.addEventListener('keydown', onKey);
@@ -73,14 +74,16 @@ const Offer = ({ offer }) => {
     );
 };
 
-/* Waits its moment (the film to lift, the page to settle), then asks; not over something that's open, nor on another page. */
+/* Waits its moment (the film to lift, the page to settle, anything open to be closed), then asks; not on another page. */
 const TourOffer = () => {
     const offer = useTourOffer();
     const { pathname } = useLocation();
     const [due, setDue] = useState(null);
     useEffect(() => {
         if (!offer) return undefined;
-        const timer = setTimeout(() => (isScrollLocked() ? dropOffer() : setDue(offer)), offer.wait || 0);
+        let timer;
+        const ask = () => { if (isScrollLocked()) timer = setTimeout(ask, 700); else setDue(offer); };
+        timer = setTimeout(ask, offer.wait || 0);
         return () => clearTimeout(timer);
     }, [offer]);
     useEffect(() => { if (offer && pathname !== offer.path) dropOffer(); }, [pathname, offer]);

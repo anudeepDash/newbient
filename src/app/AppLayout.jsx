@@ -162,7 +162,7 @@ const AppLayout = () => {
     // The film plays once for a person: this phone and their account keep each other told.
     usePathsSync();
     const welcomeOn = useWelcomeOn();
-    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), off: touring || !tutorial, filmOff: welcomeOn === false });
+    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), touring, off: touring || !tutorial, filmWaiting: welcomeOn !== false && !welcomed });
     const activeModule = moduleForPath(path);
     const activeId = activeModule?.id;
     const tabs = useMemo(

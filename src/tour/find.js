@@ -45,9 +45,10 @@ const findOne = (target) => {
     return null;
 };
 
-export const findTarget = (target) => {
+/* `firstOnly`: just the first of a list, while the page may still be loading it. */
+export const findTarget = (target, firstOnly = false) => {
     if (!target) return null;
-    for (const one of Array.isArray(target) ? target : [target]) {
+    for (const one of Array.isArray(target) ? target.slice(0, firstOnly ? 1 : undefined) : [target]) {
         const el = findOne(one);
         if (el) return el;
     }
@@ -60,6 +61,35 @@ export const isPinned = (el) => {
         if (window.getComputedStyle(at).position === 'fixed') return true;
     }
     return false;
+};
+
+const scrolls = (el, axis) => {
+    const style = window.getComputedStyle(el);
+    return /(auto|scroll)/.test(axis === 'x' ? style.overflowX : style.overflowY)
+        && (axis === 'x' ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1);
+};
+/* What scrolls it: the nearest list or sheet that does, the page, or null for something in a fixed bar. */
+export const scrollerOf = (el, axis = 'y') => {
+    for (let at = el.parentElement; at && at !== document.body && at !== document.documentElement; at = at.parentElement) {
+        if (scrolls(at, axis)) return at;
+        if (window.getComputedStyle(at).position === 'fixed') return null;
+    }
+    return axis === 'x' || isPinned(el) ? null : document.scrollingElement;
+};
+
+/* The part of the screen it can be seen in: under the page's header, or inside its sheet, above the sheet's own bar. */
+export const viewOf = (el, scroller) => {
+    const vh = window.innerHeight;
+    if (!scroller || scroller === document.scrollingElement) return { from: window.innerWidth < 1024 ? 72 : 80, to: vh - 20 };
+    const r = scroller.getBoundingClientRect();
+    const from = Math.max(r.top, 0) + 12;
+    let to = Math.min(r.bottom, vh) - 8;
+    const box = el.getBoundingClientRect();
+    const over = document.elementsFromPoint(Math.min(Math.max(box.left + box.width / 2, 1), window.innerWidth - 1), to - 6).find(x => !x.closest('[data-tour-layer]'));
+    for (let at = over; at && at !== scroller && !at.contains(el); at = at.parentElement) {
+        if (/^(sticky|fixed|absolute)$/.test(window.getComputedStyle(at).position) && !el.contains(at)) to = Math.min(to, at.getBoundingClientRect().top - 6);
+    }
+    return { from, to: Math.max(to, from + 60) };
 };
 
 /*

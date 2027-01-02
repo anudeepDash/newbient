@@ -12,6 +12,8 @@
 
 const SHEET = '[role="dialog"]:not([data-tour-layer] *)';
 const ASK = 'button.nb-ask';
+// A tab in the bar, lit along with what's on its page, so people see where to find it again.
+const TAB = (id) => `[data-tab="${id}"]`;
 const PASSES = 'section[aria-label="Your passes"]';
 const section = (text) => ({ text, on: 'h2', up: 'section' });
 const inSheet = (text, more) => ({ text, within: SHEET, ...more });
@@ -25,16 +27,25 @@ export const APP_TOURS = {
     around: {
         id: 'around', title: 'The way around',
         steps: [
-            { path: '/', target: ['[data-tour="home-lead"]', 'main h1'], title: 'Home is your *night.*', body: 'Your next ticket, anything waiting on you, and shows picked for you.' },
-            { path: '/explore', target: ['section[aria-label="Featured"]', ...SHOW_CARD, 'main h1'], title: 'Explore is every *show.*', body: 'Shows and guestlists near you. Book one, say you’re going, or bring a squad.' },
-            { tab: 'creator', path: '/creator', target: [...CAMPAIGN, 'main h1'], title: 'Creator is paid *work.*', body: 'Join a campaign, post about it, get your pass and get paid.' },
-            { tab: 'campus', path: '/campus', target: [{ text: 'Verify my college' }, 'section[aria-label="Your move"]', 'main h1'], title: 'Campus makes it *cheaper.*', body: 'Student prices, tasks that earn points, and certificates. Verify your college once.' },
-            { path: '/profile', target: [PASSES, 'main h1'], title: 'Your passes live in *You.*', body: 'Show the QR at the gate. Open it once and it works without signal too.' },
+            { also: TAB('home'), path: '/', target: ['[data-tour="home-lead"]', 'main h1'], title: 'Home is your *night.*', body: 'Your next ticket, anything waiting on you, and shows picked for you.' },
+            { also: TAB('explore'), path: '/explore', target: ['section[aria-label="Featured"]', ...SHOW_CARD, 'main h1'], title: 'Explore is every *show.*', body: 'Shows and guestlists near you. Book one, say you’re going, or bring a squad.' },
+            { tab: 'creator', also: TAB('creator'), path: '/creator', target: [...CAMPAIGN, 'main h1'], title: 'Creator is paid *work.*', body: 'Join a campaign, post about it, get your pass and get paid.' },
+            { tab: 'campus', also: TAB('campus'), path: '/campus', target: [{ text: 'Verify my college' }, 'section[aria-label="Your move"]', 'main h1'], title: 'Campus makes it *cheaper.*', body: 'Student prices, tasks that earn points, and certificates. Verify your college once.' },
+            { also: TAB('profile'), path: '/profile', target: [`${PASSES} a[href*="/p/"]`, PASSES, 'main h1'], title: 'Your passes live in *You.*', body: 'Show the QR at the gate. Open it once and it works without signal too.' },
             { target: '[data-tour="streak"]', optional: true, title: 'Tap the flame *daily.*', body: '+10 points a day, and 50 more every seventh day in a row.' },
             { target: 'header button[aria-label^="Notifications"]', title: 'The bell tells you *first.*', body: 'Tickets, campaigns and payouts, as they happen.' },
             { target: ASK, home: true, click: true, optional: true, go: 'Open it', title: 'And this is *me.*', body: 'I’m Ask Newbi. I’m on every page, right here. Tap me.' },
             { inside: true, needs: ASK, act: 'askDemo', target: `${SHEET} section[aria-live]`, optional: true, title: 'Ask like you’d *text a friend.*', body: 'I answer with the real thing: shows, trips and campaigns you can tap, book or save.' },
             { inside: true, needs: ASK, target: `${SHEET} form`, optional: true, title: 'Type it, or *say it.*', body: 'Try “hip-hop under 1000 this weekend”, “plan my Saturday” or “what’s waiting on me?”' },
+        ],
+    },
+    home: {
+        id: 'home', title: 'What’s on your Home',
+        steps: [
+            { path: '/', target: ['[data-tour="home-lead"]', 'main h1'], title: 'This is *up next.*', body: 'Your next ticket or task, on one big card. Nothing booked? It’s a show worth a look.' },
+            { target: 'section[aria-label="Your move"]', optional: true, title: 'Waiting on *you.*', body: 'A payment, a post, points to claim. Each card says what to do, and goes once it’s done.' },
+            { target: '[data-tour="home-week"]', optional: true, title: 'See your *week.*', body: 'Green is your plan, amber is a task due, and the number is how many shows. Tap a day.' },
+            { target: '[data-tour="home-foryou"] section', optional: true, title: 'Picked *for you.*', body: 'Shows that fit what you like. Tap Your picks to tell me, and these get better.' },
         ],
     },
     explore: {
@@ -73,7 +84,7 @@ export const APP_TOURS = {
         id: 'you', title: 'Your passes and settings',
         steps: [
             { path: '/profile', target: `${PASSES} a[href*="/p/"]`, click: true, optional: true, go: 'Open it', title: 'Open a *pass.*', body: 'Tap this one.' },
-            { inside: true, target: ['[data-tour="pass-qr"]', `${SHEET} h1`], optional: true, title: 'Show this at the *gate.*', body: 'That’s all they need. It’s saved on this phone now, so it opens with no signal.' },
+            { inside: true, whole: true, target: ['[data-tour="pass-qr"]', `${SHEET} h1`], optional: true, title: 'Show this at the *gate.*', body: 'That’s all they need. It’s saved on this phone now, so it opens with no signal.' },
             { path: '/profile', target: '[data-tour="you-details"]', optional: true, title: 'Keep these *right.*', body: 'Booking needs your name and a verified number. We ask once.' },
             { target: '[data-tour="you-settings"]', title: 'You’re in *charge.*', body: 'Light or dark, cookies, and a copy of your data or its deletion. We never sell it.' },
         ],
@@ -81,4 +92,4 @@ export const APP_TOURS = {
 };
 
 /* The guides a tab's first visit offers, by the tab's path. */
-export const TAB_GUIDES = { '/explore': 'explore', '/creator': 'creator', '/campus': 'campus', '/profile': 'you' };
+export const TAB_GUIDES = { '/': 'home', '/explore': 'explore', '/creator': 'creator', '/campus': 'campus', '/profile': 'you' };

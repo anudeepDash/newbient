@@ -266,7 +266,7 @@ const HomePage = () => {
             {isCreator && campaignsSection}
 
             {settled && cards(t('Featured'), featuredRow, appPath('/explore'))}
-            <div className="space-y-2 empty:hidden">
+            <div data-tour="home-foryou" className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
                 {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}
             </div>

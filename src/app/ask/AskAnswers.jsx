@@ -476,6 +476,7 @@ const How = ({ topic, data, onAsk }) => {
 /* The live guides (src/tour), started from the chat: it closes, and the N. goes and shows them. No AI. */
 const GUIDE = {
     around: { lead: 'Sure,', word: 'follow me.', text: 'I’ll take you round the whole app. It’s quick.' },
+    home: { lead: 'Home,', word: 'bit by bit.', text: 'I’ll show you what each part is for.' },
     explore: { lead: 'Booking is', word: 'easy.', text: 'I’ll open a real show and point at what to tap.' },
     creator: { lead: 'Let’s get you', word: 'picked.', text: 'I’ll open a campaign and show you what it asks for.' },
     campus: { lead: 'Campus,', word: 'this way.', text: 'I’ll show you how to verify and what you get for it.' },

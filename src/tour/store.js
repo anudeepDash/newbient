@@ -37,7 +37,6 @@ const setRunning = (next) => {
  * answer (owner, 2027-01-02: "make sure this doesn't show up again without people asking");
  * after that the tours are on You and in Ask Newbi.
  */
-const NEW = 'nb-tour-new';
 const ASKED = 'nb-tour-asked';
 let offer = null;
 export const offerTour = (next) => { offer = next; tell(); };
@@ -46,12 +45,13 @@ export const useTourOffer = () => useSyncExternalStore(subscribe, () => offer, (
 
 const keep = (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* private mode: it just isn't remembered */ } };
 const kept = (key) => { try { return window.localStorage.getItem(key); } catch { return null; } };
-/* They met Newbi through the welcome film on this phone: new, so the tabs' guides are offered. */
-export const markNew = () => keep(NEW, '1');
 /* What has been offered or started already, here or (guide/useTabGuide.js) on another phone of theirs. */
 export const askedIds = () => (kept(ASKED) || '').split(',').filter(Boolean);
-/* Whether to offer a guide: once each, and not one they've finished. To someone new, or to `anyone` while there's no film to meet Newbi in. */
-export const canOffer = (id, anyone = false) => (anyone || kept(NEW) === '1') && !askedIds().includes(id) && !readSeen().has(id);
+/* Not now, and not until they next open the app: someone who just said no to the way around isn't asked about Home minutes later. */
+const hushed = new Set();
+export const hush = (id) => { hushed.add(id); };
+/* Offered already, or finished: not offered again. */
+export const isOffered = (id) => askedIds().includes(id) || readSeen().has(id) || hushed.has(id);
 export const markAsked = (...ids) => {
     const all = [...new Set([...askedIds(), ...ids])];
     if (all.length === askedIds().length) return;

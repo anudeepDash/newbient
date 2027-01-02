@@ -149,6 +149,7 @@ export const readPeople = (text) => {
  * me" and "the Arijit tour" are searches, so a bare "tour" or "around" isn't enough.
  */
 const GUIDE_TOPICS = [
+    ['home', /\b(home ?(page|screen|tab)|your move)\b/],
     ['creator', /\b(campaigns?|creators?|deliverables?|collabs?|paid work|brand work)\b/],
     ['campus', /\b(campus|students?|college|student (price|id)|certificates?|ambassador)\b/],
     ['you', /\b(qr|gate|settings?|my (pass|passes|ticket|tickets)|dark mode|delete my)\b/],

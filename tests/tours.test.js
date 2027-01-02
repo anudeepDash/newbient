@@ -6,6 +6,7 @@ import { CLIENT_TOURS } from '../src/tour/tours/client.js';
 import { appRoutes } from '../src/app/modules.js';
 import { ADMIN_NAV_GROUPS } from '../src/constants/adminNavigation.js';
 import { toursToAdopt, toursToSave } from '../src/tour/store.js';
+import { GUIDES, guideFor } from '../src/app/guide/tabGuides.js';
 
 /*
  * The live tours are plain data (src/tour/tours). These checks keep them few and short, and
@@ -36,14 +37,14 @@ describe('asking Ask Newbi for a guide', () => {
         for (const q of ['show me around', 'how do I apply to a campaign?']) expect(readAsk(q, { guides: false }).about, q).not.toBe('guide');
     });
     it('only leads to guides that exist', () => {
-        for (const q of ['show me around', 'how do I apply to a campaign', 'how does campus work', 'how to book', 'how do i show my qr']) expect(APP_TOURS[guideIn(q)], q).toBeTruthy();
+        for (const q of ['show me around', 'how do I apply to a campaign', 'how does campus work', 'how to book', 'how do i show my qr', 'how does the home page work']) expect(APP_TOURS[guideIn(q)], q).toBeTruthy();
     });
 });
 
 describe('the live tours', () => {
     it('are few in the app: the way around and one for each tab', () => {
-        expect(Object.keys(APP_TOURS)).toEqual(['around', 'explore', 'creator', 'campus', 'you']);
-        expect(Object.values(TAB_GUIDES).sort()).toEqual(['campus', 'creator', 'explore', 'you']);
+        expect(Object.keys(APP_TOURS)).toEqual(['around', 'home', 'explore', 'creator', 'campus', 'you']);
+        expect(Object.values(TAB_GUIDES).sort()).toEqual(['campus', 'creator', 'explore', 'home', 'you']);
         expect(APP_TOURS.around.steps.length).toBeLessThanOrEqual(10);
         for (const id of Object.values(TAB_GUIDES)) expect(APP_TOURS[id].steps.length, id).toBeLessThanOrEqual(7);
     });
@@ -93,5 +94,26 @@ describe('a tour is offered once to a person, not once a phone', () => {
         expect(toursToSave(['around', 'you'], { around: true })).toEqual(['you']);
         expect(toursToAdopt([], undefined)).toEqual([]);
         expect(toursToSave([], undefined)).toEqual([]);
+    });
+});
+
+describe('a tab offers its guide the first time anyone opens it', () => {
+    it('asks everyone, creators and students included, once', () => {
+        for (const path of Object.keys(GUIDES)) {
+            expect(APP_TOURS[GUIDES[path].tour], path).toBeTruthy();
+            for (const inside of [true, false]) expect(guideFor({ path, signedIn: true, isIn: () => inside })?.tour, path).toBe(GUIDES[path].tour);
+            expect(guideFor({ path, signedIn: true, done: id => id === GUIDES[path].tour || id === 'home' }), path).toBe(null);
+        }
+        expect(guideFor({ path: '/creator', signedIn: true, isIn: () => true }).body).toMatch(/your work/);
+    });
+    it('offers Home’s own guide once the way around has been offered', () => {
+        expect(guideFor({ path: '/' }).tour).toBe('around');
+        expect(guideFor({ path: '/', done: id => id === 'around' }).tour).toBe('home');
+    });
+    it('leaves Home to the welcome film until it has played, and You to people signed in', () => {
+        expect(guideFor({ path: '/', filmWaiting: true })).toBe(null);
+        expect(guideFor({ path: '/explore', filmWaiting: true })?.tour).toBe('explore');
+        expect(guideFor({ path: '/profile', signedIn: false })).toBe(null);
+        expect(guideFor({ path: '/shows/x', signedIn: true })).toBe(null);
     });
 });

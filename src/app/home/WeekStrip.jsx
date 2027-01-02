@@ -19,7 +19,7 @@ const WeekStrip = ({ days, city, loading = false }) => {
     if (!loading && !days.some(d => d.mine || d.due || d.count)) return null;
     const sheet = { backgroundLocation: from };
     return (
-        <section className="space-y-3">
+        <section data-tour="home-week" className="space-y-3">
             <SectionHeader title={days.some(d => d.mine || d.due) ? t('Your week') : city ? t('This week in {city}', { city }) : t('This week')} />
             <ol className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
                 {days.map((d, i) => {

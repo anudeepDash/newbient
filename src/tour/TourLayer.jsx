@@ -5,7 +5,8 @@ import X from '../icons/x';
 import ChevronRight from '../icons/chevron-right';
 import Sticker from '../components/brand/Sticker';
 import { cn } from '../lib/utils';
-import { findTarget, homeSpot, isPinned } from './find';
+import { findTarget, homeSpot, scrollerOf, viewOf } from './find';
+import { N, bubbleWidth, clamp, frameOf, perchOf, scrollFor } from './frame';
 import { Newbi, Sentence } from './Newbi';
 import { GO, LINK } from './look';
 import { markTourSeen, startTour, stepTour, stopTour, useTour } from './store';
@@ -32,6 +33,8 @@ import './tour.css';
  * A step: { path, target, title, body, click, go, inside, optional, missing }
  *   path      the page it's on; the film cuts there when the scene starts
  *   target    what to light up (find.js); none, or nothing found, and the N. talks from mid-screen
+ *   also      a second thing to light with it: the tab this page is under, in its bar
+ *   whole     never lit in part (a QR code), even if the bubble has to sit over it
  *   click     a scene you do: the lit thing takes your tap, and that moves the film on
  *   go        the words on the button that does it for you ("Open it")
  *   inside    true while the scene is inside a sheet a tap opened: leaving it closes the sheet
@@ -43,8 +46,6 @@ import './tour.css';
  *   anything else `keeps(step)` decides (tabs someone doesn't have): left out, and not counted
  */
 
-const PAD = 8;
-const N = 52; // the N. while it travels
 const GLIDE_MS = 720;
 const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'; // a camera move: slow out, slow in
 // The N.'s flight. Across and down are eased differently, so it leaves on a curve: it dips,
@@ -59,7 +60,6 @@ const HOME_MS = 1180; // the way home: up over the app, two turns, and down into
 const TRAIL = [[45, 0.62, 0.9], [90, 0.52, 0.7], [140, 0.43, 0.52], [195, 0.34, 0.36], [255, 0.26, 0.22], [320, 0.19, 0.12]];
 
 const still = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), Math.max(lo, hi));
 
 /* A line said a few letters at a time; a tap on it says the rest at once. */
 const useSpoken = (text, on) => {
@@ -74,32 +74,34 @@ const useSpoken = (text, on) => {
     return [text.slice(0, n), n < text.length, () => setN(text.length)];
 };
 
-/* Scrolls so the thing is clear of the bars and of where the N. will talk. */
-const bring = (el) => {
-    const side = el.getBoundingClientRect();
-    if (side.left < 8 || side.right > window.innerWidth - 8) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
-    const box = el.getBoundingClientRect();
-    const smooth = still() ? 'auto' : 'smooth';
-    if (isPinned(el)) {
-        // In a bar there's nothing to scroll; in a sheet, scroll the sheet when it's out of sight.
-        // Something taller than there's room for starts at its top.
-        const tall = box.height > window.innerHeight * 0.45;
-        if (box.top < 64 || box.bottom > window.innerHeight - 64) {
-            const was = el.style.scrollMarginTop;
-            if (tall) el.style.scrollMarginTop = '76px';
-            el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: smooth });
-            if (tall) setTimeout(() => { el.style.scrollMarginTop = was; }, 900);
-        }
-        return;
-    }
-    const top = 96;
-    const bottom = window.innerHeight - 280;
-    if (box.top >= top && box.bottom <= bottom) return;
-    const before = el.style.scrollMarginTop;
-    el.style.scrollMarginTop = '108px';
-    el.scrollIntoView({ block: box.height > Math.min(260, bottom - top) ? 'start' : 'center', behavior: smooth });
-    setTimeout(() => { el.style.scrollMarginTop = before; }, 900);
+/* A rounded box as a path, for cutting a lit thing out of the dark. Always the same shape of path, so one glides into the next. */
+const boxPath = ({ x, y, w, h, round }) => {
+    const r = Math.max(0.01, Math.min(round, w / 2, h / 2));
+    return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
 };
+
+/* A card in a row that scrolls sideways, brought to the middle of it. At once: it's still in the dark. */
+const centreAcross = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.left >= 8 && r.right <= window.innerWidth - 8) return;
+    const row = scrollerOf(el, 'x');
+    if (row) row.scrollTo({ left: row.scrollLeft + r.left + r.width / 2 - (row.getBoundingClientRect().left + row.clientWidth / 2), behavior: 'instant' });
+};
+/* The page's half of a camera move: the same time and easing as the light's (EASE), so they arrive together. Returns its stop. */
+const pan = (scroller, by, done) => {
+    const from = scroller.scrollTop;
+    const began = performance.now();
+    let frame = 0;
+    const step = (now) => {
+        const t = Math.min(1, Math.max(0, now - began) / GLIDE_MS);
+        scroller.scrollTo({ top: from + by * (t < 0.5 ? 4 * t ** 3 : 1 - ((2 - 2 * t) ** 3) / 2), behavior: 'instant' });
+        if (t < 1) frame = requestAnimationFrame(step); else done();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+};
+const boxOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+const near = (a, b) => (!a || !b ? !a === !b : ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) < 1.5));
 
 const sendEscape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
@@ -125,7 +127,10 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
 
     // 'launch' (the N. winds up on its button), 'play', 'wrap' (the closing card), 'home' (the N. flying back)
     const [phase, setPhase] = useState(at.i === 0 ? 'launch' : 'play');
-    const [box, setBox] = useState(null); // where the target is: { x, y, w, h, round }
+    // The framing of the scene: what's lit, the tab lit with it, and the bubble's height it was worked out for.
+    // It stays as it was until the next scene is ready, so nothing moves twice.
+    const [shot, setShot] = useState({ box: null, tab: null, round: 0, bubbleH: 210, home: false });
+    const { box } = shot;
     const [arrived, setArrived] = useState(false); // the N. has landed and may speak
     const [cut, setCut] = useState(false); // black, while the page changes under it
     const [glide, setGlide] = useState(true);
@@ -133,8 +138,8 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
     const [turns, setTurns] = useState(0); // one turn for every flight
     const [arc, setArc] = useState(0);
     const [gathering, setGathering] = useState(false); // the N. pulling its bubble in, about to go home
-    const [keepBox, setKeepBox] = useState(null); // where the tours are kept, lit at the end
-    const [spot, setSpot] = useState(null); // where the bubble sits: { x, y, below }
+    const [keepBox, setKeepBox] = useState(undefined); // where the tours are kept, lit at the end; undefined until looked for, null without one
+    const [wrapH, setWrapH] = useState(230); // the closing card's height
     // Where the N. lives, looked up again when it's needed: the button is redrawn as pages change.
     const [home, setHome] = useState(homeSpot);
     const targetRef = useRef(null);
@@ -144,7 +149,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
     const fresh = useRef(true); // the page may still be loading round the first scene
     const live = useRef({});
     const playing = phase === 'play';
-    live.current = { step, at, i, playing, here: fromPath(location.pathname) };
+    live.current = { step, at, i, playing, cut, here: fromPath(location.pathname) };
     const wrapped = phase === 'wrap';
 
     // The real button steps aside while its N. is out (tour.css hides it; find.js can still point at its place).
@@ -179,75 +184,123 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tour.id, i]);
 
-    // Find the scene's target and follow it as the page moves.
+    // The page holds still while the film plays: it's the camera that moves it.
+    const filming = phase !== 'home';
+    useEffect(() => {
+        if (!filming) return undefined;
+        const hold = (e) => { if (e.cancelable) e.preventDefault(); };
+        document.addEventListener('wheel', hold, { passive: false });
+        document.addEventListener('touchmove', hold, { passive: false });
+        return () => { document.removeEventListener('wheel', hold); document.removeEventListener('touchmove', hold); };
+    }, [filming]);
+
+    // Find the scene's target, wait until it has stopped moving (a page loading, a sheet sliding up), then
+    // work out the framing once and go there: the light, the bubble and the page in one move.
     useEffect(() => {
         if (at.i >= total) return undefined;
         let alive = true;
         let frame = 0;
         let n = 0;
         let el = null;
-        let brought = false;
+        let tabEl = null;
         let landed = false;
+        let last = null; // where things were a frame ago, and since when
+        let still0 = performance.now();
+        let planned = null; // where the framing expects them
+        let panning = null;
+        let takes = 0;
+        let gliding = 0;
         const began = performance.now();
         // How long a part may take to turn up: a page to load, a sheet to open, or it's there already.
         const first = live.current.step;
-        const patience = first.act ? 3600 : (first.path != null && live.current.here !== first.path) || fresh.current ? 2800 : first.inside ? 1500 : 700;
+        const loading = (first.path != null && live.current.here !== first.path) || fresh.current;
+        const patience = first.act ? 3600 : loading ? 2800 : first.inside ? 1500 : 700;
         fresh.current = false;
         targetRef.current = null;
         setArrived(false);
-        setGlide(true);
+        const settle = () => {
+            setGlide(true);
+            clearTimeout(gliding);
+            gliding = setTimeout(() => { if (alive) setGlide(false); }, still() ? 0 : FLY_MS + 40);
+        };
         // The N. takes off for this scene (only once the film is playing), and may speak when it lands.
         const land = () => {
-            if (landed || !live.current.playing) return;
+            setCut(false);
+            settle();
+            if (landed) return;
             landed = true;
-            setGlide(true);
             setAloft(true);
             setTurns(t => t + 1);
             // It speaks as it touches down; the flight is let finish before things stop gliding.
             setTimeout(() => { if (alive) setArrived(true); }, still() ? 0 : FLY_MS - 150);
-            setTimeout(() => { if (alive) setGlide(false); }, still() ? 0 : FLY_MS + 40);
+        };
+        const shoot = (now) => {
+            takes += 1;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const bubbleH = bubbleRef.current?.offsetHeight || 210;
+            const tab = tabEl ? boxOf(tabEl) : null;
+            let here = el ? boxOf(el) : null;
+            const scroller = el && !now.home ? scrollerOf(el) : null;
+            if (scroller) {
+                const want = scrollFor({ box: here, tab, vw, vh, bubbleH, ...viewOf(el, scroller) });
+                const by = clamp(want, -scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+                if (Math.abs(by) > 2) {
+                    here = { ...here, y: here.y - by };
+                    // While it's black nobody sees the page move, so it's simply there.
+                    if (still() || live.current.cut) scroller.scrollTo({ top: scroller.scrollTop + by, behavior: 'instant' });
+                    else panning = pan(scroller, by, () => { panning = null; last = null; });
+                }
+            }
+            planned = { box: here, tab, vw, vh };
+            if (now.home) setHome(homeSpot());
+            const round = el ? Math.min(28, (parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 10) + 8) : 0;
+            setShot({ box: here, tab, round, bubbleH, home: Boolean(now.home && here) });
+            land();
         };
         const tick = () => {
             if (!alive) return;
-            const { step: now, at: from } = live.current;
-            if (n % 10 === 0 || (el && !el.isConnected)) {
-                // Not until we're on its page: the last one may have something that looks the same.
-                const arrivedAt = now.path == null || live.current.here === now.path || performance.now() - began > 1500;
-                const found = arrivedAt ? findTarget(now.target) : null;
-                if (found !== el) { el = found; targetRef.current = el; brought = false; }
+            const { step: now, at: from, playing: on } = live.current;
+            const time = performance.now();
+            const waited = time - began;
+            if (!panning) {
+                // Once it's lit it stays the one, unless the page takes it away.
+                if ((!el && n % 6 === 0) || (el && !el.isConnected)) {
+                    // Not until we're on its page: the last one may have something that looks the same.
+                    const onPage = now.path == null || live.current.here === now.path || waited > 1500;
+                    // And while the page loads, hold out a moment for the one we'd rather show.
+                    el = onPage ? findTarget(now.target, loading && waited < 1000) : null;
+                    targetRef.current = el;
+                    if (el) centreAcross(el);
+                }
+                if (now.also && (!tabEl || !tabEl.isConnected) && n % 6 === 0) tabEl = findTarget(now.also);
+                const at0 = { box: el ? boxOf(el) : null, tab: tabEl ? boxOf(tabEl) : null };
+                if (!last || !near(at0.box, last.box) || !near(at0.tab, last.tab)) { last = at0; still0 = time; }
+                const calm = time - still0 > 160;
+                if (on && bubbleRef.current) {
+                    if (el) {
+                        const moved = planned && (!near(at0.box, planned.box) || !near(at0.tab, planned.tab) || planned.vw !== window.innerWidth || planned.vh !== window.innerHeight);
+                        if (!landed ? waited > 200 && (calm || waited > 2200) : moved && calm && takes < 8) shoot(now);
+                    } else if (!now.target) {
+                        if (!landed && waited > 300) shoot(now);
+                    } else if (!landed && waited > patience) {
+                        // Not on this page for this person: pass it over the way they were going, or say so.
+                        if (now.optional) { stepTour(from.dir < 0 && live.current.i > 0 ? -1 : 1); return; }
+                        shoot(now);
+                    }
+                }
             }
             n += 1;
-            const waited = performance.now() - began;
-            if (el) {
-                // A moment for the page to settle (a route change, a sheet sliding up) before moving to it.
-                if (!brought && waited > 260) { brought = true; bring(el); }
-                const r = el.getBoundingClientRect();
-                if (now.home) setHome(h => (Math.abs(h.x - r.left) < 0.5 && Math.abs(h.y - r.top) < 0.5 ? h : homeSpot()));
-                const round = Math.min(28, (parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 10) + PAD);
-                if (waited > 260) {
-                    setBox(b => (b && Math.abs(b.x - r.left) < 0.5 && Math.abs(b.y - r.top) < 0.5 && Math.abs(b.w - r.width) < 0.5 && Math.abs(b.h - r.height) < 0.5 ? b : { x: r.left, y: r.top, w: r.width, h: r.height, round }));
-                    setCut(false);
-                    land();
-                }
-            } else {
-                if (waited > 200) setBox(b => (b ? null : b));
-                if (!now.target) { if (waited > 300) { setCut(false); land(); } }
-                else if (waited > patience) {
-                    // Not on this page for this person: pass it over the way they were going, or say so.
-                    if (now.optional) { stepTour(from.dir < 0 && live.current.i > 0 ? -1 : 1); return; }
-                    setCut(false);
-                    land();
-                }
-            }
             frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
-        return () => { alive = false; cancelAnimationFrame(frame); };
+        return () => { alive = false; cancelAnimationFrame(frame); clearTimeout(gliding); panning?.(); };
     }, [tour.id, i, at.i, total]);
 
     // The end: light up where the tours are kept, so the last thing they see is where to find this again.
     useEffect(() => {
-        if (!wrapped || !keep?.target) return undefined;
+        if (!wrapped) return undefined;
+        if (!keep?.target) { setKeepBox(null); return undefined; }
         let frame = 0;
         const follow = () => {
             const el = findTarget(keep.target);
@@ -287,7 +340,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
         setPhase('wrap');
     }, [at.i, total, phase, tour.id, step, tidy]);
     const onward = useCallback(() => {
-        if (last) { markTourSeen(tour.id); setBox(null); setGlide(true); setTurns(t => t + 1); setPhase('wrap'); } else stepTour(1);
+        if (last) { markTourSeen(tour.id); setGlide(true); setTurns(t => t + 1); setPhase('wrap'); } else stepTour(1);
     }, [last, tour.id]);
     const goNext = useCallback(() => {
         if (!playing || gathering) return;
@@ -348,56 +401,43 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const homing = phase === 'home';
-    const atHome = Boolean(playing && step.home && box);
+    const atHome = playing && shot.home;
+    const bubbleW = bubbleWidth(vw);
+    const bubbleH = wrapped ? wrapH : shot.bubbleH;
     // At home, room for the "Ask" bubble on the button's shoulder too.
-    const spotBox = playing ? (atHome ? { x: box.x - 24, y: box.y - 16, w: box.w + 24, h: box.h + 16, round: 30 } : box) : wrapped ? keepBox : null;
+    // The closing card: the light stays on the last thing until it can go straight to where the tours are kept.
+    const closing = wrapped && keepBox === undefined;
+    const spotBox = wrapped ? (closing ? box : keepBox) : !playing ? null : atHome ? { x: box.x - 24, y: box.y - 16, w: box.w + 24, h: box.h + 16 } : box;
     const lit = Boolean(spotBox);
+    const tab = playing && aloft && shot.tab ? { x: shot.tab.x - 3, y: shot.tab.y - 3, w: shot.tab.w + 6, h: shot.tab.h + 6, round: 99 } : null;
+    const { hole: framed, spot } = frameOf({ box: spotBox, tab, vw, vh, bubbleH, whole: step.whole });
+    useLayoutEffect(() => { if (wrapped && bubbleRef.current) setWrapH(bubbleRef.current.offsetHeight); }, [wrapped]);
 
-    // The lit area: the target with a little room, kept on screen. With no target it closes to nothing, mid-screen.
-    const hole = lit ? (() => {
-        const x = clamp(spotBox.x - PAD, 4, vw - 12);
-        const y = clamp(spotBox.y - PAD, 4, vh - 12);
-        // Of something that runs off the screen, the top: the N. talks under it.
-        if (spotBox.h > vh * 0.62) return { x, y, w: Math.max(0, Math.min(spotBox.x + spotBox.w + PAD, vw - 4) - x), h: Math.min(vh * 0.46, spotBox.y + spotBox.h + PAD - y), round: spotBox.round };
-        return { x, y, w: Math.max(0, Math.min(spotBox.x + spotBox.w + PAD, vw - 4) - x), h: Math.max(0, Math.min(spotBox.y + spotBox.h + PAD, vh - 4) - y), round: spotBox.round };
+    // The lit area. With no target it closes to nothing, mid-screen.
+    const hole = framed ? { ...framed, round: atHome ? 30 : wrapped && !closing ? 28 : shot.round }
     // Going home, the light closes to a circle round the button, and the N. drops into it.
-    })() : homing ? { x: home.x - 6, y: home.y - 6, w: home.size + 12, h: home.size + 12, round: home.size }
-    // Until the N. has left its button the light is shut there, so it opens out from the button as the N. goes.
-        : aloft ? { x: vw / 2, y: vh * 0.42, w: 0, h: 0, round: 0 } : { x: home.x + home.size / 2, y: home.y + home.size / 2, w: 0, h: 0, round: 0 };
+        : homing ? { x: home.x - 6, y: home.y - 6, w: home.size + 12, h: home.size + 12, round: home.size }
+        // Until the N. has left its button the light is shut there, so it opens out from the button as the N. goes.
+            : aloft ? { x: vw / 2, y: vh * 0.42, w: 0, h: 0, round: 0 } : { x: home.x + home.size / 2, y: home.y + home.size / 2, w: 0, h: 0, round: 0 };
+    // The tab's own cut. Without one it shrinks away where it was.
+    const lastTab = useRef({ x: vw / 2, y: 0, w: 0, h: 0, round: 0 });
+    if (tab) lastTab.current = { x: tab.x + tab.w / 2, y: tab.y + tab.h / 2, w: 0, h: 0, round: 0 };
 
-    // Where the N. lands and talks from: under the lit thing when there's room, else over it.
-    const bubbleW = Math.min(vw - 24, 430);
-    useLayoutEffect(() => {
-        const bubbleH = bubbleRef.current?.offsetHeight || 210;
-        const need = bubbleH + N * 0.55 + 18;
-        let to;
-        if (!lit) to = { x: (vw - bubbleW) / 2, y: clamp(vh * 0.42 - bubbleH / 2, 70, vh - bubbleH - 40), below: true };
-        else {
-            const x = clamp(hole.x + Math.min(hole.w / 2, 60) - 40, 12, vw - bubbleW - 12);
-            if (vh - (hole.y + hole.h) >= need + 24) to = { x, y: hole.y + hole.h + N * 0.55 + 8, below: true };
-            else if (hole.y >= need + 24) to = { x, y: hole.y - N * 0.55 - 8 - bubbleH, below: false };
-            // A thing that fills the screen: talk from its lower edge.
-            else to = { x, y: vh - bubbleH - 34, below: true };
-        }
-        setSpot(p => (p && Math.abs(p.x - to.x) < 0.5 && Math.abs(p.y - to.y) < 0.5 && p.below === to.below ? p : to));
-    }, [lit, hole.x, hole.y, hole.w, hole.h, vw, vh, bubbleW, arrived, i, phase]);
-
-    // The N. rides on the bubble's corner, the one nearest the lit thing. Until it takes off, and once it
-    // heads home, it's on its button (measured from its middle, so it can turn and swell in place).
+    // Until it takes off, and once it heads home, the N. is on its button (measured from its middle, so it can turn and swell in place).
     const away = phase === 'launch' || phase === 'home';
-    const grounded = away || !aloft || !spot || atHome;
-    const homeAt = { x: home.x + (home.size - N) / 2, y: home.y + (home.size - N) / 2, scale: home.size / N };
-    // It sits on the bubble's edge right by the lit thing, so on a row of tabs it moves from one to the next.
+    const grounded = away || !aloft || atHome;
     const nb = grounded
-        ? homeAt
-        : { x: lit ? clamp(hole.x + hole.w / 2 - N / 2, spot.x + 10, spot.x + bubbleW - N - 10) : spot.x + 14, y: spot.below ? spot.y - N * 0.55 : spot.y + (bubbleRef.current?.offsetHeight || 210) - N * 0.45, scale: 1 };
+        ? { x: home.x + (home.size - N) / 2, y: home.y + (home.size - N) / 2, scale: home.size / N }
+        : { ...perchOf({ hole: framed, spot, vw, bubbleH }), scale: 1 };
     const fly = (glide || away) && !still();
 
     const [said, speaking, sayAll] = useSpoken(step.body, arrived && playing);
-    const move = glide && !still() ? `transform ${GLIDE_MS}ms ${EASE}, width ${GLIDE_MS}ms ${EASE}, height ${GLIDE_MS}ms ${EASE}, border-radius ${GLIDE_MS}ms ${EASE}` : 'none';
+    // Place and size on the same clock: moved by `transform`, the browser runs the place apart from the size and the two shake.
+    const lightMove = glide && !still() ? ['left', 'top', 'width', 'height', 'border-radius', 'clip-path'].map(k => `${k} ${GLIDE_MS}ms ${EASE}`).join(', ') : 'none';
+    const at4 = ({ x, y, w, h }) => ({ left: x, top: y, width: w, height: h });
     // The letterbox steps aside for a thing that sits under it (a top bar, the tabs).
-    const barTop = phase !== 'home' && !(lit && hole.y < 40);
-    const barBottom = phase !== 'home' && !(lit && hole.y + hole.h > vh - 40);
+    const barTop = phase !== 'home' && !(lit && hole.y < 40) && !(tab && tab.y < 60);
+    const barBottom = phase !== 'home' && !(lit && hole.y + hole.h > vh - 40) && !(tab && tab.y + tab.h > vh - 60);
     const free = lit && step.click && arrived; // your tap goes through to the lit thing
 
     return createPortal(
@@ -412,15 +452,16 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
                 </>
             ) : <div className="pointer-events-auto absolute inset-0" />}
 
-            {/* The dark, with the lit thing cut out of it. It glides from one to the next. */}
-            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${hole.x}px, ${hole.y}px, 0)`, width: hole.w, height: hole.h, borderRadius: hole.round, boxShadow: '0 0 0 200vmax rgba(3, 4, 6, 0.8)', transition: homing && !still() ? `${move}, opacity 380ms ease-out ${HOME_MS}ms` : move }}>
+            {/* The dark, with the lit thing and its tab cut out of it. They glide from one scene to the next. */}
+            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%), rgba(3, 4, 6, 0.8)', clipPath: `path(evenodd, "M0 0H${vw}V${vh}H0Z${boxPath(hole)}${boxPath(tab || lastTab.current)}")`, transition: homing && !still() ? `${lightMove}, opacity 380ms ease-out ${HOME_MS}ms` : lightMove }} />
+            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute" style={{ ...at4(hole), borderRadius: hole.round, transition: homing && !still() ? `${lightMove}, opacity 380ms ease-out ${HOME_MS}ms` : lightMove }}>
                 {(lit || homing) && <i className="absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_2px_#39FF14,0_0_34px_2px_rgba(57,255,20,0.45)]" />}
-                {lit && arrived && step.click && <i key={i} className="nb-tour-ring absolute -inset-1 rounded-[inherit] border-2 border-neon-green" />}
+                {lit && arrived && step.click && playing && <i key={i} className="nb-tour-ring absolute -inset-1 rounded-[inherit] border-2 border-neon-green" />}
             </div>
-            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
+            {tab && <i aria-hidden="true" data-tour-tab className="nb-tour-fade pointer-events-none absolute rounded-full shadow-[inset_0_0_0_2px_#39FF14,0_0_22px_1px_rgba(57,255,20,0.45)]" style={{ ...at4(tab), transition: lightMove }} />}
 
             {/* A cut: black while the page changes, and behind the opening and closing cards. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut ? 1 : wrapped && !keepBox ? 0.86 : 0 }} />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut ? 1 : wrapped && keepBox === null ? 0.86 : 0 }} />
 
             {/* Letterbox. */}
             <div aria-hidden="true" className="nb-tour-bar absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+1.5rem)] bg-black lg:h-14" style={{ transform: `translate3d(0, ${barTop ? 0 : -110}%, 0)` }} />
@@ -432,15 +473,15 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => 
             )}
 
             {/* The N.'s line. */}
-            {(playing || wrapped) && spot && (
+            {(playing || wrapped) && (
                 <div className="pointer-events-auto absolute left-0 top-0" style={{ width: bubbleW, transform: `translate3d(${Math.round(spot.x)}px, ${Math.round(spot.y)}px, 0)`, transition: glide && !still() ? `transform ${GLIDE_MS}ms ${EASE}` : 'none' }}>
                     <div
                         ref={bubbleRef}
                         key={wrapped ? 'wrap' : i}
                         role="dialog"
                         aria-label={wrapped ? `${tour.title}: done` : `${tour.title}, scene ${i + 1} of ${total}`}
-                        className={cn('rounded-[1.6rem] border-2 border-black bg-[#0d0f14] px-5 text-white shadow-[0_0_0_2px_#fff,0_26px_60px_-18px_rgba(0,0,0,0.9)]', spot.below ? 'pb-4 pt-9' : 'pb-9 pt-5', gathering ? 'nb-tour-gulp' : arrived || wrapped ? 'nb-tour-say' : 'invisible')}
-                        style={{ transformOrigin: `${Math.round(nb.x - spot.x + N / 2)}px ${spot.below ? '0' : '100%'}` }}
+                        className={cn('rounded-[1.6rem] border-2 border-black bg-[#0d0f14] px-5 text-white shadow-[0_0_0_2px_#fff,0_26px_60px_-18px_rgba(0,0,0,0.9)]', { below: 'pb-4 pt-9', above: 'pb-9 pt-5', right: 'pb-4 pl-10 pt-5', left: 'pb-4 pr-10 pt-5' }[spot.side], gathering ? 'nb-tour-gulp' : (wrapped ? !closing : arrived) ? 'nb-tour-say' : 'invisible')}
+                        style={{ transformOrigin: `${Math.round(nb.x - spot.x + N / 2)}px ${Math.round(nb.y - spot.y + N / 2)}px` }}
                     >
                         {wrapped ? (
                             <>
