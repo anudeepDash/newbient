@@ -28,6 +28,7 @@ import Bell from '../icons/bell';
 import Globe from '../icons/globe';
 import Quote from '../icons/quote';
 import Target from '../icons/target';
+import CirclePlay from '../icons/circle-play';
 import Zap from '../icons/zap';
 import MessageCircle from '../icons/message-circle';
 import SlidersHorizontal from '../icons/sliders-horizontal';
@@ -187,6 +188,8 @@ export const ADMIN_NAV_GROUPS = [
         items: [
             { id: 'members', name: 'Team', path: '/admin/manage-admins', icon: Shield, card: 'admins', deny: [...SCANNER_ROLES, ...CONTENT_ROLES] },
             { id: 'system', name: 'System', path: '/admin/system-command', icon: Settings, roles: FULL_ACCESS_ROLES },
+            // Live tours of every area of the admin (src/tour), for everyone on the team.
+            { id: 'guide', name: 'Take a tour', path: '/admin/guide', icon: CirclePlay },
         ],
     },
 ];

@@ -1,5 +1,6 @@
 import React from 'react';
-import { landingUrl } from './host';
+import { Link } from 'react-router-dom';
+import { appPath, landingUrl } from './host';
 import { openConsentSettings } from '../lib/consent';
 import { useT } from '../i18n';
 
@@ -20,6 +21,7 @@ const AppFooter = () => {
                     <p>newbi.live is owned and operated by Newbi Entertainment &amp; Marketing LLP.</p>
                 </div>
                 <nav aria-label={t('Legal')} className="-mx-2 flex flex-wrap justify-center">
+                    <Link to={appPath('/guide')} className={link}>{t('Take a tour')}</Link>
                     <a href={landingUrl('/privacy')} className={link}>{t('Privacy')}</a>
                     <a href={landingUrl('/terms')} className={link}>{t('Terms')}</a>
                     <button type="button" onClick={openConsentSettings} className={link}>{t('Cookie settings')}</button>

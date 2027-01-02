@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import LogOut from '../../icons/log-out';
+import CirclePlay from '../../icons/circle-play';
 import Lock from '../../icons/lock';
 import ChevronLeft from '../../icons/chevron-left';
 import ChevronRight from '../../icons/chevron-right';
@@ -9,6 +10,7 @@ import { cn } from '../../lib/utils';
 import { useStore } from '../../lib/store';
 import { callPoc } from '../../lib/pocApi';
 import { sizedImage } from '../../lib/image';
+import { startTour, useTour } from '../../tour/store';
 import { CLIENT_SECTIONS, CLIENT_TYPES, clientMenu, clientTodos } from '../../lib/clientDashboard';
 import { AccentContext, accent } from '../../components/admin/theme';
 import { Button, Card, EmptyState } from '../../components/admin/ui';
@@ -47,6 +49,8 @@ const SECTIONS = {
     messages: { tone: 'teal', Body: Chat },
 };
 const STALE_MS = 60000;
+// The live tour: loaded only once someone starts it.
+const ClientTour = lazy(() => import('./ClientTour'));
 
 const Logo = ({ client, size = 'h-9 w-9' }) => (client?.logo
     ? <img src={sizedImage(client.logo, 160)} alt="" className={cn('shrink-0 rounded-xl border border-black/[0.06] bg-white object-contain dark:border-white/10', size)} />
@@ -54,6 +58,7 @@ const Logo = ({ client, size = 'h-9 w-9' }) => (client?.logo
 
 /* `color`: the client's own, in place of the green in the wash. `wide`: room for two columns. */
 const Shell = ({ email, onSignOut, client, items, color, wide, children }) => {
+    const touring = Boolean(useTour());
     const wash = (alpha) => (color ? `hsl(${color.h} ${color.s}% 50% / ${alpha + 0.06})` : `rgba(57,255,20,${alpha})`);
     return (
     <div className="relative isolate min-h-dvh bg-[#f4f4f1] font-heading text-gray-900 dark:bg-[#050608] dark:text-white print:bg-white">
@@ -66,12 +71,17 @@ const Shell = ({ email, onSignOut, client, items, color, wide, children }) => {
                 {client && <><span className="h-5 w-px bg-black/10 dark:bg-white/15" /><span className="flex min-w-0 items-center gap-2"><Logo client={client} size="h-7 w-7 !text-[13px]" /><span className="truncate text-[14px] font-bold lg:max-w-44">{client.name}</span></span></>}
                 {items && <TopMenu items={items} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />}
                 {email && (
-                    <Button variant="ghost" onClick={onSignOut} className="ml-auto h-11 w-11 shrink-0 !px-0 text-gray-500" aria-label={`Sign out ${email}`} title={`Sign out ${email}`}><LogOut size={17} /></Button>
+                    <span className="ml-auto flex shrink-0 items-center">
+                        {/* A live tour of the dashboard (src/tour); only once there is a dashboard to walk. */}
+                        {items && <Button variant="ghost" onClick={() => startTour('client')} className="h-11 w-11 shrink-0 !px-0 text-gray-500 print:hidden" aria-label="Take a tour of your dashboard" title="Take a tour of your dashboard"><CirclePlay size={17} /></Button>}
+                        <Button variant="ghost" onClick={onSignOut} className="h-11 w-11 shrink-0 !px-0 text-gray-500" aria-label={`Sign out ${email}`} title={`Sign out ${email}`}><LogOut size={17} /></Button>
+                    </span>
                 )}
             </div>
         </header>
         <main className={cn('mx-auto px-4 pt-6 lg:pb-16 lg:pt-10 print:max-w-none print:p-0', wide || items ? 'max-w-[84rem] lg:px-8' : 'max-w-3xl', items ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]' : 'pb-10')}>{children}</main>
         {items && <BottomMenu items={items} />}
+        {touring && items && <Suspense fallback={null}><ClientTour /></Suspense>}
     </div>
     );
 };

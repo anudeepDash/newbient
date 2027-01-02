@@ -25,14 +25,19 @@ export const closeAsk = () => set({ open: false });
 /* Checkout for one of our own events, opened over the chat (./AskBooking). */
 export const startBooking = (eventId) => set({ booking: eventId });
 export const closeBooking = () => set({ booking: null });
-export const addTurn = (q) => {
+/* `local`: answered by the app alone and never kept (the tour's example, guide/askDemo.js). */
+export const addTurn = (q, { local = false } = {}) => {
     const id = `t${++n}`;
-    set(s => ({ turns: [...s.turns, { id, q, answer: null }].slice(-20) }));
+    set(s => ({ turns: [...s.turns, { id, q, answer: null, ...(local ? { local } : {}) }].slice(-20) }));
     return id;
 };
 export const setAnswer = (id, answer) => set(s => ({ turns: s.turns.map(x => (x.id === id ? { ...x, answer } : x)) }));
 /* "Not quite" on an answer the app gave by itself: the same question is answered again in its place, by the AI this time. */
 export const redoTurn = (id) => set(s => ({ turns: s.turns.map(x => (x.id === id ? { id: `t${++n}`, q: x.q, answer: null, ai: true } : x)) }));
+/* Takes the tour's example away, and nothing else. */
+export const dropLocal = () => set(s => ({ turns: s.turns.filter(x => !x.local) }));
+/* A chat from last time is waiting to be brought back. */
+export const hasThread = () => { try { return Boolean(localStorage.getItem(keyFor(get().uid))); } catch { return false; } };
 export const clearAsk = () => {
     try { localStorage.removeItem(keyFor(get().uid)); } catch { /* private mode */ }
     set({ turns: [] });
@@ -75,7 +80,7 @@ export const unpackTurns = (kept = [], things = []) => {
 export const saveThread = () => {
     const { uid, turns } = get();
     try {
-        if (!turns.some(x => x.answer)) return;
+        if (!turns.some(x => x.answer) || turns.some(x => x.local)) return;
         localStorage.setItem(keyFor(uid), JSON.stringify({ at: Date.now(), turns: packTurns(turns) }));
     } catch { /* private mode, or full */ }
 };

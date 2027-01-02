@@ -110,14 +110,15 @@ const Thread = ({ onAsk }) => {
                 // "Something different" leaves out everything this chat has already shown.
                 const hide = ask.fresh ? prior.flatMap(x => (x.answer.cards || []).map(c => c.thing.key)) : similarTo ? [similarTo.key] : [];
                 const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown, hide });
-                const own = pending.ai || offTopic(pending.q) ? null : appCanAnswer(ask, short);
+                // The tour's example (guide/askDemo.js) is always the app's own answer, and isn't a question anyone asked.
+                const own = pending.local ? { ask, short } : pending.ai || offTopic(pending.q) ? null : appCanAnswer(ask, short);
                 if (own && !short.list.length && !d.loaded) {
                     // Nothing has arrived yet, which isn't the same as there being nothing on.
                     answer = { layout: 'none', lead: t('Still'), word: t('loading'), text: t('The listings are slow to arrive right now. Ask me again in a moment.'), cards: [], next: [pending.q.slice(0, 40)], by: 'app' };
                 } else if (own) {
                     ask = own.ask;
                     answer = localAnswer(t, own);
-                    alone = { layout: answer.layout, found: foundFor(own) };
+                    if (!pending.local) alone = { layout: answer.layout, found: foundFor(own) };
                 } else {
                     ask = { ...ask, deep: true };
                     const res = await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people, found: foundFor({ ask, short }) });
@@ -166,7 +167,7 @@ const Thread = ({ onAsk }) => {
             {turns.map((turn, i) => (
                 <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>
                     <Mine {...who}>{turn.q}</Mine>
-                    {turn.answer ? <Answer onRedo={turn.answer.by === 'app' && !turn.answer.note && !turn.ai ? () => redoTurn(turn.id) : null} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
+                    {turn.answer ? <Answer onRedo={turn.answer.by === 'app' && !turn.answer.note && !turn.ai && !turn.local ? () => redoTurn(turn.id) : null} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
                 </section>
             ))}
             {turns.length > 0 && !pending && (
