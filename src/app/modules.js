@@ -208,8 +208,7 @@ export const STANDALONE_ROUTES = [
     { path: 'gig/:id', Component: GigLinkPage },
     // The guide: the live tours of the app (src/tour). A tour's own link starts it at once.
     { path: 'guide', Component: GuidePage },
-    { path: 'guide/:track', Component: GuidePage },
-    { path: 'guide/:track/:tour', Component: GuidePage },
+    { path: 'guide/:tour', Component: GuidePage },
 ];
 
 /* Route definitions for the router, relative to the app root. */

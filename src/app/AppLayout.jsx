@@ -31,10 +31,11 @@ import { useAskOn } from './ask/askOn';
 import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
 import { useTour, useTourOffer } from '../tour/store';
+import { useTabGuide } from './guide/useTabGuide';
 
 // The live tour (src/tour): its code and words load only once someone starts one.
 const AppTour = lazy(() => import('./guide/AppTour'));
-// The N. asking, after the welcome film, whether to show them around.
+// The N. asking whether to show them something: after the welcome film, and on a tab's first visit.
 const TourOffer = lazy(() => import('./guide/TourOffer'));
 
 /*
@@ -101,6 +102,7 @@ const AppLayout = () => {
     const [bellOpen, setBellOpen] = useState(false);
     const touring = Boolean(useTour());
     const offering = Boolean(useTourOffer());
+    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), busy: touring });
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.

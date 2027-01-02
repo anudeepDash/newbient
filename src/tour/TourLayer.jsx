@@ -25,7 +25,8 @@ import './tour.css';
  *   toPath    a step's path → the address on this host (appPath in the app)
  *   fromPath  the address → a step's path (stripAppBase in the app)
  *   nextOf    (id) → the id of the tour to offer at the end; `next` on the tour if not given
- *   hasTab    (id) → whether this person has that tab (for a step's `tab`)
+ *   keepsIn   (tour) → (step) → whether this person gets that step
+ *   acts      { name: () => undo }, for a step's `act`
  *   keep      { target, line }: where the tours are kept, lit and said at the end of every one
  *
  * A step: { path, target, title, body, click, go, inside, optional, missing }
@@ -36,7 +37,10 @@ import './tour.css';
  *   inside    true while the scene is inside a sheet a tap opened: leaving it closes the sheet
  *   optional  passed over when its target isn't on the page (a part some people don't have)
  *   missing   a line for when the target isn't there
- *   tab       about one of the tabs not everyone has: left out, and not counted, without it
+ *   home      the N. goes back into its own button to talk about it, with the real button showing
+ *   act       the name of something to set up as the scene starts (`acts`), undone when its sheet closes
+ *   needs     a selector: left out when nothing on the page matches as the tour starts
+ *   anything else `keeps(step)` decides (tabs someone doesn't have): left out, and not counted
  */
 
 const PAD = 8;
@@ -48,7 +52,7 @@ const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'; // a camera move: slow out, slow 
 const FLY_MS = 880;
 const EASE_X = 'cubic-bezier(0.5, 0, 0.2, 1)';
 const EASE_Y = 'cubic-bezier(0.34, -0.22, 0.28, 1.2)';
-const LAUNCH_MS = 760; // it winds up on its button before it goes
+const LAUNCH_MS = 620; // it winds up on its button before it goes
 const GATHER_MS = 430; // and swallows its bubble before it heads home
 const HOME_MS = 1180; // the way home: up over the app, two turns, and down into its button
 // What it leaves behind in the air: [how far behind in ms, size, how solid]
@@ -64,7 +68,7 @@ const useSpoken = (text, on) => {
         if (!on) { setN(0); return undefined; }
         if (still()) { setN(text.length); return undefined; }
         let at = 0;
-        const timer = setInterval(() => { at += 2; setN(at); if (at >= text.length) clearInterval(timer); }, 22);
+        const timer = setInterval(() => { at += 3; setN(at); if (at >= text.length) clearInterval(timer); }, 22);
         return () => clearInterval(timer);
     }, [text, on]);
     return [text.slice(0, n), n < text.length, () => setN(text.length)];
@@ -78,7 +82,14 @@ const bring = (el) => {
     const smooth = still() ? 'auto' : 'smooth';
     if (isPinned(el)) {
         // In a bar there's nothing to scroll; in a sheet, scroll the sheet when it's out of sight.
-        if (box.top < 64 || box.bottom > window.innerHeight - 64) el.scrollIntoView({ block: 'center', behavior: smooth });
+        // Something taller than there's room for starts at its top.
+        const tall = box.height > window.innerHeight * 0.45;
+        if (box.top < 64 || box.bottom > window.innerHeight - 64) {
+            const was = el.style.scrollMarginTop;
+            if (tall) el.style.scrollMarginTop = '76px';
+            el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: smooth });
+            if (tall) setTimeout(() => { el.style.scrollMarginTop = was; }, 900);
+        }
         return;
     }
     const top = 96;
@@ -102,9 +113,9 @@ const Flyer = ({ x, y, fly, behind = 0, arc = 0, children }) => (
     </div>
 );
 
-const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
+const Run = ({ tour: whole, at, next, toPath, fromPath, keeps, keep, acts }) => {
     // Settled once, as the film starts, so the scenes don't renumber while it plays.
-    const [tour] = useState(() => ({ ...whole, steps: whole.steps.filter(s => !s.tab || hasTab(s.tab)) }));
+    const [tour] = useState(() => ({ ...whole, steps: whole.steps.filter(s => keeps(s) && (!s.needs || document.querySelector(s.needs))) }));
     const navigate = useNavigate();
     const location = useLocation();
     const total = tour.steps.length;
@@ -112,8 +123,8 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
     const step = tour.steps[i];
     const last = i === total - 1;
 
-    // 'title' (the opening card), 'launch' (the N. winds up on its button), 'play', 'wrap' (the closing card), 'home' (the N. flying back)
-    const [phase, setPhase] = useState(at.i === 0 ? 'title' : 'play');
+    // 'launch' (the N. winds up on its button), 'play', 'wrap' (the closing card), 'home' (the N. flying back)
+    const [phase, setPhase] = useState(at.i === 0 ? 'launch' : 'play');
     const [box, setBox] = useState(null); // where the target is: { x, y, w, h, round }
     const [arrived, setArrived] = useState(false); // the N. has landed and may speak
     const [cut, setCut] = useState(false); // black, while the page changes under it
@@ -129,6 +140,8 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
     const targetRef = useRef(null);
     const bubbleRef = useRef(null);
     const flyerRef = useRef(null);
+    const insideRef = useRef(false);
+    const fresh = useRef(true); // the page may still be loading round the first scene
     const live = useRef({});
     const playing = phase === 'play';
     live.current = { step, at, i, playing, here: fromPath(location.pathname) };
@@ -140,29 +153,28 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
         return () => document.documentElement.classList.remove('nb-touring');
     }, []);
 
-    // The opening card holds for a beat.
-    useEffect(() => {
-        if (phase !== 'title') return undefined;
-        const timer = setTimeout(() => setPhase('launch'), still() ? 900 : 2100);
-        return () => clearTimeout(timer);
-    }, [phase]);
-    // Then the N. winds up, and goes.
+    // It starts at once: the N. winds up, and goes.
     useEffect(() => {
         if (phase !== 'launch') return undefined;
         const timer = setTimeout(() => setPhase('play'), still() ? 0 : LAUNCH_MS);
         return () => clearTimeout(timer);
     }, [phase]);
 
-    // A scene that couldn't be shown was passed over past the end: that's the film done.
-    useEffect(() => { if (at.i >= total && phase === 'play') { markTourSeen(tour.id); setPhase('wrap'); } }, [at.i, total, phase, tour.id]);
 
     // Cut to the scene's page.
     useEffect(() => {
-        const { step: now, here } = live.current;
-        if (now.path != null && here !== now.path) {
+        const { step: now } = live.current;
+        const cameFromInside = insideRef.current;
+        insideRef.current = Boolean(now.inside);
+        const go = () => {
+            if (now.path == null || live.current.here === now.path) return;
             setCut(true);
             navigate(toPath(now.path));
-        }
+        };
+        // A sheet that's a page of its own goes back as it closes: let it, or the two cross over.
+        if (!cameFromInside || now.inside) { go(); return undefined; }
+        const timer = setTimeout(go, 480);
+        return () => clearTimeout(timer);
         // Only when the scene changes: a scene's own tap may move on from that page.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tour.id, i]);
@@ -177,6 +189,10 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
         let brought = false;
         let landed = false;
         const began = performance.now();
+        // How long a part may take to turn up: a page to load, a sheet to open, or it's there already.
+        const first = live.current.step;
+        const patience = first.act ? 3600 : (first.path != null && live.current.here !== first.path) || fresh.current ? 2800 : first.inside ? 1500 : 700;
+        fresh.current = false;
         targetRef.current = null;
         setArrived(false);
         setGlide(true);
@@ -195,7 +211,9 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             if (!alive) return;
             const { step: now, at: from } = live.current;
             if (n % 10 === 0 || (el && !el.isConnected)) {
-                const found = findTarget(now.target);
+                // Not until we're on its page: the last one may have something that looks the same.
+                const arrivedAt = now.path == null || live.current.here === now.path || performance.now() - began > 1500;
+                const found = arrivedAt ? findTarget(now.target) : null;
                 if (found !== el) { el = found; targetRef.current = el; brought = false; }
             }
             n += 1;
@@ -204,6 +222,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
                 // A moment for the page to settle (a route change, a sheet sliding up) before moving to it.
                 if (!brought && waited > 260) { brought = true; bring(el); }
                 const r = el.getBoundingClientRect();
+                if (now.home) setHome(h => (Math.abs(h.x - r.left) < 0.5 && Math.abs(h.y - r.top) < 0.5 ? h : homeSpot()));
                 const round = Math.min(28, (parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 10) + PAD);
                 if (waited > 260) {
                     setBox(b => (b && Math.abs(b.x - r.left) < 0.5 && Math.abs(b.y - r.top) < 0.5 && Math.abs(b.w - r.width) < 0.5 && Math.abs(b.h - r.height) < 0.5 ? b : { x: r.left, y: r.top, w: r.width, h: r.height, round }));
@@ -213,7 +232,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             } else {
                 if (waited > 200) setBox(b => (b ? null : b));
                 if (!now.target) { if (waited > 300) { setCut(false); land(); } }
-                else if (waited > 1600) {
+                else if (waited > patience) {
                     // Not on this page for this person: pass it over the way they were going, or say so.
                     if (now.optional) { stepTour(from.dir < 0 && live.current.i > 0 ? -1 : 1); return; }
                     setCut(false);
@@ -241,8 +260,32 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
         return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
     }, [wrapped, keep]);
 
+    // A scene's own set-up (an example in the chat), once, kept until the sheet it's in closes.
+    const undo = useRef(null);
+    const acted = useRef(null);
+    useEffect(() => {
+        if (!playing || !step.act || acted.current === step.act) return undefined;
+        const timer = setTimeout(() => { acted.current = step.act; undo.current = acts?.[step.act]?.() || null; }, 500);
+        return () => clearTimeout(timer);
+    }, [playing, step, acts]);
+    const tidy = useCallback(() => { const u = undo.current; undo.current = null; acted.current = null; if (u) setTimeout(u, 400); }, []);
+
+    // The real Ask Newbi button shows again while the N. is back in it, talking about it.
+    const docked = Boolean(playing && step.home && arrived);
+    useEffect(() => {
+        document.documentElement.classList.toggle('nb-tour-athome', docked);
+        return () => document.documentElement.classList.remove('nb-tour-athome');
+    }, [docked]);
+
     // Leaving a scene inside a sheet for one that isn't closes the sheet.
-    const leave = useCallback((to) => { if (step.inside && !(to && to.inside)) sendEscape(); }, [step]);
+    const leave = useCallback((to) => { if (step.inside && !(to && to.inside)) { sendEscape(); tidy(); } }, [step, tidy]);
+    // A scene that couldn't be shown was passed over past the end: that's the film done, and whatever it opened is closed.
+    useEffect(() => {
+        if (at.i < total || phase !== 'play') return;
+        if (step.inside) { sendEscape(); tidy(); }
+        markTourSeen(tour.id);
+        setPhase('wrap');
+    }, [at.i, total, phase, tour.id, step, tidy]);
     const onward = useCallback(() => {
         if (last) { markTourSeen(tour.id); setBox(null); setGlide(true); setTurns(t => t + 1); setPhase('wrap'); } else stepTour(1);
     }, [last, tour.id]);
@@ -273,7 +316,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
                 root.classList.add('nb-docked');
                 setTimeout(() => root.classList.remove('nb-docked'), 700);
             }, still() ? 0 : HOME_MS + 440);
-        }, still() || phase === 'title' || phase === 'launch' ? 0 : GATHER_MS);
+        }, still() || phase === 'launch' ? 0 : GATHER_MS);
     }, [phase, gathering, playing, leave]);
     const nextFilm = useCallback(() => { startTour(next.id); }, [next]);
 
@@ -294,7 +337,6 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
         const onKey = (e) => {
             if (!e.isTrusted) return; // our own Escape, sent to close a sheet
             if (e.key === 'Escape') end();
-            else if (phase === 'title') { if (e.key === 'ArrowRight' || e.key === 'Enter') setPhase('launch'); }
             else if (phase === 'launch') return;
             else if (e.key === 'ArrowRight') goNext();
             else if (e.key === 'ArrowLeft') goBack();
@@ -306,13 +348,17 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const homing = phase === 'home';
-    const spotBox = playing ? box : wrapped ? keepBox : null;
+    const atHome = Boolean(playing && step.home && box);
+    // At home, room for the "Ask" bubble on the button's shoulder too.
+    const spotBox = playing ? (atHome ? { x: box.x - 24, y: box.y - 16, w: box.w + 24, h: box.h + 16, round: 30 } : box) : wrapped ? keepBox : null;
     const lit = Boolean(spotBox);
 
     // The lit area: the target with a little room, kept on screen. With no target it closes to nothing, mid-screen.
     const hole = lit ? (() => {
         const x = clamp(spotBox.x - PAD, 4, vw - 12);
         const y = clamp(spotBox.y - PAD, 4, vh - 12);
+        // Of something that runs off the screen, the top: the N. talks under it.
+        if (spotBox.h > vh * 0.62) return { x, y, w: Math.max(0, Math.min(spotBox.x + spotBox.w + PAD, vw - 4) - x), h: Math.min(vh * 0.46, spotBox.y + spotBox.h + PAD - y), round: spotBox.round };
         return { x, y, w: Math.max(0, Math.min(spotBox.x + spotBox.w + PAD, vw - 4) - x), h: Math.max(0, Math.min(spotBox.y + spotBox.h + PAD, vh - 4) - y), round: spotBox.round };
     // Going home, the light closes to a circle round the button, and the N. drops into it.
     })() : homing ? { x: home.x - 6, y: home.y - 6, w: home.size + 12, h: home.size + 12, round: home.size }
@@ -338,8 +384,8 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
 
     // The N. rides on the bubble's corner, the one nearest the lit thing. Until it takes off, and once it
     // heads home, it's on its button (measured from its middle, so it can turn and swell in place).
-    const away = phase === 'title' || phase === 'launch' || phase === 'home';
-    const grounded = away || !aloft || !spot;
+    const away = phase === 'launch' || phase === 'home';
+    const grounded = away || !aloft || !spot || atHome;
     const homeAt = { x: home.x + (home.size - N) / 2, y: home.y + (home.size - N) / 2, scale: home.size / N };
     // It sits on the bubble's edge right by the lit thing, so on a row of tabs it moves from one to the next.
     const nb = grounded
@@ -374,7 +420,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
 
             {/* A cut: black while the page changes, and behind the opening and closing cards. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut || phase === 'title' ? 1 : wrapped && !keepBox ? 0.86 : 0 }} />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut ? 1 : wrapped && !keepBox ? 0.86 : 0 }} />
 
             {/* Letterbox. */}
             <div aria-hidden="true" className="nb-tour-bar absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+1.5rem)] bg-black lg:h-14" style={{ transform: `translate3d(0, ${barTop ? 0 : -110}%, 0)` }} />
@@ -383,14 +429,6 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             {/* On the other side when the lit thing is in its corner (the bell, your photo). The closing card has its own way out. */}
             {!homing && !wrapped && (
                 <button type="button" onClick={end} aria-label="End the tour" className={cn('pointer-events-auto absolute top-[calc(env(safe-area-inset-top)+0.25rem)] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/25 lg:top-2', lit && hole.y < 70 && hole.x + hole.w > vw - 76 ? 'left-2 lg:left-5' : 'right-2 lg:right-5')}><X size={18} /></button>
-            )}
-
-            {/* The opening card. */}
-            {phase === 'title' && (
-                <button type="button" onClick={() => setPhase('launch')} aria-label={`${tour.title}. Start`} className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-white">
-                    <span className="nb-tour-rise font-mono text-[11px] font-bold uppercase tracking-[0.42em] text-zinc-400">Newbi shows you</span>
-                    <span className="nb-tour-rise mt-4 max-w-[16ch] font-heading text-[44px] font-extrabold leading-[1.04] tracking-[-0.035em] text-balance lg:text-[76px]" style={{ animationDelay: '0.12s' }}>{tour.title}</span>
-                </button>
             )}
 
             {/* The N.'s line. */}
@@ -457,13 +495,13 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             {/* What the N. leaves in the air behind it: each a little later than the last, so they only show in flight. */}
             {!still() && TRAIL.map(([behind, size, solid]) => (
                 <Flyer key={behind} x={nb.x} y={nb.y} fly={fly} behind={behind} arc={homing ? arc : 0}>
-                    <span className="block rounded-full" style={{ width: N, height: N, background: 'radial-gradient(circle, rgba(57,255,20,0.95) 0%, rgba(57,255,20,0.4) 42%, rgba(57,255,20,0) 70%)', opacity: aloft || phase === 'home' ? solid : 0, transform: `scale(${size * nb.scale})`, transition: fly ? `transform ${FLY_MS}ms ${EASE} ${behind}ms` : 'none' }} />
+                    <span className="block rounded-full" style={{ width: N, height: N, background: 'radial-gradient(circle, rgba(57,255,20,0.95) 0%, rgba(57,255,20,0.4) 42%, rgba(57,255,20,0) 70%)', opacity: !docked && (aloft || phase === 'home') ? solid : 0, transform: `scale(${size * nb.scale})`, transition: fly ? `transform ${FLY_MS}ms ${EASE} ${behind}ms` : 'none' }} />
                 </Flyer>
             ))}
 
             {/* The N. */}
             <Flyer x={nb.x} y={nb.y} fly={fly} arc={homing ? arc : 0}>
-                <div ref={flyerRef} style={{ width: N, height: N, transform: `scale(${nb.scale}) rotate(${turns * 360}deg)`, transition: fly ? `transform ${homing ? HOME_MS : FLY_MS}ms ${EASE}` : 'none' }}>
+                <div ref={flyerRef} style={{ width: N, height: N, opacity: docked ? 0 : 1, transform: `scale(${nb.scale}) rotate(${turns * 360}deg)`, transition: fly ? `transform ${homing ? HOME_MS : FLY_MS}ms ${EASE}` : 'none' }}>
                     <div className={cn('h-full w-full', phase === 'launch' ? 'nb-tour-charge' : gathering && !homing ? 'nb-tour-swell' : homing && (home.button ? 'nb-tour-dock' : 'nb-tour-vanish'))} style={homing ? { animationDelay: `${HOME_MS - 20}ms` } : undefined}>
                         <Newbi talking={speaking} landed={arrived && playing ? i : null} />
                     </div>
@@ -474,12 +512,12 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
     );
 };
 
-const TourLayer = ({ tours, toPath = (p) => p, fromPath = (p) => p, nextOf, hasTab = () => true, keep }) => {
+const TourLayer = ({ tours, toPath = (p) => p, fromPath = (p) => p, nextOf, keepsIn = () => () => true, keep, acts }) => {
     const at = useTour();
     const tour = at ? tours[at.id] : null;
     if (!tour) return null;
     const next = nextOf ? nextOf(tour.id) : tour.next;
-    return <Run key={tour.id} tour={tour} at={at} next={next ? tours[next] : null} toPath={toPath} fromPath={fromPath} hasTab={hasTab} keep={keep} />;
+    return <Run key={tour.id} tour={tour} at={at} next={next ? tours[next] : null} toPath={toPath} fromPath={fromPath} keeps={keepsIn(tour)} keep={keep} acts={acts} />;
 };
 
 export default TourLayer;

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { appPath, landingUrl, stripAppBase } from './host';
+import { Link } from 'react-router-dom';
+import { appPath, landingUrl } from './host';
 import { openConsentSettings } from '../lib/consent';
 import { useT } from '../i18n';
 
@@ -11,12 +11,8 @@ import { useT } from '../i18n';
 
 const link = 'inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-gray-600 transition-colors hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white';
 
-/* The tours open on the ones for the tab you're on. */
-const guideFor = (path) => (/^\/(creator|c)(\/|$)/.test(path) ? '/guide/creator' : /^\/campus(\/|$)/.test(path) ? '/guide/campus' : '/guide');
-
 const AppFooter = () => {
     const t = useT();
-    const { pathname } = useLocation();
     return (
         <footer className="mx-auto mt-12 max-w-6xl px-4 lg:px-8">
             <div className="flex flex-col items-center gap-1 border-t border-black/[0.06] pt-4 text-center dark:border-white/[0.06] sm:flex-row sm:justify-between sm:text-left">
@@ -25,7 +21,7 @@ const AppFooter = () => {
                     <p>newbi.live is owned and operated by Newbi Entertainment &amp; Marketing LLP.</p>
                 </div>
                 <nav aria-label={t('Legal')} className="-mx-2 flex flex-wrap justify-center">
-                    <Link to={appPath(guideFor(stripAppBase(pathname)))} className={link}>{t('Take a tour')}</Link>
+                    <Link to={appPath('/guide')} className={link}>{t('Take a tour')}</Link>
                     <a href={landingUrl('/privacy')} className={link}>{t('Privacy')}</a>
                     <a href={landingUrl('/terms')} className={link}>{t('Terms')}</a>
                     <button type="button" onClick={openConsentSettings} className={link}>{t('Cookie settings')}</button>

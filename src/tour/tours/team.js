@@ -127,7 +127,3 @@ export const TEAM_TOURS = {
         ],
     },
 };
-
-export const TEAM_TRACKS = [
-    { id: 'team', label: 'Team', line: 'Each tour walks one part of the admin on its real pages. You’re only shown the pages your role can open.', tours: ['around', 'day', 'campaigns', 'creators', 'tickets', 'listed', 'trips', 'campus', 'community', 'messages', 'money', 'site'] },
-];

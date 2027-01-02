@@ -4,7 +4,7 @@
  * A step's `target` is a CSS selector, or { text, within, on, starts, up }: the first
  * visible element whose label or own words are `text` ("Book tickets", a tab's name, a
  * section's heading). `up` then takes the nearest ancestor matching it (the whole section
- * under a heading). A list tries each in turn. Pointing at things by the words people see
+ * under a heading), and `down` the first thing inside that. A list tries each in turn. Pointing at things by the words people see
  * means a tour needs no hooks added to the pages it visits.
  */
 
@@ -35,7 +35,11 @@ const findOne = (target) => {
     const roots = target.within ? [...document.querySelectorAll(target.within)].filter(isShown) : [document];
     for (const root of roots) {
         for (const el of root.querySelectorAll(target.on || LABELLED)) {
-            if (says(el, target.text, target.starts) && isShown(el)) return (target.up && el.closest(target.up)) || el;
+            if (!says(el, target.text, target.starts) || !isShown(el)) continue;
+            const at = (target.up && el.closest(target.up)) || el;
+            if (!target.down) return at;
+            const inner = [...at.querySelectorAll(target.down)].find(isShown);
+            if (inner) return inner;
         }
     }
     return null;

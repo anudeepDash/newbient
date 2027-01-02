@@ -44,6 +44,7 @@ html.nb-docked .nb-ask { animation: nb-tour-docked 0.55s cubic-bezier(0.3, 0.7, 
 html.nb-touring .nb-ask { visibility: hidden; }
 /* The N. hopping off its button to ask something, and back. */
 .nb-tour-hop { transition: transform 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
+html.nb-touring.nb-tour-athome .nb-ask { visibility: visible; }
 /* The N. is flying home: the dark lifts as it docks (TourLayer times the lit one itself). */
 .nb-tour-out .nb-tour-fade { opacity: 0; transition: opacity 0.38s ease-out 1.18s; }
 

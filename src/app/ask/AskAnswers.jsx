@@ -17,6 +17,10 @@ import { TASTES } from '../../lib/showListings';
 import { setGuestLikes } from './askLikes';
 import { useAppStore } from '../../lib/store/appStore';
 import CitySheet from '../explore/CitySheet';
+import { Button } from '../../components/app/controls';
+import { startTour } from '../../tour/store';
+import { closeAsk } from './askStore';
+import { guideIn } from './readAsk';
 import { rankForHome } from '../../lib/taste';
 import { useT } from '../../i18n';
 import { planOf, versusOf } from './localAnswer';
@@ -544,6 +548,28 @@ const How = ({ topic, data, onAsk }) => {
     );
 };
 
+/* ── "Show me around", "how do I apply to a campaign" ── */
+
+/* The live guides (src/tour), started from the chat: it closes, and the N. goes and shows them. No AI. */
+const GUIDE = {
+    around: { lead: 'Sure,', word: 'follow me.', text: 'I’ll take you round the whole app. It’s quick.' },
+    explore: { lead: 'Booking is', word: 'easy.', text: 'I’ll open a real show and point at what to tap.' },
+    creator: { lead: 'Let’s get you', word: 'picked.', text: 'I’ll open a campaign and show you what it asks for.' },
+    campus: { lead: 'Campus,', word: 'this way.', text: 'I’ll show you how to verify and what you get for it.' },
+    you: { lead: 'It’s all in', word: 'You.', text: 'I’ll show you your passes, the QR and your settings.' },
+};
+const Guide = ({ id, onAsk }) => {
+    const t = useT();
+    const guide = GUIDE[id] || GUIDE.around;
+    return (
+        <>
+            <Title lead={t(guide.lead)} word={t(guide.word)} text={t(guide.text)} />
+            <Button size="lg" className="shrink-0 self-start" onClick={() => { closeAsk(); setTimeout(() => startTour(GUIDE[id] ? id : 'around'), 340); }}>{t('Show me')}</Button>
+            <Chips items={[t('How do I book a show?'), t('How do I get into a campaign?'), t('Show me around')].filter(x => guideIn(x) !== id)} onPick={onAsk} />
+        </>
+    );
+};
+
 /* ── "Tell me when they announce" ── */
 
 /* Who they meant, spelt the way the listings spell it: an act on a bill, a venue, or what they typed. */
@@ -730,6 +756,7 @@ export const Answer = ({ answer, data, onAsk, first, last }) => {
     const who = { name: data.name, photo: data.photo };
     if (answer.layout === 'brief') return <Brief data={data} onAsk={onAsk} />;
     if (answer.layout === 'knows') return <Knows data={data} onAsk={onAsk} />;
+    if (answer.layout === 'guide') return <Guide id={answer.ask?.guide} onAsk={onAsk} />;
     if (answer.layout === 'points') return <Points data={data} onAsk={onAsk} />;
     if (answer.layout === 'tune') return <Tune data={data} onAsk={onAsk} />;
     if (answer.layout === 'follow') return <Follow answer={answer} data={data} onAsk={onAsk} />;

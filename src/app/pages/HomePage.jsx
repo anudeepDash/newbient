@@ -33,7 +33,6 @@ import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnNote from '../home/LearnNote';
-import GuideNote from '../guide/GuideNote';
 import { useTour } from '../../tour/store';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
@@ -242,8 +241,6 @@ const HomePage = () => {
                             {greet.note.text}<ChevronRight size={16} className="shrink-0 text-gray-400" />
                         </Link>
                     )}
-                    {/* Nobody has shown them around yet: one line offering the tour. */}
-                    <div className="mt-2 empty:hidden"><GuideNote /></div>
                 </div>
             ) : (
                 <HeroPanel

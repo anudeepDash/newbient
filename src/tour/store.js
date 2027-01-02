@@ -8,7 +8,6 @@ import { useSyncExternalStore } from 'react';
  */
 const RUNNING = 'nb-tour';
 const SEEN = 'nb-tour-seen';
-const QUIET = 'nb-tour-quiet';
 const EMPTY = new Set();
 const subs = new Set();
 let running; // undefined until read; then null or { id, i, dir }
@@ -32,16 +31,29 @@ const setRunning = (next) => {
 };
 
 /*
- * The N. offering a tour after the welcome film: { creator, campus, wait }, what they said
- * they're here for and how many ms until it asks. In memory only, so it's asked once.
+ * The N. offering to help: { tour, title, body, path, wait }. After the welcome film it offers
+ * the way around; after that, each tab's own guide the first time they open it. In memory
+ * only, for the page (`path`) it was made on. Each is offered once on this phone, whatever they
+ * answer (owner, 2027-01-02: "make sure this doesn't show up again without people asking");
+ * after that the tours are on You and in Ask Newbi.
  */
+const NEW = 'nb-tour-new';
+const ASKED = 'nb-tour-asked';
 let offer = null;
-export const offerTour = (who, wait = 0) => { offer = { ...who, wait }; tell(); };
+export const offerTour = (next) => { offer = next; tell(); };
 export const dropOffer = () => { if (offer) { offer = null; tell(); } };
 export const useTourOffer = () => useSyncExternalStore(subscribe, () => offer, () => null);
 
-/* Starts a tour (at a step, for a link that answers one question). */
-export const startTour = (id, i = 0) => { offer = null; setRunning({ id, i, dir: 1 }); };
+const keep = (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* private mode: it just isn't remembered */ } };
+const kept = (key) => { try { return window.localStorage.getItem(key); } catch { return null; } };
+/* They met Newbi through the welcome film on this phone: new, so the tabs' guides are offered. */
+export const markNew = () => keep(NEW, '1');
+/* Whether to offer a guide: to someone new, once each, and not one they've finished. */
+export const canOffer = (id) => kept(NEW) === '1' && !(kept(ASKED) || '').split(',').includes(id) && !readSeen().has(id);
+export const markAsked = (id) => keep(ASKED, [...new Set([...(kept(ASKED) || '').split(',').filter(Boolean), id])].join());
+
+/* Starts a tour (at a step, for a link that answers one question). However it was started, it isn't offered after that. */
+export const startTour = (id, i = 0) => { offer = null; markAsked(id); setRunning({ id, i, dir: 1 }); };
 /* Moves by `delta` steps; `dir` remembers which way, so a step that can't be shown is passed over that way. */
 export const stepTour = (delta) => {
     const at = readRunning();
@@ -65,8 +77,3 @@ export const markTourSeen = (id) => {
 };
 /* The ids of the tours someone has finished. */
 export const useSeenTours = () => useSyncExternalStore(subscribe, readSeen, () => EMPTY);
-
-const isQuiet = () => { try { return window.localStorage.getItem(QUIET) === '1'; } catch { return true; } };
-export const hushTourNote = () => { try { window.localStorage.setItem(QUIET, '1'); } catch { /* nothing to do */ } tell(); };
-/* Whether to show Home's one-line pointer to the tour: until it's waved away or a tour has been finished. */
-export const useTourNote = () => useSyncExternalStore(subscribe, () => !isQuiet() && readSeen().size === 0 && !readRunning() && !offer, () => false);

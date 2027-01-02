@@ -349,8 +349,7 @@ function AppContent() {
       <Route path="admin/documents" element={<Navigate to="/admin" replace />} />
       <Route path="admin/system-command" element={<AdminGuard><DevSettings /></AdminGuard>} />
       <Route path="admin/guide" element={<AdminGuard><AdminGuide /></AdminGuard>} />
-      <Route path="admin/guide/:track" element={<AdminGuard><AdminGuide /></AdminGuard>} />
-      <Route path="admin/guide/:track/:tour" element={<AdminGuard><AdminGuide /></AdminGuard>} />
+      <Route path="admin/guide/:tour" element={<AdminGuard><AdminGuide /></AdminGuard>} />
       <Route path="admin/settings" element={<Navigate to="/admin/system-command" replace />} />
       <Route path="admin/dev-settings" element={<Navigate to="/admin/system-command" replace />} />
     </Route>

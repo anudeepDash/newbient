@@ -98,7 +98,7 @@ const Thread = ({ onAsk }) => {
                 // "Something different" leaves out everything this chat has already shown.
                 const hide = ask.fresh ? prior.flatMap(x => (x.answer.cards || []).map(c => c.thing.key)) : similarTo ? [similarTo.key] : [];
                 const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown: (last?.cards || []).map(c => c.thing.key), hide });
-                const res = short.list.length
+                const res = short.list.length && !pending.local
                     ? await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people })
                     : { ok: false, limit: null };
                 earned = res.points || 0;

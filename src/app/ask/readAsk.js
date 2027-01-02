@@ -12,7 +12,7 @@ import { typesIn } from '../../lib/showListings';
  *   → { about: 'find', range: [Sat, Mon), rangeWords: 'this weekend', city: 'Pune',
  *       budget: 1000, free: false, people: null, time: null, wants: [], surprise: false,
  *       kinds: null, types: [], moods: ['loud'], plan: false, compare: false, words: ['loud'] }
- * about: 'find' (look something up), or one the phone answers itself: 'brief', 'points',
+ * about: 'find' (look something up), or one the phone answers itself: 'guide', 'brief', 'points',
  * 'knows', 'tune' (choosing what they like), 'follow' (being told when an artist or venue announces), and 'squads' and 'going' (how those two work).
  */
 
@@ -143,6 +143,27 @@ export const readPeople = (text) => {
     return null;
 };
 
+/*
+ * Which live guide they're asking for (src/tour/tours/app.js), or null. Either they ask to be
+ * shown around, or they ask how to do something a guide opens for them. "Show me shows around
+ * me" and "the Arijit tour" are searches, so a bare "tour" or "around" isn't enough.
+ */
+const GUIDE_TOPICS = [
+    ['creator', /\b(campaigns?|creators?|deliverables?|collabs?|paid work|brand work)\b/],
+    ['campus', /\b(campus|students?|college|student (price|id)|certificates?|ambassador)\b/],
+    ['you', /\b(qr|gate|settings?|my (pass|passes|ticket|tickets)|dark mode|delete my)\b/],
+    ['explore', /\b(book|buy|tickets?|find (a |some )?(shows?|events?|gigs?))\b/],
+];
+export const guideIn = (text) => {
+    const q = ` ${String(text || '').toLowerCase().replace(/[’']/g, '').replace(/[?.!,]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+    const topic = GUIDE_TOPICS.find(([, re]) => re.test(q))?.[0] || null;
+    if (/\b(tutorial|walk ?through|guide me|(take|give me|want|start|play|see|show me) (a|the|an?other) (app |newbi )?(tour|guide|demo)|(app|newbi) (tour|guide|demo)|(im|i am) new( here| to (this|newbi|the app))|new here|first time here)\b/.test(q)
+        || / (show me|take me|walk me) (around|through)( (please|pls|again|the app|this app|newbi|here|it|this))* $/.test(q)
+        || / how (do|does|to|can) (i |you |we )?(use )?(this app|this|the app|newbi|it|everything)( works?)? $/.test(q)) return topic || 'around';
+    if (!topic || !/\b(how (do|does|to|can|should)|show me how|teach me|help me (apply|book|verify|join)|kaise)\b/.test(q)) return null;
+    return topic;
+};
+
 /* What they want to know about one show: 'when', 'gates', 'where', 'who', 'price', 'age', 'about'. */
 const WANTS = [
     ['gates', /\b(gates?|doors?|entry time|entry start|when (can|do) (i|we) (get in|enter))\b/],
@@ -189,11 +210,15 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     else if (has(/\b(set|change|edit|update|pick|choose|rate|tune) (what i like|what im into|my (taste|tastes|likes|picks|genres|interests))\b/) || has(/^\s*(what am i into|my taste|tune my picks)\s*\??\s*$/)) about = 'tune';
     else if (has(/\b(points|streak)\b/) && (mine || has(/\b(how many|balance|earn|more|fastest|kaise)\b/))) about = 'points';
 
+    // "Show me around", "how do I apply to a campaign": one of the live guides, started from here.
+    const guide = ['find', 'brief'].includes(about) && !(days || stated) ? guideIn(raw) : null;
+    if (guide) about = 'guide';
+
     const taken = new Set([...(city ? city.toLowerCase().split(' ') : []), ...DAYS, ...DAYS.map(d => d.slice(0, 3)), ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);
     const words = raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !FILLER.has(w) && !taken.has(w) && !/^\d/.test(w));
 
     return {
-        text: raw, about,
+        text: raw, about, guide,
         range: days?.range || null, rangeWords: days?.words || null,
         city, budget, free, people, time, wants, followName,
         surprise: has(/\b(surprise me|dealers choice|you (pick|choose|decide)|pick (one|something|anything) for me|anything good|kuch bhi)\b/),
