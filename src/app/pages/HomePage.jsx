@@ -33,6 +33,7 @@ import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnNote from '../home/LearnNote';
+import GuideNote from '../guide/GuideNote';
 import CampusBanner from '../campus/CampusBanner';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
@@ -224,6 +225,8 @@ const HomePage = () => {
                             {greet.note.text}<ChevronRight size={16} className="shrink-0 text-gray-400" />
                         </Link>
                     )}
+                    {/* Nobody has shown them around yet: one line offering the tour. */}
+                    <div className="mt-2 empty:hidden"><GuideNote /></div>
                 </div>
             ) : (
                 <HeroPanel
@@ -239,9 +242,10 @@ const HomePage = () => {
             )}
 
             {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
-            {lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
+            {/* data-tour: what the live tour points at (src/tour/tours/app.js). */}
+            <div data-tour="home-lead" className="empty:hidden">{lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}</div>
             <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
-            <WeekStrip days={days} city={near.city} loading={!settled} />
+            <div data-tour="home-week" className="empty:hidden"><WeekStrip days={days} city={near.city} loading={!settled} /></div>
 
             {!authUser && <JoinPaths />}
 
@@ -258,7 +262,7 @@ const HomePage = () => {
             {isCreator && campaignsSection}
 
             {settled && cards(t('Featured'), featuredRow, appPath('/explore'))}
-            <div className="space-y-2 empty:hidden">
+            <div data-tour="home-foryou" className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
                 {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}
             </div>

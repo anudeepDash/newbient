@@ -39,7 +39,8 @@ describe('admin navigation', () => {
     });
 
     it('keeps pages a role cannot open out of its area, and links to the first it can', () => {
-        expect(paths('scanner')).toEqual(['/admin', '/admin/ticketing', '/admin/scanner']);
+        // The tours are for everyone on the team, the gate included.
+        expect(paths('scanner')).toEqual(['/admin', '/admin/ticketing', '/admin/scanner', '/admin/guide']);
         expect(paths('admin')).not.toContain('/admin/finance');
         expect(paths('admin')).not.toContain('/admin/system-command');
         // Student IDs: only the roles the server lets in.

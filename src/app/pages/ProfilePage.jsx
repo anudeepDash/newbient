@@ -24,6 +24,7 @@ import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
 import LayoutDashboard from '../../icons/layout-dashboard';
 import PartyPopper from '../../icons/party-popper';
+import CirclePlay from '../../icons/circle-play';
 import { isAdminRole } from '../../constants/roles';
 import { newYearFor, replayNewYear } from '../newyear/season';
 import { isPresent } from '../../lib/present';
@@ -169,6 +170,7 @@ const More = () => {
                     : <Row icon={Zap} title={t('Become a Newbi creator')} to={appPath('/creator/apply')}>{t('Get your creator ID in 30 seconds')}</Row>}
                 {/* ?picks=1: "Change what I get" on the weekend note opens it straight away. */}
                 <PicksRow plain startOpen={new URLSearchParams(search).get('picks') === '1'} />
+                <Row icon={CirclePlay} title={t('Take a tour')} to={appPath(isCreator ? '/guide/creator' : '/guide')}>{t('Newbi shows you around, on the real screens')}</Row>
                 {isPresent(whatsapp) && <Row icon={WhatsAppLogo} title={t('WhatsApp community')} href={whatsapp}>{t('First word on drops, guestlists and giveaways')}</Row>}
                 {/* 1 to 7 January. */}
                 {newYearFor() && <Row icon={PartyPopper} title={t('New Year fireworks')} onClick={replayNewYear}>{t('Play them again')}</Row>}
@@ -225,14 +227,14 @@ const ProfilePage = () => {
                     <Passes />
                     <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
                         {/* Desktop: settings sit under your details, with the longer list beside both. */}
-                        <div><YourDetails /></div>
-                        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><More /></div>
-                        <div><Settings /></div>
+                        <div data-tour="you-details"><YourDetails /></div>
+                        <div data-tour="you-more" className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><More /></div>
+                        <div data-tour="you-settings"><Settings /></div>
                     </div>
                 </div>
             </AuthGate>
             {/* Signed out: light or dark, cookies and the policies don't need an account. */}
-            {ready && !signedIn && <div className="pt-6 lg:max-w-[50%] lg:pr-8"><Settings /></div>}
+            {ready && !signedIn && <div data-tour="you-settings" className="pt-6 lg:max-w-[50%] lg:pr-8"><Settings /></div>}
         </PageBody>
     );
 };

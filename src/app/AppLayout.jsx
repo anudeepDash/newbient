@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Bell from '../icons/bell';
@@ -29,6 +29,10 @@ import AskButton from './ask/AskButton';
 import { useAskOn } from './ask/askOn';
 import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
+import { useTour } from '../tour/store';
+
+// The live tour (src/tour): its code and words load only once someone starts one.
+const AppTour = lazy(() => import('./guide/AppTour'));
 
 /*
  * The app shell (app.newbi.live, or /app on localhost).
@@ -92,6 +96,7 @@ const AppLayout = () => {
     const isStaff = isAdminRole(authUser?.role);
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
+    const touring = Boolean(useTour());
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.
@@ -280,7 +285,8 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            <NewYear auto={onTabPage} />
+            <NewYear auto={onTabPage && !touring} />
+            {touring && <Suspense fallback={null}><AppTour /></Suspense>}
         </div>
     );
 };
