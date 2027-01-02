@@ -1767,3 +1767,22 @@ html.dark .nb-deck .nb-deck-face { background-color: #101219; }
   .nb-head-line-2 { animation-delay: 0.06s; }
   .nb-head-word { animation: nb-head-stick 0.38s cubic-bezier(0.3, 0.7, 0.3, 1) 0.24s backwards; }
 }
+
+/* ── Ask Newbi (src/app/ask) ──
+   The button's bubble: "Ask", taking turns with a pink count when something is waiting.
+   A green ring now and then. The bars while it thinks. */
+@keyframes nb-ask-b1 { 0%, 52% { opacity: 1; scale: 1; } 58%, 94% { opacity: 0; scale: 0.5; } 100% { opacity: 1; scale: 1; } }
+@keyframes nb-ask-b2 { 0%, 52% { opacity: 0; scale: 0.5; } 58%, 94% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.5; } }
+@keyframes nb-ask-ping { 0%, 70% { opacity: 0; scale: 1; } 72% { opacity: 0.9; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes nb-ask-bar { 0%, 100% { height: 8px; opacity: 0.55; } 50% { height: 28px; opacity: 1; } }
+.nb-ask-b1 { animation: nb-ask-b1 7s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.nb-ask-b2 { animation: nb-ask-b2 7s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.nb-ask-ping { animation: nb-ask-ping 3.5s ease-out infinite; }
+.nb-ask-bar { height: 8px; animation: nb-ask-bar 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-ask-b1, .nb-ask-ping { animation: none; }
+  /* With no motion the count stays up: it is the one that says something. */
+  .nb-ask-b1 { opacity: 0; }
+  .nb-ask-b2 { animation: none; opacity: 1 !important; }
+  .nb-ask-bar { animation: none; height: 18px; }
+}

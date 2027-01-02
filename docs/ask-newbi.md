@@ -1,0 +1,72 @@
+# Ask Newbi
+
+The chat in the app. Someone asks for a show, a trip, a campaign or what is waiting on
+them, and gets cards back. Code: `src/app/ask/` (the app) and `api/_lib/askNewbi.js`,
+`api/_lib/askModels.js` (the server, reached through `api/ai.js`).
+
+## How an answer is made
+
+1. The question is read on the phone (`readAsk.js`): days, city, budget, kind, mood.
+2. Questions about the person's own things (what's pending, my tickets, my points, what
+   do you know about me) are answered on the phone from their account. Nothing is sent.
+3. For anything else the app ranks what it could show and keeps the best 40
+   (`shortlist.js`): what fits the question, then what suits the person, then Newbi's
+   own, then what the team featured.
+4. That list and the question go to the server. The AI answers with which of them, in
+   what order, in which layout, and a few words on why. It can only point at things on
+   the list, so it can't invent a show, a price or a date.
+5. The app draws the cards from its own data (`localAnswer.js`). If no AI answers, the
+   top of the app's own list is shown, so the chat never comes back empty.
+
+## Turning it on
+
+| Step | Where | What |
+| --- | --- | --- |
+| 1 | Vercel → Project → Settings → Environment Variables | `ASK_NEWBI=on` (the server answers with AI) |
+| 2 | same | Keys for at least one AI service, below |
+| 3 | same | `VITE_ASK_NEWBI=on`, then redeploy (everyone sees the button) |
+
+Before step 3 only the team (founder, super admin, developer, admin) sees the button, so
+it can be tried on the live site first. Without step 1 the chat still works, with the
+app's own picks and no AI.
+
+## Who answers, in order
+
+| # | Service | Settings | Free allowance | Our cap a day |
+| --- | --- | --- | --- | --- |
+| 1 | Vercel AI Gateway | `AI_GATEWAY_API_KEY`, or nothing when OIDC is on for the project | $5 of credit a month per team | 150 |
+| 2 | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | 10,000 neurons a day | 180 |
+| 3 | Gemini free tier | `GEMINI_API_KEY` (already set) | a few hundred requests a day on Flash-Lite | 300 |
+| 4 | OpenRouter free models | `OPENROUTER_API_KEY` (already set) | 50 a day, or 1,000 once $10 of credit was ever bought | 45 |
+
+A service is skipped when its key isn't set, when it has used its cap for the day, or
+when it fails; the next one is asked. Caps, models and per-person limits can be changed
+with the `ASK_…` variables in `.env.example`, without a deploy.
+
+The first two don't train on what is sent (Vercel is asked per request to use only
+providers that don't). The last two are free tiers that may. `ASK_FREE_TIERS=off` leaves
+them out. The Privacy page names all four.
+
+If Newbi and Ghumi share a Vercel team or a Cloudflare account, they share the free
+allowance too: lower `ASK_VERCEL_A_DAY` and `ASK_CLOUDFLARE_A_DAY` to leave room.
+
+## Limits
+
+- One person: 40 AI answers a day signed in, 10 signed out (by a scrambled IP), and 12 in
+  any ten minutes. Past that the chat carries on with the app's own picks.
+- Counters are in Firestore `rate_limits` (the same collection Explore's search uses),
+  with `expiresAt` for the TTL policy in `docs/campaign-outreach.md`.
+
+## Checking it
+
+- Vercel → Logs, filter `[ask-newbi]`: one line per answer with the service, the model,
+  how long it took and the layout.
+- Firestore `rate_limits/ask-day-YYYY-MM-DD`: how many requests each service took that day.
+- Tests: `tests/askNewbi.test.js`, `tests/askShortlist.test.js`.
+
+## Making answers better
+
+The handbook the AI follows is `HANDBOOK` in `api/_lib/askNewbi.js`: what is on the list,
+how to choose, the layouts, how Newbi works, how to write, and worked examples. To fix a
+kind of answer, add a rule or an example there. What the app picks with no AI is in
+`shortlist.js` and `localAnswer.js`.

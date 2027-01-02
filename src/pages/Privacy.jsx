@@ -9,7 +9,7 @@ import LegalDoc, { P, UL, H3, Rows, A } from './legal/LegalDoc';
  * Meta as the app's data-deletion instructions.
  */
 
-const UPDATED = '1 January 2027';
+const UPDATED = '2 January 2027';
 const PRIVACY = <A href="mailto:privacy@newbi.live">privacy@newbi.live</A>;
 
 const sections = [
@@ -194,6 +194,7 @@ const sections = [
                     ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
+                    ['Vercel AI Gateway, Cloudflare Workers AI, Google Gemini and OpenRouter', 'Ask Newbi, the chat in the app. What you type or say to it is sent to one of these AI services, in that order, with: the public listings it can choose from (shows, trips, open campaigns and Campus tasks), your city, today’s date, whether you are a creator or a student, and a number from 1 to 3 on each listing for how well it suits you. That number is worked out on your device. Your name, contact details, passes, tasks, payouts and what you’ve opened are never sent. Questions about your own things are answered on your device and sent to no one. The first two services don’t use your questions to train AI. The last two are free tiers that we only use when the first two are busy, and they may use what is sent to improve their services, so don’t type personal details into the chat. Your chat isn’t saved: it is gone when you close or reload the app. To keep the chat from being overused we keep a daily count against your account, or against a scrambled form of your IP address if you’re signed out, for up to two days.'],
                     ['YouTube, Vimeo and Instagram', 'Videos embedded on some event and campaign pages. They load only when you tap play. These services may then set their own cookies.'],
                     ['Apple Music', 'Song previews on some event, show and campaign pages. A preview comes from Apple’s servers only when you tap Play; Apple then sees your IP address, as any site you load something from does.'],
                     ['Spotify', 'The music player on some event, show and campaign pages. An artist’s player loads when it comes on screen, and Spotify then sees your IP address, as any site you load something from does. We load it without lasting storage where your browser allows that, so it can’t keep cookies there. If you turned it off in “Cookie settings”, it waits for your tap. Artist photos elsewhere come from Spotify through our servers.'],

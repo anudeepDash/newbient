@@ -1,0 +1,176 @@
+import { ALL_CITIES, cityLabelOf } from '../../lib/cityGeo';
+import { typesIn } from '../../lib/showListings';
+
+/*
+ * What a question to Ask Newbi is asking for, read on the phone before anything is
+ * sent: which days, which city, what budget, what kind of thing, and whether it is
+ * about the person's own things. It decides what goes on the short list the AI
+ * chooses from (./shortlist), and it is all there is when the AI can't answer
+ * (./localAnswer). Pure, so it can be tested.
+ *
+ *   readAsk('kuch loud this weekend under 1000 in pune')
+ *   → { about: 'find', range: [Sat, Mon), rangeWords: 'this weekend', city: 'Pune',
+ *       budget: 1000, free: false, kinds: null, types: [], moods: ['loud'], plan: false,
+ *       compare: false, words: ['loud'] }
+ */
+
+const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/* The Saturday and Sunday coming (today counts, if it is one of them). */
+const weekend = (today) => {
+    const dow = today.getDay();
+    const sat = dow === 0 ? addDays(today, -1) : addDays(today, 6 - dow);
+    return [dow === 0 ? today : sat, addDays(sat, 2)];
+};
+
+/* → { range: [from, to), words } or null. The words are how the answer names the days. */
+export const readDays = (text, now = new Date()) => {
+    const q = ` ${String(text || '').toLowerCase()} `;
+    const today = startOfDay(now);
+    const has = (re) => re.test(q);
+    if (has(/\b(next|agle|agla)\s+(weekend|wknd)\b/)) { const [, to] = weekend(today); return { range: [addDays(to, 5), addDays(to, 7)], words: 'next weekend' }; }
+    if (has(/\b(weekend|wknd|sat(urday)?\s*(and|&|,|\/|-)\s*sun(day)?)\b/)) return { range: weekend(today), words: 'this weekend' };
+    if (has(/\b(day after tomorrow|parso|parson)\b/)) return { range: [addDays(today, 2), addDays(today, 3)], words: 'the day after tomorrow' };
+    if (has(/\b(tomorrow|tmrw|tmw|2moro)\b/) || has(/\bkal\b/)) return { range: [addDays(today, 1), addDays(today, 2)], words: 'tomorrow' };
+    if (has(/\b(tonight|today|aaj|2nite|tonite|right now|abhi)\b/)) return { range: [today, addDays(today, 1)], words: has(/\b(tonight|2nite|tonite|raat)\b/) ? 'tonight' : 'today' };
+    if (has(/\b(next|agle|agla)\s+(week|hafte|hafta)\b/)) { const [, to] = weekend(today); return { range: [to, addDays(to, 7)], words: 'next week' }; }
+    if (has(/\b(this|is)\s+(week|hafte|hafta)\b/)) return { range: [today, weekend(today)[1]], words: 'this week' };
+    if (has(/\b(next|agle|agla)\s+(month|mahine|mahina)\b/)) return { range: [new Date(today.getFullYear(), today.getMonth() + 1, 1), new Date(today.getFullYear(), today.getMonth() + 2, 1)], words: 'next month' };
+    if (has(/\b(this|is)\s+(month|mahine|mahina)\b/)) return { range: [today, new Date(today.getFullYear(), today.getMonth() + 1, 1)], words: 'this month' };
+    // "friday", "fri night", "next saturday": the next such day, today included.
+    const day = DAYS.findIndex(d => new RegExp(`\\b(${d}|${d.slice(0, 3)}${d === 'tuesday' ? '|tues' : d === 'thursday' ? '|thu|thur|thurs' : ''})\\b`).test(q));
+    if (day >= 0) {
+        const ahead = (day - today.getDay() + 7) % 7;
+        // "next saturday" said on a Saturday (or the day before) means the one after.
+        const from = addDays(today, ahead + (has(new RegExp(`\\bnext\\s+${DAYS[day].slice(0, 3)}`)) && ahead <= 1 ? 7 : 0));
+        return { range: [from, addDays(from, 1)], words: `on ${DAYS[day][0].toUpperCase()}${DAYS[day].slice(1)}` };
+    }
+    // "in february", "feb": that month, next year's when it has gone by.
+    const month = MONTHS.findIndex(m => new RegExp(`\\b(${m}|${m.slice(0, 3)})\\b`).test(q) && m !== 'may');
+    if (month >= 0) {
+        const year = today.getFullYear() + (month < today.getMonth() ? 1 : 0);
+        const from = new Date(year, month, 1);
+        return { range: [from < today ? today : from, new Date(year, month + 1, 1)], words: `in ${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)}` };
+    }
+    return null;
+};
+
+const amount = (raw, k) => {
+    const n = Number(String(raw).replace(/,/g, ''));
+    return Number.isFinite(n) ? Math.round(n * (k ? 1000 : 1)) : null;
+};
+
+/* "under 1000", "₹500 tak", "2k ke andar", "below rs. 1,500" → rupees, or null. */
+export const readBudget = (text) => {
+    const q = String(text || '').toLowerCase();
+    const num = '(?:₹|rs\\.?|inr)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(k\\b)?';
+    const before = q.match(new RegExp(`(?:under|below|less than|upto|up to|within|max(?:imum)?|budget(?: of| is)?|not more than|cheaper than)\\s*${num}`));
+    if (before) return amount(before[1], before[2]);
+    const after = q.match(new RegExp(`${num}\\s*(?:rupees|rs\\.?|bucks)?\\s*(?:tak|ke andar|se kam|or less|or under|max|budget)`));
+    if (after) return amount(after[1], after[2]);
+    return null;
+};
+
+/* A city named in the question ("in pune", "bangalore mein"), by its usual name; null when none is. */
+export const readCity = (text, cities = ALL_CITIES) => {
+    const known = new Map(cities.map(c => [String(c).toLowerCase(), c]));
+    const words = String(text || '').toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+    const spans = [...words.map((w, i) => (words[i + 1] ? `${w} ${words[i + 1]}` : null)).filter(Boolean), ...words];
+    for (const span of spans) {
+        if (span.length < 3) continue;
+        const label = cityLabelOf(span);
+        if (known.has(String(label).toLowerCase())) return known.get(String(label).toLowerCase());
+        if (known.has(span)) return known.get(span);
+    }
+    const old = { bombay: 'Mumbai', bangalore: 'Bengaluru', blr: 'Bengaluru', ncr: 'Delhi', 'new delhi': 'Delhi', calcutta: 'Kolkata', madras: 'Chennai', hyd: 'Hyderabad', cochin: 'Kochi' };
+    const hit = spans.find(s => old[s]);
+    return hit ? old[hit] : null;
+};
+
+/* Moods that aren't a type of show, and the words in a listing that carry them. */
+export const MOODS = {
+    loud: /rock|metal|techno|edm|hip.?hop|\brap\b|punk|bass|\bdj\b|rave|dance|party|club night|nightclub|punjabi|festival/i,
+    chill: /acoustic|indie|jazz|sufi|ghazal|unplugged|open mic|lo-?fi|folk|classical|sundowner|poetry/i,
+    dance: /party|\bdj\b|techno|house|bollywood|edm|club night|nightclub|dance|disco|punjabi|garba/i,
+    funny: /comed|stand-?up|open mic|improv|roast/i,
+    date: /jazz|acoustic|sufi|ghazal|indie|unplugged|theatre|play|sundowner|rooftop/i,
+    family: /kids|family|theatre|play|circus|magic|carnival|fair|classical/i,
+};
+const MOOD_WORDS = [
+    ['loud', /\b(loud|heavy|wild|crazy|bang(ing|er)?|energetic|high energy|dhamaal|dhamakedar|rave)\b/],
+    ['chill', /\b(chill|calm|quiet|relax(ed|ing)?|laid.?back|cozy|cosy|sukoon|slow|easy)\b/],
+    ['dance', /\b(danc(e|ing)|party|parties|club(bing)?|nach(na)?|groove)\b/],
+    ['funny', /\b(funny|laugh|hasna|hasi|comedy|stand.?up)\b/],
+    ['date', /\b(date( night)?|romantic|with (my )?(gf|bf|girlfriend|boyfriend|partner|wife|husband))\b/],
+    ['family', /\b(family|kids|parents|children|mom|dad)\b/],
+];
+
+const KIND_WORDS = [
+    ['trips', /\b(trip|trips|getaway|trek|travel|vacation|holiday|ghum(ne|na)|road ?trip)\b/],
+    ['guestlist', /\b(guest ?list|guestlists|free entry|entry free)\b/],
+    ['giveaway', /\b(giveaway|giveaways|win (a |free )?(pass|passes|ticket|tickets)|contest|lucky draw)\b/],
+    ['campaign', /\b(campaign|campaigns|collab|collabs|collaboration|brand deal|brand deals|barter|paid work|promotion work|creator work|gigs? for creators)\b/],
+    ['campus', /\b(campus|college|student|students|ambassador|internship|nb points)\b/],
+];
+
+// Words that say nothing about which show.
+const FILLER = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'some', 'something', 'anything', 'show', 'shows', 'near', 'any', 'want', 'looking', 'what', 'whats', 'which', 'where',
+    'when', 'under', 'below', 'weekend', 'today', 'tonight', 'tomorrow', 'free', 'night', 'week', 'next', 'month', 'friends', 'good', 'best', 'event', 'events', 'find', 'give', 'tell', 'about',
+    'there', 'have', 'you', 'can', 'please', 'plan', 'compare', 'more', 'only', 'from', 'are', 'how', 'happening', 'going', 'things', 'thing', 'stuff', 'around', 'city', 'ticket', 'tickets',
+    'kuch', 'mein', 'koi', 'hai', 'chahiye', 'wala', 'wali', 'aaj', 'kal', 'kya', 'kahan', 'batao', 'dikhao', 'mere', 'liye', 'aur', 'rupees', 'budget', 'less', 'than', 'cheap', 'cheaper']);
+
+export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) => {
+    const raw = String(text || '').trim();
+    const q = ` ${raw.toLowerCase().replace(/[’']/g, '')} `;
+    const has = (re) => re.test(q);
+    const days = readDays(raw, now);
+    const city = readCity(raw, cities);
+    const budget = readBudget(raw);
+    const free = has(/\b(free|muft|no cover|without paying|zero cost)\b/);
+    const kinds = KIND_WORDS.filter(([, re]) => re.test(q)).map(([k]) => k);
+    const types = typesIn(raw);
+    const moods = MOOD_WORDS.filter(([, re]) => re.test(q)).map(([m]) => m);
+
+    // About their own things: answered on the phone, never sent anywhere.
+    const mine = has(/\b(my|mine|mera|meri|mere|i have|do i|for me to do|am i)\b/);
+    let about = 'find';
+    if (has(/\b(what do you know|know about me|how do you (pick|choose|decide|rank)|what you know|my data|forget (me|what)|why (this|these|did you pick))\b/)) about = 'knows';
+    else if (has(/\b(pending|due|to ?do|deadline|deadlines|deliverable|deliverables|whats waiting|what is waiting|needs? me|need to do|have to do|remind me|my brief|brief me|catch me up|baaki|karna hai)\b/)
+        || (mine && has(/\b(task|tasks|ticket|tickets|pass|passes|booking|bookings|payout|payouts|payment)\b/) && !has(/\b(how|earn|get paid|kaise)\b/))) about = 'brief';
+    else if (has(/\b(points|streak)\b/) && (mine || has(/\b(how many|balance|earn|more|fastest|kaise)\b/))) about = 'points';
+
+    const taken = new Set([...(city ? city.toLowerCase().split(' ') : []), ...DAYS, ...DAYS.map(d => d.slice(0, 3)), ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);
+    const words = raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !FILLER.has(w) && !taken.has(w) && !/^\d/.test(w));
+
+    return {
+        text: raw, about,
+        range: days?.range || null, rangeWords: days?.words || null,
+        city, budget, free,
+        kinds: kinds.length ? kinds : null, types, moods,
+        plan: has(/\b(plan|itinerary|schedule|line up my|map out)\b/),
+        compare: has(/\b(compare|versus|vs|or the|which (one|is better)|better one|difference between)\b/),
+        words,
+    };
+};
+
+/*
+ * A follow-up keeps what the last question set: "only Saturday?" after "loud this weekend
+ * under 1000" is still loud and still under ₹1,000. A new subject starts again.
+ */
+export const carryOn = (prev, ask) => {
+    if (!prev || prev.about !== 'find' || ask.about !== 'find') return ask;
+    const short = ask.text.split(/\s+/).length <= 6;
+    const opener = /^(only|just|and|what about|how about|or|but|cheaper|compare|plan|same|more|any other|anything else|aur|sirf|bas)\b/i.test(ask.text);
+    if (!opener && !(short && !ask.kinds && !ask.types.length && !ask.moods.length && ask.words.length <= 1)) return ask;
+    return {
+        ...ask, follow: true,
+        range: ask.range || prev.range, rangeWords: ask.rangeWords || prev.rangeWords,
+        city: ask.city || prev.city, budget: ask.budget ?? prev.budget, free: ask.free || prev.free,
+        kinds: ask.kinds || prev.kinds, types: ask.types.length ? ask.types : prev.types, moods: ask.moods.length ? ask.moods : prev.moods,
+        words: ask.words.length ? ask.words : prev.words,
+    };
+};

@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { getFirestore } from 'firebase-admin/firestore';
 import { verifyToken } from './_lib/auth.js';
 import { EXPLORE_AI_ACTIONS, handleExploreSearch } from './_lib/exploreSearch.js';
+import { ASK_ACTIONS, handleAskNewbi } from './_lib/askNewbi.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // NEWBI AI BACKEND PROXY v2.0
@@ -250,6 +251,14 @@ export default async function handler(req, res) {
         if (process.env.EXPLORE_AI_SEARCH !== 'on') return res.status(404).json({ success: false, error: 'Not available yet.' });
         const token = await verifyToken(req).catch(() => null);
         return handleExploreSearch(req, res, { db: getFirestore(), token, generate: generateJson });
+    }
+
+    // Ask Newbi, the chat in the app: open to everyone, with its own fixed prompt and limits (api/_lib/askNewbi.js).
+    // It only answers when ASK_NEWBI=on is set in Vercel; until then the app answers with its own picks.
+    if (req.method === 'POST' && ASK_ACTIONS.has(req.body?.action)) {
+        if (process.env.ASK_NEWBI !== 'on') return res.status(404).json({ success: false, error: 'Not available yet.' });
+        const token = await verifyToken(req).catch(() => null);
+        return handleAskNewbi(req, res, { db: getFirestore(), token });
     }
 
     const decodedToken = await verifyToken(req);

@@ -1,0 +1,436 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { format } from 'date-fns';
+import ChevronRight from '../../icons/chevron-right';
+import Lock from '../../icons/lock';
+import QrCode from '../../icons/qr-code';
+import Sticker from '../../components/brand/Sticker';
+import { cn } from '../../lib/utils';
+import { appPath } from '../host';
+import { useAuthGate } from '../auth/AuthGate';
+import { greetingFor } from '../pages/greeting';
+import { openPoints, streakState, todayWorth, useNbPoints } from '../rewards/useNbPoints';
+import { forgetTaste, setLearning } from '../picks/usePicks';
+import PicksSheet from '../picks/PicksSheet';
+import CitySheet from '../explore/CitySheet';
+import { rankForHome } from '../../lib/taste';
+import { useT } from '../../i18n';
+import { planOf, versusOf } from './localAnswer';
+import { Chips, Face, ForYou, Go, MiniTicket, Perf, Pic, Row, RowCard, Ticket, Title } from './AskParts';
+import { CARD, FILL, GREEN, HEAD, LINE, SUB, linkOf, rupees } from './askLook';
+
+/*
+ * Ask Newbi's answers, one block per layout (./localAnswer for the shape):
+ *   picks     the first as a big ticket, the rest in a row
+ *   plan      a day or a weekend stop by stop, with what it adds up to
+ *   compare   two side by side
+ *   brief     what is waiting on them, from their own account (never from the AI)
+ *   points    a student's quickest points
+ *   knows     what the app uses to choose for them, and how to change or clear it
+ *   none      words only: how something works, or a question that isn't about Newbi
+ * and the greeting the sheet opens on.
+ */
+
+const TAP = { WebkitTapHighlightColor: 'transparent' };
+const dayText = (d) => format(d, 'EEE d MMM');
+
+/* ── Picks ── */
+
+const Picks = ({ answer, who, first }) => {
+    const { cards } = answer;
+    if (!cards.length) return null;
+    // A follow-up with two or three gets rows; a first answer, a trip or a campaign gets the big ticket.
+    const rows = !first && cards.length <= 3 && !['campaign', 'trips'].includes(cards[0].thing.kind);
+    if (rows) return <div className="flex shrink-0 flex-col gap-2.5">{cards.map(c => <RowCard key={c.thing.key} card={c} who={who} />)}</div>;
+    return (
+        <>
+            <Ticket card={cards[0]} who={who} />
+            {cards.length > 1 && <Row>{cards.slice(1).map(c => <MiniTicket key={c.thing.key} card={c} who={who} />)}</Row>}
+        </>
+    );
+};
+
+/* ── A plan, with the bill ── */
+
+const Plan = ({ answer }) => {
+    const t = useT();
+    const plan = useMemo(() => planOf(t, answer.cards), [t, answer.cards]);
+    const [shared, setShared] = useState(false);
+    const share = async () => {
+        const lines = plan.days.flatMap(d => [d.date ? format(d.date, 'EEEE d MMMM') : '', ...d.stops.map(s => `${s.time ? `${s.time} ${s.ap} · ` : ''}${s.card.thing.title}${s.card.thing.venue ? ` (${s.card.thing.venue})` : ''}`), '']);
+        const text = [`${[answer.lead, answer.word].filter(Boolean).join(' ')}`, '', ...lines, plan.total ? t('From {amount} each', { amount: rupees(plan.total) }) : ''].join('\n').trim();
+        try {
+            if (navigator.share) await navigator.share({ text, url: 'https://app.newbi.live' });
+            else { await navigator.clipboard.writeText(`${text}\nhttps://app.newbi.live`); setShared(true); setTimeout(() => setShared(false), 2200); }
+        } catch { /* they closed the share sheet */ }
+    };
+    const count = answer.cards.length;
+    return (
+        <>
+            <div className="flex shrink-0 flex-col gap-3.5">
+                {plan.days.map(day => (
+                    <React.Fragment key={day.key}>
+                        {day.date && <h3 className={cn(HEAD, 'text-[18px] leading-[22px]')}>{format(day.date, 'EEEE d MMMM')}</h3>}
+                        <ol className="flex flex-col">
+                            {day.stops.map(({ card, time, ap, gap }) => (
+                                <li key={card.thing.key}>
+                                    <Link {...linkOf(card.thing)} style={TAP} className="grid grid-cols-[46px_minmax(0,1fr)_96px] items-start gap-x-3 min-[390px]:grid-cols-[46px_minmax(0,1fr)_112px]">
+                                        <span className="block text-right">
+                                            <span className={cn(HEAD, 'block text-[20px] leading-[22px]')}>{time || '–'}</span>
+                                            {ap && <span className={cn('block text-[12px] font-bold leading-[14px]', GREEN)}>{ap}</span>}
+                                        </span>
+                                        <span className="block min-w-0">
+                                            <span className={cn(HEAD, 'block text-[17px] leading-[21px]')}>{card.thing.title}</span>
+                                            <span className={cn('mt-1 block text-[13px] leading-[18px]', SUB)}>{[card.thing.venue, card.thing.free ? t('Free') : card.thing.price ? rupees(card.thing.price) : null].filter(Boolean).join(' · ')}</span>
+                                            {card.why && <span className={cn('mt-0.5 block text-[13px] font-semibold leading-[18px]', GREEN)}>{card.why}</span>}
+                                        </span>
+                                        <Pic thing={card.thing} radius={12} width={480} />
+                                    </Link>
+                                    {gap && (
+                                        <p className={cn('my-3 flex items-center gap-2.5 text-[12px] leading-4', SUB)}>
+                                            <span className="flex-1 border-t-2 border-dashed border-black/20 dark:border-white/20" />{gap}<span className="flex-1 border-t-2 border-dashed border-black/20 dark:border-white/20" />
+                                        </p>
+                                    )}
+                                    {!gap && <div className="h-3.5" />}
+                                </li>
+                            ))}
+                        </ol>
+                    </React.Fragment>
+                ))}
+            </div>
+            <section aria-label={t('What it costs')} className={cn('relative shrink-0 overflow-hidden rounded-[22px] px-4 py-3', CARD)}>
+                {plan.bill.map(b => (
+                    <p key={b.key} className={cn('flex items-baseline gap-2 text-[14px] leading-[26px]', SUB)}>
+                        <span className="min-w-0 truncate">{b.title}</span>
+                        <span aria-hidden="true" className="min-w-[16px] flex-1 -translate-y-[5px] border-b-2 border-dotted border-black/20 dark:border-white/20" />
+                        <span className="shrink-0 font-semibold tabular-nums text-gray-900 dark:text-white">{b.label}</span>
+                    </p>
+                ))}
+                <Perf className="-mx-4 mt-2.5" />
+                <div className="flex items-center justify-between gap-3 pt-3">
+                    <p className={cn('text-[12px] leading-4', SUB)}>
+                        {count === 2 ? t('Both, per person') : t('All {n}, per person', { n: count })}
+                        <span className={cn(HEAD, 'block text-[24px] leading-7 text-gray-900 dark:text-white')}>{plan.total ? t('From {amount}', { amount: rupees(plan.total) }) : t('Free')}</span>
+                        {plan.open > 0 && t('Plus the ones without a price here')}
+                    </p>
+                    <button type="button" onClick={share} style={TAP} className="flex min-h-[44px] shrink-0 items-center rounded-full bg-neon-green px-5 text-[14px] font-bold text-black transition-transform active:scale-[0.97]">
+                        {shared ? t('Copied') : t('Share plan')}
+                    </button>
+                </div>
+            </section>
+        </>
+    );
+};
+
+/* ── Two, side by side ── */
+
+const Versus = ({ answer }) => {
+    const t = useT();
+    const [a, b] = answer.cards;
+    const rows = useMemo(() => versusOf(t, [a, b]), [t, a, b]);
+    return (
+        <section className={cn('shrink-0 rounded-[26px] p-2.5', CARD)}>
+            <div className="relative grid grid-cols-2 gap-2">
+                <Pic thing={a.thing} radius={14} width={480} /><Pic thing={b.thing} radius={14} width={480} />
+                <span aria-hidden="true" className="absolute left-1/2 top-1/2 flex h-[42px] w-[42px] -translate-x-1/2 -translate-y-1/2 -rotate-[8deg] items-center justify-center rounded-full bg-black font-heading text-[19px] font-extrabold leading-none text-neon-green shadow-[0_0_0_3px_#f1f2ee] dark:shadow-[0_0_0_3px_#14161c]">vs</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 px-1.5 pb-3 pt-3.5">
+                <h3 className={cn(HEAD, 'text-[17px] leading-[21px]')}>{a.thing.title}</h3>
+                <h3 className={cn(HEAD, 'text-right text-[17px] leading-[21px]')}>{b.thing.title}</h3>
+            </div>
+            <dl>
+                {rows.map(r => (
+                    <div key={r.label} className={cn('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t px-1.5 py-2.5', LINE)}>
+                        <dd className={cn('text-[15px] font-semibold leading-5', r.best === 'a' && GREEN)}>{r.a}{r.best === 'a' && ` · ${t('cheaper')}`}</dd>
+                        <dt className={cn('px-1 text-center text-[12px] leading-4', SUB)}>{r.label}</dt>
+                        <dd className={cn('text-right text-[15px] font-semibold leading-5', r.best === 'b' && GREEN)}>{r.b}{r.best === 'b' && ` · ${t('cheaper')}`}</dd>
+                    </div>
+                ))}
+            </dl>
+            <div className="grid grid-cols-2 gap-2 pt-1.5">
+                <Go thing={a.thing} quiet className="px-2">{t('See this one')}</Go>
+                <Go thing={b.thing} quiet className="px-2">{t('See this one')}</Go>
+            </div>
+        </section>
+    );
+};
+
+/* ── What needs them ── */
+
+const List = ({ children }) => <ul className={cn('shrink-0 rounded-[22px] px-4 py-0.5', CARD)}>{children}</ul>;
+
+/* One thing to do: what it is, when, and either the one green button or an arrow. */
+const Todo = ({ title, line, due, lead, cta, to, state, onClick, end, first }) => {
+    const body = (
+        <>
+            {lead}
+            <span className="block min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold leading-5">{title}</span>
+                {(due || line) && <span className={cn('mt-0.5 block text-[13px] leading-[18px]', SUB)}>{due && <span className="font-bold text-amber-700 dark:text-amber-300">{due}</span>}{due && line ? ' · ' : ''}{line}</span>}
+            </span>
+            {end || (cta
+                ? <span className="flex min-h-[40px] shrink-0 items-center rounded-full bg-neon-green px-4 text-[14px] font-bold text-black">{cta}</span>
+                : <ChevronRight size={18} className={cn('shrink-0', SUB)} />)}
+        </>
+    );
+    const cls = 'flex min-h-[44px] w-full items-center gap-3 py-3.5 text-left';
+    return (
+        <li className={cn(!first && 'border-t', LINE)}>
+            {onClick ? <button type="button" onClick={onClick} style={TAP} className={cls}>{body}</button> : <Link to={to} state={state} style={TAP} className={cls}>{body}</Link>}
+        </li>
+    );
+};
+
+const dueOf = (t, m) => {
+    if (m.kind === 'campusTask' && m.day) return m.again ? t('Sent back') : t('Ends {date}', { date: dayText(new Date(`${m.day}T00:00:00`)) });
+    if (m.kind === 'campusBrand' && m.day) return t('Apply by {date}', { date: dayText(new Date(`${m.day}T00:00:00`)) });
+    if (!m.due) return null;
+    return m.late ? t('Was due {date}', { date: dayText(m.due) }) : m.inDays === 0 ? t('Due today') : m.inDays === 1 ? t('Due tomorrow') : t('Due {date}', { date: dayText(m.due) });
+};
+
+/* A waiting thing in plain words: { title, line, cta }. */
+const wordsOf = (t, m) => {
+    switch (m.kind) {
+        case 'pay': return { title: t('{amount} left to pay', { amount: rupees(m.amount) }), line: m.title, cta: t('Pay') };
+        case 'fix': return { title: t('One more take'), line: m.title, cta: t('See') };
+        case 'post': return { title: m.count === 1 ? t('Send your task') : t('Send {n} tasks', { n: m.count }), line: m.title, cta: t('Send') };
+        case 'payout': return { title: t('Add your payout details'), line: t('So we can pay you for {title}', { title: m.title }), cta: t('Add') };
+        case 'travellers': return { title: t('Add who’s coming'), line: m.title, cta: t('Add') };
+        case 'campusTask': return { title: m.title, line: m.points > 0 ? t('{n} points', { n: m.points }) : m.extra || null, cta: m.again ? t('Fix') : t('Start') };
+        case 'campusBrand': return { title: m.title, line: m.gets || null, cta: t('See') };
+        default: return null;
+    }
+};
+
+const briefRows = (t, data) => {
+    const moves = data.brief.moves.map(m => ({ m, words: wordsOf(t, m) })).filter(r => r.words);
+    const fresh = data.things.filter(x => x.kind === 'campaign' && x.isNew && x.open).slice(0, 2);
+    const ticket = data.tickets.find(r => r.pass && r.days !== null && r.days <= 30) || null;
+    return { moves, fresh, ticket };
+};
+
+const Brief = ({ data, onAsk, opening = false }) => {
+    const t = useT();
+    const { requestSignIn } = useAuthGate();
+    const { moves, fresh, ticket } = useMemo(() => briefRows(t, data), [t, data]);
+    const { isCreator, isStudent } = data.brief;
+    if (!data.signedIn) {
+        return (
+            <>
+                <Title lead={t('Sign in to see')} word={t('what needs you')} text={t('Your tickets, tasks and payouts are in your account. I can only show them to you once you’re signed in.')} />
+                <button type="button" onClick={() => requestSignIn()} style={TAP} className="flex min-h-[48px] shrink-0 items-center justify-center self-start rounded-full bg-neon-green px-6 text-[15px] font-bold text-black">{t('Sign in')}</button>
+            </>
+        );
+    }
+    const n = moves.length;
+    const first = moves[0];
+    const firstDue = first ? dueOf(t, first.m) : null;
+    const about = !n
+        ? (fresh.length ? t('Nothing is waiting on you. There’s a new campaign open to you, though.') : ticket ? t('Nothing is waiting on you. Your next night out is below.') : t('Nothing is waiting on you right now.'))
+        : [firstDue ? t('{what}: {due}.', { what: first.words.title, due: firstDue.charAt(0).toLowerCase() + firstDue.slice(1) }) : t('{what} is first.', { what: first.words.title }), fresh.length ? t('There’s a new campaign open to you too.') : null].filter(Boolean).join(' ');
+    const rows = n + fresh.length + (ticket ? 1 : 0);
+    const next = [
+        isCreator ? t('Any campaigns for me?') : null,
+        isStudent ? t('How do I earn more points?') : null,
+        t('What’s on this weekend'),
+        isCreator ? t('How do I get paid?') : t('Something free near me'),
+    ].filter(Boolean).slice(0, 2);
+    return (
+        <>
+            {n
+                ? <Title lead={data.name ? `${data.name},` : t('Heads up,')} word={n === 1 ? t('1 thing') : t('{n} things', { n })} after={n === 1 ? ` ${t('needs you')}` : ` ${t('need you')}`} text={about} />
+                : <Title lead={data.name ? t('{name}, you’re', { name: data.name }) : t('You’re')} word={t('all caught up')} text={about} />}
+            {rows > 0 && (
+                <List>
+                    {moves.map(({ m, words }, i) => (
+                        <Todo key={m.key} first={i === 0} title={words.title} line={words.line} due={dueOf(t, m)} cta={i === 0 ? words.cta : null} to={appPath(m.path)} state={m.sheet ? { backgroundLocation: data.location } : undefined} />
+                    ))}
+                    {fresh.map((x, i) => (
+                        <Todo key={x.key} first={!n && i === 0} title={x.title} line={<><span className={cn('font-bold', GREEN)}>{t('New')}</span>{` · ${t('open to you')}${x.reward ? ` · ${x.reward}` : ''}`}</>} {...linkOf(x)} />
+                    ))}
+                    {ticket && (
+                        <Todo
+                            first={!n && !fresh.length}
+                            title={ticket.title}
+                            line={<><span className={cn('font-bold', GREEN)}>{ticket.days === 0 ? t('You’re going · today') : ticket.days === 1 ? t('You’re going · tomorrow') : t('You’re going · in {n} days', { n: ticket.days })}</span>{ticket.when ? ` · ${dayText(ticket.when)}` : ''}</>}
+                            to={appPath(`/p/${ticket.pass.ref}`)} state={{ backgroundLocation: data.location }}
+                            end={<span role="img" aria-label={t('Open your pass')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-black ring-1 ring-black/10"><QrCode size={22} /></span>}
+                        />
+                    )}
+                </List>
+            )}
+            {!opening && <Chips items={next} onPick={onAsk} />}
+        </>
+    );
+};
+
+/* ── A student's points ── */
+
+const Points = ({ data, onAsk }) => {
+    const t = useT();
+    const points = useNbPoints();
+    const streak = streakState(points.streak);
+    const tasks = data.things.filter(x => x.kind === 'task' && x.points > 0).sort((a, b) => (a.closes?.getTime() ?? Infinity) - (b.closes?.getTime() ?? Infinity)).slice(0, 3);
+    const gain = tasks.reduce((sum, x) => sum + x.points, 0) + (streak.claimedToday ? 0 : todayWorth(streak));
+    const now = Number(points.balance) || 0;
+    if (!data.signedIn) return <Brief data={data} onAsk={onAsk} />;
+    return (
+        <>
+            {gain > 0
+                ? <Title lead={t('Your fastest')} word={t('{n} points', { n: gain })} text={tasks.length ? t('What you can finish this week, the one that closes soonest first.') : t('Today’s check-in is the quickest way to add to them.')} />
+                : <Title lead={t('You have')} word={t('{n} points', { n: now.toLocaleString('en-IN') })} text={t('Nothing more to earn today. Come back tomorrow to keep your streak going.')} />}
+            {(tasks.length > 0 || !streak.claimedToday) && (
+                <List>
+                    {!streak.claimedToday && (
+                        <Todo first title={t('Check in today')} line={streak.alive && streak.current > 0 ? t('Day {n} of your streak', { n: streak.next }) : t('Start a streak')} cta={t('Claim')} onClick={openPoints}
+                            lead={<span className={cn(HEAD, 'w-[52px] shrink-0 text-[22px] leading-[26px]', GREEN)}>+{todayWorth(streak)}</span>} />
+                    )}
+                    {tasks.map((x, i) => (
+                        <Todo key={x.key} first={streak.claimedToday && i === 0} title={x.title} line={x.by} due={x.closes ? t('Ends {date}', { date: dayText(x.closes) }) : null} cta={streak.claimedToday && i === 0 ? t('Start') : null} {...linkOf(x)}
+                            lead={<span className={cn(HEAD, 'w-[52px] shrink-0 text-[22px] leading-[26px]', GREEN)}>+{x.points}</span>} />
+                    ))}
+                </List>
+            )}
+            {gain > 0 && (
+                <section aria-label={t('Your NB points')} className={cn('shrink-0 rounded-[22px] px-4 pb-4 pt-3.5', CARD)}>
+                    <div className="flex justify-between">
+                        <p className={cn('text-[12px] leading-4', SUB)}>{t('Now')}<span className={cn(HEAD, 'block text-[26px] leading-[30px] text-gray-900 dark:text-white')}>{now.toLocaleString('en-IN')}</span></p>
+                        <p className={cn('text-right text-[12px] leading-4', SUB)}>{t('After these')}<span className={cn(HEAD, 'block text-[26px] leading-[30px]', GREEN)}>{(now + gain).toLocaleString('en-IN')}</span></p>
+                    </div>
+                    <div aria-hidden="true" className={cn('mt-3 flex h-2.5 overflow-hidden rounded-full', FILL)}>
+                        <span className="bg-neon-green" style={{ width: `${Math.max(6, Math.round((now / (now + gain)) * 100))}%` }} />
+                        <span className="flex-1 [background:repeating-linear-gradient(115deg,rgba(57,255,20,0.55)_0_5px,rgba(57,255,20,0.2)_5px_10px)]" />
+                    </div>
+                </section>
+            )}
+            <Chips items={[data.brief.isStudent ? t('Cheap shows for students') : t('What’s on this weekend'), t('What’s pending for me?')]} onPick={onAsk} />
+        </>
+    );
+};
+
+/* ── What it knows about them ── */
+
+const Fact = ({ label, children, action, first }) => (
+    <li className={cn('flex min-h-[44px] items-center gap-3 py-2.5', !first && 'border-t', LINE)}>
+        <div className="min-w-0 flex-1">
+            <p className={cn('text-[12px] leading-4', SUB)}>{label}</p>
+            <div className="mt-[3px] flex flex-wrap gap-1.5 text-[15px] font-semibold leading-5">{children}</div>
+        </div>
+        {action}
+    </li>
+);
+
+const Knows = ({ data, onAsk }) => {
+    const t = useT();
+    const { requestSignIn } = useAuthGate();
+    const [cityOpen, setCityOpen] = useState(false);
+    const [picksOpen, setPicksOpen] = useState(false);
+    const [cleared, setCleared] = useState(false);
+    const likes = data.picks?.types || [];
+    const learning = data.learned ? data.learned.on !== false : true;
+    const learnedSome = Object.keys(data.learned?.tags || {}).length > 0;
+    const going = data.tickets[0]?.title || null;
+    const act = 'flex min-h-[44px] shrink-0 items-center text-[14px] font-semibold';
+    return (
+        <>
+            <Title lead={t('What I know about')} word={t('you')} text={t('It’s how your cards get picked and ordered. Change or clear it any time.')} />
+            <ul className={cn('shrink-0 rounded-[22px] px-4 py-1', CARD)}>
+                <Fact first label={t('Your city')} action={<button type="button" onClick={() => setCityOpen(true)} className={cn(act, GREEN)}>{t('Change')}</button>}>
+                    {data.city || t('Not set, so I show every city')}
+                </Fact>
+                <Fact label={t('You like')} action={<button type="button" onClick={() => (data.signedIn ? setPicksOpen(true) : requestSignIn())} className={cn(act, GREEN)}>{likes.length ? t('Edit') : t('Choose')}</button>}>
+                    {likes.length ? likes.map(x => <span key={x} className={cn('flex h-[30px] items-center rounded-full px-[11px] text-[13px] font-semibold', FILL)}>{x}</span>) : t('Nothing picked yet')}
+                </Fact>
+                {going && <Fact label={t('You’re going to')}>{going}</Fact>}
+                {data.brief.isCreator && <Fact label={t('Creator')}>{t('So I can match campaigns to your city, followers and niche')}</Fact>}
+                {data.brief.isStudent && <Fact label={t('Student')}>{t('So I can show Campus tasks and student prices')}</Fact>}
+                {data.signedIn && (
+                    <Fact
+                        label={t('Learn from the shows I open')}
+                        action={(
+                            <button type="button" role="switch" aria-checked={learning} aria-label={t('Learn from the shows I open')} onClick={() => setLearning(!learning)} className="flex h-11 shrink-0 items-center">
+                                <span className={cn('relative h-7 w-[46px] rounded-full transition-colors', learning ? 'bg-neon-green' : 'bg-black/20 dark:bg-white/20')}>
+                                    <span className={cn('absolute top-[3px] h-[22px] w-[22px] rounded-full bg-black transition-[left]', learning ? 'left-[21px]' : 'left-[3px] bg-white')} />
+                                </span>
+                            </button>
+                        )}
+                    >
+                        {learning ? t('On') : t('Off')}
+                    </Fact>
+                )}
+            </ul>
+            <p className={cn('flex shrink-0 gap-2.5 text-[13px] leading-[19px]', SUB)}>
+                <Lock size={18} variant="line" className="mt-px shrink-0" />
+                <span>{t('The AI never gets your name, number, passes, tasks or payouts. It gets your question, your city, the public listings, and which of them suit you. The personal part is done on your phone.')}</span>
+            </p>
+            {data.signedIn && learnedSome && !cleared && (
+                <button type="button" onClick={async () => { await forgetTaste(); setCleared(true); }} className="flex min-h-[44px] shrink-0 items-center self-start text-[14px] font-semibold underline underline-offset-4">{t('Forget what you’ve learned')}</button>
+            )}
+            {cleared && <p role="status" className={cn('shrink-0 text-[14px] font-semibold', GREEN)}>{t('Done. I’ve forgotten what you opened.')}</p>}
+            <Chips items={[t('What’s on this weekend'), t('What’s pending for me?')]} onPick={onAsk} />
+            <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} near={data.near} cities={[]} />
+            <PicksSheet open={picksOpen} onClose={() => setPicksOpen(false)} />
+        </>
+    );
+};
+
+/* ── The greeting the sheet opens on ── */
+
+export const Greeting = ({ data, onAsk }) => {
+    const t = useT();
+    const who = { name: data.name, photo: data.photo };
+    const waiting = data.brief.moves.length > 0;
+    const greet = useMemo(() => greetingFor({ name: data.name, city: data.city, signedIn: data.signedIn }), [data.name, data.city, data.signedIn]);
+    const picked = useMemo(() => rankForHome(data.things.filter(x => ['shows', 'trips', 'guestlist', 'giveaway'].includes(x.kind)), { taste: data.taste, city: data.city, max: 4 }).map(r => ({ thing: r.item, why: r.item.ours ? t('On Newbi') : '', me: r.reason })), [data.things, data.taste, data.city, t]);
+    const { isCreator, isStudent } = data.brief;
+    const chips = [
+        t('What’s on this weekend'),
+        isCreator ? t('Any campaigns for me?') : null,
+        isStudent ? t('How do I earn more points?') : null,
+        t('Something free near me'),
+        data.things.some(x => x.kind === 'trips') ? t('A trip I can book') : null,
+        t('Plan my weekend'),
+    ].filter(Boolean).slice(0, 4);
+    return (
+        <>
+            {waiting ? <Brief data={data} onAsk={onAsk} opening /> : (
+                <h2 className={cn(HEAD, 'shrink-0 text-[32px] leading-[39px] [word-spacing:0.06em]')}>
+                    <span className="block text-zinc-500 dark:text-zinc-400">
+                        {data.signedIn && <Face {...who} size={30} className="relative -top-[3px] mr-2.5 inline-flex align-middle" />}
+                        {greet.hello}{greet.name ? `, ${greet.name}.` : '.'}
+                    </span>
+                    {t('Ask me for')} <Sticker subtle>{t('anything')}</Sticker>
+                </h2>
+            )}
+            {picked.length > 0 && (
+                <div className="flex shrink-0 flex-col gap-2.5">
+                    <h3 className={cn('text-[13px] font-semibold leading-4', SUB)}>{data.signedIn && Object.keys(data.taste).length ? t('Picked for you') : data.city ? t('On near {city}', { city: data.city }) : t('Coming up')}</h3>
+                    <Row>{picked.map(c => <MiniTicket key={c.thing.key} card={c} who={who} width={204} />)}</Row>
+                </div>
+            )}
+            <Chips items={chips} onPick={onAsk} />
+        </>
+    );
+};
+
+/* ── One answer ── */
+
+export const Answer = ({ answer, data, onAsk, first }) => {
+    const t = useT();
+    const who = { name: data.name, photo: data.photo };
+    if (answer.layout === 'brief') return <Brief data={data} onAsk={onAsk} />;
+    if (answer.layout === 'knows') return <Knows data={data} onAsk={onAsk} />;
+    if (answer.layout === 'points') return <Points data={data} onAsk={onAsk} />;
+    const personal = answer.layout === 'plan' && data.tickets.length === 0 && data.signedIn ? t('You have nothing else booked on these days.') : null;
+    return (
+        <>
+            <Title lead={answer.lead} word={answer.word} text={answer.text} />
+            {personal && <ForYou who={who} className="-mt-2 shrink-0">{personal}</ForYou>}
+            {answer.layout === 'plan' && <Plan answer={answer} />}
+            {answer.layout === 'compare' && <Versus answer={answer} />}
+            {answer.layout === 'picks' && <Picks answer={answer} who={who} first={first} />}
+            {answer.note && <p className={cn('shrink-0 text-[13px] leading-[18px]', SUB)}>{answer.note}</p>}
+            <Chips items={answer.next} onPick={onAsk} />
+        </>
+    );
+};

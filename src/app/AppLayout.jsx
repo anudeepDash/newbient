@@ -25,6 +25,9 @@ import NewbiLogo from '../components/brand/NewbiLogo';
 import SplashHold from '../components/ui/SplashHold';
 import ErrorBoundary from '../components/ErrorBoundary';
 import AppFooter from './AppFooter';
+import AskButton from './ask/AskButton';
+import { useAskOn } from './ask/askOn';
+import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
 
 /*
@@ -64,6 +67,16 @@ const BellButton = ({ count, onClick, className }) => {
     );
 };
 
+// The chat's code is fetched when it is first opened, not with every page.
+const AskSheet = React.lazy(() => import('./ask/AskSheet'));
+
+/* With the Ask button beside them the tabs have less room, so the open tab's name goes sooner on a narrow phone. */
+const TAB_FITS = {
+    plain: { tab: 'max-[359px]:w-12 max-[359px]:px-0', label: 'max-[359px]:sr-only' },
+    four: { tab: 'max-[389px]:w-12 max-[389px]:px-0', label: 'max-[389px]:sr-only' },
+    five: { tab: 'max-[439px]:w-12 max-[439px]:px-0', label: 'max-[439px]:sr-only' },
+};
+
 // A page still downloading: the N. splash, played to the end of a cycle before the page shows.
 const PageFallback = () => <SplashHold color="#39FF14" />;
 
@@ -79,6 +92,10 @@ const AppLayout = () => {
     const isStaff = isAdminRole(authUser?.role);
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
+
+    const askOn = useAskOn();
+    // Once opened it stays in the page, so the thread is there when it's opened again.
+    const askUsed = useAsk(s => s.used);
 
     useAppSession();
     useSafariChrome(location.pathname);
@@ -129,6 +146,8 @@ const AppLayout = () => {
     const onTabPage = canPlayOn(path, tabs.map(({ module }) => module.path));
     // A campaign (and its brief), guestlist, giveaway, form, show (ticket), feedback, payout details or event payment page has its own bottom bar; the tab pill steps aside there on phones.
     const ownBottomBar = /^\/(c|community\/g|community\/giveaways|forms|tickets|shows|s|f|pay|pay\/c|pay\/t)\/[^/]+\/?$/.test(path) || /^\/c\/[^/]+\/brief\/?$/.test(path);
+
+    const fits = !askOn ? TAB_FITS.plain : tabs.length >= 5 ? TAB_FITS.five : tabs.length === 4 ? TAB_FITS.four : TAB_FITS.plain;
 
     return (
         <div className="relative isolate min-h-dvh bg-[#f4f4f1] text-gray-900 dark:bg-[#050608] dark:text-white">
@@ -207,7 +226,7 @@ const AppLayout = () => {
             {/* ── Tab bar (phones and tablets): a floating glass pill; only the active tab shows its label ── */}
             <nav
                 aria-label={t('App sections')}
-                className={cn('pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-5 lg:hidden', ownBottomBar && 'hidden')}
+                className={cn('pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-5 lg:hidden', ownBottomBar && 'hidden')}
             >
                 <div
                     className={cn(
@@ -231,7 +250,7 @@ const AppLayout = () => {
                                 className={cn(
                                     'relative flex h-12 items-center justify-center rounded-full transition-[padding,color] duration-300',
                                     // Under 360px the five tabs plus a label don't fit, so the active tab is icon-only there too.
-                                    active ? 'gap-2 pl-4 pr-5 text-gray-900 max-[359px]:w-12 max-[359px]:px-0 dark:text-white' : 'w-12 text-gray-600 active:scale-95 dark:text-zinc-400'
+                                    active ? cn('gap-2 pl-4 pr-5 text-gray-900 dark:text-white', fits.tab) : 'w-12 text-gray-600 active:scale-95 dark:text-zinc-400'
                                 )}
                                 style={{ WebkitTapHighlightColor: 'transparent' }}
                             >
@@ -245,12 +264,17 @@ const AppLayout = () => {
                                 <span className="relative">
                                     <Icon size={21} variant={active ? 'solid' : 'line'} className={active ? 'text-emerald-600 dark:text-neon-green' : undefined} />
                                 </span>
-                                {active && <span className="relative whitespace-nowrap text-[14px] font-bold max-[359px]:sr-only">{t(module.tab.label)}</span>}
+                                {active && <span className={cn('relative whitespace-nowrap text-[14px] font-bold', fits.label)}>{t(module.tab.label)}</span>}
                             </Link>
                         );
                     })}
                 </div>
+                {/* Ask Newbi, beside the tabs. On the narrowest phones with every tab, it sits just above them. */}
+                {askOn && <AskButton className={cn(tabs.length >= 5 && 'max-[359px]:absolute max-[359px]:bottom-[calc(100%-0.25rem)] max-[359px]:right-3')} />}
             </nav>
+            {/* On a computer it waits in the corner. */}
+            {askOn && <div className="pointer-events-none fixed bottom-6 right-6 z-40 hidden lg:block"><AskButton size={64} /></div>}
+            {askOn && askUsed && <Suspense fallback={null}><AskSheet /></Suspense>}
 
             <NotificationsSheet open={bellOpen} onClose={() => setBellOpen(false)} />
             <PointsSheet />

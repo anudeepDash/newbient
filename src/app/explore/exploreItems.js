@@ -121,6 +121,8 @@ export const fromListing = (l, from) => ({
     promoted: l.promoted === true,
     elsewhere: true,
     // Listed for students: picked for Campus by the team, or with a student price.
+    // The app its tickets are sold on ("SkillBox"), to say so.
+    platform: l.platform || null,
     campus: l.campus === true || l.student === true,
     studentPrice: l.student === true,
     to: appPath(`/shows/${encodeURIComponent(l.id)}`),

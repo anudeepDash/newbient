@@ -1,0 +1,203 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import ArrowUp from '../../icons/arrow-up';
+import Mic from '../../icons/mic';
+import { Sheet, useIsPhone } from '../../components/app';
+import { cn } from '../../lib/utils';
+import { useAppStore } from '../../lib/store/appStore';
+import { useVoiceSearch } from '../explore/useVoiceSearch';
+import { useT } from '../../i18n';
+import { addTurn, clearAsk, closeAsk, forAccount, setAnswer, useAsk } from './askStore';
+import { askServer } from './askApi';
+import { carryOn, readAsk } from './readAsk';
+import { shortlist, toAskItem } from './shortlist';
+import { completeAnswer, earlierOf, localAnswer } from './localAnswer';
+import { useAskData } from './useAskData';
+import { markSeen } from './useBrief';
+import { Answer, Greeting } from './AskAnswers';
+import { Face, Mine, TalkingN, Thinking } from './AskParts';
+import { FILL, LINE, SUB } from './askLook';
+
+/*
+ * Ask Newbi: the chat, in a sheet that comes up four fifths of the way on a phone
+ * (owner, 2 Jan 2027: not the full screen) and sits at the side on a computer.
+ *
+ * A question is read on the phone first (./readAsk). Questions about the person's own
+ * things are answered there and then. Anything else goes to the server with a short
+ * list of what could answer it (./shortlist); the AI chooses and says why, and the app
+ * draws the cards from its own data (./localAnswer). If no AI answers, the app's own
+ * pick is shown, so the chat never comes back empty.
+ */
+
+const TAP = { WebkitTapHighlightColor: 'transparent' };
+const wait = (ms) => new Promise(done => setTimeout(done, ms));
+const todayOf = (now = new Date()) => new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+const Thread = ({ onAsk }) => {
+    const t = useT();
+    const data = useAskData();
+    const turns = useAsk(s => s.turns);
+    const working = useRef(null);
+    const ends = useRef({});
+    // What the answer is worked out from is read when it is asked, not when the effect was set up.
+    const latest = useRef(data);
+    useEffect(() => { latest.current = data; });
+    const pending = turns.find(x => !x.answer) || null;
+    // The lists are usually in already. If one is slow, answer from what has arrived rather than keep them waiting.
+    const [waited, setWaited] = useState(false);
+    useEffect(() => { const id = setTimeout(() => setWaited(true), 4000); return () => clearTimeout(id); }, []);
+    const ready = data.loaded || waited;
+
+    // The waiting things count as seen once the chat has shown them.
+    useEffect(() => { if (data.brief.moves.length) markSeen(data.brief.moves); }, [data.brief.moves]);
+
+    useEffect(() => {
+        if (!pending || !ready || working.current === pending.id) return;
+        working.current = pending.id;
+        (async () => {
+            const d = latest.current;
+            const all = useAsk.getState().turns;
+            const prior = all.slice(0, all.findIndex(x => x.id === pending.id)).filter(x => x.answer);
+            const last = prior[prior.length - 1]?.answer || null;
+            let ask = carryOn(last?.ask || null, readAsk(pending.q, { cities: d.cities }));
+            // "Cheaper ones": under the dearest of what was just shown.
+            if (ask.follow && ask.budget === null && /\b(cheaper|sasta|saste|kam)\b/i.test(ask.text)) {
+                const prices = (last?.cards || []).map(c => Number(c.thing.price)).filter(Boolean);
+                if (prices.length) ask = { ...ask, budget: Math.max(...prices) - 1 };
+            }
+            const started = Date.now();
+            let answer;
+            if (ask.about !== 'find') {
+                answer = localAnswer(t, { ask, short: { list: [], answers: 0 } });
+            } else {
+                const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown: (last?.cards || []).map(c => c.thing.key) });
+                const res = short.list.length
+                    ? await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf() })
+                    : { ok: false, limit: null };
+                answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || {
+                    ...localAnswer(t, { ask, short }),
+                    note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.') : null,
+                };
+            }
+            // Long enough to read as thinking, not a flicker.
+            await wait(Math.max(0, 550 - (Date.now() - started)));
+            setAnswer(pending.id, { ...answer, ask });
+        })();
+    }, [pending, ready, t]);
+
+    // A new question goes to the top of the sheet, with room under it for the answer.
+    const count = turns.length;
+    useEffect(() => {
+        const el = count ? ends.current[turns[count - 1].id] : null;
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [count]);
+
+    const who = { name: data.name, photo: data.photo };
+    return (
+        <div className="flex min-h-full flex-col gap-5 pb-2 pt-4">
+            {!turns.length && (ready ? <Greeting data={data} onAsk={onAsk} /> : <Thinking label={t('Loading')} />)}
+            {turns.map((turn, i) => (
+                <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>
+                    <Mine {...who}>{turn.q}</Mine>
+                    {turn.answer ? <Answer answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} /> : <Thinking label={t('Newbi is thinking')} />}
+                </section>
+            ))}
+            {turns.length > 0 && !pending && (
+                <button type="button" onClick={clearAsk} className={cn('flex min-h-[44px] shrink-0 items-center self-start text-[13px] font-semibold underline underline-offset-4', SUB)}>{t('Start a new chat')}</button>
+            )}
+        </div>
+    );
+};
+
+const AskSheet = () => {
+    const t = useT();
+    const open = useAsk(s => s.open);
+    const busy = useAsk(s => s.turns.some(x => !x.answer));
+    const uid = useAppStore(s => s.authUser?.uid) || null;
+    const name = useAppStore(s => (s.profile?.name || s.authUser?.displayName || '').trim().split(/\s+/)[0] || '');
+    const photo = useAppStore(s => s.profile?.photoURL || s.authUser?.photoURL || null);
+    const phone = useIsPhone();
+    const location = useLocation();
+    const [value, setValue] = useState('');
+    const input = useRef(null);
+    const base = useRef(null);
+
+    useEffect(() => { forAccount(uid); }, [uid]);
+
+    const ask = (text) => {
+        const q = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+        if (!q || useAsk.getState().turns.some(x => !x.answer)) return;
+        addTurn(q);
+        setValue('');
+    };
+    const voice = useVoiceSearch({ onFinal: text => ask(text), onPartial: setValue });
+
+    // On a computer the box is ready to type in. On a phone the keyboard would hide the answer.
+    useEffect(() => { if (open && !phone) { const id = setTimeout(() => input.current?.focus(), 250); return () => clearTimeout(id); } return undefined; }, [open, phone]);
+
+    // A card that opens as a sheet sits over the chat. One that goes to a page of its own closes it.
+    const here = `${location.pathname}${location.search}`;
+    useEffect(() => {
+        if (!open) { base.current = null; return; }
+        if (location.state?.backgroundLocation) return;
+        if (base.current === null) base.current = here;
+        else if (base.current !== here) closeAsk();
+    }, [open, here, location.state]);
+
+    return (
+        <Sheet
+            open={open}
+            onClose={closeAsk}
+            title={t('Ask Newbi')}
+            side
+            backdrop={<span />}
+            className="!bg-white max-md:h-[80dvh] max-md:max-h-[80dvh] dark:!bg-[#08090b] [&_[data-sheet-footer]]:border-black/10 [&_[data-sheet-footer]]:bg-white [&_[data-sheet-footer]]:px-4 [&_[data-sheet-footer]]:pt-2.5 dark:[&_[data-sheet-footer]]:border-white/10 dark:[&_[data-sheet-footer]]:bg-[#08090b]"
+            bodyClassName={cn('border-t', LINE)}
+            header={(
+                <div className="flex items-start pl-3.5 md:pl-2">
+                    <TalkingN size={52} still className="mt-3" />
+                    <span className="flex-1" />
+                    <button type="button" onClick={() => ask(t('What do you know about me?'))} aria-label={t('What Newbi knows about you')} style={TAP} className="-mr-2 flex h-10 w-11 shrink-0 items-center justify-center">
+                        <Face name={name} photo={photo} size={32} />
+                    </button>
+                </div>
+            )}
+            footer={(
+                <form onSubmit={(e) => { e.preventDefault(); ask(value); }}>
+                    <div className={cn('flex items-center gap-1 rounded-full p-[5px]', FILL)}>
+                        <label className="min-w-0 flex-1">
+                            <span className="sr-only">{t('Ask Newbi')}</span>
+                            <input
+                                ref={input}
+                                type="text"
+                                value={value}
+                                onChange={e => setValue(e.target.value)}
+                                maxLength={240}
+                                enterKeyHint="send"
+                                autoComplete="off"
+                                placeholder={voice.listening ? t('Listening…') : t('Ask for anything')}
+                                className="h-11 w-full rounded-full border-0 bg-transparent pl-[15px] pr-1 text-[16px] text-gray-900 outline-none placeholder:text-zinc-500 focus:ring-0 dark:text-white"
+                            />
+                        </label>
+                        {voice.supported && (
+                            <button type="button" onClick={voice.toggle} aria-label={voice.listening ? t('Stop listening') : t('Speak')} aria-pressed={voice.listening} style={TAP} className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full', voice.listening && 'bg-neon-pink text-black')}>
+                                <Mic size={20} variant="line" />
+                            </button>
+                        )}
+                        <button type="submit" disabled={busy || !value.trim()} aria-label={t('Send')} style={TAP} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon-green text-black transition-opacity disabled:opacity-40">
+                            <ArrowUp size={20} strokeWidth={2.5} variant="line" />
+                        </button>
+                    </div>
+                    {voice.error === 'mic-blocked' && <p role="alert" className="mt-2 text-center text-[12px] font-semibold text-red-600 dark:text-red-400">{t('The microphone is blocked for this site. You can still type.')}</p>}
+                    <p className={cn('mt-2 text-center text-[12px] leading-4', SUB)}>{t('Newbi is an AI. Check the details before you book.')}</p>
+                </form>
+            )}
+        >
+            <Thread onAsk={ask} />
+        </Sheet>
+    );
+};
+
+export default AskSheet;

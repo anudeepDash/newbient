@@ -316,6 +316,8 @@ export default defineConfig(({ mode }) => {
               req.on('end', async () => {
                 res.setHeader('Content-Type', 'application/json');
                 try {
+                  // Ask Newbi's AI runs on the deployed server only (api/_lib/askNewbi.js). Here the chat answers with the app's own picks.
+                  if (JSON.parse(body)?.action === 'ask-newbi') { res.statusCode = 404; res.end(JSON.stringify({ success: false, error: 'Not available on the dev server.' })); return; }
                   const { systemPrompt, userPrompt, type } = JSON.parse(body);
                   
                   // ── Try Gemini with dynamic model discovery ──
