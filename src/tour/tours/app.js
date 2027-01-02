@@ -15,7 +15,8 @@ const ASK = 'button.nb-ask';
 const PASSES = 'section[aria-label="Your passes"]';
 const section = (text) => ({ text, on: 'h2', up: 'section' });
 const inSheet = (text, more) => ({ text, within: SHEET, ...more });
-const SHOW_CARD = 'main a[href*="/shows/"], main a[href*="/tickets/"]';
+// One sold on another app first: its page has the ticket button, I'm going and squads, all three.
+const SHOW_CARD = ['main a[href*="/shows/"]', 'main a[href*="/tickets/"]'];
 // An open campaign first, then any they're on. It opens as a sheet, or as a page of its own.
 const CAMPAIGN = [{ text: 'Open campaigns', on: 'h2', up: 'section', down: 'a[href*="/c/"]' }, 'main a[href*="/c/"]'];
 const onCampaign = (text, more) => ({ text, within: `${SHEET}, main`, ...more });
@@ -25,7 +26,7 @@ export const APP_TOURS = {
         id: 'around', title: 'The way around',
         steps: [
             { path: '/', target: ['[data-tour="home-lead"]', 'main h1'], title: 'Home is your *night.*', body: 'Your next ticket, anything waiting on you, and shows picked for you.' },
-            { path: '/explore', target: ['section[aria-label="Featured"]', SHOW_CARD, 'main h1'], title: 'Explore is every *show.*', body: 'Concerts, festivals, guestlists and giveaways near you. Tap one to book it.' },
+            { path: '/explore', target: ['section[aria-label="Featured"]', ...SHOW_CARD, 'main h1'], title: 'Explore is every *show.*', body: 'Shows and guestlists near you. Book one, say you’re going, or bring a squad.' },
             { tab: 'creator', path: '/creator', target: [...CAMPAIGN, 'main h1'], title: 'Creator is paid *work.*', body: 'Join a campaign, post about it, get your pass and get paid.' },
             { tab: 'campus', path: '/campus', target: [{ text: 'Verify my college' }, 'section[aria-label="Your move"]', 'main h1'], title: 'Campus makes it *cheaper.*', body: 'Student prices, tasks that earn points, and certificates. Verify your college once.' },
             { path: '/profile', target: [PASSES, 'main h1'], title: 'Your passes live in *You.*', body: 'Show the QR at the gate. Open it once and it works without signal too.' },
@@ -42,8 +43,9 @@ export const APP_TOURS = {
             { path: '/explore', target: 'main h1 button', optional: true, title: 'Set your *city.*', body: 'Everything here is near it. Tap the green word to change it.' },
             { target: '[aria-label="What to show"]', optional: true, title: 'Narrow it *down.*', body: 'This weekend, free, under ₹500, or the day you’re free.' },
             { target: SHOW_CARD, click: true, go: 'Open it', title: 'Open a *show.*', body: 'Tap this one.', missing: 'Nothing is listed near you right now. New shows land here as they open.' },
-            { inside: true, target: [inSheet('Book tickets'), inSheet('Book this trip'), inSheet('Get tickets', { starts: true }), inSheet('Get on the list', { starts: true }), inSheet('Reserve my spot')], title: 'This button *books it.*', body: 'Pick how many, pay by UPI or card, and your pass lands in You, your email and WhatsApp.', missing: 'This one isn’t taking bookings now. When it is, the button is at the bottom.' },
-            { inside: true, target: { text: 'Going with friends?', on: 'span', up: 'button, a, div' }, optional: true, title: 'Bring your *people.*', body: 'Start a squad, send the link, and see who’s in.' },
+            { inside: true, target: [inSheet('Book tickets'), inSheet('Book this trip'), inSheet('Get tickets', { starts: true }), inSheet('Get on the list', { starts: true }), inSheet('Reserve my spot')], title: 'This button *books it.*', body: 'Sold on Newbi, you pay here and get your pass. Sold elsewhere, it takes you to that app.', missing: 'This one isn’t taking bookings now. When it is, the button is at the bottom.' },
+            { inside: true, target: [inSheet('I’m going'), inSheet('You’re going')], optional: true, title: 'Already sure? *I’m going.*', body: 'It’s saved on your Home, and you can turn on a reminder for the day before.' },
+            { inside: true, target: [{ text: 'Going with friends?', on: 'span', up: 'button, a' }, { text: 'Your squad', on: 'span', up: 'button, a' }], optional: true, title: 'Friends? Start a *squad.*', body: 'One link for the group chat. They tap I’m in, you see who’s coming. Everyone books their own.' },
         ],
     },
     creator: {
