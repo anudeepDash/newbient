@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTutorialOn } from '../guide/tutorialOn';
 import { useLocation } from 'react-router-dom';
 import ArrowUp from '../../icons/arrow-up';
 import Mic from '../../icons/mic';
@@ -47,11 +48,12 @@ const Thread = ({ onAsk }) => {
     const working = useRef(null);
     const ends = useRef({});
     // What the answer is worked out from is read when it is asked, not when the effect was set up.
-    const latest = useRef(data);
+    const guides = useTutorialOn();
+    const latest = useRef({ ...data, guides });
     // The artists we list, so someone asking after a person finds them (./askArtist).
     const { artists } = useArtists();
     const known = useRef(artists);
-    useEffect(() => { latest.current = data; known.current = artists; });
+    useEffect(() => { latest.current = { ...data, guides }; known.current = artists; });
     const pending = turns.find(x => !x.answer) || null;
     // The lists are usually in already. If one is slow, answer from what has arrived rather than keep them waiting.
     const [waited, setWaited] = useState(false);
@@ -75,7 +77,7 @@ const Thread = ({ onAsk }) => {
             const all = useAsk.getState().turns;
             const prior = all.slice(0, all.findIndex(x => x.id === pending.id)).filter(x => x.answer);
             const last = prior[prior.length - 1]?.answer || null;
-            let ask = carryOn(last?.ask || null, readAsk(pending.q, { cities: d.cities }));
+            let ask = carryOn(last?.ask || null, readAsk(pending.q, { cities: d.cities, guides: d.guides }));
             // "Cheaper ones": under the dearest of what was just shown.
             if (ask.follow && ask.budget === null && /\b(cheaper|sasta|saste|kam)\b/i.test(ask.text)) {
                 const prices = (last?.cards || []).map(c => Number(c.thing.price)).filter(Boolean);

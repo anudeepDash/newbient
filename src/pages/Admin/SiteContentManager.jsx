@@ -194,6 +194,18 @@ const SiteContentManager = ({ view = 'site' }) => {
                                     {waBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">Paste the full link, starting with https://</span>}
                                 </IconField>
                             </BuilderCard>
+                            <BuilderCard
+                                title="Newbi's tutorial"
+                                hint="Newbi shows people around: once after the welcome film, and once on each new tab"
+                                action={<Badge tone={siteSettings.showTutorial === true ? 'green' : 'gray'}>{siteSettings.showTutorial === true ? 'On' : 'Off'}</Badge>}
+                            >
+                                <Toggle
+                                    label="Show the tutorial"
+                                    hint="Off hides all of it: the offers, “Take a tour”, its links, and guides in Ask Newbi. A change can take a few minutes to reach everyone."
+                                    checked={siteSettings.showTutorial === true}
+                                    onChange={(v) => setSetting('showTutorial', v, 'The tutorial')}
+                                />
+                            </BuilderCard>
                             <BuilderCard title="More app settings" hint="The rest lives with the part of the app it changes">
                                 <div className="space-y-2">
                                     <LinkRow to="/admin/creators/settings" icon={Zap} tone="pink" title="Creator settings" hint="Instagram check, minimum followers, welcome points, new sign-ups" />

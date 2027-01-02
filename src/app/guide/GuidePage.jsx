@@ -1,4 +1,5 @@
 import React from 'react';
+import { Navigate } from 'react-router-dom';
 import TourList from '../../tour/TourList';
 import { APP_TOURS } from '../../tour/tours/app';
 import { HAIR, Heading, Row } from '../creator/home/plain';
@@ -9,6 +10,8 @@ import { PageBody } from '../pages/PageHeader';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import MessageCircle from '../../icons/message-circle';
 import LayoutDashboard from '../../icons/layout-dashboard';
+import { usePublicFeed } from '../usePublicFeed';
+import { useTutorialOn } from './tutorialOn';
 import { useExtraTabs } from './who';
 
 /*
@@ -16,7 +19,7 @@ import { useExtraTabs } from './who';
  * one at once. The way around first, then one for each tab they have. The team's tours are
  * in the admin (/admin/guide).
  */
-const GuidePage = () => {
+const Guide = () => {
     const isStaff = useAppStore(s => isAdminRole(s.authUser?.role));
     const tabs = useExtraTabs().split(',');
     useDynamicMeta({ title: 'Take a tour of Newbi', description: 'Newbi shows you around on the real screens: finding a show, booking, your passes, campaigns and Campus.' });
@@ -33,6 +36,14 @@ const GuidePage = () => {
             </TourList>
         </PageBody>
     );
+};
+
+/* Without the switch a tour's link just opens the app. */
+const GuidePage = () => {
+    const on = useTutorialOn();
+    const feed = usePublicFeed();
+    if (on) return <Guide />;
+    return feed || import.meta.env.DEV ? <Navigate to={appPath('/')} replace /> : null;
 };
 
 export default GuidePage;

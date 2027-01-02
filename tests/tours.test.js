@@ -15,7 +15,7 @@ const SETS = [['app', APP_TOURS], ['team', TEAM_TOURS], ['client', CLIENT_TOURS]
 const steps = SETS.flatMap(([set, tours]) => Object.values(tours).flatMap(t => t.steps.map((s, i) => ({ at: `${set}/${t.id}/${i + 1}`, ...s }))));
 
 describe('asking Ask Newbi for a guide', () => {
-    const about = (q) => { const a = readAsk(q, { cities: ['Hyderabad'] }); return a.about === 'guide' ? a.guide : a.about; };
+    const about = (q) => { const a = readAsk(q, { cities: ['Hyderabad'], guides: true }); return a.about === 'guide' ? a.guide : a.about; };
     it('starts the one they mean', () => {
         for (const q of ['Show me around', 'show me around again please', 'give me a tour', 'I’m new here', 'how do I use this app?', 'How does Newbi work', 'tutorial']) expect(about(q), q).toBe('around');
         for (const q of ['How do I apply to a campaign?', 'how to become a creator', 'How do I get into a campaign?', 'how do i send my deliverables']) expect(about(q), q).toBe('creator');
@@ -30,6 +30,9 @@ describe('asking Ask Newbi for a guide', () => {
         expect(about('how do squads work?')).toBe('squads');
         expect(about('how do I earn more points')).toBe('points');
         expect(about('what do you know about me')).toBe('knows');
+    });
+    it('offers none while the tutorial is switched off', () => {
+        for (const q of ['show me around', 'how do I apply to a campaign?']) expect(readAsk(q, { guides: false }).about, q).not.toBe('guide');
     });
     it('only leads to guides that exist', () => {
         for (const q of ['show me around', 'how do I apply to a campaign', 'how does campus work', 'how to book', 'how do i show my qr']) expect(APP_TOURS[guideIn(q)], q).toBeTruthy();

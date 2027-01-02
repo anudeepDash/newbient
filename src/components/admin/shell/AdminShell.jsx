@@ -93,7 +93,10 @@ const AdminShell = () => {
     const maintenanceState = useStore(s => s.maintenanceState);
     const messages = useStore(s => s.messages);
     const { isDark, toggleTheme } = useTheme();
-    const cards = maintenanceState?.features || {};
+    // The admin's own tours go by the same switch as the app's (Site > App).
+    const tutorial = useStore(s => s.siteSettings?.showTutorial === true) || import.meta.env.DEV;
+    const features = maintenanceState?.features;
+    const cards = useMemo(() => ({ ...features, tutorial: !tutorial }), [features, tutorial]);
     const role = user?.role;
     const isAdmin = isAdminRole(role);
     const immersive = isImmersiveAdminPath(location.pathname);
@@ -110,7 +113,7 @@ const AdminShell = () => {
     const badges = { ...pageBadges, inbox: unread };
 
     const [moreOpen, setMoreOpen] = useState(false);
-    const touring = Boolean(useTour());
+    const touring = Boolean(useTour()) && tutorial;
     const [paletteOpen, setPaletteOpen] = useState(false);
 
     // Close overlays whenever the route changes.

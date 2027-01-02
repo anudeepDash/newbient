@@ -25,6 +25,7 @@ import { useT } from '../../i18n';
 import LayoutDashboard from '../../icons/layout-dashboard';
 import PartyPopper from '../../icons/party-popper';
 import CirclePlay from '../../icons/circle-play';
+import { useTutorialOn } from '../guide/tutorialOn';
 import GraduationCap from '../../icons/graduation-cap';
 import Sparkles from '../../icons/sparkles';
 import { useCampusOn } from '../campus/launch';
@@ -181,6 +182,8 @@ const PathRows = () => {
 /* The tours, kept here for whoever wants one again: every tour ends by pointing at this tab (guide/AppTour.jsx). */
 const TourRow = () => {
     const t = useT();
+    const on = useTutorialOn();
+    if (!on) return null;
     return <Row icon={CirclePlay} title={t('Take a tour')} to={appPath('/guide')}>{t('Newbi shows you around again, any time')}</Row>;
 };
 

@@ -209,7 +209,8 @@ const daysNamed = (q) => {
     return named.size;
 };
 
-export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) => {
+// `guides`: the live guides are switched on (guide/tutorialOn.js), so "show me around" can start one.
+export const readAsk = (text, { now = new Date(), cities = ALL_CITIES, guides = false } = {}) => {
     const raw = String(text || '').trim();
     const q = ` ${raw.toLowerCase().replace(/[’']/g, '')} `;
     const has = (re) => re.test(q);
@@ -245,7 +246,7 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     else if (has(/\b(points|streak)\b/) && (mine || has(/\b(how many|balance|earn|more|fastest|kaise)\b/))) about = 'points';
 
     // "Show me around", "how do I apply to a campaign": one of the live guides, started from here.
-    const guide = ['find', 'brief'].includes(about) && !(days || stated) ? guideIn(raw) : null;
+    const guide = guides && ['find', 'brief'].includes(about) && !(days || stated) ? guideIn(raw) : null;
     if (guide) about = 'guide';
 
     const taken = new Set([...(city ? city.toLowerCase().split(' ') : []), ...DAYS, ...DAYS.map(d => d.slice(0, 3)), ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);

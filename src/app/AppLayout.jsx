@@ -32,6 +32,7 @@ import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
 import { useTour, useTourOffer } from '../tour/store';
 import { useTabGuide } from './guide/useTabGuide';
+import { useTutorialOn } from './guide/tutorialOn';
 
 // The live tour (src/tour): its code and words load only once someone starts one.
 const AppTour = lazy(() => import('./guide/AppTour'));
@@ -100,9 +101,11 @@ const AppLayout = () => {
     const isStaff = isAdminRole(authUser?.role);
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
-    const touring = Boolean(useTour());
-    const offering = Boolean(useTourOffer());
-    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), busy: touring });
+    // Nothing of the tours without the admin's switch (guide/tutorialOn.js).
+    const tutorial = useTutorialOn();
+    const touring = Boolean(useTour()) && tutorial;
+    const offering = Boolean(useTourOffer()) && tutorial;
+    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), busy: touring || !tutorial });
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.

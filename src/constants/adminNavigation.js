@@ -188,8 +188,8 @@ export const ADMIN_NAV_GROUPS = [
         items: [
             { id: 'members', name: 'Team', path: '/admin/manage-admins', icon: Shield, card: 'admins', deny: [...SCANNER_ROLES, ...CONTENT_ROLES] },
             { id: 'system', name: 'System', path: '/admin/system-command', icon: Settings, roles: FULL_ACCESS_ROLES },
-            // Live tours of every area of the admin (src/tour), for everyone on the team.
-            { id: 'guide', name: 'Take a tour', path: '/admin/guide', icon: CirclePlay },
+            // Live tours of every area of the admin (src/tour), for everyone on the team, while the tutorial is switched on.
+            { id: 'guide', name: 'Take a tour', path: '/admin/guide', icon: CirclePlay, card: 'tutorial' },
         ],
     },
 ];

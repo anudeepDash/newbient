@@ -21,7 +21,7 @@ const DAY_MS = 86400000;
 const istDay = (ms) => new Date(ms + 330 * 60000).toISOString().slice(0, 10);
 
 /* What the phone may report by itself: questions it answered alone, and taps on an answer. */
-const ALONE = ['brief', 'points', 'knows', 'tune', 'follow', 'squads', 'going'];
+const ALONE = ['brief', 'points', 'knows', 'tune', 'follow', 'squads', 'going', 'guide'];
 const TAPS = ['open', 'book', 'tap-going', 'tap-squad', 'tap-follow'];
 export const COUNTED = [...ALONE, ...TAPS];
 

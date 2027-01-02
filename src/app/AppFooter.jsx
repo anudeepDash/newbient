@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { appPath, landingUrl } from './host';
 import { openConsentSettings } from '../lib/consent';
 import { useT } from '../i18n';
+import { useTutorialOn } from './guide/tutorialOn';
 
 /*
  * The app's small footer, under every page: who runs Newbi and the legal links
@@ -13,6 +14,7 @@ const link = 'inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibo
 
 const AppFooter = () => {
     const t = useT();
+    const tutorial = useTutorialOn();
     return (
         <footer className="mx-auto mt-12 max-w-6xl px-4 lg:px-8">
             <div className="flex flex-col items-center gap-1 border-t border-black/[0.06] pt-4 text-center dark:border-white/[0.06] sm:flex-row sm:justify-between sm:text-left">
@@ -21,7 +23,7 @@ const AppFooter = () => {
                     <p>newbi.live is owned and operated by Newbi Entertainment &amp; Marketing LLP.</p>
                 </div>
                 <nav aria-label={t('Legal')} className="-mx-2 flex flex-wrap justify-center">
-                    <Link to={appPath('/guide')} className={link}>{t('Take a tour')}</Link>
+                    {tutorial && <Link to={appPath('/guide')} className={link}>{t('Take a tour')}</Link>}
                     <a href={landingUrl('/privacy')} className={link}>{t('Privacy')}</a>
                     <a href={landingUrl('/terms')} className={link}>{t('Terms')}</a>
                     <button type="button" onClick={openConsentSettings} className={link}>{t('Cookie settings')}</button>
