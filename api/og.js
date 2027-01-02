@@ -6,7 +6,7 @@
 // Page copy and image rules live in src/app/seo.js (shared with useDynamicMeta).
 import { lastDay } from '../src/lib/showListings.js';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -26,6 +26,8 @@ import {
     toDescription,
     toOgImage,
 } from '../src/app/seo.js';
+import { planDays, readPlanCode } from '../src/lib/planLink.js';
+import { shortDays } from '../src/lib/planStops.js';
 import { programWords } from '../src/lib/campusRoles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -156,6 +158,8 @@ const APP_PATHS = [
     [/^\/community\/g\/([^/]+)$/, 'guestlist'],
     [/^\/community\/giveaways\/([^/]+)$/, 'giveaway'],
     [/^\/tickets\/([^/]+)$/, 'ticket-event'],
+    [/^\/plan\/([^/]+)$/, 'plan'],
+    [/^\/plans\/([^/]+)$/, 'saved-plan'],
     [/^\/artists$/, 'artists'],
     [/^\/artists\/([^/]+)$/, 'artist'],
     [/^\/c\/([^/]+)$/, 'campaign'],
@@ -398,6 +402,54 @@ const loaders = {
             description: `${[s.day === data.date ? data.date : '', stripHtml(data.venue || data.location), stripHtml(data.city)].filter(Boolean).join(' · ')}. Tap to join the squad.`,
             image: firstImage(data.hubImage, data.image, data.posterUrl),
             alt: title,
+        };
+    },
+
+    // A plan from Ask Newbi (/plan/:code): its shows by name, with the first one's picture.
+    async plan(db, { id }) {
+        const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+        const found = await Promise.all(readPlanCode(id).map(async (stop) => {
+            const col = db.collection({ listing: 'show_listings', guestlist: 'guestlists' }[stop.kind] || 'upcoming_events');
+            let snap = await col.doc(stop.id).get();
+            // The link carries only the start of a long id.
+            if (!snap.exists && stop.id.length === 8) {
+                [snap] = (await col.where(FieldPath.documentId(), '>=', stop.id).where(FieldPath.documentId(), '<', `${stop.id}~`).limit(1).get()).docs;
+            }
+            const data = snap?.exists ? snap.data() : null;
+            if (!data?.title || (stop.kind === 'listing' && data.status !== 'live')) return null;
+            const day = String(data.date || '').slice(0, 10);
+            return day && (stop.kind === 'listing' ? lastDay(data) : day) < today ? null : { ...data, day };
+        }));
+        const shows = found.filter(Boolean).sort((a, b) => `${a.day} ${a.time || ''}`.localeCompare(`${b.day} ${b.time || ''}`));
+        if (!shows.length) return null;
+        const when = planDays(shows.map((s) => s.day));
+        const names = shows.map((s) => stripHtml(s.title));
+        return {
+            title: when ? `A plan for ${when}` : PAGES.plan.title,
+            description: shows.map((s, i) => [names[i], stripHtml(s.venue || s.location)].filter(Boolean).join(' at ')).join(' · '),
+            image: firstImage(...shows.map((s) => firstImage(s.hubImage, s.image, s.posterUrl))),
+            alt: names.join(', '),
+        };
+    },
+
+    // A plan people made (/plans/:code): its day and its shows. Never who's in it, or a stop they wrote themselves.
+    async 'saved-plan'(db, { id }) {
+        const snap = await db.collection('plans').doc(id).get();
+        if (!snap.exists) return null;
+        const { stops = [] } = snap.data();
+        const shows = (await Promise.all(stops.filter((s) => s.type === 'show').map(async (s) => {
+            const show = await db.collection(s.kind === 'show' ? 'show_listings' : 'upcoming_events').doc(s.ref).get();
+            const data = show.exists ? show.data() : null;
+            if (!data || (s.kind === 'show' ? data.status !== 'live' : data.isHidden === true || data.hidden === true || data.hiddenByTeam === true || data.isActive === false || ['draft', 'archived'].includes(data.status))) return null;
+            return data;
+        }))).filter(Boolean);
+        const when = shortDays(stops.map((s) => s.date));
+        const names = shows.map((s) => stripHtml(s.title));
+        return {
+            title: when ? `A plan for ${when}. Are you in?` : PAGES['saved-plan'].title,
+            description: names.length ? `${names.join(' · ')}. Tap to see the plan.` : PAGES['saved-plan'].description,
+            image: firstImage(...shows.map((s) => firstImage(s.hubImage, s.image, s.posterUrl))),
+            alt: names.join(', ') || PAGES['saved-plan'].title,
         };
     },
 

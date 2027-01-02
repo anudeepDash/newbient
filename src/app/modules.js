@@ -40,6 +40,8 @@ const EventPage = lazy(() => import('./tickets/EventPage'));
 const ShowPage = lazy(() => import('./shows/ShowPage'));
 const ArtistsPage = lazy(() => import('./artists/ArtistsPage'));
 const ArtistPage = lazy(() => import('./artists/ArtistPage'));
+const PlanPage = lazy(() => import('./plan/PlanPage'));
+const SavedPlanPage = lazy(() => import('./plan/SavedPlanPage'));
 const SquadPage = lazy(() => import('./squads/SquadPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const GuestlistPage = lazy(() => import('./community/GuestlistPage'));
@@ -104,10 +106,14 @@ export const APP_MODULES = [
             { path: '/artists/:key', Component: ArtistPage },
             // A squad's link, for a group chat.
             { path: '/s/:code', Component: SquadPage },
+            // A plan from Ask Newbi, shared as a link.
+            { path: '/plan/:code', Component: PlanPage },
+            // A plan people made and share: its stops can change, and friends say they're in.
+            { path: '/plans/:code', Component: SavedPlanPage },
             { path: '/community/g/:id', Component: GuestlistPage },
             { path: '/community/giveaways/:slug', Component: GiveawayPage },
         ],
-        aliases: ['/tickets', '/community', '/shows', '/s', '/artists'],
+        aliases: ['/tickets', '/community', '/shows', '/s', '/plan', '/plans', '/artists'],
         onboarding: ['name'],
     },
     {

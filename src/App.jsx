@@ -414,6 +414,7 @@ function AppContent() {
           {/* Passes and giveaways live in the app now (Phase 5). */}
           <Route path="giveaway/:slug" element={<ToApp to="/community/giveaways/:slug" />} />
           <Route path="ticket/:id" element={<ToApp to="/p/:id" />} />
+          <Route path="plan/:code" element={<ToApp to="/plan/:code" />} />
 
           {['client', 'client/:id', 'client/:id/:section'].map(path => <Route key={path} path={path} element={<ClientDashboard />} />)}
 

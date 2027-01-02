@@ -32,6 +32,7 @@ import { ROW } from '../pages/DetailLayout';
 import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, ExpandedPage, ExpandedSkeleton, ExpandedTitle, useCloseExpanded } from '../pages/ExpandedCard';
 import { useT } from '../../i18n';
 import SquadRow from '../squads/SquadRow';
+import PlanRow from '../plan/PlanRow';
 import StudentPrice from '../campus/StudentPrice';
 import { useLearnFrom } from '../home/useLearnFrom';
 import CreatorLink, { useCameBy } from './CreatorLink';
@@ -196,7 +197,10 @@ const ShowPage = ({ overlay = false }) => {
                 {going && <Button variant="secondary" icon={remind ? BellRing : Bell} aria-pressed={remind} onClick={tapRemind}>{remind ? t('Reminder on') : t('Remind me')}</Button>}
             </div>
 
-            <SquadRow kind="show" id={show.id} />
+            <div className="space-y-2">
+                <SquadRow kind="show" id={show.id} />
+                <PlanRow kind="show" id={show.id} />
+            </div>
             <CreatorLink key={show.id} show={show} />
 
             <StudentPrice key={`student-${show.id}`} show={show} />

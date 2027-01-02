@@ -25,14 +25,14 @@ const SQUADS = 'squads';
 const MAX_MEMBERS = 30;
 const MAX_STARTED = 25; // squads one person can have open at once
 const CODE = 'abcdefghjkmnpqrstuvwxyz23456789';
-const pickCode = (n) => Array.from({ length: n }, () => CODE[crypto.randomInt(0, CODE.length)]).join('');
+export const pickCode = (n) => Array.from({ length: n }, () => CODE[crypto.randomInt(0, CODE.length)]).join('');
 
 const str = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const firstName = (v) => str(v, 60).split(' ')[0].slice(0, 20);
 const dayOf = (v) => (typeof v?.toDate === 'function' ? v.toDate().toISOString() : String(v || '')).slice(0, 10);
 
 /* The show a squad is for, or null when it's gone or hidden. `day` is its last day. */
-const showOf = async (db, kind, id) => {
+export const showOf = async (db, kind, id) => {
     if (kind === 'show') {
         const snap = await db.collection('show_listings').doc(id).get();
         const l = snap.exists ? snap.data() : null;
@@ -49,18 +49,19 @@ const showOf = async (db, kind, id) => {
     return null;
 };
 
-const target = (b = {}) => {
+export const target = (b = {}) => {
     const kind = b.kind === 'show' || b.kind === 'event' ? b.kind : null;
     const id = str(b.id, 80);
     if (!kind || !id || id.includes('/')) throw new ShowError('VALIDATION', 'Which show is this for?');
     return { kind, id };
 };
 
-const refOf = (db, code) => {
+export const codeRef = (db, collection, code, message) => {
     const c = String(code || '').toLowerCase();
-    if (!/^[a-z0-9]{6,12}$/.test(c)) throw new ShowError('NOT_FOUND', 'This squad link isn’t right.', 404);
-    return db.collection(SQUADS).doc(c);
+    if (!/^[a-z0-9]{6,12}$/.test(c)) throw new ShowError('NOT_FOUND', message, 404);
+    return db.collection(collection).doc(c);
 };
+const refOf = (db, code) => codeRef(db, SQUADS, code, 'This squad link isn’t right.');
 
 const publicSquad = (code, s, uid) => ({
     code,
@@ -70,6 +71,8 @@ const publicSquad = (code, s, uid) => ({
     mine: Boolean(uid && s.owner === uid),
     in: Boolean(uid && s.uids.includes(uid)),
     full: s.members.length >= MAX_MEMBERS,
+    // The plan they made together (./plans.js), for those in it.
+    plan: (uid && s.uids.includes(uid) && s.plan) || null,
     members: s.members.map(m => ({ key: m.key, name: m.name, you: Boolean(uid && m.uid === uid) || undefined, first: m.uid === s.owner || undefined })),
 });
 
@@ -82,16 +85,16 @@ const view = async (db, code, uid) => {
     return { squad: publicSquad(ref.id, s, uid), show: show ? { ...show, day: undefined, over: show.day < istDate() || undefined } : null };
 };
 
-const nameOf = async (db, user) => {
+export const nameOf = async (db, user) => {
     const snap = await db.collection('users').doc(user.uid).get().catch(() => null);
     const u = snap?.exists ? snap.data() : {};
     return firstName(u.name || u.displayName || user.name) || 'Someone';
 };
-const member = (user, name) => ({ key: pickCode(8), uid: user.uid, name, at: nowIso() });
+export const member = (user, name) => ({ key: pickCode(8), uid: user.uid, name, at: nowIso() });
 // Being in a squad is saying you're going. Only listed shows keep a public count.
 const alsoGoing = (db, s, uid) => (s.kind === 'show' ? setGoing(db, { id: s.id, on: true }, uid).catch(() => null) : null);
 
-const squadsOf = async (db, uid) => (await db.collection(SQUADS).where('uids', 'array-contains', uid).limit(100).get()).docs;
+export const squadsOf = async (db, uid) => (await db.collection(SQUADS).where('uids', 'array-contains', uid).limit(100).get()).docs;
 const mineFor = async (db, { kind, id }, uid) => {
     const found = (await squadsOf(db, uid)).filter(d => d.data().kind === kind && d.data().id === id)
         .sort((a, b) => String(b.data().createdAt).localeCompare(String(a.data().createdAt)));
@@ -121,7 +124,13 @@ const change = (db, code, fn) => db.runTransaction(async (tx) => {
     const s = snap.data();
     const next = fn(s);
     if (!next) return { ref, s };
-    if (!next.members.length) { tx.delete(ref); return { ref, s: null }; }
+    if (!next.members.length) {
+        // A plan made in this squad goes with it, unless someone joined the plan itself.
+        const plan = s.plan ? await tx.get(db.collection('plans').doc(s.plan)) : null;
+        if (plan?.exists) { if (plan.data().members.length) tx.update(plan.ref, { squad: null }); else tx.delete(plan.ref); }
+        tx.delete(ref);
+        return { ref, s: null };
+    }
     const patch = { members: next.members, uids: next.members.map(m => m.uid), owner: next.owner || s.owner, removed: next.removed || s.removed || [] };
     tx.update(ref, patch);
     return { ref, s: { ...s, ...patch } };
@@ -142,13 +151,14 @@ const join = async (db, body, user) => {
     return { squad: publicSquad(ref.id, s, user.uid) };
 };
 
+export const leaveSquad = (db, code, uid) => change(db, code, (q) => {
+    if (!q.uids.includes(uid)) return null;
+    const members = q.members.filter(m => m.uid !== uid);
+    // The squad goes on without whoever started it: the next one in looks after it.
+    return { members, owner: q.owner === uid ? members[0]?.uid : q.owner };
+});
 const leave = async (db, body, user) => {
-    const { ref, s } = await change(db, body.code, (q) => {
-        if (!q.uids.includes(user.uid)) return null;
-        const members = q.members.filter(m => m.uid !== user.uid);
-        // The squad goes on without whoever started it: the next one in looks after it.
-        return { members, owner: q.owner === user.uid ? members[0]?.uid : q.owner };
-    });
+    const { ref, s } = await leaveSquad(db, body.code, user.uid);
     return { squad: s ? publicSquad(ref.id, s, user.uid) : null };
 };
 

@@ -29,6 +29,12 @@ export const campusApi = async (action, body, opts) => {
     return call('campus', action, body, opts);
 };
 
+/* ?type=plans (api/_lib/plans.js), with the same stand-in on the dev server. */
+export const plansApi = async (action, body, opts) => {
+    if (import.meta.env.DEV && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/samplePlans.js')).answer(action, body, opts);
+    return call('plans', action, body, opts);
+};
+
 export const squadsApi = async (action, body, opts) => {
     // Dev server with the stand-in account (src/dev/preview.js): squads kept in this tab, nothing saved.
     if (import.meta.env.DEV && sessionStorage.getItem('nb-preview-account')) return (await import('../dev/sampleSquads.js')).answer(action, body, opts);

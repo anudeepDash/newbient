@@ -318,6 +318,18 @@ export const PAGES = {
         title: 'Join the squad',
         description: 'See who’s going and say you’re in.',
     },
+    // A plan from Ask Newbi, shared with friends (src/lib/planLink.js).
+    plan: {
+        site: 'app', path: '/plan/:id', noindex: true, image: 'app',
+        title: 'A plan for a night out',
+        description: 'Where to go, when, and what it adds up to. Tap to see it and book.',
+    },
+    // A plan people made together (api/_lib/plans.js).
+    'saved-plan': {
+        site: 'app', path: '/plans/:id', noindex: true, image: 'app',
+        title: 'A plan for a night out',
+        description: 'See the plan, stop by stop, and say you’re in.',
+    },
     show: {
         site: 'app', path: '/shows/:id', image: 'app',
         title: 'Show',

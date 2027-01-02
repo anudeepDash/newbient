@@ -32,6 +32,7 @@
  * Every step looks the "from" uid up afresh, so a merge that stops halfway can
  * simply be run again.
  */
+import { movePlans } from './plans.js';
 import { moveSquadsAndGoing } from './squads.js';
 import { moveTaste } from './showTaste.js';
 import { moveCampus } from './campus.js';
@@ -395,6 +396,7 @@ export const mergeAccounts = async ({ db, adminAuth, toUid, fromUid, tokenRef, o
     moved.requests = await repoint(db.collection('client_requests'), 'uid', fromUid, toUid);
     moved.points = await mergeNbPoints(db, fromUid, toUid);
     moved.squads = await moveSquadsAndGoing(db, fromUid, toUid);
+    moved.plans = await movePlans(db, fromUid, toUid);
     moved.taste = await moveTaste(db, fromUid, toUid);
     moved.campus = await moveCampus(db, fromUid, toUid);
     const artist = await db.collection('artists').doc(fromUid).get();

@@ -44,6 +44,8 @@ export const INTENTS = {
     showGoing: 'show-going',
     squadStart: 'squad-start',
     squadJoin: 'squad-join',
+    planStart: 'plan-start',
+    planJoin: 'plan-join',
 };
 
 const storage = () => {

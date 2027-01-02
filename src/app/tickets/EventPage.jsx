@@ -41,6 +41,7 @@ import { Notice } from '../creator/ui';
 import { shareLink } from '../community/communityParts';
 import { isUpcomingPass } from '../passes/passCards';
 import SquadRow from '../squads/SquadRow';
+import PlanRow from '../plan/PlanRow';
 import { useLearnFrom } from '../home/useLearnFrom';
 import { useTicketEvent, useTicketedEvents } from './useTicketedEvents';
 import { dayLabel, directionsUrl, lineupOf, quickFacts, termsOf, timeRange, venueName } from './eventDetails';
@@ -287,7 +288,10 @@ const EventPage = ({ overlay = false }) => {
                         <ChevronRight size={18} className="shrink-0" />
                     </Link>
                 )}
-                <SquadRow kind="event" id={event.id} />
+                <div className="space-y-2">
+                    <SquadRow kind="event" id={event.id} />
+                    <PlanRow kind="event" id={event.id} />
+                </div>
                 {/* The note above the tickets (Edit sale → Tickets) shows only where tickets are picked (PickTickets). */}
 
                 {departures.length > 1 && (

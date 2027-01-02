@@ -23,7 +23,8 @@ import { closeAsk } from './askStore';
 import { guideIn } from './readAsk';
 import { rankForHome } from '../../lib/taste';
 import { useT } from '../../i18n';
-import { planOf, versusOf } from './localAnswer';
+import { versusOf } from './localAnswer';
+import PlanView from '../plan/PlanView';
 import { icsHref } from './askCalendar';
 import { sendFeedback } from './askApi';
 import { FollowChip, FollowRow } from './AskFollow';
@@ -35,7 +36,7 @@ import { showsOf } from './askArtist';
 import { followKeyOf } from './useFollows';
 import { artistKey } from '../../lib/artists';
 import { GoingTip } from './AskGoing';
-import { Chips, Face, ForYou, Go, MiniTicket, Perf, Pic, Row, RowCard, Ticket, Title } from './AskParts';
+import { Chips, Face, ForYou, Go, MiniTicket, Pic, Row, RowCard, Ticket, Title } from './AskParts';
 import { CARD, FILL, GREEN, HEAD, LINE, SUB, bookable, goingFor, linkOf, rupees } from './askLook';
 
 /*
@@ -72,86 +73,6 @@ const Picks = ({ answer, who, first }) => {
             <Ticket card={cards[0]} who={who} />
             <GoingTip thing={cards[0].thing} />
             {cards.length > 1 && <Row>{cards.slice(1).map(c => <MiniTicket key={c.thing.key} card={c} who={who} />)}</Row>}
-        </>
-    );
-};
-
-/* ── A plan, with the bill ── */
-
-const Plan = ({ answer }) => {
-    const t = useT();
-    const plan = useMemo(() => planOf(t, answer.cards), [t, answer.cards]);
-    const [shared, setShared] = useState(false);
-    const share = async () => {
-        const lines = plan.days.flatMap(d => [d.date ? format(d.date, 'EEEE d MMMM') : '', ...d.stops.map(s => `${s.time ? `${s.time} ${s.ap} · ` : ''}${s.card.thing.title}${s.card.thing.venue ? ` (${s.card.thing.venue})` : ''}`), '']);
-        const text = [`${[answer.lead, answer.word].filter(Boolean).join(' ')}`, '', ...lines, plan.total ? t('From {amount} each', { amount: rupees(plan.total) }) : ''].join('\n').trim();
-        try {
-            if (navigator.share) await navigator.share({ text, url: 'https://app.newbi.live' });
-            else { await navigator.clipboard.writeText(`${text}\nhttps://app.newbi.live`); setShared(true); setTimeout(() => setShared(false), 2200); }
-        } catch { /* they closed the share sheet */ }
-    };
-    const count = answer.cards.length;
-    const people = answer.ask?.people > 1 ? answer.ask.people : 0;
-    const ics = useMemo(() => icsHref(answer.cards.map(c => c.thing)), [answer.cards]);
-    return (
-        <>
-            <div className="flex shrink-0 flex-col gap-3.5">
-                {plan.days.map(day => (
-                    <React.Fragment key={day.key}>
-                        {day.date && <h3 className={cn(HEAD, 'text-[18px] leading-[22px]')}>{format(day.date, 'EEEE d MMMM')}</h3>}
-                        <ol className="flex flex-col">
-                            {day.stops.map(({ card, time, ap, gap }) => (
-                                <li key={card.thing.key}>
-                                    <Link {...linkOf(card.thing)} style={TAP} className="grid grid-cols-[46px_minmax(0,1fr)_96px] items-start gap-x-3 min-[390px]:grid-cols-[46px_minmax(0,1fr)_112px]">
-                                        <span className="block text-right">
-                                            <span className={cn(HEAD, 'block text-[20px] leading-[22px]')}>{time || '–'}</span>
-                                            {ap && <span className={cn('block text-[12px] font-bold leading-[14px]', GREEN)}>{ap}</span>}
-                                        </span>
-                                        <span className="block min-w-0">
-                                            <span className={cn(HEAD, 'block text-[17px] leading-[21px]')}>{card.thing.title}</span>
-                                            <span className={cn('mt-1 block text-[13px] leading-[18px]', SUB)}>{[card.thing.venue, card.thing.free ? t('Free') : card.thing.price ? rupees(card.thing.price) : null].filter(Boolean).join(' · ')}</span>
-                                            {card.why && <span className={cn('mt-0.5 block text-[13px] font-semibold leading-[18px]', GREEN)}>{card.why}</span>}
-                                        </span>
-                                        <Pic thing={card.thing} radius={12} width={480} />
-                                    </Link>
-                                    {gap && (
-                                        <p className={cn('my-3 flex items-center gap-2.5 text-[12px] leading-4', SUB)}>
-                                            <span className="flex-1 border-t-2 border-dashed border-black/20 dark:border-white/20" />{gap}<span className="flex-1 border-t-2 border-dashed border-black/20 dark:border-white/20" />
-                                        </p>
-                                    )}
-                                    {!gap && <div className="h-3.5" />}
-                                </li>
-                            ))}
-                        </ol>
-                    </React.Fragment>
-                ))}
-            </div>
-            <section aria-label={t('What it costs')} className={cn('relative shrink-0 overflow-hidden rounded-[22px] px-4 py-3', CARD)}>
-                {plan.bill.map(b => (
-                    <p key={b.key} className={cn('flex items-baseline gap-2 text-[14px] leading-[26px]', SUB)}>
-                        <span className="min-w-0 truncate">{b.title}</span>
-                        <span aria-hidden="true" className="min-w-[16px] flex-1 -translate-y-[5px] border-b-2 border-dotted border-black/20 dark:border-white/20" />
-                        <span className="shrink-0 font-semibold tabular-nums text-gray-900 dark:text-white">{b.label}</span>
-                    </p>
-                ))}
-                <Perf className="-mx-4 mt-2.5" />
-                <div className="flex items-center justify-between gap-3 pt-3">
-                    <p className={cn('text-[12px] leading-4', SUB)}>
-                        {count === 2 ? t('Both, per person') : t('All {n}, per person', { n: count })}
-                        <span className={cn(HEAD, 'block text-[24px] leading-7 text-gray-900 dark:text-white')}>{plan.total ? t('From {amount}', { amount: rupees(plan.total) }) : t('Free')}</span>
-                        {people > 0 && plan.total > 0 && <span className="block font-semibold text-gray-900 dark:text-white">{t('{amount} for the {n} of you', { amount: rupees(plan.total * people), n: people })}</span>}
-                        {plan.open > 0 && t('Plus the ones without a price here')}
-                    </p>
-                    <button type="button" onClick={share} style={TAP} className="flex min-h-[44px] shrink-0 items-center rounded-full bg-neon-green px-5 text-[14px] font-bold text-black transition-transform active:scale-[0.97]">
-                        {shared ? t('Copied') : t('Share plan')}
-                    </button>
-                </div>
-                {ics && (
-                    <a href={ics} download="newbi-plan.ics" style={TAP} className={cn('mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[14px] font-bold', FILL)}>
-                        <CalendarPlus size={17} />{t('Add all {n} to my calendar', { n: count })}
-                    </a>
-                )}
-            </section>
         </>
     );
 };
@@ -769,7 +690,7 @@ export const Answer = ({ onRedo, answer, data, onAsk, first, last }) => {
         <>
             <Title lead={answer.lead} word={answer.word} text={answer.text} />
             {personal && <ForYou who={who} className="-mt-2 shrink-0">{personal}</ForYou>}
-            {answer.layout === 'plan' && <Plan answer={answer} />}
+            {answer.layout === 'plan' && <PlanView cards={answer.cards} people={answer.ask?.people} />}
             {answer.layout === 'compare' && <Versus answer={answer} />}
             {answer.layout === 'picks' && <Picks answer={answer} who={who} first={first} />}
             {answer.layout === 'detail' && <Detail answer={answer} who={who} />}

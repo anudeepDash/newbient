@@ -267,6 +267,17 @@
             "permanent": false
         },
         {
+            "source": "/plan/:code",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "^(www\\.)?newbi\\.live$"
+                }
+            ],
+            "destination": "https://app.newbi.live/plan/:code",
+            "permanent": false
+        },
+        {
             "source": "/ticket/:id",
             "has": [
                 {
@@ -457,6 +468,14 @@
                 }
             ],
             "destination": "/api/og?route=artist&id=:key"
+        },
+        {
+            "source": "/plan/:code",
+            "destination": "/api/og?route=plan&id=:code"
+        },
+        {
+            "source": "/plans/:code([a-z0-9]{6,12})",
+            "destination": "/api/og?route=saved-plan&id=:code"
         },
         {
             "source": "/s/:code([a-z0-9]{6,12})",

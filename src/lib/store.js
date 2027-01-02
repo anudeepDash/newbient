@@ -5478,6 +5478,10 @@ export const useStore = create((set, get) => ({
             const { campusApi } = await import('./showsApi');
             const left = await campusApi('leave');
             if (!left.ok) throw new Error(left.error);
+            // Then their first name comes off every plan and squad.
+            const { plansApi } = await import('./showsApi');
+            const gone = await plansApi('forget');
+            if (!gone.ok) throw new Error(gone.error);
 
             // Delete user document from Firestore
             await deleteDoc(doc(db, 'users', currentUser.uid));

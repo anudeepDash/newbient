@@ -20,6 +20,7 @@ import JoinCommunitySheet from '../community/JoinCommunitySheet';
 import { interestLabel } from '../community/welcomeForm';
 import { PageBody } from './PageHeader';
 import Headline from './Headline';
+import YourPlans from '../plan/YourPlans';
 import useDynamicMeta from '../../hooks/useDynamicMeta';
 import { useT } from '../../i18n';
 import LayoutDashboard from '../../icons/layout-dashboard';
@@ -259,6 +260,7 @@ const ProfilePage = () => {
             <AuthGate title={null} message={null}>
                 <div className="space-y-12 lg:space-y-16">
                     <Passes />
+                    <YourPlans />
                     <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
                         {/* Desktop: settings sit under your details, with the longer list beside both. */}
                         <div data-tour="you-details"><YourDetails /></div>

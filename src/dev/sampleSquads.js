@@ -16,7 +16,7 @@ const shape = (s) => {
     return { ...s, mine, in: s.members.some(m => m.key === 'me'), full: false, startedBy: s.members[0]?.name, members: s.members.map((m, i) => ({ ...m, you: m.key === 'me' || undefined, first: i === 0 || undefined })) };
 };
 
-const showOf = async ({ kind, id }) => {
+export const showOf = async ({ kind, id }) => {
     if (kind === 'show') {
         const l = JSON.parse(sessionStorage.getItem('nb-sample-listings') || '[]').find(x => x.id === id);
         return l ? { title: l.title, image: l.image || '', date: l.date, time: l.time, venue: l.venue, city: l.city, path: `/shows/${id}` } : null;

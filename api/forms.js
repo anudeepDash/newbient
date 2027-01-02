@@ -8,6 +8,7 @@ import { handleNearCity } from './_lib/nearCity.js';
 import { handleShows } from './_lib/showListings.js';
 import { handleArtistPhoto } from './_lib/artistPhoto.js';
 import { handleSquads } from './_lib/squads.js';
+import { handlePlans } from './_lib/plans.js';
 import { handleCampus } from './_lib/campus.js';
 import { handlePasses } from './_lib/passes.js';
 import { handleCommunity, giveawayBoard } from './_lib/community.js';
@@ -107,6 +108,8 @@ export default async function handler(req, res) {
     if (req.query?.type === 'shows') return handleShows(req, res);
     // "We're going" links for a group chat.
     if (req.query?.type === 'squads') return handleSquads(req, res);
+    // A night out, stop by stop, shared with friends.
+    if (req.query?.type === 'plans') return handlePlans(req, res);
     // Newbi Campus: student verification, tasks and student prices.
     if (req.query?.type === 'campus') return handleCampus(req, res);
     if (req.query?.type === 'passes') return handlePasses(req, res);

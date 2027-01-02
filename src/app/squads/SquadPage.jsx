@@ -22,6 +22,7 @@ import { countdownLabel } from '../explore/exploreItems';
 import { ActionBar, BackButton, BarStatus, ExpandedHero, ExpandedMissing, ExpandedPage, ExpandedSkeleton, ExpandedTitle, useCloseExpanded } from '../pages/ExpandedCard';
 import { useT } from '../../i18n';
 import StorySheet from './StorySheet';
+import SquadPlanRow from '../plan/SquadPlanRow';
 
 /*
  * /s/:code: a squad for one show, opened from a group chat. Who's in, by first
@@ -142,6 +143,8 @@ const SquadPage = ({ overlay = false }) => {
                     </ul>
                     {!squad.in && !show.over && <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('Join and your first name shows here to anyone with this link.')}</p>}
                 </section>
+
+                {squad.in && !show.over && !show.trip && <SquadPlanRow squad={squad} />}
 
                 <div className="divide-y divide-black/[0.07] border-y border-black/[0.07] dark:divide-white/[0.08] dark:border-white/[0.08]">
                     {squad.in && !show.over && (
