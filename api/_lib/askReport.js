@@ -114,6 +114,7 @@ export const askReport = async (db, { days = 30, now = Date.now() } = {}) => {
     ]);
     const all = daySnap.docs.map(d => d.data());
     const now_ = all.filter(d => d.day >= from);
+    const past = all.filter(d => d.day < from);
     const sum = (list, k) => list.reduce((n, d) => n + (Number(d[k]) || 0), 0);
     const merge = (k) => now_.reduce((out, d) => { Object.entries(d[k] || {}).forEach(([name, n]) => { out[name] = (out[name] || 0) + n; }); return out; }, {});
     const inRange = (m = {}) => Object.entries(m).reduce((n, [k, v]) => n + (k >= from ? v : 0), 0);
@@ -131,7 +132,7 @@ export const askReport = async (db, { days = 30, now = Date.now() } = {}) => {
             missed: sum(now_, 'missed'), off: sum(now_, 'off'), paused: sum(now_, 'paused'),
             alone: Object.values(alone).reduce((a, b) => a + b, 0),
         },
-        was: { asked: sum(all.filter(d => d.day < from), 'asked'), people: sum(all.filter(d => d.day < from), 'people') },
+        was: { asked: sum(past, 'asked'), people: sum(past, 'people'), open: past.reduce((n, d) => n + (d.taps?.open || 0), 0), seconds: sum(past, 'ai') ? Math.round(sum(past, 'ms') / sum(past, 'ai') / 100) / 10 : null },
         series: dayKeys.map(day => ({ day, asked: byDay.get(day)?.asked || 0, off: byDay.get(day)?.off || 0 })),
         hours: Array.from({ length: 24 }, (_, h) => ({ hour: h, n: hours[h] || 0 })),
         top: most(questions.filter(x => !x.off)).slice(0, 25).map(({ text, n, missed }) => ({ text, n, missed })),

@@ -17,13 +17,13 @@ const niceMax = (max) => {
 };
 const short = (n) => (n >= 1e7 ? `${+(n / 1e7).toFixed(1)}Cr` : n >= 1e5 ? `${+(n / 1e5).toFixed(1)}L` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : n.toLocaleString('en-IN'));
 
-/** One number over time. points: [{ date, end, value }], say: (n) => text, money: ₹ on the axis. */
+/** One number over time. points: [{ date, end, value }], say: (n) => text, money: ₹ on the axis. A point can carry its own `name` and `tick` in place of its date. */
 export const DayChart = ({ points, say = number, money, label, className }) => {
     const [at, setAt] = useState(null);
     if (!points?.length) return null;
     const max = niceMax(Math.max(...points.map(p => p.value)));
     const on = at === null ? null : points[at];
-    const when = (p) => (p.end && p.end !== p.date ? period(p.date, p.end) : day(p.date));
+    const when = (p) => p.name || (p.end && p.end !== p.date ? period(p.date, p.end) : day(p.date));
     const count = Math.min(4, points.length);
     const ticks = [...new Set(Array.from({ length: count }, (_, i) => Math.round((i * (points.length - 1)) / Math.max(1, count - 1))))];
     const spot = (i) => ((i + 0.5) / points.length) * 100;
@@ -51,7 +51,7 @@ export const DayChart = ({ points, say = number, money, label, className }) => {
                 </div>
             </div>
             <div aria-hidden="true" className="relative ml-[3.25rem] mt-2 h-4 text-[12px] text-gray-500 dark:text-zinc-400">
-                {ticks.map(i => <span key={i} className="absolute whitespace-nowrap" style={{ left: `${spot(i)}%`, transform: `translateX(-${i === 0 ? 0 : i === points.length - 1 ? 100 : 50}%)` }}>{dayMonth(points[i].date)}</span>)}
+                {ticks.map(i => <span key={i} className="absolute whitespace-nowrap" style={{ left: `${spot(i)}%`, transform: `translateX(-${i === 0 ? 0 : i === points.length - 1 ? 100 : 50}%)` }}>{points[i].tick || dayMonth(points[i].date)}</span>)}
             </div>
         </div>
     );
