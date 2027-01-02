@@ -156,6 +156,8 @@ const APP_PATHS = [
     [/^\/community\/g\/([^/]+)$/, 'guestlist'],
     [/^\/community\/giveaways\/([^/]+)$/, 'giveaway'],
     [/^\/tickets\/([^/]+)$/, 'ticket-event'],
+    [/^\/artists$/, 'artists'],
+    [/^\/artists\/([^/]+)$/, 'artist'],
     [/^\/c\/([^/]+)$/, 'campaign'],
     [/^\/p\/([^/]+)$/, 'pass'],
     [/^\/creator$/, 'app-creator'],
@@ -337,6 +339,19 @@ const loaders = {
             description: [where, data.date, data.free ? 'Free entry' : data.priceFrom ? `From ₹${data.priceFrom}` : ''].filter(Boolean).join(' · ') || PAGES.show.description,
             image: firstImage(data.image),
             alt: stripHtml(data.title),
+        };
+    },
+
+    // One artist on the Artists page (/artists/:key). One the team doesn't show gets the plain card.
+    async artist(db, { id }) {
+        const snap = await db.collection('saved_artists').doc(String(id || '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 80) || '-').get();
+        if (!snap.exists || snap.data().listed !== true) return null;
+        const data = snap.data();
+        return {
+            title: `${stripHtml(data.name)}${data.type ? ` | ${stripHtml(data.type)}` : ''}`,
+            description: stripHtml(data.bio) || PAGES.artist.description,
+            image: firstImage(data.image),
+            alt: stripHtml(data.name),
         };
     },
 

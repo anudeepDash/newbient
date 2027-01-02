@@ -38,6 +38,8 @@ const CreatorApplyPage = lazy(() => import('./creator/apply/CreatorApplyPage'));
 const CampaignPage = lazy(() => import('./creator/campaign/CampaignPage'));
 const EventPage = lazy(() => import('./tickets/EventPage'));
 const ShowPage = lazy(() => import('./shows/ShowPage'));
+const ArtistsPage = lazy(() => import('./artists/ArtistsPage'));
+const ArtistPage = lazy(() => import('./artists/ArtistPage'));
 const SquadPage = lazy(() => import('./squads/SquadPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const GuestlistPage = lazy(() => import('./community/GuestlistPage'));
@@ -96,12 +98,15 @@ export const APP_MODULES = [
             { path: '/tickets/:id', Component: EventPage },
             // A show whose tickets are sold on another app.
             { path: '/shows/:id', Component: ShowPage },
+            // The artists who play here, and one artist's own page.
+            { path: '/artists', Component: ArtistsPage },
+            { path: '/artists/:key', Component: ArtistPage },
             // A squad's link, for a group chat.
             { path: '/s/:code', Component: SquadPage },
             { path: '/community/g/:id', Component: GuestlistPage },
             { path: '/community/giveaways/:slug', Component: GiveawayPage },
         ],
-        aliases: ['/tickets', '/community', '/shows', '/s'],
+        aliases: ['/tickets', '/community', '/shows', '/s', '/artists'],
         onboarding: ['name'],
     },
     {

@@ -16,12 +16,16 @@
  *     It gets the question, the list, the city, today's date, whether the person is a
  *     creator or a student, and for each thing on the list whether it suits them
  *     (a number the app works out on the phone)
+ * It is also told what we wrote about the acts on the list and any the person named
+ * (saved artists, artistDirectory.js), so it can match a sound and say a true word about
+ * an act. Someone asking after an artist by name is answered on the phone (src/app/ask/askArtist.js).
  * Who answers, and in what order: api/_lib/askModels.js.
  * Routed through api/ai.js (no new serverless function). Off unless ASK_NEWBI=on.
  */
 import { createHash } from 'node:crypto';
 import { allowedADay, askChain } from './askModels.js';
 import { grantAskPoints } from './nbPoints.js';
+import { artistNotes, knownArtists } from './exploreSearch.js';
 
 export const ASK_ACTIONS = new Set(['ask-newbi', 'ask-feedback']);
 
@@ -29,6 +33,7 @@ const MAX_Q = 240;
 const MAX_ITEMS = 48;
 const MAX_PICKS = 8;
 const MAX_EARLIER = 3;
+const MAX_ARTISTS = 24;
 export const KINDS = ['shows', 'trips', 'guestlist', 'giveaway', 'campaign', 'task', 'program', 'price'];
 export const LAYOUTS = ['picks', 'plan', 'compare', 'detail', 'brief', 'knows', 'none'];
 const ROLES = ['creator', 'student'];
@@ -106,6 +111,7 @@ Each entry has an id and a kind:
 - guestlist: free entry by putting your name down. giveaway: free to enter, winners get passes.
 - campaign: paid or rewarded work for creators. "note" says what you get and what it asks for.
 - task, program, price: Campus things for students. A task earns points, a program is a brand looking for students, a price is a student price on a show.
+ARTISTS, when it is there, is what we know about the acts on LIST and any the person named: "music" is their kind of music, "big": true a big name, "about" a line on them. Use it to match a sound ("something like Prateek Kuhad", "chill indie") and to say a few true words about an act. "listed": false means nothing on LIST has them: say they have no show listed right now and that following them sends a notification the day one is announced, then offer the closest by the same kind of music if LIST has any. Say nothing about a person that ARTISTS does not say, and never guess where or when an artist will play.
 "ours": true means Newbi sells or runs it. "featured": true means the team picked it. "fit" (1 to 3) is how well it suits this person, worked out by the app from their taste. "open": false means they can't take it (full, or it asks for more than they have). "day" is the date with its weekday.
 
 HOW TO CHOOSE
@@ -170,7 +176,7 @@ QUESTION "how do i get paid"
 QUESTION "write my maths homework"
 {"layout":"none","lead":"That one's","word":"not me","text":"I only know shows, trips, campaigns and Campus on Newbi. Ask me what's on this weekend.","picks":[],"next":["What's on this weekend","Free things near me"]}`;
 
-export const buildPrompt = ({ q, items, earlier = [], today, city = '', roles = [], people = null, nowTime = '' }) => {
+export const buildPrompt = ({ q, items, earlier = [], today, city = '', roles = [], people = null, nowTime = '', artists = [] }) => {
     const ids = new Map(items.map((item, n) => [item.key, `n${n + 1}`]));
     const user = JSON.stringify({
         TODAY: withDay(today),
@@ -181,6 +187,8 @@ export const buildPrompt = ({ q, items, earlier = [], today, city = '', roles = 
         EARLIER: earlier.map(e => ({ asked: e.q, answered: e.a, showed: e.keys.map(k => ids.get(k)).filter(Boolean) })),
         QUESTION: q,
         LIST: items.map(forAi),
+        // What we know about the acts on the list and any they named (artistDirectory.js). Never an id: an artist can't be picked, only spoken of.
+        ...(artists.length ? { ARTISTS: artists.map(({ id, ...a }) => a) } : {}),
     });
     return { system: HANDBOOK, user };
 };
@@ -333,7 +341,10 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
     // A few NB points for the first question of their day, whether or not an AI ends up answering it.
     const points = token?.uid ? await grantAskPoints(db, token.uid, now).catch((e) => { console.warn('[ask-newbi] points not given:', e?.message || e); return 0; }) : 0;
 
-    const { system, user } = buildPrompt({ q, items, earlier, today, city: str(body.city, 40), roles, people, nowTime });
+    // Without the artists it still answers from dates, places and prices.
+    const known = await knownArtists(db, now).catch((e) => { console.warn('[ask-newbi] artists not read:', e?.message || e); return null; });
+    const artists = artistNotes(known, items.map(i => ({ artists: i.lineup })), q).slice(0, MAX_ARTISTS);
+    const { system, user } = buildPrompt({ q, items, earlier, today, city: str(body.city, 40), roles, people, nowTime, artists });
     const startedAt = Date.now();
     let got = null;
     try {

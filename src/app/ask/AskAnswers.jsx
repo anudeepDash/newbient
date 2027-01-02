@@ -23,6 +23,11 @@ import { planOf, versusOf } from './localAnswer';
 import { icsHref } from './askCalendar';
 import { sendFeedback } from './askApi';
 import { FollowChip, FollowRow } from './AskFollow';
+import Instagram from '../../icons/instagram';
+import SpotifyLogo from '../../components/app/SpotifyLogo';
+import ArtistFace from '../artists/ArtistFace';
+import { useArtists } from '../artists/useArtists';
+import { showsOf } from './askArtist';
 import { followKeyOf } from './useFollows';
 import { artistKey } from '../../lib/artists';
 import { GoingTip } from './AskGoing';
@@ -40,6 +45,7 @@ import { CARD, FILL, GREEN, HEAD, LINE, SUB, bookable, goingFor, linkOf, rupees 
  *   knows     what the app uses to choose for them, and how to change or clear it
  *   tune      tapping the kinds of night they like
  *   follow    being told when an artist or a venue announces
+ *   artist    someone they asked after by name: who they are, their links, a follow, and their shows
  *   squads, going   how those two work, step by step, with a ticket to try it on
  *   none      words only: how something works, or a question that isn't about Newbi
  * and the greeting the sheet opens on.
@@ -570,6 +576,47 @@ const Follow = ({ answer, data, onAsk }) => {
     );
 };
 
+/* ── An artist they asked after ── */
+
+/*
+ * From the artists we list (app/artists): the face, our few lines about them, their own
+ * Spotify and Instagram, a tap to be told when they announce, and what of theirs is on.
+ * With no show listed it says so, plainly.
+ */
+const LINK = 'flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-bold transition-transform active:scale-[0.97]';
+const Artist = ({ answer, data, onAsk }) => {
+    const t = useT();
+    const who = { name: data.name, photo: data.photo };
+    const { artists } = useArtists();
+    const artist = artists.find(a => a.key === answer.ask?.artistKey) || null;
+    const name = artist?.name || answer.ask?.artistName || '';
+    const shows = useMemo(() => (artist ? showsOf(artist, data.things).slice(0, 3).map(thing => ({ thing, why: '', me: null })) : []), [artist, data.things]);
+    const ig = artist?.instagram ? `https://instagram.com/${artist.instagram}` : null;
+    // A kind of music that is also a kind of show can be asked for next.
+    const more = artist?.type && TASTES.includes(artist.type) ? t('{type} near me', { type: artist.type }) : t('What’s on this weekend');
+    return (
+        <>
+            <Title lead={shows.length ? t('On Newbi:') : t('Here’s')} word={name} text={artist?.bio || ''} />
+            {artist && (
+                <div className="flex shrink-0 items-center gap-3.5">
+                    <Link to={appPath(`/artists/${encodeURIComponent(artist.key)}`)} state={{ backgroundLocation: data.location }} style={TAP} aria-label={t('{name}’s page', { name })} className="shrink-0">
+                        <ArtistFace artist={artist} px={320} eager className="h-[76px] w-[76px] text-[26px]" />
+                    </Link>
+                    <div className="flex min-w-0 flex-wrap gap-2">
+                        {artist.spotify && <a href={artist.spotify} target="_blank" rel="noopener noreferrer" style={TAP} className={cn(LINK, 'bg-neon-green text-black')}><SpotifyLogo size={16} /> Spotify</a>}
+                        {ig && <a href={ig} target="_blank" rel="noopener noreferrer" style={TAP} className={cn(LINK, FILL)}><Instagram size={16} /> Instagram</a>}
+                    </div>
+                </div>
+            )}
+            {name && <div className="flex shrink-0"><FollowChip kind="artist" name={name} big /></div>}
+            {shows.length > 0
+                ? <div className="flex shrink-0 flex-col gap-2.5">{shows.map(c => <RowCard key={c.thing.key} card={c} who={who} />)}</div>
+                : <p className={cn('shrink-0 text-[14px] leading-5', SUB)}>{t('No show of theirs is listed right now. Follow them and you’ll get a notification the day one is.')}</p>}
+            <Chips items={[more, t('Who do I follow?')]} onPick={onAsk} />
+        </>
+    );
+};
+
 /* ── What are you into? ── */
 
 /*
@@ -685,6 +732,7 @@ export const Answer = ({ answer, data, onAsk, first, last }) => {
     if (answer.layout === 'points') return <Points data={data} onAsk={onAsk} />;
     if (answer.layout === 'tune') return <Tune data={data} onAsk={onAsk} />;
     if (answer.layout === 'follow') return <Follow answer={answer} data={data} onAsk={onAsk} />;
+    if (answer.layout === 'artist') return <Artist answer={answer} data={data} onAsk={onAsk} />;
     if (answer.layout === 'squads' || answer.layout === 'going') return <How topic={answer.layout} data={data} onAsk={onAsk} />;
     const personal = answer.layout === 'plan' && data.tickets.length === 0 && data.signedIn ? t('You have nothing else booked on these days.') : null;
     return (

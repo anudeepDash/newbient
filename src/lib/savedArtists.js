@@ -61,3 +61,29 @@ export const keepArtists = async (rows) => {
     if (res.ok) loadSavedArtists();
     else console.warn('Artists not kept:', res.error);
 };
+
+/*
+ * A pasted list for the Artists page → the entries, or a sentence saying what's wrong with it.
+ * Accepts Claude's answer as it comes: a JSON list, or { "artists": [...] }, with or without a code fence.
+ */
+export const readArtistList = (text) => {
+    const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+    if (!raw) return { artists: [], error: 'Paste the list first.' };
+    let data;
+    try { data = JSON.parse(raw); } catch { return { artists: [], error: 'That isn’t a list we can read. Paste the whole answer, from [ to ].' }; }
+    const artists = (Array.isArray(data) ? data : Array.isArray(data?.artists) ? data.artists : []).filter(a => a && typeof a === 'object' && String(a.name || '').trim());
+    return artists.length ? { artists, error: '' } : { artists: [], error: 'There are no artists with a name in that list.' };
+};
+
+/* Adds a list to the Artists page, a hundred at a time. → { ok, error, added, updated, same, skipped } with names in each. */
+export const addArtistList = async (artists) => {
+    const out = { ok: true, error: '', added: [], updated: [], same: [], skipped: [], shows: 0 };
+    for (let i = 0; i < artists.length; i += 100) {
+        const res = await showsApi('admin-artist-list', { artists: artists.slice(i, i + 100) }, { timeoutMs: 60000 });
+        if (!res.ok) { out.ok = false; out.error = res.error; break; }
+        ['added', 'updated', 'same', 'skipped'].forEach(k => out[k].push(...(res.data[k] || [])));
+        out.shows += res.data.shows || 0;
+    }
+    if (out.added.length || out.updated.length) loadSavedArtists();
+    return out;
+};

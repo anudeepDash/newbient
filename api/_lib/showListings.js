@@ -16,7 +16,8 @@
  *   POST /api/forms?type=shows&action=picks             { city, types, note }: saves them (weekendNote.js)
  *   POST /api/forms?type=shows&action=taste             { opened } | { on } | { told } | { forget }: what Home learns (showTaste.js)
  *   POST /api/forms?type=shows&action=admin-…           staff: list, read, import, check, details, artists, songs, saved artists, save, status, delete
- *   POST /api/forms?type=shows&action=auto-import       the weekly list sending itself, with its own key (showAuto.js)
+ *   POST /api/forms?type=shows&action=auto-import       the weekly list sending itself, with its own key (showAuto.js); a list of artists too
+ *   GET  /api/forms?type=shows&action=artists           the Artists page: every saved artist the team shows (artistDirectory.js)
  *   GET  /go/:code                                      counts the tap, opens the ticket page (track.js)
  *
  * Collections, written only here: show_listings; show_taps (one doc per show per
@@ -31,6 +32,7 @@ import { SHOW_TYPES, isTicketLink, lastDay, missingToPublish, platformOf } from 
 import { savePicture } from './media.js';
 import { readStudentPrice, studentPriceOn } from '../../src/lib/campus.js';
 import { fillFromSaved, listSaved, loadSaved, rememberArtists, removeSaved, saveArtist } from './savedArtists.js';
+import { addArtistList, listedArtists } from './artistDirectory.js';
 import { dropKey, goesLive, goneLive, keyWorks, makeKey, noteRun, readAuto, saveAuto } from './showAuto.js';
 import { fetchPage, fetchPicture, readShowHtml } from './showPage.js';
 
@@ -198,7 +200,7 @@ const withDetails = (l, read) => {
 };
 
 /* The same listing with its artists filled from the saved ones (savedArtists.js). */
-const withSaved = (l, saved) => (l.artists?.length ? { ...l, artists: l.artists.map(a => fillFromSaved(a, saved)) } : l);
+const withSaved = (l, saved) => (l.artists?.length ? { ...l, artists: l.artists.map(a => fillFromSaved(a, saved, l.type)) } : l);
 /* Remembers the artists for their next show. Never the reason a save fails. */
 const keep = (db, artists, staffEmail, opts) => rememberArtists(db, artists, staffEmail, opts).catch((e) => { console.warn('[shows] artists not kept:', e.message); });
 const savedFor = (db, l) => loadSaved(db, (l.artists || []).map(a => a.name));
@@ -580,6 +582,8 @@ const adminAutoKey = (db, body, { staffEmail }) => (body.remove === true ? dropK
 /* The weekly list, sent by the computer that made it. Its key opens this and nothing else. */
 const autoImport = async (db, key, body, deps) => {
     if (!(await keyWorks(db, key))) throw new ShowError('KEY', 'That key doesn’t work. Make a new one in Listed shows → Automatic.', 401);
+    // A list of artists for the Artists page (scripts/send-artist-list.mjs), sent with the same key.
+    if (Array.isArray(body.artists)) return addArtistList(db, body, 'Artist list');
     const { added, updated, skipped, wentLive } = await adminImport(db, body, { ...deps, staffEmail: 'Weekly list' });
     const waiting = added.filter(s => s.status === 'draft');
     const filled = updated.filter(s => !wentLive.includes(s));
@@ -588,7 +592,9 @@ const autoImport = async (db, key, body, deps) => {
     return { live: wentLive.map(s => s.title), waiting: waiting.map(s => ({ title: s.title, why: why(s) })), updated: filled.map(s => s.title), skipped };
 };
 
-const ADMIN = { 'admin-auto': adminAuto, 'admin-auto-key': adminAutoKey, 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-keep': adminSavedKeep, 'admin-saved-remove': removeSaved, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
+const adminArtistList = (db, body, { staffEmail }) => addArtistList(db, body, staffEmail);
+
+const ADMIN = { 'admin-auto': adminAuto, 'admin-auto-key': adminAutoKey, 'admin-list': adminList, 'admin-read': adminRead, 'admin-import': adminImport, 'admin-check': adminCheck, 'admin-details': adminDetails, 'admin-artists': adminArtists, 'admin-songs': adminSongs, 'admin-saved': adminSaved, 'admin-saved-save': adminSavedSave, 'admin-saved-keep': adminSavedKeep, 'admin-saved-remove': removeSaved, 'admin-artist-list': adminArtistList, 'admin-delete': adminDelete, 'admin-save': adminSave, 'admin-status': adminStatus, 'admin-taps': adminTaps };
 
 // ── people ───────────────────────────────────────────────────────────────────
 
@@ -701,6 +707,11 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff, reade
             const shows = await liveListings(db);
             res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
             return res.status(200).json({ success: true, shows });
+        }
+        if (req.method === 'GET' && action === 'artists') {
+            // A list that changes a few times a month: the edge keeps it, and hands out the old one while it fetches a new one.
+            res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=86400');
+            return res.status(200).json({ success: true, ...(await listedArtists(db)) });
         }
         if (req.method === 'GET' && action === 'show') {
             const one = await oneListing(db, req.query?.id);

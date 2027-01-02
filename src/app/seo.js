@@ -323,6 +323,17 @@ export const PAGES = {
         title: 'Show',
         description: 'When, where, from how much, and where the tickets are.',
     },
+    // The artists who play here (app/artists), and one artist's page.
+    artists: {
+        site: 'app', path: '/artists', image: 'app',
+        title: 'Artists — Who to see live',
+        description: 'The artists who play across India: what they sound like, their top songs on Spotify, their Instagram and the shows they’re on.',
+    },
+    artist: {
+        site: 'app', path: '/artists/:id', image: 'app',
+        title: 'Artist',
+        description: 'What they sound like, their top songs on Spotify, their Instagram and the shows they’re on.',
+    },
     pass: {
         site: 'app', path: '/p/:id', noindex: true, image: 'app',
         title: 'Your pass',

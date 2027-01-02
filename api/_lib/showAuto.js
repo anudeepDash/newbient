@@ -6,7 +6,8 @@
  *            isSure() says its ticket page agrees with it. The rest wait in "To check".
  *   unchecked  with on: also shows whose ticket page we couldn't read at all.
  *   keyHash  lets the weekly list send itself (scripts/send-show-list.mjs). The key
- *            is shown once, in the admin, and can do one thing: add a list of shows.
+ *            is shown once, in the admin, and can only add: a list of shows, or a list of
+ *            artists for the Artists page (artistDirectory.js).
  */
 import crypto from 'node:crypto';
 import { nowIso } from './db.js';

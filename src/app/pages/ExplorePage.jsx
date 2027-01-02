@@ -28,9 +28,14 @@ import { withCard } from '../explore/exploreParts';
 import { useNearCity } from '../explore/useNearCity';
 import { cityLabelOf, isNear } from '../../lib/cityGeo';
 import PicksRow from '../picks/PicksRow';
+import ArtistsRow from '../artists/ArtistsRow';
+import ArtistStrip from '../artists/ArtistStrip';
+import { bySize, matchesArtist, namedIn, playsIn, useArtists } from '../artists/useArtists';
 import { usePicks } from '../picks/usePicks';
 import { useShowListings } from '../shows/useShowListings';
 import { askNewbi } from '../explore/aiSearch';
+import { addTurn, forAccount, openAsk, useAsk } from '../ask/askStore';
+import { useAskOn } from '../ask/askOn';
 import { useVoiceSearch } from '../explore/useVoiceSearch';
 import { DATE_FILTERS, KINDS, PICKS, dateRange, daysWithItems, deckItems, fromFeed, fromListing, fromShow, genresOf, inRange, isDayKey, matchesSearch, usefulPicks } from '../explore/exploreItems';
 import { onePerTrip } from '../../lib/ticketing';
@@ -69,11 +74,13 @@ import { concertsFirst } from '../../lib/showListings';
 const KIND_LABEL = { shows: 'Shows', trips: 'Trips', guestlist: 'Guestlists', giveaway: 'Giveaways' };
 
 /*
- * The search box (plain search, "Ask Newbi" AI search and the mic). Off until
- * it's ready to launch: flip to true here, and set EXPLORE_AI_SEARCH=on in
- * Vercel for the AI part (api/ai.js refuses it without that).
+ * The search box. Typing filters at once: shows by title, place and who's playing, and
+ * the artists we list by name. Enter or the mic hands the question to Ask Newbi, the
+ * chat (app/ask), where that is on. Only without the chat does it use the older AI
+ * search here, which needs EXPLORE_AI_SEARCH=on in Vercel (api/ai.js refuses it otherwise).
+ * On since 2 Jan 2027 (owner: "go live with search on").
  */
-export const SEARCH_ON = false;
+export const SEARCH_ON = true;
 
 /* The grid of results; with the smart search, why each one fits sits inside its card. */
 const CardResults = ({ items, whyByKey }) => (
@@ -150,12 +157,27 @@ const ExplorePage = () => {
     // So little on that filters would be silly.
     const few = local.length <= 3;
 
+    // The artists we list (app/artists): search finds them by name, and Ask Newbi can answer with them.
+    const { artists: directory } = useArtists();
+    const askOn = useAskOn();
     const runAi = async (text) => {
         const q = String(text || '').trim();
-        if (!q || !local.length) return;
+        if (!q) return;
+        // One Newbi to ask: the chat takes the question, and answers with cards of its own.
+        if (askOn) {
+            // The chat starts afresh for whoever is signed in the first time it opens: settle that before the question goes in.
+            forAccount(useAppStore.getState().authUser?.uid || null);
+            if (!useAsk.getState().turns.some(x => !x.answer)) addTurn(q.slice(0, 240));
+            openAsk();
+            return;
+        }
+        if (!local.length) return;
         setAi({ query: q, status: 'loading' });
-        const res = await askNewbi({ query: q, items: local, city: cityOn });
-        setAi(cur => (cur?.query !== q ? cur : res.ok ? { query: q, status: 'done', reply: res.reply, picks: res.picks } : { query: q, status: 'error', error: res.error }));
+        // Only the first eighty listings are sent, so the shows of an artist named in the question go first.
+        const theirs = new Set(namedIn(directory, q).flatMap(a => playsIn(a, local)).map(i => i.key));
+        const items = theirs.size ? [...local.filter(i => theirs.has(i.key)), ...local.filter(i => !theirs.has(i.key))] : local;
+        const res = await askNewbi({ query: q, items, city: cityOn });
+        setAi(cur => (cur?.query !== q ? cur : res.ok ? { query: q, status: 'done', reply: res.reply, picks: res.picks, artists: res.artists } : { query: q, status: 'error', error: res.error }));
     };
     const voice = useVoiceSearch({
         onPartial: (text) => setQuery(text),
@@ -169,6 +191,10 @@ const ExplorePage = () => {
         return aiNow.picks.map(p => byKey.get(p.key)).filter(Boolean);
     }, [aiNow, local]);
     const whyByKey = useMemo(() => Object.fromEntries((aiNow?.picks || []).map(p => [p.key, p.why])), [aiNow]);
+    // Artists as answers: the ones Ask Newbi named, or while typing, the ones whose name matches.
+    const aiArtists = useMemo(() => (aiNow?.status === 'done' ? (aiNow.artists || []).map(p => directory.find(a => a.key === p.key)).filter(Boolean) : []), [aiNow, directory]);
+    const artistWhy = useMemo(() => Object.fromEntries((aiNow?.artists || []).map(p => [p.key, p.why])), [aiNow]);
+    const typedArtists = useMemo(() => (query.trim().length >= 2 ? [...new Set([...namedIn(directory, query), ...directory.filter(a => matchesArtist(a, query)).sort(bySize)])].slice(0, 12) : []), [directory, query]);
 
     const pick = PICKS.find(p => p.key === params.get('pick')) || null;
     const viewAll = params.get('view') === 'all';
@@ -316,6 +342,7 @@ const ExplorePage = () => {
                         </div>
                         <button type="button" onClick={() => { setQuery(''); setAi(null); }} className="shrink-0 text-[13px] font-bold text-gray-600 underline underline-offset-4 dark:text-zinc-300">{t('Clear')}</button>
                     </div>
+                    {aiNow.status === 'done' && <ArtistStrip title={t('Artists')} artists={aiArtists} whyByKey={artistWhy} from={location} />}
                     {aiNow.status === 'loading' ? (
                         <CardGrid><CardSkeleton /><CardSkeleton /><CardSkeleton /></CardGrid>
                     ) : aiPicks.length > 0 && <CardResults items={aiPicks} whyByKey={whyByKey} />}
@@ -323,8 +350,10 @@ const ExplorePage = () => {
             ) : filtering ? (
                 <section className="space-y-5">
                     {aiNow?.status === 'error' && <p className="text-[13px] text-gray-600 dark:text-zinc-400">{aiNow.error}</p>}
-                    {query.trim() && !aiNow && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><Sparkles size={13} className="icon-first-line text-emerald-600 dark:text-neon-green" />{t('Press enter and Newbi will pick the best matches.')}</p>}
-                    {results.length
+                    {query.trim() && !aiNow && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><Sparkles size={13} className="icon-first-line text-emerald-600 dark:text-neon-green" />{askOn ? t('Press enter to ask Newbi.') : t('Press enter and Newbi will pick the best matches.')}</p>}
+                    {/* Someone looking for a person finds them here, with or without a show listed. */}
+                    <ArtistStrip title={t('Artists')} artists={typedArtists} whyByKey={{}} from={location} />
+                    {typedArtists.length > 0 && !results.length ? <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('No shows listed for them right now. Tap an artist for their music and Instagram.')}</p> : results.length
                         ? (
                             <FullList
                                 key={[kind, dateKey, pick?.key, genre, cityOn].join('|')}
@@ -345,6 +374,9 @@ const ExplorePage = () => {
             ) : (
                 <EmptyState icon={Compass} title={t('Nothing open right now')} message={t('New shows, guestlists and giveaways show up here as soon as they open.')} />
             )}
+
+            {/* The way in to the Artists page (app/artists). */}
+            {!filtering && loaded && <ArtistsRow from={location} />}
 
             {/* The Thursday note on WhatsApp: asked for here, never pushed. */}
             {!filtering && loaded && <PicksRow className="lg:max-w-xl" />}

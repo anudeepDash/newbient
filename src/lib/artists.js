@@ -68,6 +68,17 @@ export const parseAppleArtist = (value) => str(value).trim().match(/^https:\/\/m
 /** The same artist however the name is typed: "MC Ravi", "mc ravi", "Anaïs" and "Anais". '' when nothing's left. */
 export const artistKey = (name) => str(name).normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 80);
 
+/*
+ * The Artists page (app/artists): saved artists the team chose to show, each with
+ * how big they are and the kind of music. Kept on the same saved_artists doc as
+ * their photo, description and links, so there is one record per artist.
+ */
+export const ARTIST_TYPES = ['Bollywood', 'Punjabi', 'Hip-hop', 'Indie', 'Pop', 'EDM', 'Rock and metal', 'Classical and folk', 'South Indian', 'Regional'];
+export const ARTIST_SIZES = ['big', 'medium'];
+export const artistTypeOf = (v) => ARTIST_TYPES.find(x => x.toLowerCase() === str(v).trim().toLowerCase()) || '';
+/** { listed, size, type } from anything: what the Artists page needs besides the artist. */
+export const cleanListing = (a) => ({ listed: a?.listed === true, size: ARTIST_SIZES.includes(a?.size) ? a.size : '', type: artistTypeOf(a?.type) });
+
 /** An Instagram handle from "@name", "name" or a profile link. */
 export const cleanInstagram = (value) => str(value).trim()
     .replace(/^@/, '')

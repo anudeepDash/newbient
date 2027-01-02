@@ -3,7 +3,7 @@ import { appPath } from '../host';
 import { eventIsFree, eventSaleState, isTrip } from '../../lib/ticketing';
 import { lowestBookingAmount, onlyGenderOf } from '../../lib/trips';
 import { fromPrice } from '../tickets/useTicketedEvents';
-import { clock, venueName } from '../tickets/eventDetails';
+import { clock, lineupOf, venueName } from '../tickets/eventDetails';
 import { isPresent } from '../../lib/present';
 import { t } from '../../i18n';
 import { brandThumb } from '../../lib/brandThumbs';
@@ -41,6 +41,7 @@ export const fromShow = (e, from) => {
     return {
         key: `show:${e.id}`,
         kind: trip ? 'trips' : 'shows',
+        lineup: lineupOf(e).map(a => a.name),
         brand: trip ? 'ghumi' : null,
         // A trip for one gender only ('female' | 'male'): its cards say so.
         onlyGender: trip ? onlyGenderOf(e) || null : null,
@@ -103,6 +104,8 @@ export const fromListing = (l, from) => ({
     key: `listing:${l.id}`,
     kind: 'shows',
     title: l.title || '',
+    // Who's playing, by name: for search and for an artist's own page.
+    lineup: Array.isArray(l.lineup) ? l.lineup : [],
     image: l.image || brandThumb(l.title),
     ambientColor: null,
     when: dayDate(l.date),
@@ -208,7 +211,7 @@ const FILLER = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'some', 'so
 export const matchesSearch = (item, query) => {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return true;
-    const hay = [item.title, item.venue, item.city, item.category].map(v => String(v || '').toLowerCase()).join(' · ');
+    const hay = [item.title, item.venue, item.city, item.category, ...(item.lineup || [])].map(v => String(v || '').toLowerCase()).join(' · ');
     if (hay.includes(q)) return true;
     const words = q.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !FILLER.has(w));
     return words.length > 0 && words.some(w => hay.includes(w));
@@ -321,4 +324,5 @@ export const toAiItem = (i) => ({
     category: i.category,
     price: i.price,
     free: i.free,
+    artists: (i.lineup || []).slice(0, 8),
 });

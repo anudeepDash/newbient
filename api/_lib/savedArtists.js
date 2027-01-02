@@ -8,7 +8,7 @@
  * the listed shows that still have the old version of it, never a show where
  * someone wrote something else.
  */
-import { artistKey, cleanLineup } from '../../src/lib/artists.js';
+import { artistKey, cleanLineup, cleanListing } from '../../src/lib/artists.js';
 import { istDate, nowIso } from './db.js';
 
 const SAVED = 'saved_artists';
@@ -16,6 +16,9 @@ const LISTINGS = 'show_listings';
 const FIELDS = ['role', 'image', 'instagram', 'spotify', 'bio'];
 const same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
 const worthSaving = (a) => Boolean(a.songs.length || FIELDS.some(k => k !== 'role' && a[k]));
+
+/* Where they stand on the Artists page, when the doc says: kept through every save. */
+const listingOf = (d) => (d && (d.listed !== undefined || d.size || d.type) ? cleanListing(d) : {});
 
 const readArtist = (raw) => {
     const [a] = cleanLineup([raw]);
@@ -31,11 +34,15 @@ export const loadSaved = async (db, names) => {
     return new Map(docs.filter(d => d.exists).map(d => [d.id, d.data()]));
 };
 
-/* An artist on a show, with what's empty filled from the saved one. */
-export const fillFromSaved = (a, saved) => {
+// A saved musician (one with a kind of music) never fills a comedian or an actor of the same name.
+const NOT_MUSIC = ['Comedy', 'Theatre'];
+
+/* An artist on a show, with what's empty filled from the saved one. showType: the listing's type, when there is one. */
+export const fillFromSaved = (a, saved, showType = '') => {
     const s = saved.get(artistKey(a.name));
     // Same name, but the ticket page says it's another artist.
     if (!s || (a.appleId && s.appleId && a.appleId !== s.appleId)) return a;
+    if (s.type && NOT_MUSIC.includes(showType)) return a;
     const filled = Object.fromEntries(FIELDS.filter(k => !a[k] && s[k]).map(k => [k, s[k]]));
     const songs = s.songs?.length && (!a.songs?.length || a.unsure) ? { songs: s.songs, unsure: false } : {};
     return { ...a, ...filled, ...songs };
@@ -70,6 +77,33 @@ const updateListings = async (db, before, next) => {
     return shows.filter(Boolean);
 };
 
+/*
+ * After a list of artists arrives (artistDirectory.js): the coming shows that have any of
+ * them get what they were missing. Only blanks are filled, as on a new show. → how many shows changed.
+ */
+export const fillListings = async (db, names) => {
+    const keys = new Set((names || []).map(artistKey).filter(Boolean));
+    if (!keys.size) return 0;
+    const from = istDate(new Date(Date.now() - 7 * 86_400_000));
+    const found = (await db.collection(LISTINGS).where('date', '>=', from).limit(2000).get()).docs
+        .filter(d => (d.data().lineup || []).some(n => keys.has(artistKey(n))));
+    let filled = 0;
+    for (const { ref } of found) {
+        const changed = await db.runTransaction(async (tx) => {
+            const l = (await tx.get(ref)).data();
+            if (!l) return false;
+            const base = l.artists?.length ? l.artists : (l.lineup || []).map(name => ({ name }));
+            const saved = await loadSaved(db, base.map(a => a.name));
+            const artists = base.map(a => fillFromSaved(a, saved, l.type));
+            if (same(artists, base)) return false;
+            tx.update(ref, { artists, lineup: artists.map(a => a.name) });
+            return true;
+        });
+        if (changed) filled += 1;
+    }
+    return filled;
+};
+
 /* { artist, key }: key is the one being edited, when its name may have changed. */
 export const saveArtist = async (db, { artist, key }, staffEmail) => {
     const next = readArtist(artist);
@@ -79,7 +113,9 @@ export const saveArtist = async (db, { artist, key }, staffEmail) => {
     const oldId = artistKey(key) || id;
     const ref = db.collection(SAVED).doc(id);
     const before = (await db.collection(SAVED).doc(oldId).get()).data() || null;
-    const saved = { ...next, appleId: next.appleId || before?.appleId || '', createdAt: before?.createdAt || nowIso(), updatedAt: nowIso(), updatedBy: staffEmail };
+    // The editor sends listed, size and type; anything else that saves an artist leaves them as they were.
+    const listing = artist?.listed !== undefined ? cleanListing(artist) : listingOf(before);
+    const saved = { ...next, ...listing, appleId: next.appleId || before?.appleId || '', createdAt: before?.createdAt || nowIso(), updatedAt: nowIso(), updatedBy: staffEmail };
     await ref.set(saved);
     if (oldId !== id) await db.collection(SAVED).doc(oldId).delete();
     return { artist: { key: id, ...saved }, removed: oldId !== id ? oldId : undefined, shows: await updateListings(db, before, saved) };
@@ -111,7 +147,7 @@ export const rememberArtists = async (db, artists, staffEmail, { byHand = false 
         if (had?.appleId && a.appleId && had.appleId !== a.appleId) continue; // Same name, someone else.
         const pick = (k) => (byHand && k !== 'role' ? a[k] || had?.[k] || '' : had?.[k] || a[k] || '');
         const songs = (byHand ? [a.songs, had?.songs] : [had?.songs, a.songs]).find(x => x?.length) || [];
-        const next = { name: had?.name || a.name, ...Object.fromEntries(FIELDS.map(k => [k, pick(k)])), songs, appleId: had?.appleId || a.appleId };
+        const next = { name: had?.name || a.name, ...Object.fromEntries(FIELDS.map(k => [k, pick(k)])), songs, appleId: had?.appleId || a.appleId, ...listingOf(had) };
         if (had && [...FIELDS, 'songs', 'appleId'].every(k => same(had[k], next[k]))) continue;
         await db.collection(SAVED).doc(id).set({ ...next, createdAt: had?.createdAt || nowIso(), updatedAt: nowIso(), updatedBy: staffEmail });
         saved.set(id, next);

@@ -14,6 +14,8 @@ import { carryOn, readAsk } from './readAsk';
 import { shortlist, toAskItem } from './shortlist';
 import { completeAnswer, earlierOf, localAnswer } from './localAnswer';
 import { useAskData } from './useAskData';
+import { useArtists } from '../artists/useArtists';
+import { artistAsked } from './askArtist';
 import { markSeen } from './useBrief';
 import { Answer, Greeting } from './AskAnswers';
 import AskBooking from './AskBooking';
@@ -25,7 +27,7 @@ import { FILL, LINE, SUB } from './askLook';
  * (owner, 2 Jan 2027: not the full screen) and sits at the side on a computer.
  *
  * A question is read on the phone first (./readAsk). Questions about the person's own
- * things are answered there and then. Anything else goes to the server with a short
+ * things, and ones asking after an artist we list (./askArtist), are answered there and then. Anything else goes to the server with a short
  * list of what could answer it (./shortlist); the AI chooses and says why, and the app
  * draws the cards from its own data (./localAnswer). If no AI answers, the app's own
  * pick is shown, so the chat never comes back empty.
@@ -43,7 +45,10 @@ const Thread = ({ onAsk }) => {
     const ends = useRef({});
     // What the answer is worked out from is read when it is asked, not when the effect was set up.
     const latest = useRef(data);
-    useEffect(() => { latest.current = data; });
+    // The artists we list, so someone asking after a person finds them (./askArtist).
+    const { artists } = useArtists();
+    const known = useRef(artists);
+    useEffect(() => { latest.current = data; known.current = artists; });
     const pending = turns.find(x => !x.answer) || null;
     // The lists are usually in already. If one is slow, answer from what has arrived rather than keep them waiting.
     const [waited, setWaited] = useState(false);
@@ -81,6 +86,9 @@ const Thread = ({ onAsk }) => {
                 const types = tagsOf(similarTo).filter(x => x.startsWith('type:')).map(x => x.slice(5));
                 ask = { ...ask, follow: true, types: types.length ? types : ask.types, words: [], wants: [], range: null, rangeWords: null };
             }
+            // Asking after an artist by name: answered here, from what we wrote about them.
+            const artist = similarTo ? null : artistAsked(known.current, ask, d.things);
+            if (artist) ask = { ...ask, about: 'artist', artistKey: artist.key, artistName: artist.name };
             const started = Date.now();
             let answer;
             let earned = 0;

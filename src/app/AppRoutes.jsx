@@ -13,12 +13,12 @@ import LegacyRedirect from './redirects';
  * here are relative.
  *
  * Pages that open over a list (the campaign page /c/:id, the creator
- * application /creator/apply, a guestlist, giveaway, form, pass or show) are linked with
+ * application /creator/apply, a guestlist, giveaway, form, pass, show or artist) are linked with
  * state { backgroundLocation }: the list keeps rendering underneath and the
  * page shows as a sheet. Opened from a shared link, the same page renders
  * over its own default background.
  */
-const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id', 'shows/:id', 's/:code'];
+const OVERLAY_PATHS = ['c/:id', 'creator/apply', 'community/g/:id', 'community/giveaways/:slug', 'forms/:id', 'p/:ref', 'tickets/:id', 'shows/:id', 's/:code', 'artists/:key'];
 
 // Every sheet's and tab's code loads while the browser is idle, so a tap opens it at once.
 const prefetchOverlayPages = () => Promise.all([

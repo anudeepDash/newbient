@@ -439,6 +439,26 @@
             "destination": "/api/og?route=show&id=:id"
         },
         {
+            "source": "/artists",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "^app\\.newbi\\.live$"
+                }
+            ],
+            "destination": "/api/og?route=artists"
+        },
+        {
+            "source": "/artists/:key",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "^app\\.newbi\\.live$"
+                }
+            ],
+            "destination": "/api/og?route=artist&id=:key"
+        },
+        {
             "source": "/s/:code([a-z0-9]{6,12})",
             "destination": "/api/og?route=squad&id=:code"
         },

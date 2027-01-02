@@ -6,7 +6,8 @@ import { toAiItem } from './exploreItems';
  * Explore's smart search: sends what the person typed or said, with the
  * listings on screen, to /api/ai (action explore-search). The server picks
  * from those listings only and says why each fits.
- * Resolves to { ok: true, reply, picks: [{ key, why }] } or { ok: false, error }.
+ * An artist can be an answer too (artists: [{ key, why }], keys as on the Artists page).
+ * Resolves to { ok: true, reply, picks: [{ key, why }], artists } or { ok: false, error }.
  */
 export async function askNewbi({ query, items, city = '' }) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -25,7 +26,7 @@ export async function askNewbi({ query, items, city = '' }) {
         });
         let data = null;
         try { data = await res.json(); } catch { /* not JSON */ }
-        if (res.ok && data?.success) return { ok: true, reply: data.reply || '', picks: data.picks || [] };
+        if (res.ok && data?.success) return { ok: true, reply: data.reply || '', picks: data.picks || [], artists: data.artists || [] };
         // The server's own words for limits; anything else gets the plain fallback line.
         const said = [400, 413, 429].includes(res.status) && data?.error;
         return { ok: false, error: said || t('Smart search is busy right now. Showing plain results instead.') };
