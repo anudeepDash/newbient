@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { visibleTabs } from '../src/app/modules.js';
-import { CREATOR_CARD_DAYS, creatorCardOpen, pathForPage, shownTabs } from '../src/app/paths/paths.js';
+import { CARD_DAYS, cardsOpen, pathForPage, shownTabs } from '../src/app/paths/paths.js';
 
 const labels = tabs => tabs.map(t => t.label);
 const nobody = () => visibleTabs(() => false);
@@ -34,14 +34,14 @@ describe('tabs by who you are', () => {
         expect(pathForPage('/')).toBe(null);
     });
 
-    it('keeps the creator card on Home for three days from the first visit', () => {
+    it('keeps the creator and student cards on Home for three days from the first visit', () => {
         const day = 86400000;
         const first = Date.UTC(2027, 0, 2);
-        expect(CREATOR_CARD_DAYS).toBe(3);
-        expect(creatorCardOpen(null, first)).toBe(true);
-        expect(creatorCardOpen(first, first)).toBe(true);
-        expect(creatorCardOpen(first, first + 2 * day + 23 * 3600000)).toBe(true);
-        expect(creatorCardOpen(first, first + 3 * day)).toBe(false);
-        expect(creatorCardOpen(first, first + 30 * day)).toBe(false);
+        expect(CARD_DAYS).toBe(3);
+        expect(cardsOpen(null, first)).toBe(true);
+        expect(cardsOpen(first, first)).toBe(true);
+        expect(cardsOpen(first, first + 2 * day + 23 * 3600000)).toBe(true);
+        expect(cardsOpen(first, first + 3 * day)).toBe(false);
+        expect(cardsOpen(first, first + 30 * day)).toBe(false);
     });
 });

@@ -7,13 +7,13 @@ import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import reel from '../../assets/landing/reel-3d.webp';
 import college from '../../assets/landing/campus-3d.webp';
-import { PATHS, closePath, creatorCardOpen, flyToTab, pickPath, startPathsClock, usePaths } from './paths';
+import { PATHS, cardsOpen, closePath, flyToTab, pickPath, startPathsClock, usePaths } from './paths';
 
 /*
  * Creator and Campus on Home, for people who are neither: two small cards under the
  * shows, side by side. Tapping one puts its tab in the bar and opens it; the cross is
- * "Not me" and the card is gone for good on this phone (the rows on You stay). The creator
- * card is there for someone's first three days, then only its row on You is left.
+ * "Not me" and the card is gone for good on this phone (the rows on You stay). Both cards
+ * are there for someone's first three days, then only the rows on You are left.
  *
  *   isCreator, isStudent  already one: no card for it
  *   campus                whether Campus can be seen at all (launch.js)
@@ -51,9 +51,9 @@ const PathCards = ({ isCreator, isStudent, campus = true }) => {
     const t = useT();
     const { picked, closed, since } = usePaths();
     useEffect(() => { startPathsClock(); }, []);
-    const show = [
-        // For the first three days only; after that it is the row on You.
-        !isCreator && !picked.creator && !closed.creator && creatorCardOpen(since) && PATHS.creator,
+    // For the first three days only; after that they are the rows on You.
+    const show = !cardsOpen(since) ? [] : [
+        !isCreator && !picked.creator && !closed.creator && PATHS.creator,
         campus && !isStudent && !picked.campus && !closed.campus && PATHS.campus,
     ].filter(Boolean);
     if (!show.length) return null;

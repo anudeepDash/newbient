@@ -8,8 +8,8 @@ import { useSyncExternalStore } from 'react';
  *   seen     the welcome film (Welcome.jsx) has played, or wasn't needed
  *   picked   { creator, campus }: tabs they asked for
  *   closed   { creator, campus }: cards on Home they closed ("Not me")
- *   since    when they first got here (ms): the creator card is on Home for its first
- *            three days only, then it is the row on You (owner, 2027-01-02)
+ *   since    when they first got here (ms): the two cards are on Home for the first
+ *            three days only, then they are the rows on You (owner, 2027-01-02)
  *
  * Kept on this phone only. It holds a choice they made and the day they arrived, nothing
  * we watched them do.
@@ -17,9 +17,9 @@ import { useSyncExternalStore } from 'react';
 const KEY = 'nb-paths';
 const EMPTY = { seen: false, picked: {}, closed: {}, since: null };
 
-/* How long "Join as creator" stays on Home, counted from the first visit. */
-export const CREATOR_CARD_DAYS = 3;
-export const creatorCardOpen = (since, now = Date.now()) => !since || now - since < CREATOR_CARD_DAYS * 86400000;
+/* How long the creator and student cards stay on Home, counted from the first visit. */
+export const CARD_DAYS = 3;
+export const cardsOpen = (since, now = Date.now()) => !since || now - since < CARD_DAYS * 86400000;
 
 const read = () => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return EMPTY; }
