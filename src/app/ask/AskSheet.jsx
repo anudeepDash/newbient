@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import ArrowUp from '../../icons/arrow-up';
 import Mic from '../../icons/mic';
@@ -105,12 +105,18 @@ const Thread = ({ onAsk }) => {
         })();
     }, [pending, ready, t]);
 
-    // A new question goes to the top of the sheet, with room under it for the answer.
+    // A question just asked slides to the top of the sheet, with room under it for the answer. A chat that is
+    // reopened, or brought back from last time, is simply there at its latest message: no scroll through the lot.
     const count = turns.length;
-    useEffect(() => {
+    const seen = useRef(null);
+    useLayoutEffect(() => {
+        const before = seen.current;
+        seen.current = count;
         const el = count ? ends.current[turns[count - 1].id] : null;
+        if (!el?.scrollIntoView) return;
+        const asked = before !== null && count === before + 1 && !turns[count - 1].answer;
         const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        el?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+        el.scrollIntoView({ block: 'start', behavior: asked && !reduce ? 'smooth' : 'instant' });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [count]);
 
