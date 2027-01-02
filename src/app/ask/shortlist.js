@@ -83,7 +83,7 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
         const words = ask.words.filter(w => text.includes(w));
         const inTitle = ask.words.filter(w => String(thing.title || '').toLowerCase().includes(w) || (thing.lineup || []).some(a => String(a).toLowerCase().includes(w)));
         // A show asked for by name is an answer wherever it is, unless they named a city as well.
-        const near = !GOING_OUT.includes(thing.kind) || thing.kind === 'trips' || !home || !thing.city || isNear(thing.city, home) || (inTitle.length > 0 && !ask.city);
+        const near = !GOING_OUT.includes(thing.kind) || (thing.kind === 'trips' && (!ask.city || Boolean(wanted?.has('trips')))) || !home || !thing.city || isNear(thing.city, home) || (inTitle.length > 0 && !ask.city);
         const days = thing.when ? (thing.when.getTime() - now.getTime()) / DAY : null;
         const overBudget = ask.budget !== null && !thing.free && Number(thing.price) > ask.budget;
         // Something they already have a ticket for only comes up when they ask for it by name.
@@ -91,6 +91,7 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
         const daysOk = !ask.range || (DATED.includes(thing.kind) ? inRange(thing, ask.range) : true);
         const moneyOk = !overBudget && (!ask.free || thing.free === true);
         const typeOk = !ask.types.length || types.length > 0 || !GOING_OUT.includes(thing.kind);
+        const musicOk = !ask.music || ask.types.length > 0 || !['type:Comedy', 'type:Theatre'].some(x => tagsOf(thing).includes(x));
         // A mood is what they asked for too: a comedy night isn't an answer to "something loud".
         const mins = minutesOf(thing.timeLabel);
         // Well under way already: not an answer to "tonight", unless they asked for it by name.
@@ -108,7 +109,7 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
             // An act or a venue they follow (./useFollows): as strong a signal as there is.
             + (thing.followed ? 4 : 0);
         return {
-            thing, score, reason: thing.followed ? { tag: `follow:${thing.followed}`, why: 'follows' } : reason, liked, near, kindOk, daysOk, moneyOk, typeOk, moodOk, timeOk,
+            thing, score, reason: thing.followed ? { tag: `follow:${thing.followed}`, why: 'follows' } : reason, liked, near, kindOk, daysOk, moneyOk, typeOk: typeOk && musicOk, moodOk, timeOk,
             fit: thing.followed || liked >= 4 ? 3 : liked >= 2 ? 2 : liked > 0 ? 1 : Math.max(0, Math.min(3, Number(thing.fit) || 0)),
             match: { any: words.length, budget: ask.budget !== null && !overBudget && (thing.free || Number(thing.price) > 0), free: ask.free && thing.free === true, type: types[0] || null, mood: moods[0] || null, words: inTitle },
         };

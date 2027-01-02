@@ -202,7 +202,7 @@ const Detail = ({ answer, who }) => {
  * app learn). "Not quite" offers the usual ways it was off, each a follow-up. Only a count goes
  * to the server, never the question (api/_lib/askNewbi.js handleAskFeedback).
  */
-const Feedback = ({ answer, onAsk }) => {
+const Feedback = ({ q, answer, onAsk }) => {
     const t = useT();
     const uid = useAppStore(s => s.authUser?.uid) || null;
     const [said, setSaid] = useState(null);
@@ -214,10 +214,12 @@ const Feedback = ({ answer, onAsk }) => {
     const quiet = 'flex min-h-[44px] items-center text-[13px] font-semibold underline underline-offset-4';
     if (said === 'good') return <p role="status" className={cn('shrink-0 text-[13px] font-semibold leading-[18px]', GREEN)}>{t('Good. More like that next time.')}</p>;
     if (said === 'off') {
+        // The app answered this one by itself: the AI gets a go at it before anything else is changed.
+        const again = answer.by === 'app' && !answer.note && q ? t('Ask the AI instead') : null;
         return (
             <div className="flex shrink-0 flex-col gap-2">
                 <p className={cn('text-[13px] leading-[18px]', SUB)}>{t('What was off?')}</p>
-                <Chips items={[t('Cheaper ones'), t('Something different'), t('What about next weekend?')].filter(x => !(answer.next || []).includes(x))} onPick={onAsk} />
+                <Chips items={[again, t('Cheaper ones'), t('Something different'), t('What about next weekend?')].filter(x => x && !(answer.next || []).includes(x))} onPick={x => (x === again ? onAsk(q, { ai: true }) : onAsk(x))} />
             </div>
         );
     }
@@ -725,7 +727,7 @@ export const Greeting = ({ data, onAsk }) => {
 
 /* ── One answer ── */
 
-export const Answer = ({ answer, data, onAsk, first, last }) => {
+export const Answer = ({ q, answer, data, onAsk, first, last }) => {
     const t = useT();
     const who = { name: data.name, photo: data.photo };
     if (answer.layout === 'brief') return <Brief data={data} onAsk={onAsk} />;
@@ -747,7 +749,7 @@ export const Answer = ({ answer, data, onAsk, first, last }) => {
             {answer.note && <p className={cn('shrink-0 text-[13px] leading-[18px]', SUB)}>{answer.note}</p>}
             {answer.points > 0 && <p className={cn('shrink-0 text-[13px] font-semibold leading-[18px]', GREEN)}>{t('+{n} NB points for asking today', { n: answer.points })}</p>}
             <Chips items={answer.next} onPick={onAsk} />
-            {last && answer.cards.length > 0 && <Feedback key={answer.lead + answer.word} answer={answer} onAsk={onAsk} />}
+            {last && answer.cards.length > 0 && <Feedback key={answer.lead + answer.word} q={q} answer={answer} onAsk={onAsk} />}
         </>
     );
 };

@@ -23,6 +23,33 @@ export const HOWTO = {
     help: { lead: 'Need a', word: 'person?', text: 'I can’t see your account or change a booking. Write to the team through Contact, at the bottom of the page.', next: ['What’s pending for me?'] },
 };
 
+/* Hello and thanks: answered by the app, never counted as misuse, and never told to the AI. */
+export const SAID = {
+    ...HOWTO,
+    hello: { lead: 'Ask me for', word: 'anything', text: 'A show, a trip, a guestlist, or what’s waiting on you. Say the day, the city or your budget and I’ll find it.', next: ['What’s on this weekend', 'Surprise me'] },
+    thanks: { lead: 'Any', word: 'time', text: 'Ask again whenever you want something to do.', next: ['What’s on this weekend', 'Surprise me'] },
+};
+const ASKED = [
+    ['hello', /^(hi+|he+y+|hello+|hola|yo|namaste|namaskar|sup|good (morning|afternoon|evening)|hi newbi|hey newbi|hello newbi|who are you|what (can|do) you do|what is this|how are you|how does this work|help)$/],
+    ['thanks', /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok(ay)?|cool|nice|great|got it|bye+|good night)( (so much|a lot|newbi|bro|yaar|thanks|thank you))?$/],
+    ['payout', /\b(how|when|where|kaise|kab)\b.*\b(get paid|payouts?|be paid|paisa milega|paise milenge)\b/],
+    ['refunds', /\b(refunds?|money back|cancel (my |a |the )?(ticket|tickets|booking|pass)|cancellation|reschedule)\b/],
+    ['booking', /^(how|where|kaise) (do|can|to)?\s?(i |we )?(book|buy|get) ?(a |the |my )?(tickets?|shows?|trips?|events?|pass|passes)?( here| on newbi| on this app)?$/],
+    ['elsewhere', /\bwhy\b.*\b(other|another|different) (app|site|website)\b|\bwhy\b.*\b(redirect|bookmyshow|district|insider)/],
+    ['guestlists', /\b(how|what)\b.*\b(guest ?lists?|giveaways?)\b.*\b(works?|mean|means|enter)\b|^what (is|are) (a |the )?(guest ?lists?|giveaways?)$/],
+    ['follow', /\bhow\b.*\bfollow\b.*\b(artists?|venues?|someone)\b/],
+    ['points', /^what (is|are) (nb |newbi )?points$|\bhow (do|does) (nb |newbi )?points work\b/],
+    ['campus', /^what is (newbi )?campus$|\bhow\b.*\b(verify|join|register|sign up)\b.*\b(student|campus)\b|\bhow does (newbi )?campus work\b/],
+    ['creators', /\bhow\b.*\b(become|join|apply|register|sign up)\b.*\b(creators?|campaigns?)\b|\bhow do (the )?campaigns work\b/],
+    ['help', /\b(customer (care|support|service)|contact (you|us|newbi|the team|support)|talk to (a |an )?(human|person|someone|agent)|support (number|team|email)|complaint)\b/],
+];
+/* Which of those answers a question plainly wants ('refunds', 'hello', …), or null. Only clear cases. */
+export const topicOf = (text) => {
+    const q = String(text || '').toLowerCase().replace(/[’']/g, '').replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q || q.split(' ').length > 14) return null;
+    return ASKED.find(([, re]) => re.test(q))?.[0] || null;
+};
+
 /* The one answer to everything that isn't Newbi. Nothing the AI wrote is ever shown with it. */
 export const OFF_ANSWER = { layout: 'none', off: true, lead: 'I only do', word: 'Newbi things', text: 'Shows, trips, guestlists, giveaways and what’s on your Newbi account. I can’t help with anything else.', next: ['What’s on this weekend', 'Something free near me'] };
 

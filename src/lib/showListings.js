@@ -41,7 +41,7 @@ export const goPath = (code, from, by) => {
     return `/go/${encodeURIComponent(code)}${q ? `?${q}` : ''}`;
 };
 
-const TYPE_WORDS = [['Comedy', /comed|stand-?up|open mic/i], ['Hip-hop', /hip.?hop|\brap\b/i], ['Techno', /techno/i], ['EDM', /\bedm\b|electronic|house music/i], ['Festival', /festival|\bfest\b/i], ['Indie', /indie/i], ['Punjabi', /punjabi/i], ['Bollywood', /bollywood/i], ['Rock and metal', /\brock\b|metal/i], ['Pop', /\bpop\b/i], ['Theatre', /theatre|\bplay\b/i], ['Classical and folk', /classical|folk|qawwali|ghazal|sufi/i], ['Club night', /club night|dj night|nightclub/i]];
+export const TYPE_WORDS = [['Comedy', /comed|stand-?up|open mic/i], ['Hip-hop', /hip.?hop|\brap\b/i], ['Techno', /techno/i], ['EDM', /\bedm\b|electronic|house music/i], ['Festival', /festival|\bfest\b/i], ['Indie', /indie/i], ['Punjabi', /punjabi/i], ['Bollywood', /bollywood/i], ['Rock and metal', /\brock\b|metal/i], ['Pop', /\bpop\b/i], ['Theatre', /theatre|\bplay\b/i], ['Classical and folk', /classical|folk|qawwali|ghazal|sufi/i], ['Club night', /club night|dj night|nightclub/i]];
 /* The types of show some words point to ("Punjabi hip-hop night" → Hip-hop, Punjabi). */
 export const typesIn = (text) => TYPE_WORDS.filter(([, re]) => re.test(String(text || ''))).map(([type]) => type);
 

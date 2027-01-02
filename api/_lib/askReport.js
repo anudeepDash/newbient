@@ -45,7 +45,7 @@ const KIND = { trips: 'Trips', guestlist: 'Guestlists', giveaway: 'Giveaways', c
 const budgetOf = (ask) => (ask.free ? 'Free' : !ask.budget ? null : ask.budget <= 500 ? 'Up to ₹500' : ask.budget <= 1000 ? 'Up to ₹1,000' : ask.budget <= 2000 ? 'Up to ₹2,000' : 'Over ₹2,000');
 const whenOf = (words) => (!words ? null : /^on /.test(words) ? 'A named day' : /^in /.test(words) ? 'A named month' : words.charAt(0).toUpperCase() + words.slice(1));
 
-/* One question that reached the server. how: { first, by, layout, topic, off, paused, limited, ms, found, signedIn, city }. */
+/* One question asked in the chat, whoever answered it ('app': no AI was used). how: { first, by, layout, topic, off, paused, limited, ms, found, signedIn, city }. */
 export const noteAsk = async (db, { q, signedIn, city, found, ms, first = false, by = null, layout = null, topic = null, off = null, paused = false, limited = null }, now = Date.now()) => {
     const day = istDay(now);
     const ask = readAsk(q, { now: new Date(now) });

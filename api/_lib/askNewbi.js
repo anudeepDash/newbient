@@ -33,7 +33,7 @@ import { grantAskPoints } from './nbPoints.js';
 import { artistNotes, knownArtists } from './exploreSearch.js';
 import { fromNewbi, verifyItems } from './askGuard.js';
 import { COUNTED, noteAsk, noteCount } from './askReport.js';
-import { HOWTO, OFF_ANSWER, offTopic } from '../../src/lib/askTopics.js';
+import { HOWTO, OFF_ANSWER, SAID, offTopic } from '../../src/lib/askTopics.js';
 
 export const ASK_ACTIONS = new Set(['ask-newbi', 'ask-feedback', 'ask-count']);
 
@@ -50,6 +50,9 @@ const BURST = { max: 12, ms: 10 * 60 * 1000 };
 const A_DAY = { signedIn: 40, signedOut: 10 };
 /* Questions a day that aren't about Newbi, before someone's AI answers stop until tomorrow. */
 const OFF_A_DAY = 4;
+
+/* Questions a day the app may say it answered by itself: no AI is used, this only keeps the report honest. */
+const ALONE_A_DAY = 150;
 
 const str = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
@@ -259,9 +262,10 @@ const offPerDay = (env = process.env) => { const own_ = Number(env.ASK_OFF_A_DAY
 /*
  * One counter per person (or hashed IP) a day, shared across instances, with a short
  * burst window inside it. Raw IPs are never stored.
+ * alone: the app answered it with no AI, so it uses none of their AI answers and a pause doesn't matter.
  * → { limited: false, first } | { limited: 'paused' | 'burst' | 'day' }. first: their first question today
  */
-export const checkAskLimit = async (db, req, token, now = Date.now()) => {
+export const checkAskLimit = async (db, req, token, now = Date.now(), { alone = false } = {}) => {
     const day = istDay(now);
     const who = token?.uid ? `uid:${token.uid}` : `ip:${clientIp(req)}`;
     const ref = db.collection('rate_limits').doc(hashed(`${who}:${day}`));
@@ -269,6 +273,12 @@ export const checkAskLimit = async (db, req, token, now = Date.now()) => {
     return db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         const rec = snap.exists ? snap.data() : {};
+        const first = !rec.count && !rec.alone;
+        if (alone) {
+            if (Number(rec.alone || 0) >= ALONE_A_DAY) return { limited: 'day' };
+            tx.set(ref, { bucket: 'ask-newbi', ...rec, alone: Number(rec.alone || 0) + 1, expiresAt: new Date(now + 36 * 3600 * 1000) });
+            return { limited: false, first };
+        }
         const fresh = now - Number(rec.windowStart || 0) > BURST.ms;
         const burst = fresh ? 1 : Number(rec.burst || 0) + 1;
         const count = Number(rec.count || 0) + 1;
@@ -276,7 +286,7 @@ export const checkAskLimit = async (db, req, token, now = Date.now()) => {
         if (count > max) return { limited: 'day' };
         if (burst > BURST.max) return { limited: 'burst' };
         tx.set(ref, { ...rec, bucket: 'ask-newbi', count, burst, windowStart: fresh ? now : rec.windowStart, expiresAt: new Date(now + 36 * 3600 * 1000) });
-        return { limited: false, first: count === 1 };
+        return { limited: false, first };
     });
 };
 
@@ -291,6 +301,19 @@ export const noteOff = async (db, req, token, now = Date.now()) => {
         tx.set(ref, { bucket: 'ask-newbi', ...rec, off, expiresAt: new Date(now + 36 * 3600 * 1000) });
         return off === offPerDay();
     });
+};
+
+/*
+ * What the AI said about a question it picked nothing for (a topic we wrote, "missing" or
+ * "off") holds for the rest of the day in that city, whoever asks: the next person gets it
+ * with no AI. Kept as a scrambled form of the question and that one word.
+ */
+const verdictRef = (db, q, city, now) => db.collection('rate_limits').doc(`ask-known-${createHash('sha256').update(`${istDay(now)}|${city.toLowerCase()}|${q.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()}`).digest('hex').slice(0, 32)}`);
+const verdictOf = (answer) => (answer.off ? 'off' : answer.missing ? 'missing' : answer.topic || (['squads', 'going'].includes(answer.layout) ? answer.layout : null));
+const knownVerdict = async (ref) => {
+    const snap = await ref.get();
+    const topic = snap.exists ? snap.data().topic : null;
+    return topic ? parseAnswer(JSON.stringify({ layout: 'none', topic }), []) : null;
 };
 
 /* Counts a request against one AI company's day for the whole site. False once its day is used up. */
@@ -370,6 +393,8 @@ export const handleAskCount = async (req, res, { db, token = null, now = Date.no
 /**
  * POST /api/ai { action: 'ask-newbi', q, items, earlier, today, city, roles, people, found }
  *   found: how many things on the app's list answered it as asked (for the report), when it knows
+ *   alone: true when the app answered it by itself (src/app/ask/needsAi.js): it is counted for the
+ *   report and the day's points, with the layout and topic it used, and no AI is asked → { success, points }
  * → 200 { success: true, answer: { layout, lead, word, text, picks: [{ key, why }], next }, by, points }
  *   points: NB points just given for today's first question (signed in only), else 0
  *   A question that isn't about Newbi gets OFF_ANSWER (off: true), by: 'rules' when no AI was asked
@@ -399,6 +424,15 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
     const note = (how) => noteAsk(db, { q, signedIn: Boolean(token?.uid), city, found: how.missing ? 0 : Number.isInteger(body.found) ? body.found : null, ms: Date.now() - startedAt, ...how }, now)
         .catch(e => console.warn('[ask-newbi] not noted:', e?.message || e));
 
+    const givePoints = async () => (token?.uid ? grantAskPoints(db, token.uid, now).catch((e) => { console.warn('[ask-newbi] points not given:', e?.message || e); return 0; }) : 0);
+
+    if (body.alone === true && !offTopic(q)) {
+        const limit = await checkAskLimit(db, req, token, now, { alone: true }).catch((e) => { console.warn('[ask-newbi] limit check failed:', e?.message || e); return { limited: 'day' }; });
+        if (limit.limited) return reply(200, { success: true, points: 0 });
+        await note({ first: limit.first, by: 'app', layout: LAYOUTS.includes(body.layout) ? body.layout : null, topic: Object.hasOwn(SAID, String(body.topic)) ? body.topic : null });
+        return reply(200, { success: true, points: await givePoints() });
+    }
+
     let first = false;
     try {
         const limit = await checkAskLimit(db, req, token, now);
@@ -420,6 +454,15 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
     };
     const why = offTopic(q);
     if (why) return refuse('rules', why);
+
+    // A follow-up means something only with what came before it, so only a question on its own is looked up.
+    const verdictDoc = earlier.length ? null : verdictRef(db, q, city, now);
+    const before = verdictDoc ? await knownVerdict(verdictDoc).catch(() => null) : null;
+    if (before?.off) return refuse('app', 'other');
+    if (before) {
+        await note({ first, by: 'app', layout: before.layout, topic: before.topic || null, missing: before.missing === true });
+        return reply(200, { success: true, answer: before, by: 'app', points: await givePoints() });
+    }
 
     let items;
     try { items = await verifyItems(db, sent, now); } catch (e) {
@@ -445,9 +488,11 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
         console.warn('[ask-newbi] AI failed:', e?.message || e);
     }
     const answer = got ? parseAnswer(got.text, items) : null;
+    const verdict = answer && verdictDoc ? verdictOf(answer) : null;
+    if (verdict) await verdictDoc.set({ bucket: 'ask-known', topic: verdict, expiresAt: new Date(now + 36 * 3600 * 1000) }).catch(() => {});
     if (answer?.off) return refuse(got.who, 'other');
     // A few NB points for the first question of their day about Newbi, whether or not an AI ends up answering it.
-    const points = token?.uid ? await grantAskPoints(db, token.uid, now).catch((e) => { console.warn('[ask-newbi] points not given:', e?.message || e); return 0; }) : 0;
+    const points = await givePoints();
     await note({ first, by: answer ? got.who : 'app', layout: answer?.layout || null, topic: answer?.topic || null, missing: answer?.missing === true });
     if (!answer) return reply(503, { success: false, error: 'Newbi is busy right now.', points });
     console.info(`[ask-newbi] ${got.who} ${got.model || ''} ${Date.now() - startedAt}ms ${answer.layout} ${answer.picks.length}`);

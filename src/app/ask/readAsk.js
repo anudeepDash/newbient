@@ -1,5 +1,5 @@
 import { ALL_CITIES, cityLabelOf } from '../../lib/cityGeo.js';
-import { typesIn } from '../../lib/showListings.js';
+import { TYPE_WORDS, typesIn } from '../../lib/showListings.js';
 
 /*
  * What a question to Ask Newbi is asking for, read on the phone before anything is
@@ -77,6 +77,7 @@ export const readBudget = (text) => {
     return null;
 };
 
+const OLD_NAMES = { bombay: 'Mumbai', bangalore: 'Bengaluru', blr: 'Bengaluru', ncr: 'Delhi', 'new delhi': 'Delhi', calcutta: 'Kolkata', madras: 'Chennai', hyd: 'Hyderabad', cochin: 'Kochi' };
 /* A city named in the question ("in pune", "bangalore mein"), by its usual name; null when none is. */
 export const readCity = (text, cities = ALL_CITIES) => {
     const known = new Map(cities.map(c => [String(c).toLowerCase(), c]));
@@ -88,9 +89,8 @@ export const readCity = (text, cities = ALL_CITIES) => {
         if (known.has(String(label).toLowerCase())) return known.get(String(label).toLowerCase());
         if (known.has(span)) return known.get(span);
     }
-    const old = { bombay: 'Mumbai', bangalore: 'Bengaluru', blr: 'Bengaluru', ncr: 'Delhi', 'new delhi': 'Delhi', calcutta: 'Kolkata', madras: 'Chennai', hyd: 'Hyderabad', cochin: 'Kochi' };
-    const hit = spans.find(s => old[s]);
-    return hit ? old[hit] : null;
+    const hit = spans.find(s => OLD_NAMES[s]);
+    return hit ? OLD_NAMES[hit] : null;
 };
 
 /* Moods that aren't a type of show, and the words in a listing that carry them. */
@@ -114,7 +114,7 @@ const MOOD_WORDS = [
 
 const KIND_WORDS = [
     ['trips', /\b(trip|trips|getaway|trek|travel|vacation|holiday|ghum(ne|na)|road ?trip)\b/],
-    ['guestlist', /\b(guest ?list|guestlists|free entry|entry free)\b/],
+    ['guestlist', /\b(guest ?lists?)\b/],
     ['giveaway', /\b(giveaway|giveaways|win (a |free )?(pass|passes|ticket|tickets)|contest|lucky draw)\b/],
     ['campaign', /\b(campaign|campaigns|collab|collabs|collaboration|brand deal|brand deals|barter|paid work|promotion work|creator work|gigs? for creators)\b/],
     ['campus', /\b(campus|college|student|students|ambassador|internship|nb points)\b/],
@@ -154,6 +154,39 @@ const WANTS = [
     ['about', /\b(tell me (more )?about|details|info|more on|what is|whats)\b/],
 ];
 
+const TIMES = [
+    ['late', /\b(late night|after midnight|after (10|11|12)|post dinner|all night|raat bhar)\b/],
+    ['day', /\b(afternoon|morning|daytime|day time|brunch|matinee|dopahar|before (5|6|sunset))\b/],
+    ['evening', /\b(evening|shaam|after work|sundown)\b/],
+];
+const FREE = /\b(free|muft|no cover|without paying|zero cost)\b/;
+const CHEAP = /\b(cheap|cheaper|cheapest|sasta|saste|sasti|lowest price|budget friendly)\b/;
+const SURPRISE = /\b(surprise me|dealers choice|you (pick|choose|decide)|pick (one|something|anything) for me|anything good|kuch bhi|im bored|i am bored|bored)\b/;
+const PLAN = /\b(plan|itinerary|schedule|line up my|map out)\b/;
+const COMPARE = /\b(compare|versus|vs|or the|which (one|is better)|better one|difference between)\b/;
+// Only music: a comedy night isn't an answer to "live music tonight".
+const MUSIC = /\b(music|concerts?)\b/;
+
+/* For ./needsAi: every pattern this file acts on, so it can tell what was left unread. */
+export const FOLLOW_WORDS = /\b(only|just|what about|how about|but|cheaper|compare|same|more|something (different|else)|show me more|other options|any other|anything else|aur|sirf|bas|kuch aur|more options|different ones)\b/;
+const ALIKE = /\b(like (it|this|that|these)|similar|same vibe|aisa hi)\b/;
+export const isAlike = (text) => ALIKE.test(String(text || '').toLowerCase());
+export const READS = [
+    /\b(next|agle|agla|this|is)\s+(weekend|wknd|week|hafte|hafta|month|mahine|mahina)\b/, /\b(day after tomorrow|parso|parson|tomorrow|tmrw|tmw|2moro|kal|tonight|today|aaj|2nite|tonite|right now|abhi|raat|weekend|wknd|next)\b/,
+    /\b(couple|two of us|by myself|just me)\b/, /\b(mile|miles) away\b/,
+    SURPRISE, PLAN, COMPARE, CHEAP, FREE, MUSIC, ALIKE,
+    ...[...TIMES, ...MOOD_WORDS, ...KIND_WORDS, ...TYPE_WORDS, ...WANTS].map(([, re]) => re),
+];
+export const DAY_WORDS = new Set([...DAYS, ...DAYS.map(d => d.slice(0, 3)), 'tues', 'thur', 'thurs', ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);
+/* How many different days or stretches a question names ("friday or saturday" is two). */
+const daysNamed = (q) => {
+    const named = new Set(DAYS.filter(d => new RegExp(`\\b(${d}|${d.slice(0, 3)})\\b`).test(q)));
+    if (/\bsat(urday)?\s*(and|&|,|\/|-)\s*sun(day)?\b/.test(q)) { named.delete('saturday'); named.delete('sunday'); named.add('weekend'); }
+    [/\b(today|tonight|aaj|abhi)\b/, /\b(tomorrow|tmrw|kal)\b/, /\bparso/, /\bweekend\b/, /\bweek\b/, /\bmonth\b/].forEach((re) => { if (re.test(q)) named.add(re.source); });
+    MONTHS.forEach((m) => { if (m !== 'may' && new RegExp(`\\b(${m}|${m.slice(0, 3)})\\b`).test(q)) named.add(m); });
+    return named.size;
+};
+
 export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) => {
     const raw = String(text || '').trim();
     const q = ` ${raw.toLowerCase().replace(/[’']/g, '')} `;
@@ -165,9 +198,9 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     const stated = readBudget(raw);
     const shared = stated && people > 1 && has(/\b(total|in all|altogether|for (all|everyone|the group)|all of us|sab ka|combined)\b/);
     const budget = shared ? Math.floor(stated / people) : stated;
-    const time = has(/\b(late night|after midnight|after (10|11|12)|post dinner|all night|raat bhar)\b/) ? 'late' : has(/\b(afternoon|morning|daytime|day time|brunch|matinee|dopahar|before (5|6|sunset))\b/) ? 'day' : has(/\b(evening|shaam|after work|sundown)\b/) ? 'evening' : null;
+    const time = TIMES.find(([, re]) => re.test(q))?.[0] || null;
     const wants = WANTS.filter(([, re]) => re.test(q)).map(([w]) => w);
-    const free = has(/\b(free|muft|no cover|without paying|zero cost)\b/);
+    const free = has(FREE);
     const kinds = KIND_WORDS.filter(([, re]) => re.test(q)).map(([k]) => k);
     const types = typesIn(raw);
     const moods = MOOD_WORDS.filter(([, re]) => re.test(q)).map(([m]) => m);
@@ -196,10 +229,10 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
         text: raw, about,
         range: days?.range || null, rangeWords: days?.words || null,
         city, budget, free, people, time, wants, followName,
-        surprise: has(/\b(surprise me|dealers choice|you (pick|choose|decide)|pick (one|something|anything) for me|anything good|kuch bhi)\b/),
+        surprise: has(SURPRISE), cheap: has(CHEAP), music: has(MUSIC), dayCount: daysNamed(q),
         kinds: kinds.length ? kinds : null, types, moods,
-        plan: has(/\b(plan|itinerary|schedule|line up my|map out)\b/),
-        compare: has(/\b(compare|versus|vs|or the|which (one|is better)|better one|difference between)\b/),
+        plan: has(PLAN),
+        compare: has(COMPARE),
         words,
     };
 };
@@ -213,6 +246,8 @@ export const carryOn = (prev, ask) => {
     if (!prev || prev.about !== 'find' || ask.about !== 'find' || ask.surprise) return ask;
     const short = ask.text.split(/\s+/).length <= 6;
     const opener = /^(only|just|and|what about|how about|or|but|cheaper|closer|nearer|compare|plan|same|more|something (different|else)|show me more|other options|any other|anything else|aur|sirf|bas)\b/i.test(ask.text);
+    // "What’s on this month", "something free near me": a whole question of its own.
+    if (!opener && !ALIKE.test(ask.text.toLowerCase()) && /^(whats|what is) (on|happening)\b|^(anything|something)\b/.test(ask.text.toLowerCase().replace(/[’']/g, ''))) return ask;
     if (!opener && !(short && !ask.kinds && !ask.types.length && !ask.moods.length && ask.words.length <= 1)) return ask;
     return {
         ...ask, follow: true,
@@ -223,5 +258,7 @@ export const carryOn = (prev, ask) => {
         city: ask.city || prev.city, budget: ask.budget ?? prev.budget, free: ask.free || prev.free,
         kinds: ask.kinds || prev.kinds, types: ask.types.length ? ask.types : prev.types, moods: ask.moods.length ? ask.moods : prev.moods,
         words: ask.words.length ? ask.words : prev.words,
+        // A name asked for before still counts; so does a question only the AI could follow (./needsAi).
+        carried: ask.words.length ? [] : prev.words || [], deep: prev.deep === true,
     };
 };

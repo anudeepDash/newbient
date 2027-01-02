@@ -132,7 +132,9 @@ const Lines = ({ items }) => (
 );
 
 const WHY = { rules: 'Tried to change its rules', writing: 'Wanted writing or translating', code: 'Wanted code', homework: 'Homework or sums', other: 'Something else' };
-const BY = { vercel: 'Vercel AI Gateway', cloudflare: 'Cloudflare', gemini: 'Gemini, free', openrouter: 'OpenRouter, free', app: 'The app’s own picks' };
+const BY = { vercel: 'Vercel AI Gateway', cloudflare: 'Cloudflare', gemini: 'Gemini, free', openrouter: 'OpenRouter, free', app: 'The app itself, no AI' };
+/* Of every question that got an answer, how many cost nothing. 'rules': refused before any AI was asked. */
+const withoutAi = (by) => { const all = Object.values(by).reduce((a, b) => a + b, 0); return all ? Math.round((((by.app || 0) + (by.rules || 0)) / all) * 100) : 0; };
 const named = (map, names) => Object.entries(map).filter(([k]) => names[k]).map(([k, n]) => ({ name: names[k], n })).sort((a, b) => b.n - a.n);
 
 const Misuse = ({ r }) => {
@@ -165,7 +167,7 @@ const Report = ({ r }) => {
             <style>{'@media print { @page { margin: 11mm; } html, body, #root, #root div:has(> main), main { background: #fff !important; } .fixed { display: none !important; } }'}</style>
             <Hero r={r} />
             <div className={cn('grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-black/[0.06] dark:border-white/[0.08] dark:bg-white/[0.08] lg:grid-cols-4', block)}>
-                <Stat label="Questions" value={number(x.asked)} pct={askChange(x.asked, r.was.asked)} good="up" hint="Sent to the AI" />
+                <Stat label="Questions" value={number(x.asked)} pct={askChange(x.asked, r.was.asked)} good="up" hint="Asked in the chat" />
                 <Stat label="People" value={number(x.people)} pct={askChange(x.people, r.was.people)} good="up" hint="Counted once a day" />
                 <Stat label="Cards opened" value={number(r.taps.open)} pct={askChange(r.taps.open || 0, r.was.open)} good="up" hint="From an answer" />
                 <Stat label="Time to answer" value={x.seconds ? `${x.seconds} s` : '–'} pct={x.seconds ? askChange(x.seconds, r.was.seconds) : undefined} good="down" hint="On average" />
@@ -196,7 +198,7 @@ const Report = ({ r }) => {
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
                 <Box><h2 className={cn('mb-7', TITLE)}>When in the day</h2><DayChart points={hours} say={say} label="Questions by hour, India time" /></Box>
-                <Box><h2 className={cn('mb-5', TITLE)}>Who answered</h2><RankBars rows={named(r.by, BY).map(b => ({ name: b.name, value: b.n }))} /><Lines items={[['Hit today’s limit', number(r.limited.day)], ['Asked too fast', number(r.limited.burst)]]} /></Box>
+                <Box><h2 className={TITLE}>Who answered</h2><p className={cn('mb-5 mt-1 text-[14px]', SUB)}>{withoutAi(r.by)}% of questions used no AI.</p><RankBars rows={named(r.by, BY).map(b => ({ name: b.name, value: b.n }))} /><Lines items={[['Hit today’s limit', number(r.limited.day)], ['Asked too fast', number(r.limited.burst)]]} /></Box>
             </div>
 
             <Misuse r={r} />

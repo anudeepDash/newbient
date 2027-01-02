@@ -25,9 +25,10 @@ export const closeAsk = () => set({ open: false });
 /* Checkout for one of our own events, opened over the chat (./AskBooking). */
 export const startBooking = (eventId) => set({ booking: eventId });
 export const closeBooking = () => set({ booking: null });
-export const addTurn = (q) => {
+/* ai: "Not quite" was said to the app's own answer, so this time the AI is asked. */
+export const addTurn = (q, { ai = false } = {}) => {
     const id = `t${++n}`;
-    set(s => ({ turns: [...s.turns, { id, q, answer: null }].slice(-20) }));
+    set(s => ({ turns: [...s.turns, { id, q, answer: null, ...(ai ? { ai } : {}) }].slice(-20) }));
     return id;
 };
 export const setAnswer = (id, answer) => set(s => ({ turns: s.turns.map(x => (x.id === id ? { ...x, answer } : x)) }));

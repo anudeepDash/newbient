@@ -1,11 +1,12 @@
 import { format } from 'date-fns';
+import { SAID } from '../../lib/askTopics.js';
 
 /*
  * An answer Ask Newbi can draw: { layout, lead, word, text, cards, next, by }.
  *
- *   localAnswer     the app's own answer, from the short list alone. It is what people
- *                   get when the AI is off, busy or used up for the day, so the chat never
- *                   fails; and for questions about their own things it is the only answer,
+ *   localAnswer     the app's own answer, from the short list alone. It is the answer whenever the
+ *                   app understood the whole question (./needsAi), and what people get when the
+ *                   AI is off, busy or used up for the day, so the chat never fails; and for questions about their own things it is the only answer,
  *                   because those never leave the phone.
  * layout: 'picks' | 'plan' | 'compare' | 'detail' (one show and its facts) | 'none' (words only), or one the app
  * answers from the person's own account: 'brief', 'points', 'knows', 'squads', 'going'.
@@ -46,14 +47,18 @@ export const factWhy = (t, { thing, match = {} }, ask) => {
 export const headline = (t, ask, short, count) => {
     const where = ask.city || null;
     const days = ask.rangeWords;
+    // "on Saturday", "in March": already carry their own on or in.
+    const whatsOn = /^(on|in) /.test(days || '') ? t('What’s') : t('What’s on');
     const kinds = ask.kinds || [];
     if (!count) {
         if (kinds.includes('campaign')) return { lead: t('No campaigns'), word: t('open right now'), text: t('Nothing is open to you at the moment. New ones show up on Home and in Creator first, and I’ll flag them here.') };
         if (kinds.includes('campus')) return { lead: t('Nothing on campus'), word: t('right now'), text: t('No open tasks, brands or student prices at the moment. Campus has the full list when new ones land.') };
         if (kinds.includes('trips')) return { lead: t('No trips'), word: t('open right now'), text: t('There’s no group trip taking bookings at the moment.') };
+        if (kinds.includes('guestlist')) return { lead: t('No guestlists'), word: t('open right now'), text: t('There’s none taking names at the moment. New ones show up on Home.') };
+        if (kinds.includes('giveaway')) return { lead: t('No giveaways'), word: t('on right now'), text: t('There’s none to enter at the moment. New ones show up on Home.') };
         return { lead: t('Nothing for'), word: t('that yet'), text: t('I couldn’t find anything listed that fits. Try another day, a bigger budget or a nearby city.') };
     }
-    const n = count === 1 ? t('One that fits.') : t('{n} that fit, the best match first.', { n: count });
+    const n = count === 1 ? t('One that fits.') : ask.cheap ? t('{n} that fit, the cheapest first.', { n: count }) : t('{n} that fit, the best match first.', { n: count });
     if (short.relaxed === 'city') return { lead: where ? t('Not in {city},', { city: where }) : t('Not near you,'), word: t('but close'), text: t('Nothing matched there{days}. These are the closest in other cities.', { days: days ? ` ${days}` : '' }) };
     if (short.relaxed === 'days') return { lead: days ? t('Nothing {days},', { days }) : t('Nothing then,'), word: t('but soon'), text: t('Nothing matched on those days. These are the next ones that fit.') };
     if (short.relaxed === 'all') return { lead: t('The closest'), word: t('I found'), text: t('Nothing matched all of that, so here’s what’s on.') };
@@ -62,12 +67,12 @@ export const headline = (t, ask, short, count) => {
     if (kinds.includes('guestlist')) return { lead: t('Guestlists'), word: t('open now'), text: n };
     if (kinds.includes('giveaway')) return { lead: t('Giveaways'), word: t('open now'), text: n };
     if (kinds.includes('campus')) return { lead: t('On campus'), word: t('for you'), text: n };
-    const what = ask.moods[0] ? t(MOOD_NAMES[ask.moods[0]]) : ask.types[0] || null;
+    const what = ask.types.length > 1 ? t('{a} or {b}', { a: ask.types[0], b: ask.types[1] }) : ask.moods[0] ? t(MOOD_NAMES[ask.moods[0]]) : ask.types[0] || null;
     // A follow-up is named for what it changed ("only Saturday?"), not for what it kept.
-    if (ask.follow && days) return { lead: what || t('What’s on'), word: days, text: n };
+    if (ask.follow && days) return { lead: what || whatsOn, word: days, text: n };
     if (ask.budget) return { lead: what ? t('{what}, and under', { what }) : t('Under'), word: rupees(ask.budget), text: n };
     if (ask.free) return { lead: what ? t('{what}, and', { what }) : t('Free'), word: what ? t('free') : (days || t('near you')), text: n };
-    if (days) return { lead: what ? `${what}` : t('What’s on'), word: days, text: n };
+    if (days) return { lead: what || whatsOn, word: days, text: n };
     if (where) return { lead: what ? t('{what} in', { what }) : t('On in'), word: where, text: n };
     if (what) return { lead: what, word: t('near you'), text: n };
     return { lead: t('Picked'), word: t('for you'), text: n };
@@ -143,12 +148,15 @@ const nextFor = (t, ask, layout, count) => {
     if (ask.kinds?.includes('campaign')) return [t('What’s pending for me?'), t('How do I get paid?')];
     if (ask.kinds?.includes('campus')) return [t('How do I earn more points?'), t('Cheap shows for students')];
     // A plan is usually for more than one: the way to take friends along.
-    if (layout === 'plan') out.push(t('How do squads work?'));
+    if (layout === 'plan' || ask.people > 1) out.push(t('How do squads work?'));
     if (layout !== 'plan' && count >= 2) out.push(ask.rangeWords === 'this weekend' ? t('Plan my weekend') : t('Plan a night out'));
     if (layout !== 'compare' && count >= 2) out.push(t('Compare the top two'));
     if (!ask.free && out.length < 2) out.push(t('Only free ones'));
     if (out.length < 2) out.push(t('What’s on this weekend'));
-    return out.slice(0, 2);
+    if (out.length < 2 || !count) out.push(t('Surprise me'));
+    // Not the question they just asked.
+    const same = (a) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    return out.filter(x => same(x) !== same(ask.text || '')).slice(0, 2);
 };
 
 /* A show's name short enough for a headline: no brackets or "Live in Delhi" tail. */
@@ -180,18 +188,31 @@ const onlyAName = (ask) => ask.words.length > 0 && !ask.types.length && !ask.moo
 /* How many things answered it as asked, for the team's report: 0 is something people want that Newbi doesn't have. */
 export const foundFor = ({ ask, short }) => (short.relaxed || (onlyAName(ask) && !short.list.slice(0, short.answers).some(e => e.match?.any)) ? 0 : short.strict);
 
+/* One of the answers we wrote (lib/askTopics), by name. */
+export const topicAnswer = (topic) => ({ layout: 'none', ...SAID[topic], topic, cards: [], by: 'app' });
+
 export const localAnswer = (t, { ask, short }) => {
     if (ask.about !== 'find') return { layout: ask.about, lead: '', word: '', text: '', cards: [], next: [], by: 'app' };
-    const found = short.list.slice(0, short.answers);
+    let found = short.list.slice(0, short.answers);
+    // "Cheapest": by price, with the ones that don't say last.
+    const cost = ({ thing }) => (thing.free ? 0 : Number(thing.price) || Infinity);
+    if (ask.cheap) found = [...found].sort((a, b) => (cost(a) === cost(b) ? 0 : cost(a) - cost(b)));
+    // "Compare them", "what time does it start": about what was just shown, in that order.
+    const these = (ask.these || []).map(key => short.list.find(e => e.thing.key === key)).filter(Boolean);
+    const oneNight = ask.plan && /\b(night|evening|day|date)\b/i.test(ask.text);
     let layout = 'picks';
     let entries = found.slice(0, 6);
-    if (ask.compare && found.length >= 2) { layout = 'compare'; entries = found.slice(0, 2); }
+    if (these.length === 1) { layout = 'detail'; entries = these; }
+    else if (these.length === 2) { layout = 'compare'; entries = these; }
+    else if (ask.compare && found.length >= 2) { layout = 'compare'; entries = found.slice(0, 2); }
     else if (ask.plan) {
-        const stops = planPicks(found);
+        // "A night out" is one night, the best match's; a weekend can be spread over its days.
+        const first = oneNight ? found.find(e => e.thing.when)?.thing.when : null;
+        const stops = planPicks(first ? found.filter(e => e.thing.when && format(e.thing.when, 'yyyy-MM-dd') === format(first, 'yyyy-MM-dd')) : found);
         if (stops.length >= 2) { layout = 'plan'; entries = stops; }
     }
     // A question about one show they named ("what time do gates open for Lollapalooza"): that show, and the answer.
-    const named = found[0] && (found[0].match.words || []).length > 0 && ((ask.wants || []).length > 0) && !(found[1] && (found[1].match.words || []).length >= found[0].match.words.length);
+    const named = found[0] && (found[0].match.words || []).length > 0 && ((ask.wants || []).length > 0 || (ask.named && found.length === 1)) && !(found[1] && (found[1].match.words || []).length >= found[0].match.words.length);
     if (layout === 'picks' && named) { layout = 'detail'; entries = [found[0]]; }
     // "Surprise me": one they wouldn't have searched for, when there is one, then two safer ones.
     if (layout === 'picks' && ask.surprise && found.length) {
@@ -203,10 +224,12 @@ export const localAnswer = (t, { ask, short }) => {
     if (layout === 'detail') return { layout, lead: t('About'), word: shortName(cards[0].thing.title), text: detailText(t, cards[0].thing, ask.wants), cards, next: [t('Anything like it?'), t('How do squads work?')], by: 'app' };
     if (ask.surprise && cards.length) return { layout, lead: t('Try'), word: t('this one'), text: entries[0].liked ? t('One I think you’d like, and two more if it isn’t the night for it.') : t('Not your usual, which is the point. Two safer ones are next to it.'), cards, next: [t('Something different'), t('Plan a night out')], by: 'app' };
     // They typed a name and nothing on the list carries it: say so, rather than pass other shows off as the answer.
+    // The name they gave, and everything on Newbi that carries it.
+    if (ask.named && layout === 'picks' && !short.relaxed) return { layout, lead: t('{n} for', { n: found.length }), word: ask.words.slice(0, 3).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '), text: t('Everything on Newbi with that name, soonest first.'), cards: [...cards].sort((a, b) => byTime(a, b)), next: nextFor(t, ask, layout, cards.length), by: 'app' };
     const unknown = layout === 'picks' && cards.length > 0 && onlyAName(ask) && !entries.some(e => e.match?.any);
     if (unknown) return { layout, lead: t('Nothing called'), word: ask.words.slice(0, 3).join(' '), text: t('I couldn’t find that on Newbi. Here’s what’s on near you instead.'), cards, next: nextFor(t, ask, layout, cards.length), by: 'app' };
     const head = layout === 'plan'
-        ? { lead: ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : (ask.rangeWords || t('sorted')), text: t('In the order they happen, with what it adds up to.') }
+        ? { lead: oneNight ? t('Your night') : ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : ask.rangeWords && ask.rangeWords !== 'this weekend' ? ask.rangeWords : t('sorted'), text: t('In the order they happen, with what it adds up to.') }
         : layout === 'compare'
             ? { lead: t('Two to'), word: t('choose from'), text: t('Side by side, so it’s easy to pick.') }
             : headline(t, ask, short, cards.length);

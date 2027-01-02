@@ -43,6 +43,23 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
     }
 }
 
+/*
+ * A question the app answered by itself (./needsAi), for the team's report and the day's
+ * points. No AI is asked and no list is sent. → points just given, 0 when it can't be reached.
+ */
+export async function noteAnswered({ q, city = '', layout = null, topic = null, found = null }) {
+    if (off) return 0;
+    try {
+        const token = await auth?.currentUser?.getIdToken?.().catch(() => null);
+        const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action: 'ask-newbi', alone: true, q, city, layout, topic, found }), keepalive: true });
+        if (res.status === 404) off = true;
+        const data = res.ok ? await res.json() : null;
+        return Number(data?.points) || 0;
+    } catch {
+        return 0;
+    }
+}
+
 /* "Spot on" or "Not quite" under an answer: counted on the server by day and by who answered, with nothing about the question or the person. */
 export const sendFeedback = ({ good, by }) => {
     if (off) return;

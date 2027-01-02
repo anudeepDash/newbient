@@ -9,11 +9,12 @@ import { useVoiceSearch } from '../explore/useVoiceSearch';
 import { tagsOf } from '../../lib/taste';
 import { useT } from '../../i18n';
 import { addTurn, clearAsk, closeAsk, forAccount, restoreThread, saveThread, setAnswer, useAsk } from './askStore';
-import { askServer, countAsk } from './askApi';
-import { OFF_ANSWER, offTopic } from '../../lib/askTopics';
+import { askServer, countAsk, noteAnswered } from './askApi';
+import { OFF_ANSWER, offTopic, topicOf } from '../../lib/askTopics';
+import { aboutShown, appCanAnswer } from './needsAi';
 import { carryOn, readAsk } from './readAsk';
 import { shortlist, toAskItem } from './shortlist';
-import { completeAnswer, earlierOf, foundFor, localAnswer } from './localAnswer';
+import { completeAnswer, earlierOf, foundFor, localAnswer, topicAnswer } from './localAnswer';
 import { useAskData } from './useAskData';
 import { useArtists } from '../artists/useArtists';
 import { artistAsked } from './askArtist';
@@ -28,10 +29,11 @@ import { FILL, LINE, SUB } from './askLook';
  * (owner, 2 Jan 2027: not the full screen) and sits at the side on a computer.
  *
  * A question is read on the phone first (./readAsk). Questions about the person's own
- * things, and ones asking after an artist we list (./askArtist), are answered there and then. Anything else goes to the server with a short
- * list of what could answer it (./shortlist); the AI chooses and says why, and the app
- * draws the cards from its own data (./localAnswer). If no AI answers, the app's own
- * pick is shown, so the chat never comes back empty.
+ * things, ones asking after an artist we list (./askArtist), and any the app understood
+ * every word of (./needsAi) are answered there and then, with no AI. Only the rest goes to
+ * the AI, with a short list of what could answer it (./shortlist); it chooses and says
+ * why, and the app draws the cards from its own data (./localAnswer). If no AI answers, the
+ * app's own pick is shown, so the chat never comes back empty.
  */
 
 const TAP = { WebkitTapHighlightColor: 'transparent' };
@@ -84,33 +86,59 @@ const Thread = ({ onAsk }) => {
             if (/\b(like (it|this|that|these)|similar|same vibe|aisa hi)\b/i.test(ask.text) && last?.cards?.[0]) {
                 similarTo = last.cards[0].thing;
                 const types = tagsOf(similarTo).filter(x => x.startsWith('type:')).map(x => x.slice(5));
-                ask = { ...ask, follow: true, types: types.length ? types : ask.types, words: [], wants: [], range: null, rangeWords: null };
+                ask = { ...ask, follow: true, types: types.length ? types : ask.types, words: [], carried: [], wants: [], range: null, rangeWords: null };
             }
             // Asking after an artist by name: answered here, from what we wrote about them.
             const artist = similarTo ? null : artistAsked(known.current, ask, d.things);
             if (artist) ask = { ...ask, about: 'artist', artistKey: artist.key, artistName: artist.name };
+            // "Compare them", "what time does it start": the ones just shown.
+            const shown = (last?.cards || []).map(c => c.thing.key);
+            if (!similarTo) ask = aboutShown(ask, shown);
             const started = Date.now();
             let answer;
             let earned = 0;
-            if (ask.about !== 'find') {
+            // What the app answered with no AI: told to the server for the report, without holding up the answer.
+            let alone = null;
+            const topic = ask.about === 'find' && !offTopic(pending.q) ? topicOf(pending.q) : null;
+            if (topic) {
+                answer = topicAnswer(topic);
+                alone = { layout: 'none', topic };
+            } else if (ask.about !== 'find') {
                 answer = localAnswer(t, { ask, short: { list: [], answers: 0 } });
                 countAsk(ask.about);
             } else {
                 // "Something different" leaves out everything this chat has already shown.
                 const hide = ask.fresh ? prior.flatMap(x => (x.answer.cards || []).map(c => c.thing.key)) : similarTo ? [similarTo.key] : [];
-                const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown: (last?.cards || []).map(c => c.thing.key), hide });
-                const res = await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people, found: foundFor({ ask, short }) });
-                earned = res.points || 0;
-                // Not about Newbi, and the server couldn't be asked: the same one reply it would give.
-                answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || (offTopic(pending.q) ? { ...OFF_ANSWER, cards: [], by: 'app' } : null) || {
-                    ...localAnswer(t, { ask, short }),
-                    note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.')
-                        : res.limit === 'paused' ? t('AI answers are off for you until tomorrow, because a few questions weren’t about Newbi. These are the app’s own picks.') : null,
-                };
+                const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown, hide });
+                const own = pending.ai || offTopic(pending.q) ? null : appCanAnswer(ask, short);
+                if (own && !short.list.length && !d.loaded) {
+                    // Nothing has arrived yet, which isn't the same as there being nothing on.
+                    answer = { layout: 'none', lead: t('Still'), word: t('loading'), text: t('The listings are slow to arrive right now. Ask me again in a moment.'), cards: [], next: [pending.q.slice(0, 40)], by: 'app' };
+                } else if (own) {
+                    ask = own.ask;
+                    answer = localAnswer(t, own);
+                    alone = { layout: answer.layout, found: foundFor(own) };
+                } else {
+                    ask = { ...ask, deep: true };
+                    const res = await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people, found: foundFor({ ask, short }) });
+                    earned = res.points || 0;
+                    // Not about Newbi, and the server couldn't be asked: the same one reply it would give.
+                    answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || (offTopic(pending.q) ? { ...OFF_ANSWER, cards: [], by: 'app' } : null) || {
+                        ...localAnswer(t, { ask, short }),
+                        note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.')
+                            : res.limit === 'paused' ? t('AI answers are off for you until tomorrow, because a few questions weren’t about Newbi. These are the app’s own picks.') : null,
+                    };
+                }
             }
+            // How Newbi works, or a refusal: the next question doesn't follow on from it.
+            if (answer.layout === 'none') ask = { ...ask, about: 'topic' };
             // Long enough to read as thinking, not a flicker.
             await wait(Math.max(0, 550 - (Date.now() - started)));
             setAnswer(pending.id, { ...answer, ask, ...(earned ? { points: earned } : {}) });
+            if (alone) {
+                const points = await noteAnswered({ q: pending.q, city: ask.city || d.city, ...alone });
+                if (points) setAnswer(pending.id, { ...answer, ask, points });
+            }
         })();
     }, [pending, ready, t]);
 
@@ -138,7 +166,7 @@ const Thread = ({ onAsk }) => {
             {turns.map((turn, i) => (
                 <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>
                     <Mine {...who}>{turn.q}</Mine>
-                    {turn.answer ? <Answer answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
+                    {turn.answer ? <Answer q={turn.q} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
                 </section>
             ))}
             {turns.length > 0 && !pending && (
@@ -163,10 +191,10 @@ const AskSheet = () => {
 
     useEffect(() => { forAccount(uid); }, [uid]);
 
-    const ask = (text) => {
+    const ask = (text, opts) => {
         const q = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
         if (!q || useAsk.getState().turns.some(x => !x.answer)) return;
-        addTurn(q);
+        addTurn(q, opts);
         setValue('');
     };
     const voice = useVoiceSearch({ onFinal: text => ask(text), onPartial: setValue });

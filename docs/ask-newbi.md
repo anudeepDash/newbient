@@ -9,13 +9,22 @@ them, and gets cards back. Code: `src/app/ask/` (the app) and `api/_lib/askNewbi
 1. The question is read on the phone (`readAsk.js`): days, city, budget, kind, mood.
 2. Questions about the person's own things (what's pending, my tickets, my points, what
    do you know about me) are answered on the phone from their account. Nothing is sent.
-3. For anything else the app ranks what it could show and keeps the best 40
+3. How Newbi works, hello and thanks get the words written in `src/lib/askTopics.js`.
+4. For anything else the app ranks what it could show and keeps the best 40
    (`shortlist.js`): what fits the question, then what suits the person, then Newbi's
    own, then what the team featured.
-4. That list and the question go to the server. The AI answers with which of them, in
+5. **No AI when the app understood the whole question** (`needsAi.js`). "Techno in Mumbai this
+   weekend under 1000", "plan my weekend", "compare them", "arijit singh tickets" are answered by
+   the app. One word it can't place ("not too loud", "rooftop", another script) and the AI is
+   asked. The server only counts the question. "Not quite" under such an answer offers
+   "Ask the AI instead".
+6. Otherwise that list and the question go to the server. The AI answers with which of them, in
    what order, in which layout, and a few words on why. It can only point at things on
    the list, so it can't invent a show, a price or a date.
-5. The app draws the cards from its own data (`localAnswer.js`). If no AI answers, the
+7. When the AI says a question is about how Newbi works, or is something Newbi doesn't have, or is
+   off topic, that is remembered for the day (`rate_limits/ask-known-…`, no question text), so
+   the next person who asks the same gets it with no AI.
+8. The app draws the cards from its own data (`localAnswer.js`). If no AI answers, the
    top of the app's own list is shown, so the chat never comes back empty.
 
 ## I'm going and squads
@@ -46,7 +55,8 @@ People don't find these on their own, so the chat is where they meet them
   `down_app`, ...), never the question: it is how to tell whether a change made answers better.
 - **Picks up where they left off:** the last 8 turns are kept on the device for a week
   (`askStore.js`), and a new city since the last chat is offered first.
-- **Any Indian language:** the AI answers in the language and script it was asked in.
+- **Any Indian language:** the AI answers in the language and script it was asked in. Simple
+  Hinglish the app can read ("aaj kuch free hai kya") is answered by the app, in the app's language.
 
 ## Follows, points, taste and booking
 
@@ -129,6 +139,9 @@ Ask Newbi can't be used as a free AI for other things (`api/_lib/askGuard.js`, `
 - After 4 questions in a day that aren't about Newbi, that person's AI answers stop until
   tomorrow (`ASK_OFF_A_DAY`). They still get the app's own picks.
 - Something Newbi doesn't list ("opera in Shillong") is `missing`, never misuse.
+
+Questions the app answers by itself don't count against anyone's AI answers, and still work
+during a pause.
 
 To change what is refused, edit `OFF` in `src/lib/askTopics.js`, and add the question to
 `tests/askGuard.test.js`.
