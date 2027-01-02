@@ -31,6 +31,23 @@ People don't find these on their own, so the chat is where they meet them
 - The AI's handbook explains both, and tells it to suggest a squad when someone mentions
   friends or a group.
 
+## For fans
+
+- **One show:** "what time do gates open for X", "who's playing", "how much", "is it 18+"
+  get that show with the answer read off its listing, its facts, directions and a
+  calendar file. What the listing doesn't say is said to be missing, never guessed.
+- **Groups:** "for 4 of us", "me and 3 friends", "4000 total" are understood; a plan shows
+  the total for the group.
+- **Occasions and time of day:** a birthday, a date, a team outing, "late night",
+  "afternoon". Shows that started over an hour and a half ago are left out of "tonight".
+- **Surprise me**, **Something different**, **Anything like it?**
+- **Spot on / Not quite** under an answer. "Not quite" offers the usual fixes as
+  follow-ups. Only a count is kept (`rate_limits/ask-day-YYYY-MM-DD`: `up_vercel`,
+  `down_app`, ...), never the question: it is how to tell whether a change made answers better.
+- **Picks up where they left off:** the last 8 turns are kept on the device for a week
+  (`askStore.js`), and a new city since the last chat is offered first.
+- **Any Indian language:** the AI answers in the language and script it was asked in.
+
 ## Turning it on
 
 | Step | Where | What |

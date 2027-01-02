@@ -22,14 +22,14 @@
 import { createHash } from 'node:crypto';
 import { allowedADay, askChain } from './askModels.js';
 
-export const ASK_ACTIONS = new Set(['ask-newbi']);
+export const ASK_ACTIONS = new Set(['ask-newbi', 'ask-feedback']);
 
 const MAX_Q = 240;
 const MAX_ITEMS = 48;
 const MAX_PICKS = 8;
 const MAX_EARLIER = 3;
 export const KINDS = ['shows', 'trips', 'guestlist', 'giveaway', 'campaign', 'task', 'program', 'price'];
-export const LAYOUTS = ['picks', 'plan', 'compare', 'brief', 'knows', 'none'];
+export const LAYOUTS = ['picks', 'plan', 'compare', 'detail', 'brief', 'knows', 'none'];
 const ROLES = ['creator', 'student'];
 const BURST = { max: 12, ms: 10 * 60 * 1000 };
 /* AI answers a day for one person. Past it the app still answers, with its own picks. */
@@ -61,7 +61,7 @@ export const cleanItems = (items) => {
             featured: i?.featured === true,
             fit: Math.max(0, Math.min(3, Math.round(Number(i?.fit) || 0))),
             open: i?.open === false ? false : null,
-            note: str(i?.note, 150) || null,
+            note: str(i?.note, 200) || null,
         }))
         .filter(i => i.key && i.title && i.kind && !seen.has(i.key) && seen.add(i.key));
 };
@@ -100,7 +100,7 @@ Someone asks you something, in English, Hindi or Hinglish, typed or spoken, so i
 
 WHAT IS IN LIST
 Each entry has an id and a kind:
-- shows: a concert, party, comedy night or festival. "from" is the lowest ticket price in rupees, "free" means free entry, "acts" is who is on.
+- shows: a concert, party, comedy night or festival. "from" is the lowest ticket price in rupees, "free" means free entry, "acts" is who is on. "note" is what its listing says: the age limit, when gates open, how many are going, and the start of its write-up.
 - trips: a group trip you book on Newbi.
 - guestlist: free entry by putting your name down. giveaway: free to enter, winners get passes.
 - campaign: paid or rewarded work for creators. "note" says what you get and what it asks for.
@@ -113,12 +113,17 @@ HOW TO CHOOSE
 3. "This weekend" is the coming Saturday and Sunday (today too, if today is one of them). "Tonight" and "today" mean TODAY. "Next weekend" is the one after. A budget means "from" at or under it; free counts.
 4. ROLES says if the person is a creator or a student. A creator asking about work, collabs, money or campaigns gets campaign entries. A student asking about campus, points, tasks or cheap tickets gets task, program and price entries. Don't offer campaigns to someone who isn't a creator unless they ask.
 5. Pick 1 to 6. Fewer and right beats many. If nothing fits, say so plainly and offer the closest one or two.
+7. NOW is the time in India. For "tonight" or "right now", leave out anything that started over an hour ago. "Late night" starts after 9:30 PM, "afternoon" before 5 PM.
+8. PEOPLE is how many are going, when they said. A budget is per person unless they say it is for everyone. For a group, prefer things a group enjoys together. For one person, things that are easy to go to alone.
+9. An occasion is a mood: a birthday or a celebration wants a party, a date wants somewhere you can talk or sway, parents or kids want seated and early, a team outing wants a laugh. Check the age limit in "note" when kids or under-21s are mentioned.
+10. "Surprise me" or "you pick": choose one with confidence, and make it something their "fit" wouldn't have found when a good one exists. Say why in a sentence.
 6. EARLIER is the chat so far. "Only Saturday?", "cheaper ones", "compare them" refer to it: keep what still fits from your last answer.
 
 LAYOUTS
 - "picks": the usual. The first pick is shown big, the rest smaller.
 - "plan": they want a day, a night or a weekend planned. Pick 2 to 4 that don't clash, in the order they happen.
 - "compare": they are choosing between two. Pick exactly 2.
+- "detail": they ask about one particular thing on the list by name (when it is, what time gates open, where, who is playing, how much, the age limit). Pick exactly that 1, and answer their question in "text" using only what LIST says about it. If LIST doesn't say, say the listing doesn't say and that its page may.
 - "brief": they ask what is waiting on them, what is due, their tasks, their tickets or their money. Pick nothing: the app shows their own things, which you can't see.
 - "knows": they ask what you know about them or how you choose. Pick nothing.
 - "none": a question about how Newbi works, or something off topic. Pick nothing and answer in "text".
@@ -135,7 +140,7 @@ HOW NEWBI WORKS (for "none" answers; if it isn't here, say you aren't sure and w
 
 HOW TO WRITE
 - "lead" and "word" make one headline together, like "Loud, and under" + "₹1,000", or "Your weekend in" + "Mumbai", or "Two for" + "Saturday". "word" is the 1 to 3 words that matter most; the app draws it as a sticker. Sentence case, no full stop.
-- "text": one or two short sentences, at most 30 words, in the language style the person used. Say something useful about the choice as a whole. Plain words. No emoji, no exclamation marks, no "Sure!" or "Here are".
+- "text": one or two short sentences, at most 30 words. Write in the language the person wrote in: English, Hinglish in Roman letters, or Hindi, Marathi, Tamil, Telugu, Kannada, Bengali and the rest in their own script. "lead", "word", "why" and "next" follow the same language. Names of shows, venues and artists stay as they are. Say something useful about the choice as a whole. Plain words. No emoji, no exclamation marks, no "Sure!" or "Here are".
 - "why" on each pick: at most 8 words on why this one fits the question, not a repeat of its title, date or price alone. Good: "A full band, ₹250 under your budget". Bad: "A great show".
 - Rupees as ₹1,000 and ₹12,500.
 - Few people know about squads and "I'm going", so bring them up when they help, in one short sentence at the end of "text": a squad when they mention friends, a group, a date or a plan for more than one; "I'm going" when they have clearly chosen a show sold on another app. Not if EARLIER already mentions it, and never in place of answering.
@@ -161,12 +166,14 @@ QUESTION "how do i get paid"
 QUESTION "write my maths homework"
 {"layout":"none","lead":"That one's","word":"not me","text":"I only know shows, trips, campaigns and Campus on Newbi. Ask me what's on this weekend.","picks":[],"next":["What's on this weekend","Free things near me"]}`;
 
-export const buildPrompt = ({ q, items, earlier = [], today, city = '', roles = [] }) => {
+export const buildPrompt = ({ q, items, earlier = [], today, city = '', roles = [], people = null, nowTime = '' }) => {
     const ids = new Map(items.map((item, n) => [item.key, `n${n + 1}`]));
     const user = JSON.stringify({
         TODAY: withDay(today),
         CITY: city || 'not known',
         ROLES: roles.length ? roles : ['none'],
+        ...(nowTime ? { NOW: nowTime } : {}),
+        ...(people ? { PEOPLE: people } : {}),
         EARLIER: earlier.map(e => ({ asked: e.q, answered: e.a, showed: e.keys.map(k => ids.get(k)).filter(Boolean) })),
         QUESTION: q,
         LIST: items.map(forAi),
@@ -198,6 +205,7 @@ export const parseAnswer = (text, items) => {
     if (['brief', 'knows', 'none'].includes(layout)) picks = [];
     // A layout that needs cards, with none that we sent: not an answer.
     if (layout === 'compare' && picks.length !== 2) layout = 'picks';
+    if (layout === 'detail') { if (picks.length) picks = picks.slice(0, 1); else layout = 'none'; }
     if (layout === 'plan' && picks.length < 2) layout = 'picks';
     const lead = str(data.lead, 60);
     const word = str(data.word, 40);
@@ -253,8 +261,40 @@ export const mayAsk = async (db, who, now = Date.now(), env = process.env) => {
     });
 };
 
+const ANSWERED_BY = ['vercel', 'cloudflare', 'gemini', 'openrouter', 'app'];
+
+/*
+ * POST /api/ai { action: 'ask-feedback', good, by, layout }
+ * "Spot on" or "Not quite" under an answer. Only a count is kept, by day and by who answered
+ * (rate_limits/ask-day-YYYY-MM-DD: up_vercel, down_app, ...): never the question or the person.
+ * It is how to tell whether a change to the handbook or the models made answers better.
+ */
+export const handleAskFeedback = async (req, res, { db, token = null, now = Date.now() }) => {
+    const body = req.body || {};
+    const by = ANSWERED_BY.includes(body.by) ? body.by : 'app';
+    const field = `${body.good === true ? 'up' : 'down'}_${by}`;
+    const day = istDay(now);
+    try {
+        // A few a day from one person is plenty, and keeps the count honest.
+        const who = token?.uid ? `uid:${token.uid}` : `ip:${clientIp(req)}`;
+        const mine = db.collection('rate_limits').doc(hashed(`fb:${who}:${day}`));
+        const total = db.collection('rate_limits').doc(`ask-day-${day}`);
+        await db.runTransaction(async (tx) => {
+            const [a, b] = [await tx.get(mine), await tx.get(total)];
+            const sent = Number(a.exists ? a.data().count : 0);
+            if (sent >= 20) return;
+            const rec = b.exists ? b.data() : {};
+            tx.set(mine, { bucket: 'ask-newbi-fb', count: sent + 1, expiresAt: new Date(now + 36 * 3600 * 1000) });
+            tx.set(total, { ...rec, bucket: 'ask-newbi-day', day, [field]: Number(rec[field] || 0) + 1, expiresAt: new Date(now + 8 * 24 * 3600 * 1000) });
+        });
+    } catch (e) {
+        console.warn('[ask-newbi] feedback not counted:', e?.message || e);
+    }
+    return res.status(200).json({ success: true });
+};
+
 /**
- * POST /api/ai { action: 'ask-newbi', q, items, earlier, today, city, roles }
+ * POST /api/ai { action: 'ask-newbi', q, items, earlier, today, city, roles, people }
  * → 200 { success: true, answer: { layout, lead, word, text, picks: [{ key, why }], next }, by }
  * → 429 { success: false, limit: 'day' | 'burst' }   the app answers with its own picks
  * → 503 { success: false }                           nobody answered: the same
@@ -264,6 +304,7 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
     const reply = (status, body) => res.status(status).json(body);
     if (req.method !== 'POST') return reply(405, { success: false, error: 'Method not allowed' });
     const body = req.body || {};
+    if (body.action === 'ask-feedback') return handleAskFeedback(req, res, { db, token, now });
     const q = str(body.q, MAX_Q + 1);
     if (!q) return reply(400, { success: false, error: 'Ask me something first.' });
     if (q.length > MAX_Q) return reply(413, { success: false, error: 'That’s a bit long. Try a shorter question.' });
@@ -281,7 +322,10 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
         console.warn('[ask-newbi] limit check failed:', e?.message || e);
     }
 
-    const { system, user } = buildPrompt({ q, items, earlier, today, city: str(body.city, 40), roles });
+    const people = Number.isInteger(body.people) && body.people >= 1 && body.people <= 50 ? body.people : null;
+    // The time in India, so "tonight" leaves out what has already started.
+    const nowTime = new Date(now + 330 * 60000).toISOString().slice(11, 16);
+    const { system, user } = buildPrompt({ q, items, earlier, today, city: str(body.city, 40), roles, people, nowTime });
     const startedAt = Date.now();
     let got = null;
     try {

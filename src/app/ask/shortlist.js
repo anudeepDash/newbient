@@ -57,14 +57,25 @@ export const kindsFor = (ask, roles = []) => {
  *   fit      0 to 3: how well it suits them, for the AI and for "picked for you"
  *   match    what about the question it met: { budget, free, type, mood, words }
  *   answers  how many at the front of the list answer it (the rest are near misses, for the AI to fall back on)
- * shown: the keys of what the last answer showed.
+ * shown: the keys of what the last answer showed. hide: keys to leave out ("something different").
  */
-export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [], max = 40, now = new Date(), shown = [] } = {}) => {
+/* Minutes into the day of "8:00 PM", or null. */
+export const minutesOf = (label) => {
+    const m = String(label || '').match(/(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m/i);
+    return m ? ((Number(m[1]) % 12) + (m[3].toLowerCase() === 'p' ? 12 : 0)) * 60 + Number(m[2] || 0) : null;
+};
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+/* Which part of the day a start time is in. */
+const partOf = (mins) => (mins === null ? null : mins < 17 * 60 ? 'day' : mins < 21 * 60 + 30 ? 'evening' : 'late');
+
+export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [], max = 40, now = new Date(), shown = [], hide = [] } = {}) => {
+    const hidden = new Set(hide);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
     // A follow-up is about what was just shown ("compare them", "only Saturday?"): those stay in front.
-    const before = new Set(ask.follow ? shown : []);
+    const before = new Set(ask.follow && !ask.fresh ? shown : []);
     const wanted = kindsFor(ask, roles);
     const home = ask.city || city || '';
-    const scored = things.map((thing) => {
+    const scored = things.filter(thing => !hidden.has(thing.key)).map((thing) => {
         const text = hay(thing);
         const { liked, reason } = likes(thing, taste);
         const types = ask.types.filter(type => tagsOf(thing).includes(`type:${type}`));
@@ -79,22 +90,27 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
         const moneyOk = !overBudget && (!ask.free || thing.free === true);
         const typeOk = !ask.types.length || types.length > 0 || !GOING_OUT.includes(thing.kind);
         // A mood is what they asked for too: a comedy night isn't an answer to "something loud".
+        const mins = minutesOf(thing.timeLabel);
+        // Well under way already: not an answer to "tonight", unless they asked for it by name.
+        const started = Boolean(thing.when) && !thing.until && sameDay(thing.when, now) && mins !== null && mins + 90 < nowMins;
+        const timeOk = (!ask.time || mins === null || partOf(mins) === ask.time || !GOING_OUT.includes(thing.kind)) && (!started || inTitle.length > 0);
         const moodOk = !ask.moods.length || moods.length > 0 || types.length > 0 || !GOING_OUT.includes(thing.kind);
         const score = types.length * 5 + moods.length * 3 + inTitle.length * 4 + (words.length - inTitle.length) * 2
             + Math.min(5, liked) + (near ? 2.5 : -2) + (thing.ours ? 3 : 0) + (thing.featured ? 1.5 : 0) + (thing.promoted ? 0.5 : 0)
             + (days === null ? 0 : days <= 7 ? 1 : days <= 21 ? 0.5 : 0)
             + (ask.budget !== null && !thing.free && !thing.price ? -1.5 : 0)
             + (thing.onSale === false || thing.open === false ? -4 : 0)
-            + (Number(thing.rank) || 0) + (before.has(thing.key) ? 8 : 0);
+            + (Number(thing.rank) || 0) + (before.has(thing.key) ? 8 : 0)
+            + (started ? -6 : 0) + (ask.time && mins === null ? -1 : 0);
         return {
-            thing, score, reason, near, kindOk, daysOk, moneyOk, typeOk, moodOk,
+            thing, score, reason, liked, near, kindOk, daysOk, moneyOk, typeOk, moodOk, timeOk,
             fit: liked >= 4 ? 3 : liked >= 2 ? 2 : liked > 0 ? 1 : Math.max(0, Math.min(3, Number(thing.fit) || 0)),
             match: { budget: ask.budget !== null && !overBudget && (thing.free || Number(thing.price) > 0), free: ask.free && thing.free === true, type: types[0] || null, mood: moods[0] || null, words: inTitle },
         };
     });
     const soonest = (a, b) => (a.thing.when?.getTime() ?? Infinity) - (b.thing.when?.getTime() ?? Infinity);
     const best = (list) => [...list].sort((a, b) => b.score - a.score || soonest(a, b));
-    const asked = scored.filter(s => s.kindOk && s.moneyOk && s.typeOk && s.moodOk);
+    const asked = scored.filter(s => s.kindOk && s.moneyOk && s.typeOk && s.moodOk && s.timeOk);
     const strict = asked.filter(s => s.daysOk && s.near);
     // The first that finds something, then the next ones behind it so there is a choice to make.
     const steps = [
@@ -133,5 +149,6 @@ export const toAskItem = ({ thing, fit }) => ({
     featured: thing.featured === true,
     fit,
     open: thing.open === false ? false : null,
-    note: thing.note || null,
+    // What the listing says about itself: the age limit, when gates open, and the start of its write-up.
+    note: thing.note || [thing.age ? `Age ${thing.age}` : null, thing.gates ? `Gates ${thing.gates}` : null, thing.goingCount >= 5 ? `${thing.goingCount} going` : null, thing.about ? String(thing.about).replace(/\s+/g, ' ').slice(0, 110) : null].filter(Boolean).join('. ') || null,
 });

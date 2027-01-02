@@ -1,21 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import ChevronRight from '../../icons/chevron-right';
 import Lock from '../../icons/lock';
 import QrCode from '../../icons/qr-code';
+import CalendarPlus from '../../icons/calendar-plus';
+import Navigation from '../../icons/navigation';
 import Sticker from '../../components/brand/Sticker';
 import { cn } from '../../lib/utils';
 import { appPath } from '../host';
 import { useAuthGate } from '../auth/AuthGate';
 import { greetingFor } from '../pages/greeting';
 import { openPoints, streakState, todayWorth, useNbPoints } from '../rewards/useNbPoints';
-import { forgetTaste, setLearning } from '../picks/usePicks';
+import { forgetTaste, logOpen, setLearning } from '../picks/usePicks';
+import { useAppStore } from '../../lib/store/appStore';
 import PicksSheet from '../picks/PicksSheet';
 import CitySheet from '../explore/CitySheet';
 import { rankForHome } from '../../lib/taste';
 import { useT } from '../../i18n';
 import { planOf, versusOf } from './localAnswer';
+import { icsHref } from './askCalendar';
+import { sendFeedback } from './askApi';
 import { GoingTip } from './AskGoing';
 import { Chips, Face, ForYou, Go, MiniTicket, Perf, Pic, Row, RowCard, Ticket, Title } from './AskParts';
 import { CARD, FILL, GREEN, HEAD, LINE, SUB, goingFor, linkOf, rupees } from './askLook';
@@ -25,6 +30,7 @@ import { CARD, FILL, GREEN, HEAD, LINE, SUB, goingFor, linkOf, rupees } from './
  *   picks     the first as a big ticket, the rest in a row
  *   plan      a day or a weekend stop by stop, with what it adds up to
  *   compare   two side by side
+ *   detail    one show they asked about by name: the answer, its facts, directions and a calendar file
  *   brief     what is waiting on them, from their own account (never from the AI)
  *   points    a student's quickest points
  *   knows     what the app uses to choose for them, and how to change or clear it
@@ -68,6 +74,8 @@ const Plan = ({ answer }) => {
         } catch { /* they closed the share sheet */ }
     };
     const count = answer.cards.length;
+    const people = answer.ask?.people > 1 ? answer.ask.people : 0;
+    const ics = useMemo(() => icsHref(answer.cards.map(c => c.thing)), [answer.cards]);
     return (
         <>
             <div className="flex shrink-0 flex-col gap-3.5">
@@ -114,14 +122,97 @@ const Plan = ({ answer }) => {
                     <p className={cn('text-[12px] leading-4', SUB)}>
                         {count === 2 ? t('Both, per person') : t('All {n}, per person', { n: count })}
                         <span className={cn(HEAD, 'block text-[24px] leading-7 text-gray-900 dark:text-white')}>{plan.total ? t('From {amount}', { amount: rupees(plan.total) }) : t('Free')}</span>
+                        {people > 0 && plan.total > 0 && <span className="block font-semibold text-gray-900 dark:text-white">{t('{amount} for the {n} of you', { amount: rupees(plan.total * people), n: people })}</span>}
                         {plan.open > 0 && t('Plus the ones without a price here')}
                     </p>
                     <button type="button" onClick={share} style={TAP} className="flex min-h-[44px] shrink-0 items-center rounded-full bg-neon-green px-5 text-[14px] font-bold text-black transition-transform active:scale-[0.97]">
                         {shared ? t('Copied') : t('Share plan')}
                     </button>
                 </div>
+                {ics && (
+                    <a href={ics} download="newbi-plan.ics" style={TAP} className={cn('mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[14px] font-bold', FILL)}>
+                        <CalendarPlus size={17} />{t('Add all {n} to my calendar', { n: count })}
+                    </a>
+                )}
             </section>
         </>
+    );
+};
+
+/* ── One show, and what they asked about it ── */
+
+const Detail = ({ answer, who }) => {
+    const t = useT();
+    const card = answer.cards[0];
+    const { thing } = card;
+    const place = [thing.venue, thing.heldIn || thing.city].filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).join(', ');
+    const map = thing.mapUrl || (thing.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null);
+    const ics = icsHref([thing]);
+    const names = (thing.lineup || []).map(a => (typeof a === 'string' ? a : a?.name)).filter(Boolean);
+    const facts = [
+        [t('When'), thing.when ? [format(thing.when, 'EEEE d MMMM'), thing.timeLabel].filter(Boolean).join(' · ') : null],
+        [t('Gates open'), thing.gates],
+        [t('Where'), place || null],
+        [t('On the bill'), names.length ? names.slice(0, 8).join(', ') : null],
+        [t('Tickets'), thing.free ? t('Free entry') : thing.price ? (thing.priceTo > thing.price ? t('{from} to {to}', { from: rupees(thing.price), to: rupees(thing.priceTo) }) : t('From {from}', { from: rupees(thing.price) })) : null],
+        [t('Age'), thing.age],
+        [t('Going'), thing.goingCount >= 3 ? t('{n} people', { n: thing.goingCount.toLocaleString('en-IN') }) : null],
+    ].filter(([, v]) => v);
+    return (
+        <>
+            <Ticket card={card} who={who} />
+            {facts.length > 0 && (
+                <dl className={cn('shrink-0 rounded-[22px] px-4 py-1', CARD)}>
+                    {facts.map(([label, value], i) => (
+                        <div key={label} className={cn('flex gap-4 py-2.5', i > 0 && 'border-t', LINE)}>
+                            <dt className={cn('w-[84px] shrink-0 text-[13px] leading-5', SUB)}>{label}</dt>
+                            <dd className="min-w-0 flex-1 text-[15px] font-semibold leading-5">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+            {(map || ics) && (
+                <div className="flex shrink-0 gap-2">
+                    {map && <a href={map} target="_blank" rel="noopener noreferrer" style={TAP} className={cn('flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-[14px] font-bold', FILL)}><Navigation size={16} />{t('Directions')}</a>}
+                    {ics && <a href={ics} download="newbi-show.ics" style={TAP} className={cn('flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-[14px] font-bold', FILL)}><CalendarPlus size={17} />{t('Add to calendar')}</a>}
+                </div>
+            )}
+        </>
+    );
+};
+
+/* ── Was that right? ── */
+
+/*
+ * One tap under an answer. "Spot on" teaches their taste from the first pick (when they let the
+ * app learn). "Not quite" offers the usual ways it was off, each a follow-up. Only a count goes
+ * to the server, never the question (api/_lib/askNewbi.js handleAskFeedback).
+ */
+const Feedback = ({ answer, onAsk }) => {
+    const t = useT();
+    const uid = useAppStore(s => s.authUser?.uid) || null;
+    const [said, setSaid] = useState(null);
+    const say = (good) => {
+        setSaid(good ? 'good' : 'off');
+        sendFeedback({ good, by: answer.by === 'ai' ? answer.via : 'app' });
+        if (good && uid && answer.cards[0]) logOpen(uid, answer.cards[0].thing);
+    };
+    const quiet = 'flex min-h-[44px] items-center text-[13px] font-semibold underline underline-offset-4';
+    if (said === 'good') return <p role="status" className={cn('shrink-0 text-[13px] font-semibold leading-[18px]', GREEN)}>{t('Good. More like that next time.')}</p>;
+    if (said === 'off') {
+        return (
+            <div className="flex shrink-0 flex-col gap-2">
+                <p className={cn('text-[13px] leading-[18px]', SUB)}>{t('What was off?')}</p>
+                <Chips items={[t('Cheaper ones'), t('Something different'), t('What about next weekend?')].filter(x => !(answer.next || []).includes(x))} onPick={onAsk} />
+            </div>
+        );
+    }
+    return (
+        <p className={cn('-my-2 flex shrink-0 items-center gap-4', SUB)}>
+            <span className="text-[13px] leading-[18px]">{t('Did I get it right?')}</span>
+            <button type="button" onClick={() => say(true)} style={TAP} className={quiet}>{t('Spot on')}</button>
+            <button type="button" onClick={() => say(false)} style={TAP} className={quiet}>{t('Not quite')}</button>
+        </p>
     );
 };
 
@@ -365,7 +456,7 @@ const Knows = ({ data, onAsk }) => {
             </ul>
             <p className={cn('flex shrink-0 gap-2.5 text-[13px] leading-[19px]', SUB)}>
                 <Lock size={18} variant="line" className="mt-px shrink-0" />
-                <span>{t('The AI never gets your name, number, passes, tasks or payouts. It gets your question, your city, the public listings, and which of them suit you. The personal part is done on your phone.')}</span>
+                <span>{t('The AI never gets your name, number, passes, tasks or payouts. It gets your question, your city, the public listings, and which of them suit you. The personal part is done on your phone. This chat is kept on this phone only, for a week, so you can pick it up again.')}</span>
             </p>
             {data.signedIn && learnedSome && !cleared && (
                 <button type="button" onClick={async () => { await forgetTaste(); setCleared(true); }} className="flex min-h-[44px] shrink-0 items-center self-start text-[14px] font-semibold underline underline-offset-4">{t('Forget what you’ve learned')}</button>
@@ -443,15 +534,25 @@ export const Greeting = ({ data, onAsk }) => {
     const t = useT();
     const who = { name: data.name, photo: data.photo };
     const waiting = data.brief.moves.length > 0;
+    // In a different city from last time they chatted: say so, and offer it first.
+    const [lastCity] = useState(() => { try { return localStorage.getItem('nb-ask-city') || ''; } catch { return ''; } });
+    useEffect(() => { if (data.city) { try { localStorage.setItem('nb-ask-city', data.city); } catch { /* private mode */ } } }, [data.city]);
+    const moved = Boolean(lastCity && data.city && lastCity !== data.city);
     const greet = useMemo(() => greetingFor({ name: data.name, city: data.city, signedIn: data.signedIn }), [data.name, data.city, data.signedIn]);
     const picked = useMemo(() => rankForHome(data.things.filter(x => ['shows', 'trips', 'guestlist', 'giveaway'].includes(x.kind)), { taste: data.taste, city: data.city, max: 4 }).map(r => ({ thing: r.item, why: r.item.ours ? t('On Newbi') : '', me: r.reason })), [data.things, data.taste, data.city, t]);
     const { isCreator, isStudent } = data.brief;
+    // What to ask depends on when they opened it and what they like.
+    const now = new Date();
+    const top = Object.entries(data.taste).filter(([tag]) => tag.startsWith('type:')).sort((a, b) => b[1].weight - a[1].weight)[0]?.[0].slice(5) || null;
     const chips = [
-        t('What’s on this weekend'),
+        moved ? t('What’s on in {city}', { city: data.city }) : null,
+        now.getHours() >= 15 ? t('Anything on tonight?') : [4, 5, 6, 0].includes(now.getDay()) ? t('What’s on this weekend') : t('What’s on this week'),
         isCreator ? t('Any campaigns for me?') : null,
         isStudent ? t('How do I earn more points?') : null,
         // Few people have found squads, so the chat offers to explain them.
         t('How do squads work?'),
+        top && top !== 'Group trips' ? t('{type} near me', { type: top }) : null,
+        t('Surprise me'),
         t('Something free near me'),
         data.things.some(x => x.kind === 'trips') ? t('A trip I can book') : null,
         t('Plan my weekend'),
@@ -464,7 +565,7 @@ export const Greeting = ({ data, onAsk }) => {
                         {data.signedIn && <Face {...who} size={30} className="relative -top-[3px] mr-2.5 inline-flex align-middle" />}
                         {greet.hello}{greet.name ? `, ${greet.name}.` : '.'}
                     </span>
-                    {t('Ask me for')} <Sticker subtle>{t('anything')}</Sticker>
+                    {moved ? <>{t('You’re in')} <Sticker subtle>{data.city}</Sticker> {t('now')}</> : <>{t('Ask me for')} <Sticker subtle>{t('anything')}</Sticker></>}
                 </h2>
             )}
             {picked.length > 0 && (
@@ -480,7 +581,7 @@ export const Greeting = ({ data, onAsk }) => {
 
 /* ── One answer ── */
 
-export const Answer = ({ answer, data, onAsk, first }) => {
+export const Answer = ({ answer, data, onAsk, first, last }) => {
     const t = useT();
     const who = { name: data.name, photo: data.photo };
     if (answer.layout === 'brief') return <Brief data={data} onAsk={onAsk} />;
@@ -495,8 +596,10 @@ export const Answer = ({ answer, data, onAsk, first }) => {
             {answer.layout === 'plan' && <Plan answer={answer} />}
             {answer.layout === 'compare' && <Versus answer={answer} />}
             {answer.layout === 'picks' && <Picks answer={answer} who={who} first={first} />}
+            {answer.layout === 'detail' && <Detail answer={answer} who={who} />}
             {answer.note && <p className={cn('shrink-0 text-[13px] leading-[18px]', SUB)}>{answer.note}</p>}
             <Chips items={answer.next} onPick={onAsk} />
+            {last && answer.cards.length > 0 && <Feedback key={answer.lead + answer.word} answer={answer} onAsk={onAsk} />}
         </>
     );
 };

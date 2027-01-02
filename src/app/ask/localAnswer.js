@@ -7,6 +7,8 @@ import { format } from 'date-fns';
  *                   get when the AI is off, busy or used up for the day, so the chat never
  *                   fails; and for questions about their own things it is the only answer,
  *                   because those never leave the phone.
+ * layout: 'picks' | 'plan' | 'compare' | 'detail' (one show and its facts) | 'none' (words only), or one the app
+ * answers from the person's own account: 'brief', 'points', 'knows', 'squads', 'going'.
  *   completeAnswer  the AI's choice (keys and a few words) turned into the same shape, with
  *                   every fact taken from the app's own data.
  * cards: [{ thing, why, me }]. why: a few words on how it fits the question. me: the personal
@@ -114,7 +116,8 @@ export const planOf = (t, cards) => {
         stop.gap = hours >= 2 ? t('{n} hours to the next one', { n: hours }) : null;
     }));
     const bill = sorted.map(({ thing }) => ({ key: thing.key, title: thing.title, amount: thing.free ? 0 : Number(thing.price) || null, label: thing.free ? t('Free') : thing.price ? rupees(thing.price) : t('See prices') }));
-    return { days, bill, total: bill.reduce((sum, b) => sum + (b.amount || 0), 0), open: bill.filter(b => b.amount === null).length };
+    const total = bill.reduce((sum, b) => sum + (b.amount || 0), 0);
+    return { days, bill, total, open: bill.filter(b => b.amount === null).length };
 };
 
 /* Two things side by side: the rows worth comparing, [{ label, a, b, best }] (best: 'a' | 'b' | null). */
@@ -147,6 +150,27 @@ const nextFor = (t, ask, layout, count) => {
     return out.slice(0, 2);
 };
 
+/* A show's name short enough for a headline: no brackets or "Live in Delhi" tail. */
+const shortName = (title = '') => {
+    const plain = String(title).replace(/\s*[([].*$/, '').split(/\s+[|–—-]\s+|:\s+/)[0].trim() || String(title).trim();
+    return plain.length > 26 ? `${plain.slice(0, 25).replace(/\s+\S*$/, '')}…` : plain;
+};
+
+/* The answer to what they asked about one show, from what its listing says. It never guesses: what isn't listed is said to be missing. */
+export const detailText = (t, thing, wants = []) => {
+    const day = thing.when ? format(thing.when, 'EEEE d MMMM') : null;
+    const says = {
+        when: day ? (thing.timeLabel ? t('It’s on {day} at {time}.', { day, time: thing.timeLabel }) : t('It’s on {day}. The listing doesn’t give a start time.', { day })) : t('The listing doesn’t give a date yet.'),
+        gates: thing.gates ? t('Gates open at {time}.', { time: thing.gates }) : t('The listing doesn’t say when gates open.'),
+        where: thing.venue ? t('It’s at {place}.', { place: [thing.venue, thing.heldIn || thing.city].filter(Boolean).filter((x, i, all) => all.indexOf(x) === i).join(', ') }) : t('The listing doesn’t name the venue yet.'),
+        who: (thing.lineup || []).length ? t('On the bill: {names}.', { names: thing.lineup.slice(0, 6).map(a => (typeof a === 'string' ? a : a?.name)).join(', ').replace(/\.$/, '') }) : t('The line-up isn’t listed.'),
+        price: thing.free ? t('Entry is free.') : thing.price ? (thing.priceTo && thing.priceTo > thing.price ? t('Tickets run from {from} to {to}.', { from: rupees(thing.price), to: rupees(thing.priceTo) }) : t('Tickets start at {from}.', { from: rupees(thing.price) })) : t('The price isn’t listed here. The ticket page has it.'),
+        age: thing.age ? t('Age limit: {age}.', { age: thing.age }) : t('The listing doesn’t give an age limit.'),
+    };
+    const asked = wants.filter(w => says[w]).slice(0, 3).map(w => says[w]);
+    return (asked.length ? asked : [says.when, says.where]).join(' ');
+};
+
 const cardOf = (t, entry, ask, why = '') => ({ thing: entry.thing, why: why || factWhy(t, entry, ask) || '', me: entry.reason || null });
 
 export const localAnswer = (t, { ask, short }) => {
@@ -159,8 +183,18 @@ export const localAnswer = (t, { ask, short }) => {
         const stops = planPicks(found);
         if (stops.length >= 2) { layout = 'plan'; entries = stops; }
     }
+    // A question about one show they named ("what time do gates open for Lollapalooza"): that show, and the answer.
+    const named = found[0] && (found[0].match.words || []).length > 0 && ((ask.wants || []).length > 0) && !(found[1] && (found[1].match.words || []).length >= found[0].match.words.length);
+    if (layout === 'picks' && named) { layout = 'detail'; entries = [found[0]]; }
+    // "Surprise me": one they wouldn't have searched for, when there is one, then two safer ones.
+    if (layout === 'picks' && ask.surprise && found.length) {
+        const fresh = found.find(e => !e.liked && e.thing.onSale !== false) || found[0];
+        entries = [fresh, ...found.filter(e => e !== fresh).slice(0, 2)];
+    }
     // In a plan the stops speak for themselves: a line under each would say the same thing three times.
     const cards = entries.map(e => (layout === 'plan' ? { ...cardOf(t, e, ask), why: '' } : cardOf(t, e, ask)));
+    if (layout === 'detail') return { layout, lead: t('About'), word: shortName(cards[0].thing.title), text: detailText(t, cards[0].thing, ask.wants), cards, next: [t('Anything like it?'), t('How do squads work?')], by: 'app' };
+    if (ask.surprise && cards.length) return { layout, lead: t('Try'), word: t('this one'), text: entries[0].liked ? t('One I think you’d like, and two more if it isn’t the night for it.') : t('Not your usual, which is the point. Two safer ones are next to it.'), cards, next: [t('Something different'), t('Plan a night out')], by: 'app' };
     const head = layout === 'plan'
         ? { lead: ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : (ask.rangeWords || t('sorted')), text: t('In the order they happen, with what it adds up to.') }
         : layout === 'compare'
@@ -177,12 +211,13 @@ export const completeAnswer = (t, ai, { ask, short }) => {
     let layout = ai.layout || 'picks';
     if (layout === 'compare' && cards.length !== 2) layout = 'picks';
     if (layout === 'plan' && cards.filter(c => c.thing.when).length < 2) layout = 'picks';
+    if (layout === 'detail') { if (cards.length) cards = cards.slice(0, 1); else layout = 'none'; }
     if (layout === 'picks' && !cards.length) layout = 'none';
     // In a plan only the AI's own words go under a stop.
     if (layout === 'plan') cards = cards.map((c, i) => ({ ...c, why: String(ai.picks.filter(p => byKey.has(p.key))[i]?.why || '').trim() }));
     if (layout === 'none' && !ai.text) return null;
     const next = (ai.next || []).map(x => String(x).trim()).filter(Boolean).slice(0, 2);
-    return { layout, lead: ai.lead || '', word: ai.word || '', text: ai.text || '', cards: ['brief', 'knows', 'none'].includes(layout) ? [] : cards, next: next.length ? next : nextFor(t, ask, layout, cards.length), by: 'ai' };
+    return { layout, lead: ai.lead || '', word: ai.word || '', text: ai.text || '', cards: ['brief', 'knows', 'none'].includes(layout) ? [] : cards, next: next.length ? next : nextFor(t, ask, layout, cards.length), by: 'ai', via: ai.by || null };
 };
 
 /* What the AI is told of an earlier turn, so "only Saturday?" makes sense: the question, the line it answered with, what it showed. */

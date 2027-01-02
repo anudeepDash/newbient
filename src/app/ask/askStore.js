@@ -1,17 +1,22 @@
 import { create } from 'zustand';
 
 /*
- * The Ask Newbi chat, kept while the app is open: closing the sheet or opening a show
- * from it doesn't lose the thread. Nothing is saved anywhere else: it is gone on reload,
- * and it is cleared when the account changes.
+ * The Ask Newbi chat. It is kept while the app is open (closing the sheet or opening a
+ * show from it doesn't lose the thread), and the last few turns are kept on this device
+ * so it picks up where they left off next time. It is never saved to their account or
+ * sent anywhere. "Start a new chat" clears it; so does a week of not using it.
  *
  *   used: it has been opened, so its code is loaded and it stays in the page
  *   turns: [{ id, q, answer }]   answer is null while it's being worked out (./localAnswer for its shape)
+ *   restored: the account (or 'guest') whose saved thread has been read this visit
  */
-const useAskStore = create(() => ({ open: false, used: false, turns: [], uid: null }));
+const useAskStore = create(() => ({ open: false, used: false, turns: [], uid: null, restored: undefined }));
 const { setState: set, getState: get } = useAskStore;
 
 let n = 0;
+const KEEP_TURNS = 8;
+const KEEP_MS = 7 * 24 * 3600 * 1000;
+const keyFor = (uid) => `nb-ask-thread:${uid || 'guest'}`;
 
 export const useAsk = useAskStore;
 export const openAsk = () => set({ open: true, used: true });
@@ -22,6 +27,64 @@ export const addTurn = (q) => {
     return id;
 };
 export const setAnswer = (id, answer) => set(s => ({ turns: s.turns.map(x => (x.id === id ? { ...x, answer } : x)) }));
-export const clearAsk = () => set({ turns: [] });
-/* Someone else's chat is never shown: a new account starts with an empty one. */
-export const forAccount = (uid) => { if (get().uid !== (uid || null)) set({ uid: uid || null, turns: [] }); };
+export const clearAsk = () => {
+    try { localStorage.removeItem(keyFor(get().uid)); } catch { /* private mode */ }
+    set({ turns: [] });
+};
+/* Someone else's chat is never shown: a new account starts with an empty one, then reads its own. */
+export const forAccount = (uid) => { if (get().uid !== (uid || null)) set({ uid: uid || null, turns: [], restored: undefined }); };
+
+/* A turn as it is kept: the words, and each card as its key. The facts are read again from the app when it comes back. */
+export const packTurns = (turns = []) => turns.filter(x => x.answer).slice(-KEEP_TURNS).map(({ q, answer }) => {
+    const { cards = [], ask, ...rest } = answer;
+    return {
+        q,
+        answer: {
+            ...rest,
+            cards: cards.map(c => ({ key: c.thing.key, why: c.why || '', me: c.me || null })),
+            ask: ask ? { ...ask, range: ask.range ? ask.range.map(d => new Date(d).toISOString()) : null } : null,
+        },
+    };
+});
+
+/*
+ * Kept turns back as ones that can be drawn, from what the app lists now. A show that is
+ * over or gone drops out; an answer left without the cards its layout needs becomes plain
+ * picks, and one with none at all is left out.
+ */
+export const unpackTurns = (kept = [], things = []) => {
+    const byKey = new Map(things.map(x => [x.key, x]));
+    return kept.map(({ q, answer }) => {
+        if (!q || !answer) return null;
+        const cards = (answer.cards || []).map(c => (byKey.has(c.key) ? { thing: byKey.get(c.key), why: c.why || '', me: c.me || null } : null)).filter(Boolean);
+        const needs = { picks: 1, detail: 1, compare: 2, plan: 2 }[answer.layout] || 0;
+        if (needs && !cards.length) return null;
+        const layout = needs && cards.length < needs ? 'picks' : answer.layout;
+        const ask = answer.ask ? { ...answer.ask, range: answer.ask.range ? answer.ask.range.map(d => new Date(d)) : null } : null;
+        return { q, answer: { ...answer, layout, cards, ask } };
+    }).filter(Boolean);
+};
+
+/* After every answer: the thread as it stands, for next time. */
+export const saveThread = () => {
+    const { uid, turns } = get();
+    try {
+        if (!turns.some(x => x.answer)) return;
+        localStorage.setItem(keyFor(uid), JSON.stringify({ at: Date.now(), turns: packTurns(turns) }));
+    } catch { /* private mode, or full */ }
+};
+
+/* Once per visit, when the app's lists are in: the thread from last time, if it is recent and the chat is still empty. */
+export const restoreThread = (things, now = Date.now()) => {
+    const { uid, turns, restored } = get();
+    const who = uid || 'guest';
+    if (restored === who) return;
+    set({ restored: who });
+    if (turns.length) return;
+    try {
+        const saved = JSON.parse(localStorage.getItem(keyFor(uid)) || 'null');
+        if (!saved || now - Number(saved.at) > KEEP_MS) { localStorage.removeItem(keyFor(uid)); return; }
+        const back = unpackTurns(saved.turns, things).map(x => ({ ...x, id: `t${++n}` }));
+        if (back.length) set({ turns: back });
+    } catch { /* unreadable: start fresh */ }
+};

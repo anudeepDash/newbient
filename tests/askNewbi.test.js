@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { FakeFirestore, fakeReq, fakeRes } from './helpers/fakeFirestore.js';
-import { buildPrompt, checkAskLimit, cleanItems, handleAskNewbi, mayAsk, parseAnswer } from '../api/_lib/askNewbi.js';
+import { buildPrompt, checkAskLimit, cleanItems, handleAskFeedback, handleAskNewbi, mayAsk, parseAnswer } from '../api/_lib/askNewbi.js';
 import { A_DAY, allowedADay, askChain, providers, textOf } from '../api/_lib/askModels.js';
 
 const NOW = Date.parse('2027-01-02T10:00:00Z');
@@ -65,6 +65,10 @@ describe('Ask Newbi: what the AI may answer', () => {
         expect(parseAnswer(JSON.stringify({ layout: 'plan', text: 't', picks: [{ id: 'n1' }] }), items).layout).toBe('picks');
         expect(parseAnswer(JSON.stringify({ layout: 'compare', text: 't', picks: [{ id: 'n1' }, { id: 'n2' }] }), items).layout).toBe('compare');
     });
+    it('keeps one pick for a question about one show', () => {
+        expect(parseAnswer(JSON.stringify({ layout: 'detail', text: 'Gates open at 7.', picks: [{ id: 'n1' }, { id: 'n2' }] }), items)).toMatchObject({ layout: 'detail', picks: [{ key: 'listing:a', why: '' }] });
+        expect(parseAnswer(JSON.stringify({ layout: 'detail', text: 'I couldn’t find that show.', picks: [] }), items).layout).toBe('none');
+    });
     it('shows no cards for the layouts that are about the person', () => {
         const a = parseAnswer(JSON.stringify({ layout: 'brief', lead: 'Here’s what', word: 'needs you', picks: [{ id: 'n1' }] }), items);
         expect(a).toMatchObject({ layout: 'brief', picks: [] });
@@ -111,6 +115,27 @@ describe('Ask Newbi: the handler', () => {
         await call({ askFn, body: { today: '2027-01-03' } });
         await call({ askFn, body: { today: '2031-05-05' }, ip: '5.5.5.5' });
         expect(seen).toEqual(['2027-01-03 Sun', '2027-01-02 Sat']);
+    });
+    it('tells the AI the time in India and how many are going, when it’s a sane number', async () => {
+        const seen = [];
+        const askFn = vi.fn(async ({ user }) => { seen.push(JSON.parse(user)); return { text: good, who: 'vercel' }; });
+        await call({ askFn, body: { people: 4 } });
+        await call({ askFn, body: { people: 4000 }, ip: '5.5.5.6' });
+        expect(seen[0]).toMatchObject({ NOW: '15:30', PEOPLE: 4 });
+        expect(seen[1].PEOPLE).toBeUndefined();
+    });
+    it('counts "spot on" and "not quite" by day and by who answered, and nothing else', async () => {
+        const db = new FakeFirestore({});
+        const send = async (body, ip = '3.3.3.3') => { const res = fakeRes(); await handleAskNewbi(fakeReq({ body: { action: 'ask-feedback', ...body }, ip }), res, { db, token: null, now: NOW }); return res; };
+        expect((await send({ good: true, by: 'vercel', q: 'my secret question' })).statusCode).toBe(200);
+        await send({ good: false, by: 'app' });
+        await send({ good: false, by: 'someone-else' });
+        const day = db.dump('rate_limits')['ask-day-2027-01-02'];
+        expect(day).toMatchObject({ up_vercel: 1, down_app: 2 });
+        expect(JSON.stringify(db.dump('rate_limits'))).not.toMatch(/secret|3\.3\.3\.3/);
+        // One person can't swing the count.
+        for (let i = 0; i < 30; i += 1) await handleAskFeedback(fakeReq({ body: { good: true, by: 'gemini' }, ip: '4.4.4.4' }), fakeRes(), { db, now: NOW });
+        expect(db.dump('rate_limits')['ask-day-2027-01-02'].up_gemini).toBe(20);
     });
     it('only passes on roles it knows', async () => {
         let roles;

@@ -10,8 +10,8 @@ import { typesIn } from '../../lib/showListings';
  *
  *   readAsk('kuch loud this weekend under 1000 in pune')
  *   → { about: 'find', range: [Sat, Mon), rangeWords: 'this weekend', city: 'Pune',
- *       budget: 1000, free: false, kinds: null, types: [], moods: ['loud'], plan: false,
- *       compare: false, words: ['loud'] }
+ *       budget: 1000, free: false, people: null, time: null, wants: [], surprise: false,
+ *       kinds: null, types: [], moods: ['loud'], plan: false, compare: false, words: ['loud'] }
  * about: 'find' (look something up), or one the phone answers itself: 'brief', 'points',
  * 'knows', and 'squads' and 'going' (how those two work).
  */
@@ -72,7 +72,7 @@ export const readBudget = (text) => {
     const num = '(?:₹|rs\\.?|inr)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(k\\b)?';
     const before = q.match(new RegExp(`(?:under|below|less than|upto|up to|within|max(?:imum)?|budget(?: of| is)?|not more than|cheaper than)\\s*${num}`));
     if (before) return amount(before[1], before[2]);
-    const after = q.match(new RegExp(`${num}\\s*(?:rupees|rs\\.?|bucks)?\\s*(?:tak|ke andar|se kam|or less|or under|max|budget)`));
+    const after = q.match(new RegExp(`${num}\\s*(?:rupees|rs\\.?|bucks)?\\s*(?:tak|ke andar|se kam|or less|or under|max|budget|total|in all|altogether|for (?:all|everyone))`));
     if (after) return amount(after[1], after[2]);
     return null;
 };
@@ -104,10 +104,11 @@ export const MOODS = {
 };
 const MOOD_WORDS = [
     ['loud', /\b(loud|heavy|wild|crazy|bang(ing|er)?|energetic|high energy|dhamaal|dhamakedar|rave)\b/],
-    ['chill', /\b(chill|calm|quiet|relax(ed|ing)?|laid.?back|cozy|cosy|sukoon|slow|easy)\b/],
-    ['dance', /\b(danc(e|ing)|party|parties|club(bing)?|nach(na)?|groove)\b/],
-    ['funny', /\b(funny|laugh|hasna|hasi|comedy|stand.?up)\b/],
-    ['date', /\b(date( night)?|romantic|with (my )?(gf|bf|girlfriend|boyfriend|partner|wife|husband))\b/],
+    ['chill', /\b(chill|calm|quiet|relax(ed|ing)?|laid.?back|cozy|cosy|sukoon|slow|easy|unwind|after work|solo|alone|akele)\b/],
+    // An occasion says a mood too: a birthday wants a party, a team outing wants a laugh.
+    ['dance', /\b(danc(e|ing)|party|parties|club(bing)?|nach(na)?|groove|birthday|bday|celebrat\w*|bachelor\w*|new year)\b/],
+    ['funny', /\b(funny|laugh|hasna|hasi|comedy|stand.?up|team outing|office|colleagues|cheer (me )?up)\b/],
+    ['date', /\b(date( night)?|romantic|anniversary|valentine\w*|with (my )?(gf|bf|girlfriend|boyfriend|partner|wife|husband))\b/],
     ['family', /\b(family|kids|parents|children|mom|dad)\b/],
 ];
 
@@ -123,7 +124,35 @@ const KIND_WORDS = [
 const FILLER = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'some', 'something', 'anything', 'show', 'shows', 'near', 'any', 'want', 'looking', 'what', 'whats', 'which', 'where',
     'when', 'under', 'below', 'weekend', 'today', 'tonight', 'tomorrow', 'free', 'night', 'week', 'next', 'month', 'friends', 'good', 'best', 'event', 'events', 'find', 'give', 'tell', 'about',
     'there', 'have', 'you', 'can', 'please', 'plan', 'compare', 'more', 'only', 'from', 'are', 'how', 'happening', 'going', 'things', 'thing', 'stuff', 'around', 'city', 'ticket', 'tickets',
+    'time', 'does', 'open', 'gates', 'much', 'many', 'people', 'surprise', 'pick', 'different', 'ones', 'birthday', 'tell', 'details', 'start', 'starts', 'who', 'playing',
     'kuch', 'mein', 'koi', 'hai', 'chahiye', 'wala', 'wali', 'aaj', 'kal', 'kya', 'kahan', 'batao', 'dikhao', 'mere', 'liye', 'aur', 'rupees', 'budget', 'less', 'than', 'cheap', 'cheaper']);
+
+const NUMBERS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, do: 2, teen: 3, char: 4, paanch: 5 };
+const num = (v) => (NUMBERS[v] || Number(v) || null);
+
+/* How many are going: "for 4", "me and 3 friends", "a couple", "solo". Null when it doesn't say. */
+export const readPeople = (text) => {
+    const q = ` ${String(text || '').toLowerCase()} `;
+    const n = '(\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)';
+    const plus = q.match(new RegExp(`\\b(?:me|i|us|mere|main) (?:and|with|\\+|aur) ${n} (?:friends?|people|others|dost|log)`)) || q.match(new RegExp(`\\bwith (?:my )?${n} (?:friends?|dost)`));
+    if (plus) return Math.min(50, num(plus[1]) + 1);
+    const all = q.match(new RegExp(`\\b${n} (?:of us|people|persons|pax|log|tickets|passes|friends|adults)\\b`)) || q.match(new RegExp(`\\b(?:for|group of|party of|table for) ${n}\\b(?! (?:hundred|thousand|k\\b|rupees|rs|bucks|days?|hours?|nights?|pm|am))`));
+    if (all) return Math.min(50, num(all[1]));
+    if (/\b(couple|two of us|date( night)?|with (my )?(gf|bf|girlfriend|boyfriend|partner|wife|husband))\b/.test(q)) return 2;
+    if (/\b(solo|alone|by myself|akele|just me)\b/.test(q)) return 1;
+    return null;
+};
+
+/* What they want to know about one show: 'when', 'gates', 'where', 'who', 'price', 'age', 'about'. */
+const WANTS = [
+    ['gates', /\b(gates?|doors?|entry time|entry start|when (can|do) (i|we) (get in|enter))\b/],
+    ['when', /\b(when|what time|timings?|kab|which day|what day|start(s|ing)? at)\b/],
+    ['where', /\b(where|venue|location|address|kahan|how (do i|to|can i) (get|reach)|directions?)\b/],
+    ['who', /\b(who|line ?up|artists?|playing|performing|opening act|kaun)\b/],
+    ['price', /\b(how much|price|prices|cost|costs|kitna|kitne|ticket price)\b/],
+    ['age', /\b(age|18\+|21\+|minors?|kids allowed|under ?age)\b/],
+    ['about', /\b(tell me (more )?about|details|info|more on|what is|whats)\b/],
+];
 
 export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) => {
     const raw = String(text || '').trim();
@@ -131,7 +160,13 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     const has = (re) => re.test(q);
     const days = readDays(raw, now);
     const city = readCity(raw, cities);
-    const budget = readBudget(raw);
+    const people = readPeople(raw);
+    // "5000 for all four of us" is a budget for everyone: the cards are priced for one.
+    const stated = readBudget(raw);
+    const shared = stated && people > 1 && has(/\b(total|in all|altogether|for (all|everyone|the group)|all of us|sab ka|combined)\b/);
+    const budget = shared ? Math.floor(stated / people) : stated;
+    const time = has(/\b(late night|after midnight|after (10|11|12)|post dinner|all night|raat bhar)\b/) ? 'late' : has(/\b(afternoon|morning|daytime|day time|brunch|matinee|dopahar|before (5|6|sunset))\b/) ? 'day' : has(/\b(evening|shaam|after work|sundown)\b/) ? 'evening' : null;
+    const wants = WANTS.filter(([, re]) => re.test(q)).map(([w]) => w);
     const free = has(/\b(free|muft|no cover|without paying|zero cost)\b/);
     const kinds = KIND_WORDS.filter(([, re]) => re.test(q)).map(([k]) => k);
     const types = typesIn(raw);
@@ -154,7 +189,8 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     return {
         text: raw, about,
         range: days?.range || null, rangeWords: days?.words || null,
-        city, budget, free,
+        city, budget, free, people, time, wants,
+        surprise: has(/\b(surprise me|dealers choice|you (pick|choose|decide)|pick (one|something|anything) for me|anything good|kuch bhi)\b/),
         kinds: kinds.length ? kinds : null, types, moods,
         plan: has(/\b(plan|itinerary|schedule|line up my|map out)\b/),
         compare: has(/\b(compare|versus|vs|or the|which (one|is better)|better one|difference between)\b/),
@@ -167,12 +203,16 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
  * under 1000" is still loud and still under ₹1,000. A new subject starts again.
  */
 export const carryOn = (prev, ask) => {
-    if (!prev || prev.about !== 'find' || ask.about !== 'find') return ask;
+    // "Surprise me" is a new start: it isn't held to the last question's days or budget.
+    if (!prev || prev.about !== 'find' || ask.about !== 'find' || ask.surprise) return ask;
     const short = ask.text.split(/\s+/).length <= 6;
-    const opener = /^(only|just|and|what about|how about|or|but|cheaper|compare|plan|same|more|any other|anything else|aur|sirf|bas)\b/i.test(ask.text);
+    const opener = /^(only|just|and|what about|how about|or|but|cheaper|closer|nearer|compare|plan|same|more|something (different|else)|show me more|other options|any other|anything else|aur|sirf|bas)\b/i.test(ask.text);
     if (!opener && !(short && !ask.kinds && !ask.types.length && !ask.moods.length && ask.words.length <= 1)) return ask;
     return {
         ...ask, follow: true,
+        // "Something different": not what was already shown.
+        fresh: /\b(something (different|else)|anything else|other options|more options|different ones|kuch aur|show me more|any other)\b/i.test(ask.text),
+        people: ask.people ?? prev.people, time: ask.time || prev.time,
         range: ask.range || prev.range, rangeWords: ask.rangeWords || prev.rangeWords,
         city: ask.city || prev.city, budget: ask.budget ?? prev.budget, free: ask.free || prev.free,
         kinds: ask.kinds || prev.kinds, types: ask.types.length ? ask.types : prev.types, moods: ask.moods.length ? ask.moods : prev.moods,

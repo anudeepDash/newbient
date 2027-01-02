@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { carryOn, readAsk, readBudget, readCity, readDays } from '../src/app/ask/readAsk.js';
+import { carryOn, readAsk, readBudget, readCity, readDays, readPeople } from '../src/app/ask/readAsk.js';
 import { shortlist, toAskItem } from '../src/app/ask/shortlist.js';
-import { completeAnswer, earlierOf, localAnswer, planOf, versusOf } from '../src/app/ask/localAnswer.js';
+import { completeAnswer, detailText, earlierOf, localAnswer, planOf, versusOf } from '../src/app/ask/localAnswer.js';
+import { icsOf } from '../src/app/ask/askCalendar.js';
+import { packTurns, unpackTurns } from '../src/app/ask/askStore.js';
 import { t } from '../src/i18n/index.js';
 
 // Saturday 2 January 2027, mid-afternoon.
@@ -98,6 +100,111 @@ describe('Ask Newbi: reading money, city and what it is about', () => {
         expect(next).toMatchObject({ follow: true, budget: 1000, moods: ['loud'], rangeWords: 'on Saturday' });
         // A new subject starts again.
         expect(carryOn(first, read('any campaigns for me in pune')).follow).toBeUndefined();
+    });
+});
+
+describe('Ask Newbi: who is going, when in the day, and questions about one show', () => {
+    it('counts the people, however it is said', () => {
+        expect(readPeople('something for 4 this saturday')).toBe(4);
+        expect(readPeople('me and 3 friends want comedy')).toBe(4);
+        expect(readPeople('six of us, loud')).toBe(6);
+        expect(readPeople('a date night idea')).toBe(2);
+        expect(readPeople('going solo tonight')).toBe(1);
+        expect(readPeople('shows for 500 rupees')).toBeNull();
+        expect(readPeople('what is on')).toBeNull();
+    });
+    it('splits a budget that is for everyone', () => {
+        expect(read('4 of us, 4000 total, saturday')).toMatchObject({ people: 4, budget: 1000 });
+        expect(read('4 of us under 1000')).toMatchObject({ people: 4, budget: 1000 });
+    });
+    it('reads an occasion as a mood, and the part of the day', () => {
+        expect(read('my birthday is on saturday').moods).toContain('dance');
+        expect(read('team outing next week').moods).toContain('funny');
+        expect(read('something late night').time).toBe('late');
+        expect(read('an afternoon thing on sunday').time).toBe('day');
+    });
+    it('answers a question about a named show from its listing, and says what the listing doesn’t', () => {
+        const big = { ...THINGS[4], gates: '12:00 PM', lineup: ['Olivia Dean', 'Limp Bizkit'], priceTo: 15999, venue: 'Mahalaxmi Race Course' };
+        const things = [...THINGS.filter(x => x.key !== 'listing:big'), big];
+        const ask = read('what time do gates open for lollapalooza');
+        const a = localAnswer(t, { ask, short: shortlist(things, ask, { city: 'Mumbai', now: NOW }) });
+        expect(a).toMatchObject({ layout: 'detail', lead: 'About', word: 'Lollapalooza India 2027' });
+        expect(a.cards.map(c => c.thing.key)).toEqual(['listing:big']);
+        expect(a.text).toContain('Gates open at 12:00 PM.');
+        expect(detailText(t, big, ['who', 'price'])).toBe('On the bill: Olivia Dean, Limp Bizkit. Tickets run from ₹5,999 to ₹15,999.');
+        expect(detailText(t, THINGS[0], ['gates', 'age'])).toBe('The listing doesn’t say when gates open. The listing doesn’t give an age limit.');
+    });
+    it('leaves a show that is well under way out of "tonight", unless it was asked for by name', () => {
+        const late = new Date(2027, 0, 2, 19, 0, 0);
+        const tonight = shortlist(THINGS, readAsk('anything on tonight', { now: late }), { city: 'Mumbai', now: late });
+        expect(keys(tonight)).toContain('show:party');
+        expect(keys(tonight)).not.toContain('listing:comedy');
+        const named = shortlist(THINGS, readAsk('azeem banatwalla duos', { now: late }), { city: 'Mumbai', now: late });
+        expect(keys(named)[0]).toBe('listing:comedy');
+    });
+    it('keeps to the part of the day asked for', () => {
+        const got = keys(pick('something this weekend in the afternoon'));
+        expect(got).toContain('listing:comedy');
+        expect(got).not.toContain('show:party');
+    });
+    it('picks one for "surprise me", outside their usual when it can', () => {
+        const ask = read('surprise me');
+        const short = shortlist(THINGS, ask, { city: 'Mumbai', now: NOW, taste: { 'type:Indie': { weight: 5, why: 'picked', top: 3 } } });
+        const a = localAnswer(t, { ask, short });
+        expect(a).toMatchObject({ layout: 'picks', lead: 'Try', word: 'this one' });
+        expect(a.cards).toHaveLength(3);
+        expect(a.cards[0].thing.genre).not.toBe('Indie');
+    });
+    it('starts again for "surprise me", whatever came before', () => {
+        expect(carryOn(read('comedy on saturday under 500'), read('surprise me')).follow).toBeUndefined();
+    });
+    it('shows something else for "something different"', () => {
+        const first = read('comedy this weekend');
+        const next = carryOn(first, read('something different'));
+        expect(next).toMatchObject({ follow: true, fresh: true, types: ['Comedy'] });
+        const got = keys(shortlist(THINGS, next, { city: 'Mumbai', now: NOW, shown: ['listing:comedy'], hide: ['listing:comedy'] }));
+        expect(got).toEqual(['listing:free']);
+    });
+    it('writes a plan as a calendar file, in India’s time', () => {
+        const ics = icsOf([THINGS[0], { ...THINGS[6], timeLabel: null }], { now: new Date('2027-01-02T10:00:00Z') });
+        expect(ics).toContain('BEGIN:VCALENDAR');
+        expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+        expect(ics).toContain('DTSTART;TZID=Asia/Kolkata:20270103T200000');
+        expect(ics).toContain('DTEND;TZID=Asia/Kolkata:20270103T230000');
+        expect(ics).toContain('SUMMARY:aswekeepsearching live');
+        // No start time: an all-day entry.
+        expect(ics).toContain('DTSTART;VALUE=DATE:20270103');
+        expect(icsOf([{ key: 'x', title: 'No date' }])).toBe('');
+    });
+});
+
+describe('Ask Newbi: picking the chat up again', () => {
+    const ask = read('something loud this weekend');
+    const turns = [
+        { id: 't1', q: 'something loud this weekend', answer: { layout: 'picks', lead: 'Loud', word: 'this weekend', text: 'Two.', by: 'ai', via: 'vercel', next: ['Only Saturday?'], ask, cards: [{ thing: THINGS[1], why: 'A dance floor', me: null }, { thing: THINGS[0], why: '', me: { tag: 'type:Indie', why: 'picked' } }] } },
+        { id: 't2', q: 'compare them', answer: { layout: 'compare', lead: 'Two', word: 'ways', text: '', by: 'app', next: [], ask, cards: [{ thing: THINGS[1], why: '' }, { thing: THINGS[0], why: '' }] } },
+        { id: 't3', q: 'what’s pending', answer: { layout: 'brief', cards: [], next: [], by: 'app', ask: read('what’s pending for me') } },
+        { id: 't4', q: 'still thinking', answer: null },
+    ];
+    it('keeps the words and each card as its key, never the card’s facts', () => {
+        const kept = packTurns(turns);
+        expect(kept).toHaveLength(3);
+        expect(kept[0].answer.cards).toEqual([{ key: 'show:party', why: 'A dance floor', me: null }, { key: 'listing:rock', why: '', me: { tag: 'type:Indie', why: 'picked' } }]);
+        const text = JSON.stringify(kept);
+        expect(text).not.toContain('antiSOCIAL');
+        expect(JSON.parse(text)[0].answer.ask.range).toEqual(ask.range.map(d => d.toISOString()));
+    });
+    it('comes back from what is listed now, without the shows that have gone', () => {
+        const kept = JSON.parse(JSON.stringify(packTurns(turns)));
+        const back = unpackTurns(kept, THINGS.filter(x => x.key !== 'listing:rock'));
+        expect(back.map(x => x.q)).toEqual(['something loud this weekend', 'compare them', 'what’s pending']);
+        expect(back[0].answer.cards.map(c => c.thing.title)).toEqual(['Back To School 90s Dance Party']);
+        // A comparison with one side gone is shown as a plain pick.
+        expect(back[1].answer.layout).toBe('picks');
+        expect(back[2].answer.layout).toBe('brief');
+        expect(back[0].answer.ask.range[0]).toBeInstanceOf(Date);
+        // With nothing left to show, the turn is dropped.
+        expect(unpackTurns(kept, []).map(x => x.q)).toEqual(['what’s pending']);
     });
 });
 
@@ -221,6 +328,11 @@ describe('Ask Newbi: the AI’s answer, filled in by the app', () => {
     it('drops a key that isn’t on the list, and a layout the cards can’t fill', () => {
         const a = completeAnswer(t, { layout: 'compare', lead: 'Two', word: 'ways', text: 'x', picks: [{ key: 'listing:rock' }, { key: 'listing:nope' }] }, { ask, short });
         expect(a.layout).toBe('picks');
+        expect(a.cards).toHaveLength(1);
+    });
+    it('shows one show for a question about it, with the AI’s answer', () => {
+        const a = completeAnswer(t, { layout: 'detail', lead: 'About', word: 'the 90s party', text: 'It starts at 9 PM at antiSOCIAL.', picks: [{ key: 'show:party' }, { key: 'listing:rock' }], by: 'vercel' }, { ask, short });
+        expect(a).toMatchObject({ layout: 'detail', by: 'ai', via: 'vercel' });
         expect(a.cards).toHaveLength(1);
     });
     it('is nothing when it chose nothing and said nothing', () => {

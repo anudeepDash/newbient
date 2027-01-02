@@ -52,6 +52,9 @@ export const fromShow = (e, from) => {
         venue: venueName(e) || null,
         city: e.city || null,
         category: e.category || e.performanceType || null,
+        age: e.info?.ageLimit || e.ageLimit || null,
+        gates: /^\d{1,2}:\d{2}$/.test(String(e.doorsOpen || '')) ? clock(e.doorsOpen) : null,
+        mapUrl: /^https:\/\/\S+$/i.test(String(e.locationUrl || '')) ? e.locationUrl : null,
         words: e.genres,
         priceLabel: trip
             ? (sale.state === 'open'
@@ -125,6 +128,12 @@ export const fromListing = (l, from) => ({
     platform: l.platform || null,
     // How many people said they're going.
     goingCount: Number(l.going) || 0,
+    // For Ask Newbi's answers about one show: what its page says.
+    age: l.age || null,
+    gates: isPresent(l.gates) ? clock(l.gates) : null,
+    mapUrl: l.mapUrl || null,
+    priceTo: l.priceTo || null,
+    about: l.description || null,
     campus: l.campus === true || l.student === true,
     studentPrice: l.student === true,
     to: appPath(`/shows/${encodeURIComponent(l.id)}`),

@@ -10,8 +10,8 @@ const remembered = new Map();
 // The server said the AI isn't switched on: not asked again until the app is reopened.
 let off = false;
 
-export async function askServer({ q, items, earlier = [], city = '', roles = [], today }) {
-    const key = JSON.stringify([q.toLowerCase(), city, roles, today, items.map(i => i.key), earlier.map(e => e.q)]);
+export async function askServer({ q, items, earlier = [], city = '', roles = [], today, people = null }) {
+    const key = JSON.stringify([q.toLowerCase(), city, roles, today, people, items.map(i => i.key), earlier.map(e => e.q)]);
     if (remembered.has(key)) return { ok: true, answer: remembered.get(key) };
     if (off) return { ok: false, limit: null };
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -23,15 +23,15 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
         const res = await fetch('/api/ai', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ action: 'ask-newbi', q, items, earlier, city, roles, today }),
+            body: JSON.stringify({ action: 'ask-newbi', q, items, earlier, city, roles, today, people }),
             signal: controller?.signal,
         });
         let data = null;
         try { data = await res.json(); } catch { /* not JSON */ }
         if (res.ok && data?.success && data.answer) {
             if (remembered.size > 40) remembered.clear();
-            remembered.set(key, data.answer);
-            return { ok: true, answer: data.answer };
+            remembered.set(key, { ...data.answer, by: data.by || 'ai' });
+            return { ok: true, answer: { ...data.answer, by: data.by || 'ai' } };
         }
         if (res.status === 404) off = true;
         return { ok: false, limit: res.status === 429 ? data?.limit || 'burst' : null };
@@ -41,3 +41,9 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
         if (timer) clearTimeout(timer);
     }
 }
+
+/* "Spot on" or "Not quite" under an answer: counted on the server by day and by who answered, with nothing about the question or the person. */
+export const sendFeedback = ({ good, by }) => {
+    if (off) return;
+    fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ask-feedback', good: Boolean(good), by }), keepalive: true }).catch(() => {});
+};
