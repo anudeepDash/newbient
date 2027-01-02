@@ -380,8 +380,9 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             <div aria-hidden="true" className="nb-tour-bar absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+1.5rem)] bg-black lg:h-14" style={{ transform: `translate3d(0, ${barTop ? 0 : -110}%, 0)` }} />
             <div aria-hidden="true" className="nb-tour-bar absolute inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+1.5rem)] bg-black lg:h-14" style={{ transform: `translate3d(0, ${barBottom ? 0 : 110}%, 0)` }} />
 
-            {phase !== 'home' && (
-                <button type="button" onClick={end} aria-label="End the tour" className="pointer-events-auto absolute right-2 top-[calc(env(safe-area-inset-top)+0.25rem)] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/25 lg:right-5 lg:top-2"><X size={18} /></button>
+            {/* On the other side when the lit thing is in its corner (the bell, your photo). The closing card has its own way out. */}
+            {!homing && !wrapped && (
+                <button type="button" onClick={end} aria-label="End the tour" className={cn('pointer-events-auto absolute top-[calc(env(safe-area-inset-top)+0.25rem)] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/25 lg:top-2', lit && hole.y < 70 && hole.x + hole.w > vw - 76 ? 'left-2 lg:left-5' : 'right-2 lg:right-5')}><X size={18} /></button>
             )}
 
             {/* The opening card. */}
