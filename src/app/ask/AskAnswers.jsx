@@ -568,7 +568,7 @@ const Follow = ({ answer, data, onAsk }) => {
     return (
         <>
             <Title lead={t('I’ll tell you when')} word={target.name} after={target.kind === 'venue' ? ` ${t('lists a show')}` : ` ${t('announces')}`}
-                text={now.length ? t('You’ll get a notification the day a new show is listed. Here’s what is on already.') : t('Nothing of theirs is listed right now. You’ll get a notification the day one is.')} />
+                text={now.length ? t('You’ll get a notification the day a new show is listed. Here’s what is on already.') : t('We haven’t listed a show of theirs on Newbi yet. You’ll get a notification the day we do.')} />
             <div className="flex shrink-0"><FollowChip kind={target.kind} name={target.name} big /></div>
             {now.length > 0 && <div className="flex shrink-0 flex-col gap-2.5">{now.map(c => <RowCard key={c.thing.key} card={c} who={who} />)}</div>}
             <Chips items={[t('Who do I follow?'), t('What’s on this weekend')]} onPick={onAsk} />
@@ -581,7 +581,8 @@ const Follow = ({ answer, data, onAsk }) => {
 /*
  * From the artists we list (app/artists): the face, our few lines about them, their own
  * Spotify and Instagram, a tap to be told when they announce, and what of theirs is on.
- * With no show listed it says so, plainly.
+ * With none of their shows listed here it says that, and only that: they may well be playing
+ * somewhere we haven't listed (owner, 2 Jan 2027), so it never says they have no shows.
  */
 const LINK = 'flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-bold transition-transform active:scale-[0.97]';
 const Artist = ({ answer, data, onAsk }) => {
@@ -611,7 +612,7 @@ const Artist = ({ answer, data, onAsk }) => {
             {name && <div className="flex shrink-0"><FollowChip kind="artist" name={name} big /></div>}
             {shows.length > 0
                 ? <div className="flex shrink-0 flex-col gap-2.5">{shows.map(c => <RowCard key={c.thing.key} card={c} who={who} />)}</div>
-                : <p className={cn('shrink-0 text-[14px] leading-5', SUB)}>{t('No show of theirs is listed right now. Follow them and you’ll get a notification the day one is.')}</p>}
+                : <p className={cn('shrink-0 text-[14px] leading-5', SUB)}>{t('We haven’t listed a show of theirs on Newbi yet. They may still be playing somewhere. Follow them and you’ll get a notification the day we list one.')}</p>}
             <Chips items={[more, t('Who do I follow?')]} onPick={onAsk} />
         </>
     );

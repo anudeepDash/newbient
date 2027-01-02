@@ -69,7 +69,7 @@ People don't find these on their own, so the chat is where they meet them
 - **Asking after a person** ("who is Seedhe Maut", "prateek kuhad", "is AP Dhillon playing"):
   answered on the phone from the artists we list (`askArtist.js`, `src/app/artists`): our
   few lines about them, their Spotify and Instagram, a follow, and the shows of theirs that
-  are listed, or a plain "none right now". Nothing is sent to an AI.
+  are listed, or that we haven't listed one yet (never that they have no shows). Nothing is sent to an AI.
 - **Everything else:** the AI is also told what we wrote about the acts on the list and any
   the person named (`ARTISTS` in the prompt, from `saved_artists`), so "something like
   Prateek Kuhad" or "chill indie" can be matched. It can speak of an artist, never pick one.

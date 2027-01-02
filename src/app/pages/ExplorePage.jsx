@@ -353,7 +353,7 @@ const ExplorePage = () => {
                     {query.trim() && !aiNow && <p className="flex items-center gap-1.5 text-[13px] text-gray-600 dark:text-zinc-400"><Sparkles size={13} className="icon-first-line text-emerald-600 dark:text-neon-green" />{askOn ? t('Press enter to ask Newbi.') : t('Press enter and Newbi will pick the best matches.')}</p>}
                     {/* Someone looking for a person finds them here, with or without a show listed. */}
                     <ArtistStrip title={t('Artists')} artists={typedArtists} whyByKey={{}} from={location} />
-                    {typedArtists.length > 0 && !results.length ? <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('No shows listed for them right now. Tap an artist for their music and Instagram.')}</p> : results.length
+                    {typedArtists.length > 0 && !results.length ? <p className="text-[14px] text-gray-600 dark:text-zinc-400">{t('We haven’t listed a show of theirs yet. Tap an artist for their music and Instagram.')}</p> : results.length
                         ? (
                             <FullList
                                 key={[kind, dateKey, pick?.key, genre, cityOn].join('|')}
