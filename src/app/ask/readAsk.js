@@ -1,5 +1,5 @@
-import { ALL_CITIES, cityLabelOf } from '../../lib/cityGeo';
-import { typesIn } from '../../lib/showListings';
+import { ALL_CITIES, cityLabelOf } from '../../lib/cityGeo.js';
+import { typesIn } from '../../lib/showListings.js';
 
 /*
  * What a question to Ask Newbi is asking for, read on the phone before anything is

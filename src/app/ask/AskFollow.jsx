@@ -6,6 +6,7 @@ import { useStore as useLegacyStore } from '../../lib/store.js';
 import { useAuthGate, useResumeIntent } from '../auth/AuthGate';
 import { useT } from '../../i18n';
 import { FILL, SUB } from './askLook';
+import { countAsk } from './askApi';
 import { followKeyOf, isFollowing, setFollow, useFollows } from './useFollows';
 
 /*
@@ -24,6 +25,7 @@ export const FollowChip = ({ kind, name, big = false }) => {
     const key = followKeyOf(kind, name);
     const change = async (next) => {
         const r = await setFollow(kind, name, next);
+        if (r.ok && next) countAsk('tap-follow');
         if (!r.ok) toast(r.error, 'error');
         else if (next) toast(kind === 'venue' ? t('Done. I’ll tell you when {name} lists a new show.', { name }) : t('Done. I’ll tell you when {name} announces.', { name }));
     };

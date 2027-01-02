@@ -20,6 +20,7 @@ import { runWaitlists } from './_lib/waitlistSweep.js';
 import { runTripSweeps } from './_lib/trips.js';
 import { closePastShows, runShowChecks, runShowReminders } from './_lib/showListings.js';
 import { runFollowAlerts } from './_lib/showFollows.js';
+import { clearOldAsks } from './_lib/askReport.js';
 import { ringTeam, runCampusCleanup } from './_lib/campus.js';
 import { runCampusNews } from './_lib/campusNews.js';
 import { runCampaignFeedback, runPendingEmails as runFeedbackEmails } from './_lib/campaignFeedback.js';
@@ -166,6 +167,8 @@ const runWorker = async (req, { budgetMs = 48000, depth = 0, cron = false } = {}
     if (sweeps) await runShowReminders(getDb(), { deadline: Date.now() + 8000 }).catch(e => console.error('[MAIL] show reminders failed:', e.message));
     // A new show by an artist or at a venue someone follows: they are told, once (daytime only, a few times a day).
     if (sweeps) await runFollowAlerts(getDb(), { deadline: Date.now() + 8000 }).catch(e => console.error('[MAIL] follow alerts failed:', e.message));
+    // Questions asked in Ask Newbi are kept 90 days for the team's report.
+    if (sweeps) await clearOldAsks(getDb()).catch(e => console.error('[MAIL] old questions not cleared:', e.message));
     // Shows sold elsewhere: ones whose date has passed come off.
     if (sweeps) await closePastShows(getDb()).catch(e => console.error('[MAIL] past shows failed:', e.message));
     // Shows sold elsewhere: is each ticket page still there, and does it still say the same?

@@ -60,6 +60,7 @@ const EventScanner = lazy(() => import('./pages/Admin/EventScanner'));
 const TicketingManagement = lazy(() => import('./pages/Admin/TicketingManagement'));
 const TicketResale = lazy(() => import('./pages/Admin/TicketResale'));
 const ShowListings = lazy(() => import('./pages/Admin/ShowListings'));
+const AskNewbiReport = lazy(() => import('./pages/Admin/AskNewbiReport'));
 const CampusManager = lazy(() => import('./pages/Admin/CampusManager'));
 const GhumiAdmin = lazy(() => import('./pages/Admin/GhumiAdmin'));
 const GuestlistManager = lazy(() => import('./pages/Admin/GuestlistManager'));
@@ -343,6 +344,7 @@ function AppContent() {
       <Route path="admin/ticketing" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketingManagement /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/ghumi" element={<AdminGuard><GhumiAdmin /></AdminGuard>} />
       <Route path="admin/shows" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><ShowListings /></MaintenanceGuard></AdminGuard>} />
+      <Route path="admin/ask-newbi" element={<AdminGuard><AskNewbiReport /></AdminGuard>} />
       <Route path="admin/campus/*" element={<AdminGuard><CampusManager /></AdminGuard>} />
       <Route path="admin/ticket-resale" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketResale /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/documents" element={<Navigate to="/admin" replace />} />

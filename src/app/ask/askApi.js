@@ -3,14 +3,15 @@ import { auth } from '../../lib/firebase';
 /*
  * Asks the server for Newbi's answer (api/_lib/askNewbi.js). It only chooses from
  * `items` and says why; the app fills in the rest (./localAnswer completeAnswer).
- * → { ok: true, answer } | { ok: false, limit: 'day' | 'burst' | null }
+ * found: how many things on the list answered it as asked, for the team's report.
+ * → { ok: true, answer } | { ok: false, limit: 'day' | 'burst' | 'paused' | null }
  * Never throws: when there's no answer the app gives its own.
  */
 const remembered = new Map();
 // The server said the AI isn't switched on: not asked again until the app is reopened.
 let off = false;
 
-export async function askServer({ q, items, earlier = [], city = '', roles = [], today, people = null }) {
+export async function askServer({ q, items, earlier = [], city = '', roles = [], today, people = null, found = null }) {
     const key = JSON.stringify([q.toLowerCase(), city, roles, today, people, items.map(i => i.key), earlier.map(e => e.q)]);
     if (remembered.has(key)) return { ok: true, answer: remembered.get(key) };
     if (off) return { ok: false, limit: null };
@@ -23,7 +24,7 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
         const res = await fetch('/api/ai', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ action: 'ask-newbi', q, items, earlier, city, roles, today, people }),
+            body: JSON.stringify({ action: 'ask-newbi', q, items, earlier, city, roles, today, people, found }),
             signal: controller?.signal,
         });
         let data = null;
@@ -46,4 +47,10 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
 export const sendFeedback = ({ good, by }) => {
     if (off) return;
     fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ask-feedback', good: Boolean(good), by }), keepalive: true }).catch(() => {});
+};
+
+/* Something the phone answered by itself ('brief'), or a tap on an answer ('open', 'book'): counted, never what it was about (api/_lib/askReport.js COUNTED). */
+export const countAsk = (what) => {
+    if (off) return;
+    fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ask-count', what }), keepalive: true }).catch(() => {});
 };
