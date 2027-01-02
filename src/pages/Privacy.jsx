@@ -45,6 +45,7 @@ const sections = [
                 <H3>Tickets, passes and guestlists</H3>
                 <UL items={[
                     'Your name, email and phone number, what you booked, the amount, any coupon, and the Razorpay payment reference for your payment.',
+                    'When you pay us on a payment page or a payment link our team sent you (for example, for resale tickets): your email and phone number, your name if the page asks for it, what it was for, the amount, how you paid (such as UPI or card), when, and the Razorpay payment reference. On a payment link you type your email and phone number on Razorpay’s page, and Razorpay passes them to us. We use them to send your payment confirmation and to hand over what you paid for.',
                     'Your passes and their QR codes, and for some lists the task you submit (a link, a file or a short answer) and how many guests you bring.',
                     'A booking you didn’t finish: if you’re signed in and get as far as the price, or open the payment window, and stop there, we keep which tickets you picked so we can remind you once on WhatsApp. It’s deleted as soon as you book, and after 30 days if you don’t. We don’t keep it from a browser that sends Global Privacy Control.',
                 ]} />
@@ -192,7 +193,7 @@ const sections = [
                     ['Meta', 'WhatsApp messages and codes (WhatsApp Business Platform) and Instagram connection and lookups.'],
                     ['Google Workspace', 'Sending and receiving our email, and the spreadsheets our team exports to Google Sheets to work on.'],
                     ['Cloudinary', 'Storing images and files you upload, such as profile photos, post screenshots and payment screenshots.'],
-                    ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details; we receive only whether it was paid and its payment reference.'],
+                    ['Razorpay', 'All payments for tickets and invoices, by UPI, card or netbanking. Razorpay handles your payment details. We receive whether it was paid, the amount, how you paid (such as UPI or card) and the payment reference and, for payment pages and links, your email and phone number.'],
                     ['Apify and RapidAPI', 'Backup lookups of public Instagram profiles by handle.'],
                     ['Google Gemini and OpenRouter', 'AI tools our team uses to write content, and the smart search in Explore: what you type or say there is sent with the public listings so the AI can pick shows. Your name, contact details and account data aren’t sent to them.'],
                     ['Vercel AI Gateway, Cloudflare Workers AI, Google Gemini and OpenRouter', 'Ask Newbi, the chat in the app. What you type or say to it is sent to one of these AI services, in that order, with: the public listings it can choose from (shows, trips, open campaigns and Campus tasks), your city, today’s date, whether you are a creator or a student, and a number from 1 to 3 on each listing for how well it suits you. That number is worked out on your device. Your name, contact details, passes, tasks, payouts and what you’ve opened are never sent. Questions about your own things are answered on your device and sent to no one. The first two services don’t use your questions to train AI. The last two are free tiers that we only use when the first two are busy, and they may use what is sent to improve their services, so don’t type personal details into the chat. Your chat isn’t saved to your account or on our servers. The last few questions and answers are kept on your device for up to a week so you can pick the chat up again, and “Start a new chat” clears them. If you tap “Spot on” or “Not quite” under an answer, we count the tap by day, with nothing about you or your question. If you follow an artist or a venue from the chat, that is kept with your account so we can notify you when a new show of theirs is listed; unfollow to remove it. The kinds of show you tap as ones you like are kept with your account, or on your device if you’re signed out. To keep the chat from being overused we keep a daily count against your account, or against a scrambled form of your IP address if you’re signed out, for up to two days.'],
@@ -213,8 +214,9 @@ const sections = [
         body: (
             <P>
                 Everything you pay us, for tickets and invoices, is paid in Razorpay’s checkout by UPI, card or netbanking. We never
-                see your bank or card details, only whether the payment went through and its Razorpay reference. Razorpay’s terms and
-                privacy policy apply to the payment. Creator payouts are sent by UPI or bank transfer to the UPI ID or bank account you give us. We never ask for your UPI PIN, a password or an OTP.
+                get your card number, CVV, UPI PIN or netbanking password, and we don’t save card or bank details from a payment. We keep the amount and the Razorpay
+                reference and, if you paid on a payment page or link our team sent you, also your email, phone number and how you
+                paid. Razorpay’s terms and privacy policy apply to the payment. Creator payouts are sent by UPI or bank transfer to the UPI ID or bank account you give us. We never ask for your UPI PIN, a password or an OTP.
             </P>
         ),
     },
