@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
 import { format } from 'date-fns';
@@ -33,12 +33,9 @@ import { hasCreatorGender } from '../../lib/creator/options';
 import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnNote from '../home/LearnNote';
-import { useTour } from '../../tour/store';
+import CampusBanner from '../campus/CampusBanner';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
-import { useCampusOn } from '../campus/launch';
-import PathCards from '../paths/PathCards';
-import { markPathsSeen, usePaths } from '../paths/paths';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
@@ -50,9 +47,6 @@ import { cn, getCampaignSpotsInfo } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { creatorCity, matchesCollege, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
 import { useOutreachMine } from '../creator/home/useOutreachMine';
-
-// The welcome film is for a first visit only, so its pictures never load for anyone else.
-const Welcome = lazy(() => import('../paths/Welcome'));
 
 /*
  * Home is about you. Top to bottom:
@@ -154,15 +148,6 @@ const HomePage = () => {
 
     // ── What leads ──
     const isStudent = useCapability('campus');
-    // The first visit plays the welcome film, which ends on "what's you?". A creator or a
-    // student already knows Newbi: no film. Decided once we know who they are, so it never flashes.
-    const paths = usePaths();
-    const campusOn = useCampusOn();
-    const known = useAppStore(s => s.authReady && (!s.authUser || (s.profileLoaded && s.creatorLoaded)));
-    // Never over a tour: someone sent a tour's link sees that, not the film (guide/AppTour.jsx).
-    const touring = Boolean(useTour());
-    const firstVisit = known && !touring && !paths.seen && !isCreator && !isStudent;
-    useEffect(() => { if (known && !paths.seen && (isCreator || isStudent)) markPathsSeen(); }, [known, paths.seen, isCreator, isStudent]);
     const { home: campusHome, error: campusError } = useCampusHome();
     const campusBrands = useCampusBrands();
     const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);
@@ -227,8 +212,6 @@ const HomePage = () => {
             {/* Signed in but missing a verified phone, an email or a name: one banner, after sign-in. */}
             <AccountBanner />
 
-            {firstVisit && <Suspense fallback={null}><Welcome campus={campusOn} /></Suspense>}
-
             {authUser ? (
                 // Hello for the hour and a line for the day, then anything coming up. Streak and points are in the top bar.
                 <div>
@@ -256,10 +239,11 @@ const HomePage = () => {
             )}
 
             {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
-            {/* data-tour: what the live tour points at (src/tour/tours/app.js). */}
-            <div data-tour="home-lead" className="empty:hidden">{lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}</div>
+            {lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}
             <YourMove moves={moves} onCity={() => setCompleteOpen(true)} />
-            <div data-tour="home-week" className="empty:hidden"><WeekStrip days={days} city={near.city} loading={!settled} /></div>
+            <WeekStrip days={days} city={near.city} loading={!settled} />
+
+            {!authUser && <JoinPaths />}
 
             {(otherTickets.length > 0 || otherCampaigns.length > 0) && (
                 <div className={cn('grid grid-cols-1 gap-8 lg:items-start lg:gap-6', both && 'lg:grid-cols-2')}>
@@ -268,12 +252,13 @@ const HomePage = () => {
                 </div>
             )}
 
+            <CampusBanner />
             {campusHome && <HomeCampus home={campusHome} items={items} city={near.city} />}
 
             {isCreator && campaignsSection}
 
             {settled && cards(t('Featured'), featuredRow, appPath('/explore'))}
-            <div data-tour="home-foryou" className="space-y-2 empty:hidden">
+            <div className="space-y-2 empty:hidden">
                 <ForYou title={forYouTitle} ranked={settled ? forYou : []} loaded={settled} invite={Boolean(authUser && picks && !picks.types?.length)} />
                 {authUser && <LearnNote><WeekendCard city={near.city} /></LearnNote>}
             </div>
@@ -295,12 +280,9 @@ const HomePage = () => {
                 </section>
             )}
 
-            {/* Open campaigns are for creators, and for someone who said "I'm a creator". */}
-            {!isCreator && paths.picked.creator && campaignsSection}
+            {!isCreator && campaignsSection}
 
-            {/* Under the shows: the two other things Newbi does, then the community. */}
-            <PathCards isCreator={isCreator} isStudent={isStudent} campus={campusOn} />
-            <JoinPaths />
+            {authUser && <JoinPaths />}
 
             {genres.length > 0 && (
                 <section className="space-y-3">

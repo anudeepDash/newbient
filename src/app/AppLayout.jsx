@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Bell from '../icons/bell';
@@ -11,7 +11,6 @@ import { useTheme } from '../hooks/useTheme';
 import { useSafariChrome } from '../hooks/useSafariChrome';
 import { useAppStore, useAppSession, hasCapability } from '../lib/store/appStore';
 import { visibleTabs, moduleForPath, warmPages } from './modules';
-import { pathForPage, pickPath, shownTabs, usePaths } from './paths/paths';
 import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
@@ -30,13 +29,6 @@ import AskButton from './ask/AskButton';
 import { useAskOn } from './ask/askOn';
 import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
-import { useTour, useTourOffer } from '../tour/store';
-import { useTabGuide } from './guide/useTabGuide';
-
-// The live tour (src/tour): its code and words load only once someone starts one.
-const AppTour = lazy(() => import('./guide/AppTour'));
-// The N. asking whether to show them something: after the welcome film, and on a tab's first visit.
-const TourOffer = lazy(() => import('./guide/TourOffer'));
 
 /*
  * The app shell (app.newbi.live, or /app on localhost).
@@ -100,9 +92,6 @@ const AppLayout = () => {
     const isStaff = isAdminRole(authUser?.role);
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
-    const touring = Boolean(useTour());
-    const offering = Boolean(useTourOffer());
-    useTabGuide({ path, pathname: location.pathname, signedIn: Boolean(authUser), busy: touring });
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.
@@ -152,24 +141,8 @@ const AppLayout = () => {
         pageFadeRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }, [moduleId]);
 
-    // Home, Explore and You for everyone. Creator and Campus are there for a creator, a verified
-    // student, someone who picked them (paths.js), and while you're on one of their pages.
-    const { picked, seen: welcomed } = usePaths();
+    const tabs = useMemo(() => visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), [isCreator, isCampus]);
     const activeModule = moduleForPath(path);
-    const activeId = activeModule?.id;
-    const tabs = useMemo(
-        () => shownTabs(visibleTabs(c => ({ creator: isCreator, campus: isCampus })[c] || false), picked, activeId),
-        [isCreator, isCampus, picked, activeId],
-    );
-    // Someone who starts applying or verifying keeps that tab from then on.
-    useEffect(() => { const id = pathForPage(path); if (id) pickPath(id); }, [path]);
-    // A tab that joins the bar after the first draw pops in (nb-tab-in); the ones it opened with don't.
-    const knownTabs = useRef(null);
-    if (knownTabs.current === null) knownTabs.current = new Set(tabs.map(({ module }) => module.id));
-    useEffect(() => {
-        const timer = setTimeout(() => { knownTabs.current = new Set(tabs.map(({ module }) => module.id)); }, 1600);
-        return () => clearTimeout(timer);
-    }, [tabs]);
     const onTabPage = canPlayOn(path, tabs.map(({ module }) => module.path));
     // A campaign (and its brief), guestlist, giveaway, form, show (ticket), feedback, payout details or event payment page has its own bottom bar; the tab pill steps aside there on phones.
     const ownBottomBar = /^\/(c|community\/g|community\/giveaways|forms|tickets|shows|s|f|pay|pay\/c|pay\/t)\/[^/]+\/?$/.test(path) || /^\/c\/[^/]+\/brief\/?$/.test(path);
@@ -196,11 +169,9 @@ const AppLayout = () => {
                                 <Link
                                     key={module.id}
                                     to={appPath(module.path)}
-                                    data-tab={module.id}
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
                                         'relative flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-bold transition-colors',
-                                        !knownTabs.current.has(module.id) && 'nb-tab-in-wide',
                                         active ? 'text-gray-900 dark:text-white' : 'text-gray-600 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white'
                                     )}
                                 >
@@ -274,12 +245,10 @@ const AppLayout = () => {
                             <Link
                                 key={module.id}
                                 to={appPath(module.path)}
-                                data-tab={module.id}
                                 aria-current={active ? 'page' : undefined}
                                 aria-label={active ? undefined : t(label)}
                                 className={cn(
                                     'relative flex h-12 items-center justify-center rounded-full transition-[padding,color] duration-300',
-                                    !knownTabs.current.has(module.id) && 'nb-tab-in',
                                     // Under 360px the five tabs plus a label don't fit, so the active tab is icon-only there too.
                                     active ? cn('gap-2 pl-4 pr-5 text-gray-900 dark:text-white', fits.tab) : 'w-12 text-gray-600 active:scale-95 dark:text-zinc-400'
                                 )}
@@ -311,10 +280,7 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            {/* Not over the welcome film or a tour: or while the N. is asking: the fireworks wait for them. */}
-            <NewYear auto={onTabPage && welcomed && !touring && !offering} />
-            {touring && <Suspense fallback={null}><AppTour /></Suspense>}
-            {offering && <Suspense fallback={null}><TourOffer /></Suspense>}
+            <NewYear auto={onTabPage} />
         </div>
     );
 };

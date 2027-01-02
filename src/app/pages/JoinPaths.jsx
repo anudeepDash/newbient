@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAppStore, useCapability } from '../../lib/store/appStore';
 import { Button } from '../../components/app';
+import { appPath } from '../host';
 import { useAuthGate, useResumeIntent, INTENTS } from '../auth/AuthGate';
+import Zap from '../../icons/zap';
 import Users from '../../icons/users';
 import { cn } from '../../lib/utils';
 import { GLASS } from './parts';
@@ -9,11 +12,13 @@ import JoinCommunitySheet from '../community/JoinCommunitySheet';
 import { useT } from '../../i18n';
 
 /*
- * The way into the community on Home (guestlists, gigs, giveaways), until you've
- * joined: a light row in a glass panel (icon, one line, one button). Creator and
- * Campus have their own two cards just above it (paths/PathCards).
+ * The ways into the app on Home: become a creator (campaigns) and join the
+ * community (guestlists, gigs, giveaways), each until you've done it. Light
+ * rows in one glass panel (icon, one line, one button), so Home isn't a stack
+ * of big cards; the hero above is the only big panel.
  *
- * Joining the community opens the short welcome form (JoinCommunitySheet); signed-out
+ * Applying opens the application in place (a sheet over Home). Joining the
+ * community opens the short welcome form (JoinCommunitySheet); signed-out
  * visitors sign in first and the form opens when they come back.
  */
 
@@ -41,8 +46,10 @@ const JoinPaths = () => {
     const t = useT();
     const authUser = useAppStore(s => s.authUser);
     const profileLoaded = useAppStore(s => s.profileLoaded);
+    const isCreator = useCapability('creator');
     const isMember = useCapability('member');
     const { run } = useAuthGate();
+    const location = useLocation();
     const [joinOpen, setJoinOpen] = useState(false);
 
     const join = () => setJoinOpen(true);
@@ -52,6 +59,14 @@ const JoinPaths = () => {
     if (authUser && !profileLoaded) return null;
 
     const tiles = [
+        !isCreator && {
+            key: 'creator',
+            icon: Zap,
+            accent: true,
+            title: 'Become a Newbi creator',
+            text: 'Passes, products and paid work for posting about shows.',
+            action: <Button size="sm" to={appPath('/creator/apply')} state={{ backgroundLocation: location }}>{t('Apply')}</Button>,
+        },
         !isMember && {
             key: 'community',
             icon: Users,

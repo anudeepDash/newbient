@@ -61,7 +61,6 @@ const TicketingManagement = lazy(() => import('./pages/Admin/TicketingManagement
 const TicketResale = lazy(() => import('./pages/Admin/TicketResale'));
 const ShowListings = lazy(() => import('./pages/Admin/ShowListings'));
 const CampusManager = lazy(() => import('./pages/Admin/CampusManager'));
-const AdminGuide = lazy(() => import('./pages/Admin/AdminGuide'));
 const GhumiAdmin = lazy(() => import('./pages/Admin/GhumiAdmin'));
 const GuestlistManager = lazy(() => import('./pages/Admin/GuestlistManager'));
 const CreatorSettingsPage = lazy(() => import('./pages/Admin/CreatorSettingsPage'));
@@ -348,8 +347,6 @@ function AppContent() {
       <Route path="admin/ticket-resale" element={<AdminGuard><MaintenanceGuard featureId="ticketing"><TicketResale /></MaintenanceGuard></AdminGuard>} />
       <Route path="admin/documents" element={<Navigate to="/admin" replace />} />
       <Route path="admin/system-command" element={<AdminGuard><DevSettings /></AdminGuard>} />
-      <Route path="admin/guide" element={<AdminGuard><AdminGuide /></AdminGuard>} />
-      <Route path="admin/guide/:tour" element={<AdminGuard><AdminGuide /></AdminGuard>} />
       <Route path="admin/settings" element={<Navigate to="/admin/system-command" replace />} />
       <Route path="admin/dev-settings" element={<Navigate to="/admin/system-command" replace />} />
     </Route>

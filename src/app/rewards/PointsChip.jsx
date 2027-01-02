@@ -27,7 +27,6 @@ const PointsChip = ({ className, note = false }) => {
             ref={button}
             type="button"
             onClick={openPoints}
-            data-tour="streak"
             aria-label={s.claimedToday ? words : `${words}. ${t('Today isn’t claimed yet')}`}
             className={cn('flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-2 font-heading text-[16px] font-bold tabular-nums text-gray-900 transition-colors hover:bg-black/[0.04] active:bg-black/5 dark:text-white dark:hover:bg-white/[0.06] dark:active:bg-white/10', className)}
         >

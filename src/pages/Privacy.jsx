@@ -301,7 +301,6 @@ const sections = [
                     'Keeping you signed in (Firebase stores this in your browser).',
                     'Your theme choice, shared across newbi.live so the site and the app agree.',
                     'The city you picked on Explore, and when you said “not now” to the weekend note.',
-                    'What you picked on the welcome screen (creator, student or neither), so the app shows the right tabs and doesn’t ask again.',
                     'A small “signed in” hint with your first name and photo, so newbi.live can greet you.',
                     'Your cookie choice itself, if you make one (kept for 6 months).',
                     'A copy of the public list of shows, for a day, so the app opens faster.',

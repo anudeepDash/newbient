@@ -105,7 +105,7 @@ export const PassQr = ({ value, size = 232, className }) => {
         return () => { cancelled = true; };
     }, [value, size]);
     return (
-        <div data-tour="pass-qr" className={cn('mx-auto rounded-3xl bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]', className)} style={{ width: size + 24, height: size + 24 }}>
+        <div className={cn('mx-auto rounded-3xl bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)]', className)} style={{ width: size + 24, height: size + 24 }}>
             {src ? <img src={src} alt={tr('Pass code {code}', { code: value })} width={size} height={size} className="h-full w-full [image-rendering:pixelated]" />
                 : <div className="h-full w-full animate-pulse rounded-2xl bg-black/[0.06]" />}
         </div>
