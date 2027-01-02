@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStableLocation } from '../../hooks/useStableLocation';
-import { format } from 'date-fns';
 import Megaphone from '../../icons/megaphone';
 import Headline from './Headline';
 import ChevronRight from '../../icons/chevron-right';
@@ -45,7 +44,7 @@ import WeekendCard from '../picks/WeekendCard';
 import { hasTaste, rankCampaigns, tasteFrom } from '../../lib/taste';
 import { isNear } from '../../lib/cityGeo';
 import { PageBody } from './PageHeader';
-import { SectionHeader, Rail, CardSkeleton, EmptyState, HeroPanel } from './parts';
+import { SectionHeader, Rail, CardSkeleton, EmptyState } from './parts';
 import { cn, getCampaignSpotsInfo } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { creatorCity, matchesCollege, showsInCity, useMyCampaigns } from '../creator/useCreatorData';
@@ -184,7 +183,6 @@ const HomePage = () => {
     const greet = greetingFor({
         name: firstName,
         city: near.city || profile?.city || '',
-        signedIn: Boolean(authUser),
         // The lead already says it, so the greeting doesn't say it again.
         nextPass: lead?.kind !== 'ticket' && next?.event?.date ? { title: next.event.title || next.campaignTitle, when: new Date(next.event.date) } : null,
         tasks: lead?.kind === 'task' ? 0 : tasksWaiting,
@@ -226,31 +224,23 @@ const HomePage = () => {
 
             {firstVisit && <Suspense fallback={null}><Welcome campus={campusOn} /></Suspense>}
 
-            {authUser ? (
-                // Hello for the hour and a line for the day, then anything coming up. Streak and points are in the top bar.
-                <div>
-                    <Headline quiet before={greet.name ? `${greet.hello}, ${greet.name}.` : `${greet.hello}.`} title={greet.title} word={greet.word} to={appPath('/explore')} />
-                    {greet.note && (
-                        <Link
-                            to={greet.note.about === 'pass' ? appPath(`/p/${next.ref}`) : appPath('/creator/deliverables')}
-                            className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-gray-700 underline-offset-4 hover:underline dark:text-zinc-300 lg:text-[17px]"
-                        >
-                            {greet.note.text}<ChevronRight size={16} className="shrink-0 text-gray-400" />
-                        </Link>
-                    )}
-                </div>
-            ) : (
-                <HeroPanel
-                    eyebrow={format(new Date(), 'EEEE, d MMMM')}
-                    title={<>{greet.hello}<span className="text-emerald-600 dark:text-neon-green">.</span></>}
-                >
-                    <p className="text-[16px] text-gray-700 dark:text-zinc-300 lg:text-[18px]">{greet.line}</p>
-                    <div className="flex flex-wrap gap-3 pt-1">
+            {/* Hello for the hour and a line for the day, then anything coming up, or the way in. Streak and points are in the top bar. */}
+            <div>
+                <Headline quiet before={greet.name ? `${greet.hello}, ${greet.name}.` : `${greet.hello}.`} title={greet.title} word={greet.word} to={appPath('/explore')} />
+                {!authUser ? (
+                    <div className="mt-5 flex flex-wrap gap-3 lg:mt-7">
                         <Button onClick={() => requestSignIn()}>{t('Sign in')}</Button>
                         <Button variant="secondary" to={appPath('/explore')}>{t('Explore')}</Button>
                     </div>
-                </HeroPanel>
-            )}
+                ) : greet.note && (
+                    <Link
+                        to={greet.note.about === 'pass' ? appPath(`/p/${next.ref}`) : appPath('/creator/deliverables')}
+                        className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-gray-700 underline-offset-4 hover:underline dark:text-zinc-300 lg:text-[17px]"
+                    >
+                        {greet.note.text}<ChevronRight size={16} className="shrink-0 text-gray-400" />
+                    </Link>
+                )}
+            </div>
 
             {/* A show leads only once the lists and your picks are in, so it doesn't change under you. */}
             {lead?.kind === 'campus' ? <CampusLead lead={lead.lead} /> : lead && (settled || lead.kind !== 'show') ? <Spotlight lead={lead} near={near.city} /> : !settled && <SpotlightSkeleton />}

@@ -5,7 +5,7 @@
  * Something real (your ticket in the next few days, or work waiting on you) goes under it as
  * `note`, so it never takes the greeting's place.
  *
- *   greetingFor({ name: 'Anudeep', city: 'Bengaluru', nextPass, tasks, signedIn: true })
+ *   greetingFor({ name: 'Anudeep', city: 'Bengaluru', nextPass, tasks })
  *   → { hello: 'Good evening', name: 'Anudeep', title: 'The night’s', word: 'young.',
  *       note: { text: 'Rooftop Sessions is in 5 days', about: 'pass' } }
  */
@@ -58,10 +58,9 @@ const noteFor = (nextPass, tasks, now) => {
     return { text: n === 0 ? t('{show} is today', { show }) : n === 1 ? t('{show} is tomorrow', { show }) : t('{show} is in {n} days', { show, n }), about: 'pass' };
 };
 
-export function greetingFor({ name = '', city = '', nextPass = null, signedIn = false, tasks = 0, now = new Date() } = {}) {
+export function greetingFor({ name = '', city = '', nextPass = null, tasks = 0, now = new Date() } = {}) {
     const part = partOfDay(now.getHours());
     const hello = now.getMonth() === 0 && now.getDate() === 1 ? t('Happy New Year') : t(HELLO[part]);
-    if (!signedIn) return { hello, name: '', line: t('Concerts, campaigns and the community, in one place.') };
 
     // The day's own line most days; every third day one for the hour, or your city.
     const day = dayOfYear(now);

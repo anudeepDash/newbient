@@ -111,20 +111,20 @@ describe('the greeting', () => {
     const now = new Date('2027-01-05T10:00:00');
     const pass = (days) => ({ title: 'Gig', when: new Date(now.getTime() + days * DAY) });
     it('says a ticket for tomorrow first, then tasks, then a ticket later in the week', () => {
-        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(1) }).note).toEqual({ text: 'Gig is tomorrow', about: 'pass' });
-        expect(greetingFor({ signedIn: true, now, tasks: 2, nextPass: pass(4) }).note.text).toBe('2 tasks to send');
-        expect(greetingFor({ signedIn: true, now, nextPass: pass(4) }))
+        expect(greetingFor({ now, tasks: 2, nextPass: pass(1) }).note).toEqual({ text: 'Gig is tomorrow', about: 'pass' });
+        expect(greetingFor({ now, tasks: 2, nextPass: pass(4) }).note.text).toBe('2 tasks to send');
+        expect(greetingFor({ now, nextPass: pass(4) }))
             .toMatchObject({ hello: 'Good morning', note: { text: 'Gig is in 4 days' } });
     });
     it('changes with the day and the hour, stays put within it, and always has something to say', () => {
-        const at = (d, h) => greetingFor({ signedIn: true, city: 'Pune', now: new Date(2027, 1, d, h) });
+        const at = (d, h) => greetingFor({ city: 'Pune', now: new Date(2027, 1, d, h) });
         const said = (d, h) => `${at(d, h).title} ${at(d, h).word}`;
         for (let d = 1; d <= 28; d++) {
             expect(said(d, 9)).toBe(said(d, 11));
             expect(new Set([2, 9, 14, 19].map(h => said(d, h))).size).toBe(4);
             for (const h of [2, 9, 14, 19]) { expect(at(d, h).title && at(d, h).word).toBeTruthy(); expect(said(d, h)).not.toBe(said(d + 1, h)); }
         }
-        expect(greetingFor({ signedIn: true, now: new Date(2027, 0, 1, 9) }).hello).toBe('Happy New Year');
+        expect(greetingFor({ now: new Date(2027, 0, 1, 9) }).hello).toBe('Happy New Year');
     });
 });
 
