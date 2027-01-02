@@ -16,6 +16,7 @@
 @keyframes nb-tour-swell { 0%, 40% { transform: scale(1); } 78% { transform: scale(1.34); } 100% { transform: scale(1); } }
 @keyframes nb-tour-arc { 0% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.15, 0.7, 0.35, 1); } 52% { transform: translate3d(calc(var(--nb-arc) * -0.32), calc(var(--nb-arc) * -1), 0); animation-timing-function: cubic-bezier(0.65, 0, 0.9, 0.55); } 100% { transform: translate3d(0, 0, 0); } }
 @keyframes nb-tour-dock { 0% { transform: scale(1); } 35% { transform: translate3d(0, 6%, 0) scale(1.16, 0.8); } 70% { transform: translate3d(0, -3%, 0) scale(0.94, 1.08); } 100% { transform: scale(1); } }
+@keyframes nb-tour-vanish { 30% { transform: scale(1.14); } to { opacity: 0; transform: scale(0); } }
 @keyframes nb-tour-docked { 0% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-4deg); } 72% { transform: scale(0.97); } 100% { transform: scale(1); } }
 @keyframes nb-tour-wave { from { opacity: 0.95; transform: scale(1); } to { opacity: 0; transform: scale(3.6); } }
 @keyframes nb-tour-thud { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(2); } }
@@ -33,6 +34,8 @@
 .nb-tour-swell { animation: nb-tour-swell 0.43s ease-in-out both; }
 .nb-tour-arc { animation: nb-tour-arc 1.18s both; }
 .nb-tour-dock { animation: nb-tour-dock 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+/* No Ask Newbi button to drop into: it shrinks away where it lands. */
+.nb-tour-vanish { animation: nb-tour-vanish 0.4s ease-in both; }
 /* The real button, awake again with its N. back. */
 html.nb-docked .nb-ask { animation: nb-tour-docked 0.55s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .nb-tour-wave { opacity: 0; animation: nb-tour-wave 0.85s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
@@ -47,6 +50,6 @@ html.nb-touring .nb-ask { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .nb-tour-fade, .nb-tour-bar, .nb-tour-rise, .nb-tour-say, .nb-tour-stamp { animation: none; transition: none; }
   .nb-tour-ring, .nb-tour-ping, .nb-tour-blink, .nb-tour-wave, .nb-tour-thud { animation: none; opacity: 0; }
-  .nb-tour-charge, .nb-tour-gulp, .nb-tour-swell, .nb-tour-dock, html.nb-docked .nb-ask { animation: none; }
+  .nb-tour-charge, .nb-tour-gulp, .nb-tour-swell, .nb-tour-dock, .nb-tour-vanish, html.nb-docked .nb-ask { animation: none; }
   .nb-tour-hop { transition: none; }
 }

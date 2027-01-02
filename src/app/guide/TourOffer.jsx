@@ -37,6 +37,7 @@ const Offer = ({ offer }) => {
     const [from] = useState(pathname);
     const [home, setHome] = useState(homeSpot);
     const [up, setUp] = useState(false);
+    const [leaving, setLeaving] = useState(false);
 
     // Its button steps aside while the N. is out of it (tour.css).
     useLayoutEffect(() => {
@@ -52,7 +53,7 @@ const Offer = ({ offer }) => {
     // They've gone somewhere: that's an answer.
     useEffect(() => { if (pathname !== from) dropOffer(); }, [pathname, from]);
 
-    const no = () => { setUp(false); hushTourNote(); setTimeout(dropOffer, 520); };
+    const no = () => { setUp(false); setLeaving(true); hushTourNote(); setTimeout(dropOffer, 520); };
     useEffect(() => {
         const onKey = (e) => { if (e.key === 'Escape') no(); };
         window.addEventListener('keydown', onKey);
@@ -85,7 +86,7 @@ const Offer = ({ offer }) => {
                 </div>
             )}
             <div aria-hidden="true" className="nb-tour-hop absolute" style={{ left: middle - N / 2, top: home.y + home.size / 2 - N / 2, width: N, height: N, transform: `translate3d(0, ${up ? -LIFT : 0}px, 0)` }}>
-                <Newbi talking={up} />
+                <div className={leaving && !home.button ? 'nb-tour-vanish h-full w-full' : 'h-full w-full'}><Newbi talking={up} /></div>
             </div>
         </div>,
         document.body

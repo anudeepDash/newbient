@@ -463,7 +463,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
             {/* The N. */}
             <Flyer x={nb.x} y={nb.y} fly={fly} arc={homing ? arc : 0}>
                 <div ref={flyerRef} style={{ width: N, height: N, transform: `scale(${nb.scale}) rotate(${turns * 360}deg)`, transition: fly ? `transform ${homing ? HOME_MS : FLY_MS}ms ${EASE}` : 'none' }}>
-                    <div className={cn('h-full w-full', phase === 'launch' ? 'nb-tour-charge' : gathering && !homing ? 'nb-tour-swell' : homing && 'nb-tour-dock')} style={homing ? { animationDelay: `${HOME_MS - 20}ms` } : undefined}>
+                    <div className={cn('h-full w-full', phase === 'launch' ? 'nb-tour-charge' : gathering && !homing ? 'nb-tour-swell' : homing && (home.button ? 'nb-tour-dock' : 'nb-tour-vanish'))} style={homing ? { animationDelay: `${HOME_MS - 20}ms` } : undefined}>
                         <Newbi talking={speaking} landed={arrived && playing ? i : null} />
                     </div>
                 </div>
