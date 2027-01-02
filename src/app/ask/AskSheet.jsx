@@ -8,7 +8,7 @@ import { useAppStore } from '../../lib/store/appStore';
 import { useVoiceSearch } from '../explore/useVoiceSearch';
 import { tagsOf } from '../../lib/taste';
 import { useT } from '../../i18n';
-import { addTurn, clearAsk, closeAsk, forAccount, restoreThread, saveThread, setAnswer, useAsk } from './askStore';
+import { addTurn, clearAsk, closeAsk, forAccount, redoTurn, restoreThread, saveThread, setAnswer, useAsk } from './askStore';
 import { askServer, countAsk, noteAnswered } from './askApi';
 import { OFF_ANSWER, offTopic, topicOf } from '../../lib/askTopics';
 import { aboutShown, appCanAnswer } from './needsAi';
@@ -166,7 +166,7 @@ const Thread = ({ onAsk }) => {
             {turns.map((turn, i) => (
                 <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>
                     <Mine {...who}>{turn.q}</Mine>
-                    {turn.answer ? <Answer q={turn.q} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
+                    {turn.answer ? <Answer onRedo={turn.answer.by === 'app' && !turn.answer.note && !turn.ai ? () => redoTurn(turn.id) : null} answer={turn.answer} data={data} onAsk={onAsk} first={i === 0} last={i === count - 1} /> : <Thinking label={t('Newbi is thinking')} />}
                 </section>
             ))}
             {turns.length > 0 && !pending && (
@@ -191,10 +191,10 @@ const AskSheet = () => {
 
     useEffect(() => { forAccount(uid); }, [uid]);
 
-    const ask = (text, opts) => {
+    const ask = (text) => {
         const q = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
         if (!q || useAsk.getState().turns.some(x => !x.answer)) return;
-        addTurn(q, opts);
+        addTurn(q);
         setValue('');
     };
     const voice = useVoiceSearch({ onFinal: text => ask(text), onPartial: setValue });

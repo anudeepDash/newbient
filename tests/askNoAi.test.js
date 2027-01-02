@@ -43,11 +43,11 @@ const one = (q) => chat(q)[0];
 describe('Ask Newbi without the AI: what the app answers itself', () => {
     it('answers a question it understood every word of', () => {
         const asked = {
-            'something loud this weekend under 1000': ['show:party'],
+            'comedy this weekend under 1000': ['listing:comedy', 'listing:free'],
             'Anything on tonight?': ['show:party', 'listing:comedy'],
             'free entry near me': ['listing:free'],
             'Techno in Mumbai next friday under 500': ['listing:techno'],
-            'kal raat kuch hai kya mumbai mein': ['listing:rock', 'listing:free'],
+            'shows in mumbai tomorrow': ['listing:rock', 'listing:free'],
             'live music tonight': ['show:party'],
             'indie gigs in pune': ['listing:pune'],
             'A trip I can book': ['show:trip'],
@@ -60,7 +60,8 @@ describe('Ask Newbi without the AI: what the app answers itself', () => {
         expect(one('how much is lollapalooza')).toMatchObject({ layout: 'detail', keys: ['listing:big'], text: 'Tickets start at ₹5,999.' });
     });
     it('leaves it to the AI when a word could change the answer', () => {
-        ['not too loud but fun', 'show me everything except comedy', 'something for an introvert', 'rooftop party', 'opera in shillong', 'zakir khan', 'like prateek kuhad but louder',
+        ['something loud this weekend under 1000', 'date night ideas', 'birthday party this weekend', 'something for kids', 'comedy for the office', 'something for me and 4 friends on saturday', 'kal raat kuch hai kya mumbai mein', 'aaj kuch free hai kya',
+            'not too loud but fun', 'show me everything except comedy', 'something for an introvert', 'rooftop party', 'opera in shillong', 'zakir khan', 'like prateek kuhad but louder',
             'mumbai or pune this weekend', 'friday or saturday techno', 'shows after 9 on saturday', 'comedy but not too expensive', 'trip to goa', 'is it 18+', 'what is the capital of france', 'आज क्या है']
             .forEach(q => expect([q, one(q)]).toEqual([q, 'AI']));
     });
@@ -72,6 +73,9 @@ describe('Ask Newbi without the AI: what the app answers itself', () => {
         expect(starts.text).toBe('It’s on Saturday 23 January at 8:00 PM.');
         expect(cost.text).toBe('Tickets start at ₹5,999.');
         expect(chat('comedy this weekend', 'what about next weekend?')[1].head).toBe('Nothing next weekend, but soon');
+    });
+    it('still finds a show whose name has a mood in it', () => {
+        expect(one('back to school 90s dance party').keys).toEqual(['show:party']);
     });
     it('doesn’t pretend to follow on from something only the AI understood', () => {
         expect(chat('something for an introvert', 'only saturday?')).toEqual(['AI', 'AI']);
@@ -85,7 +89,8 @@ describe('Ask Newbi without the AI: what the app answers itself', () => {
         expect(chat('What’s on this month', 'Plan a night out')[1].keys).toEqual(['listing:comedy', 'show:party']);
         expect(one('Plan my weekend').head).toBe('Your weekend sorted');
         expect(one('comedy or techno this month').head).toBe('Comedy or Techno this month');
-        expect(one('cheapest comedy show')).toMatchObject({ keys: ['listing:free', 'listing:comedy'], text: '2 that fit, the cheapest first.' });
+        expect(one('cheapest comedy show')).toMatchObject({ keys: ['listing:free', 'listing:comedy'], text: '2 to pick from, free to ₹799. Cheapest first.' });
+        expect(one('Anything on tonight?').text).toBe('2 to pick from, ₹799 to ₹999. Back To School 90s Dance… is first because you can book it right here.');
         expect(one('any guestlists open?').head).toBe('No guestlists open right now');
         expect(one('shows in bangalore').head).toBe('Not in Bengaluru, but close');
     });

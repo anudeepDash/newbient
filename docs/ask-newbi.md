@@ -16,8 +16,9 @@ them, and gets cards back. Code: `src/app/ask/` (the app) and `api/_lib/askNewbi
 5. **No AI when the app understood the whole question** (`needsAi.js`). "Techno in Mumbai this
    weekend under 1000", "plan my weekend", "compare them", "arijit singh tickets" are answered by
    the app. One word it can't place ("not too loud", "rooftop", another script) and the AI is
-   asked. The server only counts the question. "Not quite" under such an answer offers
-   "Ask the AI instead".
+   asked. Moods, occasions, kids, an open question for a group, and Hinglish always go to the AI:
+   they need judgement, or an answer in the person's language. People never choose between the
+   two. "Not quite" under the app's own answer has the AI answer it again in its place.
 6. Otherwise that list and the question go to the server. The AI answers with which of them, in
    what order, in which layout, and a few words on why. It can only point at things on
    the list, so it can't invent a show, a price or a date.
@@ -55,8 +56,7 @@ People don't find these on their own, so the chat is where they meet them
   `down_app`, ...), never the question: it is how to tell whether a change made answers better.
 - **Picks up where they left off:** the last 8 turns are kept on the device for a week
   (`askStore.js`), and a new city since the last chat is offered first.
-- **Any Indian language:** the AI answers in the language and script it was asked in. Simple
-  Hinglish the app can read ("aaj kuch free hai kya") is answered by the app, in the app's language.
+- **Any Indian language:** the AI answers in the language and script it was asked in.
 
 ## Follows, points, taste and booking
 

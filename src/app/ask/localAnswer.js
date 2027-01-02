@@ -43,8 +43,29 @@ export const factWhy = (t, { thing, match = {} }, ask) => {
     return null;
 };
 
+/*
+ * The line under the headline when several fit: how many, what they cost, and why the first
+ * one is first. Facts only, so it says something about these shows and not just a number.
+ */
+const pickedLine = (t, ask, entries) => {
+    const n = entries.length;
+    const costs = entries.map(({ thing }) => (thing.free ? 0 : Number(thing.price) || null)).filter(c => c !== null);
+    const [low, high] = [Math.min(...costs), Math.max(...costs)];
+    const say = (c) => (c === 0 ? t('free') : rupees(c));
+    const spread = !costs.length ? null : low === high ? (low === 0 ? t('all free') : costs.length === n ? t('{price} each', { price: say(low) }) : null) : t('{low} to {high}', { low: say(low), high: say(high) });
+    const count = spread ? t('{n} to pick from, {spread}.', { n, spread }) : t('{n} to pick from.', { n });
+    const { thing, reason, liked } = entries[0];
+    const name = shortName(thing.title);
+    const because = ask.cheap ? t('Cheapest first.')
+        : reason?.why === 'follows' ? t('{name} is first because you follow them.', { name })
+            : thing.ours ? t('{name} is first because you can book it right here.', { name })
+                : liked >= 2 ? t('{name} is first because it’s your kind of night.', { name })
+                    : thing.featured ? t('{name} is first because our team picked it.', { name }) : '';
+    return [count, because].filter(Boolean).join(' ');
+};
+
 /* The headline and the line under it when the app answers by itself. */
-export const headline = (t, ask, short, count) => {
+export const headline = (t, ask, short, count, entries = []) => {
     const where = ask.city || null;
     const days = ask.rangeWords;
     // "on Saturday", "in March": already carry their own on or in.
@@ -58,7 +79,7 @@ export const headline = (t, ask, short, count) => {
         if (kinds.includes('giveaway')) return { lead: t('No giveaways'), word: t('on right now'), text: t('There’s none to enter at the moment. New ones show up on Home.') };
         return { lead: t('Nothing for'), word: t('that yet'), text: t('I couldn’t find anything listed that fits. Try another day, a bigger budget or a nearby city.') };
     }
-    const n = count === 1 ? t('One that fits.') : ask.cheap ? t('{n} that fit, the cheapest first.', { n: count }) : t('{n} that fit, the best match first.', { n: count });
+    const n = count === 1 ? t('One that fits.') : entries.length > 1 && !kinds.includes('campaign') ? pickedLine(t, ask, entries) : t('{n} that fit, the best match first.', { n: count });
     if (short.relaxed === 'city') return { lead: where ? t('Not in {city},', { city: where }) : t('Not near you,'), word: t('but close'), text: t('Nothing matched there{days}. These are the closest in other cities.', { days: days ? ` ${days}` : '' }) };
     if (short.relaxed === 'days') return { lead: days ? t('Nothing {days},', { days }) : t('Nothing then,'), word: t('but soon'), text: t('Nothing matched on those days. These are the next ones that fit.') };
     if (short.relaxed === 'all') return { lead: t('The closest'), word: t('I found'), text: t('Nothing matched all of that, so here’s what’s on.') };
@@ -232,7 +253,7 @@ export const localAnswer = (t, { ask, short }) => {
         ? { lead: oneNight ? t('Your night') : ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : ask.rangeWords && ask.rangeWords !== 'this weekend' ? ask.rangeWords : t('sorted'), text: t('In the order they happen, with what it adds up to.') }
         : layout === 'compare'
             ? { lead: t('Two to'), word: t('choose from'), text: t('Side by side, so it’s easy to pick.') }
-            : headline(t, ask, short, cards.length);
+            : headline(t, ask, short, cards.length, entries);
     return { layout, ...head, cards, next: nextFor(t, ask, layout, cards.length), by: 'app' };
 };
 

@@ -175,7 +175,8 @@ export const READS = [
     /\b(next|agle|agla|this|is)\s+(weekend|wknd|week|hafte|hafta|month|mahine|mahina)\b/, /\b(day after tomorrow|parso|parson|tomorrow|tmrw|tmw|2moro|kal|tonight|today|aaj|2nite|tonite|right now|abhi|raat|weekend|wknd|next)\b/,
     /\b(couple|two of us|by myself|just me)\b/, /\b(mile|miles) away\b/,
     SURPRISE, PLAN, COMPARE, CHEAP, FREE, MUSIC, ALIKE,
-    ...[...TIMES, ...MOOD_WORDS, ...KIND_WORDS, ...TYPE_WORDS, ...WANTS].map(([, re]) => re),
+    // Not the moods: what suits "chill" or a birthday is a judgement (./needsAi).
+    ...[...TIMES, ...KIND_WORDS, ...TYPE_WORDS, ...WANTS].map(([, re]) => re),
 ];
 export const DAY_WORDS = new Set([...DAYS, ...DAYS.map(d => d.slice(0, 3)), 'tues', 'thur', 'thurs', ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);
 /* How many different days or stretches a question names ("friday or saturday" is two). */

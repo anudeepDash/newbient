@@ -8,6 +8,10 @@ import { DAY_WORDS, FOLLOW_WORDS, READS, readCity } from './readAsk.js';
  * of something on the list, the app has understood all of it and its own pick is the answer
  * (./localAnswer). One word it can't place ("introvert", "not", "rooftop", anything in
  * another script) and the AI is asked, because that word may be what matters most.
+ * People never choose between the two: it happens by itself (owner, 2 Jan 2027: the best
+ * answer, without having to tap for it). So what needs judgement always goes to the AI: a
+ * mood, an occasion, kids, an open question for a group. So does Hinglish, because the AI
+ * answers in the language it was asked in and the app's own lines don't.
  * So the rule is careful: a word is only added to SMALL if leaving it out never changes what
  * the right answer is. Pure, so it can be tested.
  */
@@ -18,7 +22,7 @@ what whats which where when who do does can could would will should shall let le
 ideas idea option options event events gig gigs music concert concerts live on in at for of to with and from by near nearby around close closest city area town out up go going happening coming upcoming soon
 good great best nice cool new more also just only now tonight today night nights day days evening week weekend month ticket tickets pass passes book booking attend watch join enter entry friendly start starts begin
 friends friend people group person free cheap cheapest budget price rupees rs under please pls plz hey hi hello newbi ok okay so if open
-kuch koi hai hain kya kahan kab mein mai main me ka ki ke ko se batao dikhao bata dikha chahiye wala wali wale aur bhi sirf bas mere mera liye mujhe hum hamare yaar bhai bro ho raha rahe rahi jao jana jaana karna karne dekhna dost doston log
+yaar bhai bro
 top two them both one ones`.split(/\s+/).filter(Boolean));
 
 const MONEY = /(under|below|less than|upto|up to|within|max(imum)?|budget( of| is)?|not more than|cheaper than)?\s*(₹|rs\.?|inr)?\s*\d[\d,]*(\.\d+)?\s*(k\b)?\s*(rupees|rs\.?|bucks)?\s*(tak|ke andar|se kam|or less|or under|max|budget|total|in all|altogether|for (all|everyone))?( of us)?/g;
@@ -64,10 +68,14 @@ export const appCanAnswer = (ask, short) => {
     if (ask.these?.length) return ask.these.every(key => short.list.some(e => e.thing.key === key)) && !unread(ask).length ? { ask, short } : null;
     // Following on from something only the AI understood.
     if (ask.deep) return null;
-    // Two days or two moods at once, or a trip to somewhere: what would do instead is a judgement.
-    if (ask.dayCount > 1 || ask.moods.length > 1 || (ask.city && ask.kinds?.includes('trips'))) return null;
+    // Two days at once, or a trip to somewhere: what would do instead is a judgement.
+    if (ask.dayCount > 1 || (ask.city && ask.kinds?.includes('trips'))) return null;
     const own = unread(ask);
     const rest = own.length ? own : ask.carried || [];
+    // "Comedy" is a kind of show. Any other mood, or who it is for, is a judgement, unless the words are a show's whole name.
+    const mood = ask.moods.some(m => !(m === 'funny' && ask.types.includes('Comedy')));
+    const openGroup = ask.people > 1 && !ask.types.length && !ask.kinds && !ask.plan;
+    if ((mood || openGroup) && rest.length < 3) return null;
     const asksAbout = (ask.wants || []).some(w => ['gates', 'where', 'price', 'age'].includes(w));
     if (rest.length) {
         const named = found.filter(e => { const has = wordsOf(e.thing); return rest.every(w => has.has(w)); });
@@ -79,7 +87,5 @@ export const appCanAnswer = (ask, short) => {
     }
     if (asksAbout) return null;
     if (ask.compare && found.length < 2) return null;
-    // A mood is read off the words in a listing. When that finds nothing, the AI may still know better.
-    if (ask.moods.length && !ask.types.length && short.relaxed) return null;
     return { ask: { ...ask, words: [] }, short };
 };
