@@ -69,6 +69,8 @@ export const ADMIN_NAV_GROUPS = [
         icon: House,
         items: [
             { id: 'dashboard', name: 'Dashboard', path: '/admin', icon: LayoutDashboard, exact: true },
+            // What people ask the app's chat. The same roles the server allows (api/ai.js ask-report).
+            { id: 'ask-newbi', name: 'Ask Newbi', path: '/admin/ask-newbi', icon: MessageCircle, roles: CAMPUS_ROLES },
         ],
     },
     {

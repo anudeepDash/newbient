@@ -3,6 +3,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { verifyToken } from './_lib/auth.js';
 import { EXPLORE_AI_ACTIONS, handleExploreSearch } from './_lib/exploreSearch.js';
 import { ASK_ACTIONS, handleAskNewbi } from './_lib/askNewbi.js';
+import { handleAskReport } from './_lib/askReport.js';
+import { staffRoleOf } from './_lib/mailing.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // NEWBI AI BACKEND PROXY v2.0
@@ -269,6 +271,13 @@ export default async function handler(req, res) {
 
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method Not Allowed' });
+    }
+
+    // What people ask Ask Newbi, for the admin's report (api/_lib/askReport.js). The same roles as its page (constants/adminNavigation).
+    if (req.body?.action === 'ask-report') {
+        const db = getFirestore();
+        if (!['founder', 'super_admin', 'developer', 'admin'].includes(await staffRoleOf(decodedToken, db).catch(() => ''))) return res.status(403).json({ success: false, error: 'Only Newbi’s admins can see this.' });
+        return handleAskReport(req, res, { db });
     }
 
     try {

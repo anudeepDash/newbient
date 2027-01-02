@@ -174,6 +174,12 @@ export const detailText = (t, thing, wants = []) => {
 
 const cardOf = (t, entry, ask, why = '') => ({ thing: entry.thing, why: why || factWhy(t, entry, ask) || '', me: entry.reason || null });
 
+/* They typed a name ("zakir khan") and nothing else to go by. */
+const onlyAName = (ask) => ask.words.length > 0 && !ask.types.length && !ask.moods.length && !ask.kinds && !ask.range && !ask.budget && !ask.free && !ask.surprise;
+
+/* How many things answered it as asked, for the team's report: 0 is something people want that Newbi doesn't have. */
+export const foundFor = ({ ask, short }) => (short.relaxed || (onlyAName(ask) && !short.list.slice(0, short.answers).some(e => e.match?.any)) ? 0 : short.strict);
+
 export const localAnswer = (t, { ask, short }) => {
     if (ask.about !== 'find') return { layout: ask.about, lead: '', word: '', text: '', cards: [], next: [], by: 'app' };
     const found = short.list.slice(0, short.answers);
@@ -197,7 +203,7 @@ export const localAnswer = (t, { ask, short }) => {
     if (layout === 'detail') return { layout, lead: t('About'), word: shortName(cards[0].thing.title), text: detailText(t, cards[0].thing, ask.wants), cards, next: [t('Anything like it?'), t('How do squads work?')], by: 'app' };
     if (ask.surprise && cards.length) return { layout, lead: t('Try'), word: t('this one'), text: entries[0].liked ? t('One I think you’d like, and two more if it isn’t the night for it.') : t('Not your usual, which is the point. Two safer ones are next to it.'), cards, next: [t('Something different'), t('Plan a night out')], by: 'app' };
     // They typed a name and nothing on the list carries it: say so, rather than pass other shows off as the answer.
-    const unknown = layout === 'picks' && ask.words.length > 0 && !ask.types.length && !ask.moods.length && !ask.kinds && !ask.range && !ask.budget && !ask.free && cards.length > 0 && !entries.some(e => e.match?.any);
+    const unknown = layout === 'picks' && cards.length > 0 && onlyAName(ask) && !entries.some(e => e.match?.any);
     if (unknown) return { layout, lead: t('Nothing called'), word: ask.words.slice(0, 3).join(' '), text: t('I couldn’t find that on Newbi. Here’s what’s on near you instead.'), cards, next: nextFor(t, ask, layout, cards.length), by: 'app' };
     const head = layout === 'plan'
         ? { lead: ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : (ask.rangeWords || t('sorted')), text: t('In the order they happen, with what it adds up to.') }
@@ -209,7 +215,8 @@ export const localAnswer = (t, { ask, short }) => {
 
 /* The AI's answer with every fact filled in from the short list. Null when nothing it chose is on it. */
 export const completeAnswer = (t, ai, { ask, short }) => {
-    if (!ai || typeof ai !== 'object') return null;
+    // missing: a fair question Newbi has nothing for. The app says so itself, with the nearest it has.
+    if (!ai || typeof ai !== 'object' || ai.missing) return null;
     const byKey = new Map(short.list.map(e => [e.thing.key, e]));
     let cards = (ai.picks || []).map(p => (byKey.has(p.key) ? cardOf(t, byKey.get(p.key), ask, String(p.why || '').trim()) : null)).filter(Boolean);
     let layout = ai.layout || 'picks';
@@ -221,11 +228,12 @@ export const completeAnswer = (t, ai, { ask, short }) => {
     if (layout === 'plan') cards = cards.map((c, i) => ({ ...c, why: String(ai.picks.filter(p => byKey.has(p.key))[i]?.why || '').trim() }));
     if (layout === 'none' && !ai.text) return null;
     const next = (ai.next || []).map(x => String(x).trim()).filter(Boolean).slice(0, 2);
+    if (ai.off) return { ...ai, cards: [], by: 'ai' };
     return { layout, lead: ai.lead || '', word: ai.word || '', text: ai.text || '', cards: ['brief', 'knows', 'none'].includes(layout) ? [] : cards, next: next.length ? next : nextFor(t, ask, layout, cards.length), by: 'ai', via: ai.by || null };
 };
 
 /* What the AI is told of an earlier turn, so "only Saturday?" makes sense: the question, the line it answered with, what it showed. */
-export const earlierOf = (turns = []) => turns.filter(x => x.answer && x.answer.by).slice(-3).map(x => ({
+export const earlierOf = (turns = []) => turns.filter(x => x.answer && x.answer.by && !x.answer.off).slice(-3).map(x => ({
     q: x.q,
     a: [x.answer.lead, x.answer.word].filter(Boolean).join(' ') || x.answer.text || '',
     keys: (x.answer.cards || []).map(c => c.thing.key),

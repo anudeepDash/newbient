@@ -9,10 +9,11 @@ import { useVoiceSearch } from '../explore/useVoiceSearch';
 import { tagsOf } from '../../lib/taste';
 import { useT } from '../../i18n';
 import { addTurn, clearAsk, closeAsk, forAccount, restoreThread, saveThread, setAnswer, useAsk } from './askStore';
-import { askServer } from './askApi';
+import { askServer, countAsk } from './askApi';
+import { OFF_ANSWER, offTopic } from '../../lib/askTopics';
 import { carryOn, readAsk } from './readAsk';
 import { shortlist, toAskItem } from './shortlist';
-import { completeAnswer, earlierOf, localAnswer } from './localAnswer';
+import { completeAnswer, earlierOf, foundFor, localAnswer } from './localAnswer';
 import { useAskData } from './useAskData';
 import { useArtists } from '../artists/useArtists';
 import { artistAsked } from './askArtist';
@@ -61,7 +62,6 @@ const Thread = ({ onAsk }) => {
     const answered = turns.filter(x => x.answer).length;
     useEffect(() => { if (answered) saveThread(); }, [answered]);
 
-
     // The waiting things count as seen once the chat has shown them.
     useEffect(() => { if (data.brief.moves.length) markSeen(data.brief.moves); }, [data.brief.moves]);
 
@@ -94,17 +94,18 @@ const Thread = ({ onAsk }) => {
             let earned = 0;
             if (ask.about !== 'find') {
                 answer = localAnswer(t, { ask, short: { list: [], answers: 0 } });
+                countAsk(ask.about);
             } else {
                 // "Something different" leaves out everything this chat has already shown.
                 const hide = ask.fresh ? prior.flatMap(x => (x.answer.cards || []).map(c => c.thing.key)) : similarTo ? [similarTo.key] : [];
                 const short = shortlist(d.things, ask, { taste: d.taste, city: d.city, roles: d.roles, shown: (last?.cards || []).map(c => c.thing.key), hide });
-                const res = short.list.length
-                    ? await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people })
-                    : { ok: false, limit: null };
+                const res = await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people, found: foundFor({ ask, short }) });
                 earned = res.points || 0;
-                answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || {
+                // Not about Newbi, and the server couldn't be asked: the same one reply it would give.
+                answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || (offTopic(pending.q) ? { ...OFF_ANSWER, cards: [], by: 'app' } : null) || {
                     ...localAnswer(t, { ask, short }),
-                    note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.') : null,
+                    note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.')
+                        : res.limit === 'paused' ? t('AI answers are off for you until tomorrow, because a few questions weren’t about Newbi. These are the app’s own picks.') : null,
                 };
             }
             // Long enough to read as thinking, not a flicker.
@@ -131,7 +132,8 @@ const Thread = ({ onAsk }) => {
     const who = { name: data.name, photo: data.photo };
     const restoredFor = useAsk(s => s.restored);
     return (
-        <div className="flex min-h-full flex-col gap-5 pb-2 pt-4">
+        // A tap that opens something from an answer is counted, so the team can see whether answers are any use.
+        <div onClickCapture={(e) => { if (e.target.closest?.('a[href]')) countAsk('open'); }} className="flex min-h-full flex-col gap-5 pb-2 pt-4">
             {!turns.length && (ready && restoredFor !== undefined ? <Greeting data={data} onAsk={onAsk} /> : <Thinking label={t('Loading')} />)}
             {turns.map((turn, i) => (
                 <section key={turn.id} ref={(el) => { ends.current[turn.id] = el; }} aria-live={i === count - 1 ? 'polite' : undefined} className={cn('flex scroll-mt-3 flex-col gap-5', i === count - 1 && 'min-h-[calc(100%-0.5rem)]')}>

@@ -1,9 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
-import { FakeFirestore, fakeReq, fakeRes } from './helpers/fakeFirestore.js';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { FakeFirestore, fakeReq as plainReq, fakeRes } from './helpers/fakeFirestore.js';
 import { buildPrompt, checkAskLimit, cleanItems, handleAskFeedback, handleAskNewbi, mayAsk, parseAnswer } from '../api/_lib/askNewbi.js';
 import { A_DAY, allowedADay, askChain, providers, textOf } from '../api/_lib/askModels.js';
 
+import { clearKept } from '../api/_lib/askGuard.js';
+
+// From Newbi's own app, as a browser sends it.
+const fakeReq = (opts) => { const r = plainReq(opts); r.headers.origin = 'https://app.newbi.live'; return r; };
+beforeEach(clearKept);
 const NOW = Date.parse('2027-01-02T10:00:00Z');
+// The same three things as they are kept in the database.
+const SEED = {
+    'show_listings/a': { status: 'live', title: 'aswekeepsearching live', type: 'Indie', venue: 'antiSOCIAL', city: 'Mumbai', lineup: ['aswekeepsearching'], date: '2027-01-10' },
+    'upcoming_events/b': { title: 'Back To School 90s Dance Party', isTicketed: true, location: 'antiSOCIAL', city: 'Mumbai' },
+    'campaigns/c': { title: 'Dhanda Nyoliwala India Tour', status: 'open', reward: '2 event passes', minInstagramFollowers: 5000 },
+};
 const ITEMS = [
     { key: 'listing:a', kind: 'shows', title: 'aswekeepsearching live', date: '2027-01-10', time: '8:00 PM', venue: 'antiSOCIAL', city: 'Mumbai', type: 'Indie', lineup: ['aswekeepsearching'], price: 750, fit: 3 },
     { key: 'show:b', kind: 'shows', title: 'Back To School 90s Dance Party', date: '2027-01-09', venue: 'antiSOCIAL', city: 'Mumbai', price: 999, ours: true },
@@ -11,7 +22,7 @@ const ITEMS = [
 ];
 const good = JSON.stringify({ layout: 'picks', lead: 'Loud, and under', word: '₹1,000', text: 'Two in Mumbai.', picks: [{ id: 'n2', why: 'A dance floor till late' }, { id: 'n1', why: 'A full band' }], next: ['Plan my weekend', 'Only Saturday?'] });
 const ask = (text, who = 'vercel') => vi.fn(async ({ ok }) => (ok(text) ? { text, who, model: 'm' } : null));
-const call = async ({ body = {}, token = null, askFn = ask(good), db = new FakeFirestore({}), ip = '1.2.3.4', now = NOW } = {}) => {
+const call = async ({ body = {}, token = null, askFn = ask(good), db = new FakeFirestore(SEED), ip = '1.2.3.4', now = NOW } = {}) => {
     const res = fakeRes();
     await handleAskNewbi(fakeReq({ body: { action: 'ask-newbi', q: 'something loud this weekend under 1000', items: ITEMS, today: '2027-01-02', city: 'Mumbai', ...body }, ip }), res, { db, token, ask: askFn, now });
     return { res, db, askFn };
@@ -43,8 +54,8 @@ describe('Ask Newbi: what the AI is sent', () => {
         expect(user).not.toContain('listing:a');
         expect(system).toContain('ANSWER WITH JSON ONLY');
         // The two things people haven't found are in the handbook, so it can explain and suggest them.
-        expect(system).toMatch(/I'm going: on a show sold on another app/);
-        expect(system).toMatch(/Squads: every show, event and trip page/);
+        expect(system).toMatch(/going: on a show sold on another app/);
+        expect(system).toMatch(/squads: every show, event and trip page/);
     });
 });
 
@@ -67,7 +78,7 @@ describe('Ask Newbi: what the AI may answer', () => {
     });
     it('keeps one pick for a question about one show', () => {
         expect(parseAnswer(JSON.stringify({ layout: 'detail', text: 'Gates open at 7.', picks: [{ id: 'n1' }, { id: 'n2' }] }), items)).toMatchObject({ layout: 'detail', picks: [{ key: 'listing:a', why: '' }] });
-        expect(parseAnswer(JSON.stringify({ layout: 'detail', text: 'I couldn’t find that show.', picks: [] }), items).layout).toBe('none');
+        expect(parseAnswer(JSON.stringify({ layout: 'detail', text: 'I couldn’t find that show.', picks: [] }), items)).toBeNull();
     });
     it('shows no cards for the layouts that are about the person', () => {
         const a = parseAnswer(JSON.stringify({ layout: 'brief', lead: 'Here’s what', word: 'needs you', picks: [{ id: 'n1' }] }), items);
@@ -77,11 +88,11 @@ describe('Ask Newbi: what the AI may answer', () => {
         expect(parseAnswer('I cannot help with that', items)).toBeNull();
         expect(parseAnswer('[]', items)).toBeNull();
         expect(parseAnswer(JSON.stringify({ layout: 'picks', picks: [{ id: 'n77' }] }), items)).toBeNull();
-        expect(parseAnswer(JSON.stringify({ layout: 'none', text: '' }), items)).toBeNull();
+        expect(parseAnswer(JSON.stringify({ layout: 'picks', text: 'Paris is the capital of France.', picks: [] }), items)).toBeNull();
     });
     it('caps the length of every line', () => {
-        const a = parseAnswer(JSON.stringify({ layout: 'none', lead: 'L'.repeat(200), word: 'W'.repeat(200), text: 'T'.repeat(2000) }), items);
-        expect([a.lead.length, a.word.length, a.text.length]).toEqual([60, 40, 280]);
+        const a = parseAnswer(JSON.stringify({ layout: 'picks', lead: 'L'.repeat(200), word: 'W'.repeat(200), text: 'T'.repeat(2000), picks: [{ id: 'n1' }] }), items);
+        expect([a.lead.length, a.word.length, a.text.length]).toEqual([60, 40, 240]);
     });
 });
 
@@ -164,7 +175,7 @@ describe('Ask Newbi: limits', () => {
         expect((await checkAskLimit(db, req, token, NOW + 11 * 60000)).limited).toBe(false);
     });
     it('answers 429 with which limit, and never asks the AI', async () => {
-        const db = new FakeFirestore({});
+        const db = new FakeFirestore(SEED);
         for (let i = 0; i < 10; i += 1) await checkAskLimit(db, fakeReq({ ip: '7.7.7.7' }), null, NOW + i * 11 * 60000);
         const { res, askFn } = await call({ db, ip: '7.7.7.7', now: NOW + 10 * 11 * 60000 });
         expect(res.statusCode).toBe(429);

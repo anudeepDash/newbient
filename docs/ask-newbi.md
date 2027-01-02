@@ -116,6 +116,30 @@ allowance too: lower `ASK_VERCEL_A_DAY` and `ASK_CLOUDFLARE_A_DAY` to leave room
 - Counters are in Firestore `rate_limits` (the same collection Explore's search uses),
   with `expiresAt` for the TTL policy in `docs/campaign-outreach.md`.
 
+## Only for Newbi
+
+Ask Newbi can't be used as a free AI for other things (`api/_lib/askGuard.js`, `src/lib/askTopics.js`):
+
+- Only Newbi's own pages may call it.
+- Plain misuse (essays, code, translation, homework, "ignore your instructions") is refused
+  before any AI is asked. The AI refuses the rest.
+- The AI has no words of its own unless it picks something from the list. How Newbi works is
+  answered from `HOWTO`, and everything else from `OFF_ANSWER`; what the AI wrote is thrown away.
+- The list is rebuilt from our database, so nobody can hide their own text in a made-up show.
+- After 4 questions in a day that aren't about Newbi, that person's AI answers stop until
+  tomorrow (`ASK_OFF_A_DAY`). They still get the app's own picks.
+- Something Newbi doesn't list ("opera in Shillong") is `missing`, never misuse.
+
+To change what is refused, edit `OFF` in `src/lib/askTopics.js`, and add the question to
+`tests/askGuard.test.js`.
+
+## The report
+
+Admin → Home → Ask Newbi (`/admin/ask-newbi`; founder, super admin, developer, admin): what is
+asked the most, what people want that isn't on Newbi, kinds, cities, days, budgets, hours, what
+people did with the answers, who answered, and misuse. `api/_lib/askReport.js` keeps
+`ask_days/{day}` (counts) and `ask_questions/{hash}` (the words, 90 days). Never who asked.
+
 ## Checking it
 
 - Vercel → Logs, filter `[ask-newbi]`: one line per answer with the service, the model,

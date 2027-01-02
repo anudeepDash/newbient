@@ -12,6 +12,7 @@ import { useT } from '../../i18n';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
 import { FILL, GREEN, SUB, goingFor } from './askLook';
 import { startBooking } from './askStore';
+import { countAsk } from './askApi';
 
 /*
  * "I'm going" and "Go with friends", on the chat's big ticket (owner, 2 Jan 2027: people
@@ -34,7 +35,7 @@ const ImGoing = ({ id, count }) => {
     const change = async (on) => {
         const r = await setGoing(on);
         if (!r.ok) toast(r.error, 'error');
-        else if (on) toast(t('Saved under Your tickets. Open the show to get a reminder the day before.'));
+        else if (on) { countAsk('tap-going'); toast(t('Saved under Your tickets. Open the show to get a reminder the day before.')); }
     };
     useResumeIntent(INTENTS.showGoing, (payload) => { if (payload?.id === id) change(true); });
     return (
@@ -55,6 +56,7 @@ const WithFriends = ({ kind, id, from }) => {
         // Starting one twice gives back the one you have, so this also opens your squad.
         const res = await squadsApi('start', { kind, id });
         setBusy(false);
+        if (res.ok) countAsk('tap-squad');
         if (res.ok) navigate(appPath(`/s/${res.data.squad.code}`), { state: from ? { backgroundLocation: from } : undefined });
         else toast(res.error, 'error');
     };
@@ -110,7 +112,7 @@ export const GoingTip = ({ thing }) => {
 export const BookButton = ({ thing, children }) => {
     const { run } = useAuthGate();
     const id = String(thing.key).slice(5);
-    const open = () => startBooking(id);
+    const open = () => { countAsk('book'); startBooking(id); };
     useResumeIntent('ask-book', (p) => { if (p?.id === id) open(); });
     return (
         <button type="button" onClick={() => run({ type: 'ask-book', payload: { id } }, open, { require: ['name'] })} style={TAP} className="flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-neon-green px-5 text-[14px] font-bold text-black transition-transform active:scale-[0.97]">

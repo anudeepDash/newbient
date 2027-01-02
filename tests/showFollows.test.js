@@ -124,16 +124,17 @@ describe('Points for asking Newbi', () => {
         expect(await grantAskPoints(db, '', NOW, {})).toBe(0);
     });
     it('comes with the first answer of the day for someone signed in, and not for a guest', async () => {
-        const db = new FakeFirestore({});
+        const db = new FakeFirestore({ 'show_listings/a': { status: 'live', title: 'A show' } });
         const items = [{ key: 'listing:a', kind: 'shows', title: 'A show', date: '2027-01-10' }];
         const ask = async ({ ok }) => { const text = JSON.stringify({ layout: 'picks', lead: 'One', word: 'for you', text: 'x', picks: [{ id: 'n1' }] }); return ok(text) ? { text, who: 'vercel' } : null; };
-        const go = async (token, ip) => { const res = fakeRes(); await handleAskNewbi(fakeReq({ body: { action: 'ask-newbi', q: 'anything on', items }, ip }), res, { db, token, ask, now: NOW }); return res.body; };
+        const ours = (opts) => { const r = fakeReq(opts); r.headers.origin = 'https://app.newbi.live'; return r; };
+        const go = async (token, ip) => { const res = fakeRes(); await handleAskNewbi(ours({ body: { action: 'ask-newbi', q: 'anything on', items }, ip }), res, { db, token, ask, now: NOW }); return res.body; };
         expect((await go({ uid: 'u1' }, '1.1.1.1')).points).toBe(ASK_POINTS);
         expect((await go({ uid: 'u1' }, '1.1.1.1')).points).toBe(0);
         expect((await go(null, '2.2.2.2')).points).toBe(0);
         // Still given when no AI answers: it is for asking.
         const res = fakeRes();
-        await handleAskNewbi(fakeReq({ body: { action: 'ask-newbi', q: 'anything on', items }, ip: '3.3.3.3' }), res, { db, token: { uid: 'u9' }, ask: async () => null, now: NOW });
+        await handleAskNewbi(ours({ body: { action: 'ask-newbi', q: 'anything on', items }, ip: '3.3.3.3' }), res, { db, token: { uid: 'u9' }, ask: async () => null, now: NOW });
         expect(res.statusCode).toBe(503);
         expect(res.body.points).toBe(ASK_POINTS);
     });
