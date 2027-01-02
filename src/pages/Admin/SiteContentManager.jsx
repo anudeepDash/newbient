@@ -194,6 +194,18 @@ const SiteContentManager = ({ view = 'site' }) => {
                                     {waBad && <span role="alert" className="mt-1 block text-[12px] font-semibold text-red-700 dark:text-red-400">Paste the full link, starting with https://</span>}
                                 </IconField>
                             </BuilderCard>
+                            <BuilderCard
+                                title="Welcome film"
+                                hint="The short film a person sees the first time they open the app, ending on “What brings you here?”"
+                                action={<Badge tone={siteSettings.showWelcome === true ? 'green' : 'gray'}>{siteSettings.showWelcome === true ? 'On' : 'Off'}</Badge>}
+                            >
+                                <Toggle
+                                    label="Show the welcome film"
+                                    hint="Each person sees it once. Off, nobody new sees it; the Creator and Campus cards on Home and the rows on You still work. A change can take a few minutes to reach everyone."
+                                    checked={siteSettings.showWelcome === true}
+                                    onChange={(v) => setSetting('showWelcome', v, 'The welcome film')}
+                                />
+                            </BuilderCard>
                             <BuilderCard title="More app settings" hint="The rest lives with the part of the app it changes">
                                 <div className="space-y-2">
                                     <LinkRow to="/admin/creators/settings" icon={Zap} tone="pink" title="Creator settings" hint="Instagram check, minimum followers, welcome points, new sign-ups" />

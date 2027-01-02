@@ -13,6 +13,7 @@ import { useAppStore, useAppSession, hasCapability } from '../lib/store/appStore
 import { visibleTabs, moduleForPath, warmPages } from './modules';
 import { pathForPage, pickPath, shownTabs, usePaths } from './paths/paths';
 import { usePathsSync } from './paths/useWelcome';
+import { useWelcomeOn } from './paths/welcomeOn';
 import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
@@ -148,6 +149,7 @@ const AppLayout = () => {
     const { picked, seen: welcomed } = usePaths();
     // The film plays once for a person: this phone and their account keep each other told.
     usePathsSync();
+    const welcomeOn = useWelcomeOn();
     const activeModule = moduleForPath(path);
     const activeId = activeModule?.id;
     const tabs = useMemo(
@@ -304,8 +306,8 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            {/* Not over the welcome film: the fireworks wait for it. */}
-            <NewYear auto={onTabPage && welcomed} />
+            {/* Not over the welcome film: the fireworks wait for it, unless the film is switched off. */}
+            <NewYear auto={onTabPage && (welcomed || welcomeOn === false)} />
         </div>
     );
 };

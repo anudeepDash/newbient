@@ -46,16 +46,25 @@ describe('tabs by who you are', () => {
     });
 
     it('plays the welcome film once for a person, and not again', () => {
+        const on = true;
         // Not before we know who they are.
-        expect(welcomeDue({ known: false, seen: false, onAccount: false })).toBe(false);
+        expect(welcomeDue({ on, known: false, seen: false, onAccount: false })).toBe(false);
         // A first visit.
-        expect(welcomeDue({ known: true, seen: false, onAccount: false })).toBe(true);
+        expect(welcomeDue({ on, known: true, seen: false, onAccount: false })).toBe(true);
         // Seen on this phone.
-        expect(welcomeDue({ known: true, seen: true, onAccount: false })).toBe(false);
+        expect(welcomeDue({ on, known: true, seen: true, onAccount: false })).toBe(false);
         // A new phone, but their account has seen it.
-        expect(welcomeDue({ known: true, seen: false, onAccount: true })).toBe(false);
+        expect(welcomeDue({ on, known: true, seen: false, onAccount: true })).toBe(false);
         // The dev-only replay plays it whatever was seen.
-        expect(welcomeDue({ known: true, seen: true, onAccount: true, replay: true })).toBe(true);
+        expect(welcomeDue({ on, known: true, seen: true, onAccount: true, replay: true })).toBe(true);
+    });
+
+    it('plays nothing while the team has the film switched off, or before the switch is known', () => {
+        expect(welcomeDue({ on: false, known: true, seen: false, onAccount: false })).toBe(false);
+        expect(welcomeDue({ on: null, known: true, seen: false, onAccount: false })).toBe(false);
+        expect(welcomeDue({ on: false, known: true, seen: false, onAccount: false, replay: true })).toBe(false);
+        // Turned on later: someone who hasn't seen it gets it then.
+        expect(welcomeDue({ on: true, known: true, seen: false, onAccount: false })).toBe(true);
     });
 
     it('only ever adds picked tabs between a phone and the account', () => {

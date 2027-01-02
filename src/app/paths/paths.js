@@ -49,10 +49,11 @@ export const startPathsClock = () => { if (!state.since) write({ ...state, since
 export const resetPaths = () => write({ ...EMPTY, replay: true });
 
 /*
- * Whether the welcome film plays now: once we know who they are, and only if neither this
- * phone nor their account has seen it. Everyone gets it once, creators and students too.
+ * Whether the welcome film plays now: the team has it switched on (welcomeOn.js), we know
+ * who they are, and neither this phone nor their account has seen it. Everyone gets it once,
+ * creators and students too.
  */
-export const welcomeDue = ({ known, seen, onAccount, replay }) => Boolean(known && (replay || (!seen && !onAccount)));
+export const welcomeDue = ({ on, known, seen, onAccount, replay }) => Boolean(on === true && known && (replay || (!seen && !onAccount)));
 /* Tabs picked here that their account doesn't have yet, and the other way round. Picks are only ever added. */
 export const picksToSave = (picked = {}, saved = {}) => ['creator', 'campus'].filter(id => picked[id] && !saved[id]);
 export const picksToAdopt = (picked = {}, saved = {}) => ['creator', 'campus'].filter(id => saved[id] && !picked[id]);

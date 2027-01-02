@@ -93,6 +93,8 @@ function publicSettings(general) {
         showPastClients: general.showPastClients !== false,
         showCreatorTestimonials: general.showCreatorTestimonials !== false,
         showUpcomingEvents: general.showUpcomingEvents !== false,
+        // The app's welcome film: off until someone turns it on in Admin > Site > App.
+        showWelcome: general.showWelcome === true,
     };
 }
 

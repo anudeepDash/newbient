@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAppStore } from '../../lib/store/appStore';
 import { adoptPaths, pickPath, picksToAdopt, picksToSave, usePaths, welcomeDue } from './paths';
+import { useWelcomeOn } from './welcomeOn';
 
 /*
  * The welcome film plays once for a person, not once for a phone. This phone remembers it
@@ -16,10 +17,11 @@ import { adoptPaths, pickPath, picksToAdopt, picksToSave, usePaths, welcomeDue }
 
 /* Home asks this: does the film play now? Not until we know who they are, so it never flashes by. */
 export const useWelcomeDue = () => {
+    const on = useWelcomeOn();
     const { seen, replay } = usePaths();
     const known = useAppStore(s => s.authReady && (!s.authUser || (s.profileLoaded && s.creatorLoaded)));
     const onAccount = useAppStore(s => Boolean(s.profile?.onboarding?.welcomed));
-    return welcomeDue({ known, seen, onAccount, replay });
+    return welcomeDue({ on, known, seen, onAccount, replay });
 };
 
 /* The shell runs this: it keeps this phone and the account telling each other what they know. */
