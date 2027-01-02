@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import TourLayer from '../../tour/TourLayer';
 import { APP_TOURS, nextTour } from '../../tour/tours/app';
 import { useSeenTours } from '../../tour/store';
 import { appPath, stripAppBase } from '../host';
+import { markPathsSeen } from '../paths/paths';
 import { extraTabs, useWho } from './who';
 
 // Said and lit at the end of every tour. The row's words are on You (pages/ProfilePage.jsx).
@@ -14,6 +15,8 @@ const hasTab = (id) => extraTabs().split(',').includes(id);
 const AppTour = () => {
     const who = useWho();
     const seen = useSeenTours();
+    // They've been shown around: the welcome film doesn't play after it.
+    useEffect(markPathsSeen, []);
     return <TourLayer tours={APP_TOURS} toPath={appPath} fromPath={stripAppBase} nextOf={id => nextTour(id, who, seen)} hasTab={hasTab} keep={KEEP} />;
 };
 

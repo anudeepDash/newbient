@@ -34,6 +34,7 @@ import { YourCampaigns, YourTickets } from '../home/Yours';
 import ForYou, { Why } from '../home/ForYou';
 import LearnNote from '../home/LearnNote';
 import GuideNote from '../guide/GuideNote';
+import { useTour } from '../../tour/store';
 import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
 import { useCampusOn } from '../campus/launch';
@@ -159,7 +160,9 @@ const HomePage = () => {
     const paths = usePaths();
     const campusOn = useCampusOn();
     const known = useAppStore(s => s.authReady && (!s.authUser || (s.profileLoaded && s.creatorLoaded)));
-    const firstVisit = known && !paths.seen && !isCreator && !isStudent;
+    // Never over a tour: someone sent a tour's link sees that, not the film (guide/AppTour.jsx).
+    const touring = Boolean(useTour());
+    const firstVisit = known && !touring && !paths.seen && !isCreator && !isStudent;
     useEffect(() => { if (known && !paths.seen && (isCreator || isStudent)) markPathsSeen(); }, [known, paths.seen, isCreator, isStudent]);
     const { home: campusHome, error: campusError } = useCampusHome();
     const campusBrands = useCampusBrands();
