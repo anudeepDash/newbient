@@ -61,6 +61,27 @@ export const readPoints = async (tx, db, uid) => {
     const snap = await tx.get(db.collection('nb_balances').doc(uid));
     return snap.exists ? snap.data() : {};
 };
+/* A few points for the first question someone asks Newbi each day (api/_lib/askNewbi.js). */
+export const ASK_POINTS = 5;
+
+/*
+ * Once a day per person, India time. The ledger line for the day is the guard: it is read
+ * in the same transaction that adds the points, so two questions at once still pay once.
+ * → the points given (0 when today's were already given, or when ASK_POINTS=off is set).
+ */
+export const grantAskPoints = async (db, uid, now = Date.now(), env = process.env) => {
+    if (!uid || String(env.ASK_POINTS || '').trim() === 'off') return 0;
+    const at = new Date(now);
+    const key = `ask_${istDate(at)}`;
+    return db.runTransaction(async (tx) => {
+        const line = await tx.get(db.collection('nb_ledger').doc(`${uid}_${key}`));
+        if (line.exists) return 0;
+        const cur = await readPoints(tx, db, uid);
+        addPoints(tx, db, uid, cur, { key, delta: ASK_POINTS, source: 'ask-newbi', reason: 'Asked Newbi', at });
+        return ASK_POINTS;
+    });
+};
+
 export const addPoints = (tx, db, uid, cur, { key, delta, source, reason, at = new Date() }) => {
     const iso = at.toISOString();
     tx.set(db.collection('nb_ledger').doc(`${uid}_${key}`), { uid, type: 'earn', delta, source, reason, day: istDate(at), at: iso });

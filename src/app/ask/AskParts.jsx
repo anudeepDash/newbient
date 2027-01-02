@@ -12,8 +12,8 @@ import { brandThumb } from '../../lib/brandThumbs';
 import { cn } from '../../lib/utils';
 import { reasonText } from '../home/ForYou';
 import { useT } from '../../i18n';
-import { CARD, DASH, FILL, GREEN, HEAD, LINE, SUB, lineOf, linkOf, rupees } from './askLook';
-import { GoingBar } from './AskGoing';
+import { CARD, DASH, FILL, GREEN, HEAD, LINE, SUB, bookable, lineOf, linkOf, rupees } from './askLook';
+import { BookButton, GoingBar } from './AskGoing';
 
 const TAP = { WebkitTapHighlightColor: 'transparent' };
 
@@ -22,6 +22,9 @@ const TAP = { WebkitTapHighlightColor: 'transparent' };
  * the person's pink bubble, a headline with a sticker word, and cards cut like tickets.
  * Every card is a link to the thing's own page; nothing is bought or sent from the chat.
  */
+
+/* Why it is here for them in particular: someone they follow, or what their taste says (home/ForYou reasonText). */
+const mineText = (t, thing, me) => (me?.why === 'follows' ? t('You follow {name}', { name: String(me.tag).slice(7) }) : reasonText(t, { item: thing, reason: me }));
 
 /* The person: their photo or initial on a tilted pink tile, as in every page's headline. */
 export const Face = ({ name, photo, size = 26, tilt = -6, className }) => (
@@ -177,7 +180,7 @@ const priceOf = (t, thing) => {
 
 const ctaOf = (t, thing) => ({
     campaign: t('View brief'), task: t('Do it'), program: t('See it'), price: t('Get the price'), trips: t('Book this trip'), guestlist: t('Get on the list'), giveaway: t('Enter'),
-}[thing.kind] || (thing.onSale === false ? t('See details') : thing.ours ? t('Get tickets') : t('See tickets')));
+}[thing.kind] || (thing.held ? t('See the show') : thing.onSale === false ? t('See details') : thing.ours ? t('Get tickets') : t('See tickets')));
 
 export const Go = ({ thing, children, quiet = false, className }) => (
     <Link {...linkOf(thing)} style={TAP} className={cn('flex min-h-[44px] shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-bold transition-transform active:scale-[0.97]', quiet ? cn(FILL, 'text-gray-900 dark:text-white') : 'bg-neon-green text-black', className)}>
@@ -202,7 +205,7 @@ const Foot = ({ thing, t }) => {
                 <span className={cn(HEAD, 'block text-gray-900 dark:text-white', price.long ? 'line-clamp-2 text-[18px] leading-[22px]' : 'text-[24px] leading-7')}>{price.amount}</span>
                 {price.post}
             </p>
-            <Go thing={thing}>{ctaOf(t, thing)}</Go>
+            {bookable(thing) ? <BookButton thing={thing}>{thing.kind === 'trips' ? t('Book this trip') : t('Book now')}</BookButton> : <Go thing={thing}>{ctaOf(t, thing)}</Go>}
         </div>
     );
 };
@@ -224,7 +227,7 @@ export const Ticket = ({ card, who }) => {
     const t = useT();
     const { thing, why, me } = card;
     const spill = useSpill(thing);
-    const mine = reasonText(t, { item: thing, reason: me });
+    const mine = mineText(t, thing, me);
     return (
         <article className={cn('relative shrink-0 overflow-hidden rounded-[26px] p-2.5', CARD)} style={spill}>
             <Link {...linkOf(thing)} style={TAP} className="block">
@@ -250,7 +253,7 @@ export const Ticket = ({ card, who }) => {
 
 const Last = ({ card, who }) => {
     const t = useT();
-    const mine = reasonText(t, { item: card.thing, reason: card.me });
+    const mine = mineText(t, card.thing, card.me);
     if (mine) return <span className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px]"><Face {...who} size={16} /><span className="min-w-0">{mine}</span></span>;
     return card.why ? <span className={cn('block text-[13px] font-semibold leading-[18px]', GREEN)}>{card.why}</span> : null;
 };

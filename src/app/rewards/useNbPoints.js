@@ -37,6 +37,8 @@ export const streakState = (streak, today = istToday()) => {
 export const STREAK_WEEK = 7;
 export const DAILY_POINTS = 10;
 export const WEEK_BONUS = 50;
+/* For the first question asked in Ask Newbi each day (api/_lib/nbPoints.js ASK_POINTS). */
+export const ASK_POINTS = 5;
 
 const usePointsStore = create(() => ({ uid: null, data: null, loaded: false, claiming: false, sheetOpen: false }));
 const { setState: set, getState: get } = usePointsStore;

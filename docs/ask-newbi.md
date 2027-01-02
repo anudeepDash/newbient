@@ -48,6 +48,22 @@ People don't find these on their own, so the chat is where they meet them
   (`askStore.js`), and a new city since the last chat is offered first.
 - **Any Indian language:** the AI answers in the language and script it was asked in.
 
+## Follows, points, taste and booking
+
+- **Follow an artist or a venue** (`AskFollow.jsx`, `api/_lib/showFollows.js`): a chip for
+  each act and the venue under a show's answer, or "tell me when X announces". Kept in
+  `show_follows`. The mail worker runs `runFollowAlerts`: each show is announced once, the
+  first time it is found live (shows on other apps, and our own once tickets are on sale),
+  in the app and as a push (`follow-show` in `notify.js`). Daytime in India only, every
+  4 hours at most, and the first run only takes note of what is already listed.
+- **Points:** 5 NB points for the first question of the day, signed in
+  (`grantAskPoints` in `api/_lib/nbPoints.js`). `ASK_POINTS=off` in Vercel stops it.
+- **What are you into:** the greeting offers the kinds of night to tap when nothing is
+  picked yet; "Change what I like" brings it back. Saved as their picks with an account
+  and a city, else on the device (`askLikes.js`).
+- **Booking in the chat:** a ticket for one of our own events or trips says "Book now"
+  and opens the same checkout as the event's page over the chat (`AskBooking.jsx`).
+
 ## Turning it on
 
 | Step | Where | What |

@@ -74,6 +74,8 @@ describe('Ask Newbi: reading money, city and what it is about', () => {
         expect(read('how do i earn more points').about).toBe('points');
         expect(read('tickets for techno this weekend').about).toBe('find');
         expect(read('how do i get paid').about).toBe('find');
+        expect(read('Change what I like').about).toBe('tune');
+        expect(read('i like techno, what is on').about).toBe('find');
     });
     it('knows a question about squads or I’m going from a search that only mentions friends', () => {
         expect(read('how do squads work?').about).toBe('squads');
@@ -85,6 +87,20 @@ describe('Ask Newbi: reading money, city and what it is about', () => {
         expect(read('something for me and 4 friends on saturday').about).toBe('find');
         expect(read('shows my squad would love this weekend in pune').about).toBe('find');
         expect(localAnswer(t, { ask: read('how do squads work?'), short: { list: [], answers: 0 } }).layout).toBe('squads');
+    });
+    it('hears who to follow, and doesn’t mistake a search for it', () => {
+        expect(read('tell me when prateek kuhad announces a show')).toMatchObject({ about: 'follow', followName: 'prateek kuhad' });
+        expect(read('Let me know when Diljit is coming to Mumbai')).toMatchObject({ about: 'follow', followName: 'diljit' });
+        expect(read('follow antiSOCIAL')).toMatchObject({ about: 'follow', followName: 'antisocial' });
+        expect(read('who do i follow?').about).toBe('knows');
+        expect(read('let me know what is on this weekend').about).toBe('find');
+        expect(read('tell me about lollapalooza').about).toBe('find');
+    });
+    it('puts a show by someone they follow first, and says so', () => {
+        const things = THINGS.map(x => (x.key === 'listing:techno' ? { ...x, followed: 'Dauwd' } : x));
+        const short = shortlist(things, read('shows near me'), { city: 'Mumbai', now: NOW });
+        expect(short.list[0]).toMatchObject({ fit: 3, reason: { tag: 'follow:Dauwd', why: 'follows' } });
+        expect(short.list[0].thing.key).toBe('listing:techno');
     });
     it('reads the kind, the mood and the ask to plan or compare', () => {
         expect(read('any campaigns for me').kinds).toEqual(['campaign']);
@@ -239,8 +255,10 @@ describe('Ask Newbi: the short list', () => {
         expect(techno).toMatchObject({ fit: 3, reason: { tag: 'type:Techno', why: 'picked' } });
         expect(short.list.indexOf(techno)).toBeLessThan(short.list.findIndex(e => e.thing.key === 'listing:comedy'));
     });
-    it('finds a named act wherever they are on the bill', () => {
+    it('finds a named act wherever they are on the bill, whatever their taste', () => {
         expect(keys(pick('aswekeepsearching'))[0]).toBe('listing:rock');
+        const comedyFan = { 'type:Comedy': { weight: 5, why: 'picked', top: 3 } };
+        expect(keys(pick('who is playing lollapalooza', { taste: comedyFan }))[0]).toBe('listing:big');
     });
     it('goes to another city only when there is nothing near, and says so', () => {
         const short = pick('indie in pune this weekend');
@@ -248,6 +266,23 @@ describe('Ask Newbi: the short list', () => {
         const none = shortlist(THINGS, read('techno in chennai'), { now: NOW });
         expect(none.relaxed).toBe('city');
         expect(keys(none)).toEqual(['listing:techno']);
+    });
+    it('leaves out a show they hold a ticket for, unless they ask for it by name', () => {
+        const things = THINGS.map(x => (x.key === 'show:party' ? { ...x, held: true } : x));
+        expect(keys(shortlist(things, read('what’s on this weekend'), { city: 'Mumbai', now: NOW }))).not.toContain('show:party');
+        const named = shortlist(things, read('back to school dance party'), { city: 'Mumbai', now: NOW });
+        expect(keys(named)[0]).toBe('show:party');
+        expect(localAnswer(t, { ask: read('back to school dance party'), short: named }).cards[0].why).toBe('You already have a ticket');
+    });
+    it('finds a show asked for by name in another city, but keeps to a city they named', () => {
+        expect(keys(pick('prateek kuhad'))[0]).toBe('listing:pune');
+        expect(keys(shortlist(THINGS, read('prateek kuhad in mumbai'), { city: 'Mumbai', now: NOW }))).not.toContain('listing:pune');
+    });
+    it('says so when a name they typed isn’t on Newbi', () => {
+        const ask = read('zakir khan');
+        const a = localAnswer(t, { ask, short: shortlist(THINGS, ask, { city: 'Mumbai', now: NOW }) });
+        expect(a).toMatchObject({ lead: 'Nothing called', word: 'zakir khan' });
+        expect(a.cards.length).toBeGreaterThan(0);
     });
     it('gives campaigns when they are asked for, and adds them to a creator’s list for the AI either way', () => {
         expect(keys(pick('any campaigns for me'))).toEqual(['campaign:c1']);

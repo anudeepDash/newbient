@@ -11,6 +11,7 @@ import { appPath } from '../host';
 import { useT } from '../../i18n';
 import newbiIcon from '../../assets/logo/newbi-icon.svg';
 import { FILL, GREEN, SUB, goingFor } from './askLook';
+import { startBooking } from './askStore';
 
 /*
  * "I'm going" and "Go with friends", on the chat's big ticket (owner, 2 Jan 2027: people
@@ -102,5 +103,18 @@ export const GoingTip = ({ thing }) => {
             </p>
             <button type="button" onClick={done} style={TAP} className="-my-1.5 flex min-h-[44px] shrink-0 items-center text-[13px] font-bold underline underline-offset-4">{t('Got it')}</button>
         </aside>
+    );
+};
+
+/* Our own event, on sale: its ticket's button opens checkout over the chat (./AskBooking), after sign-in if need be. */
+export const BookButton = ({ thing, children }) => {
+    const { run } = useAuthGate();
+    const id = String(thing.key).slice(5);
+    const open = () => startBooking(id);
+    useResumeIntent('ask-book', (p) => { if (p?.id === id) open(); });
+    return (
+        <button type="button" onClick={() => run({ type: 'ask-book', payload: { id } }, open, { require: ['name'] })} style={TAP} className="flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-neon-green px-5 text-[14px] font-bold text-black transition-transform active:scale-[0.97]">
+            {children}
+        </button>
     );
 };

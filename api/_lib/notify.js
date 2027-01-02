@@ -373,6 +373,11 @@ export const EVENTS = {
         push: (d) => ({ title: `Tomorrow: ${short(d.eventName || 'your show', 34)}`, body: `${join(clock12(d.time), d.venue) || 'See the details'}.`, link: `/shows/${d.showId}`, tag: `show-${d.showId}`, image: d.image }),
         inApp: (d) => ({ title: `Tomorrow: ${d.eventName || 'your show'}`, message: `${join(clock12(d.time), d.venue) || 'See the details'}. You asked us to remind you.`, type: 'ticket', link: `/shows/${d.showId}` }),
     },
+    // An artist or venue someone follows has a new show listed (showFollows.js). In the app and as a push only.
+    'follow-show': {
+        push: (d) => ({ title: d.kind === 'venue' ? `New at ${short(d.who || 'a venue you follow', 30)}` : `${short(d.who || 'An artist you follow', 30)} just announced`, body: `${join(d.eventName, when(d)) || 'A new show'}${d.venue && d.kind !== 'venue' ? ` at ${d.venue}` : ''}.`, link: d.link || '', tag: `follow-${d.link || ''}`, image: d.image }),
+        inApp: (d) => ({ title: d.kind === 'venue' ? `New at ${d.who || 'a venue you follow'}` : `${d.who || 'An artist you follow'} just announced`, message: `${join(d.eventName, when(d), d.venue) || 'A new show'}. You follow ${d.kind === 'venue' ? 'this venue' : 'them'}.`, type: 'event', link: d.link || '' }),
+    },
     // Newbi Campus (api/_lib/campus.js): in the app, as a push and, once Meta approves each template, on WhatsApp.
     // campus-news and a "not this time" stay off WhatsApp: news is marketing, and a no is quieter in the app.
     // Emails are in mail/templates/campus.js; the daily news and a "not this time" stay out of them.

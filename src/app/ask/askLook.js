@@ -37,3 +37,6 @@ export const goingFor = (thing) => {
     if (key.startsWith('show:')) return { listing: null, squad: { kind: 'event', id: key.slice(5) } };
     return null;
 };
+
+/* One of our own events or trips with tickets on sale: it can be booked without leaving the chat. */
+export const bookable = (thing) => Boolean(thing?.ours) && String(thing?.key || '').startsWith('show:') && thing.onSale === true && !thing.held;

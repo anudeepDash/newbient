@@ -189,6 +189,8 @@ export const moveSquadsAndGoing = async (db, fromUid, toUid) => {
         });
         moved += 1;
     }
+    // Who they follow comes along too.
+    moved += await (await import('./showFollows.js')).moveFollows(db, fromUid, toUid);
     // Links already shared keep counting for the account that stays.
     const links = await db.collection('show_links').where('uid', '==', fromUid).limit(500).get();
     for (const d of links.docs) {

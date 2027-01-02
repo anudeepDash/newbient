@@ -21,6 +21,7 @@ const MOOD_NAMES = { loud: 'Loud', chill: 'Easy', dance: 'Dance floors', funny: 
 
 /* A few words on why a thing answers the question, from facts alone; null when there's nothing worth saying. */
 export const factWhy = (t, { thing, match = {} }, ask) => {
+    if (thing.held) return t('You already have a ticket');
     if (thing.kind === 'campaign') return thing.reward ? t('You get {reward}', { reward: thing.reward }) : null;
     if (thing.kind === 'task' || thing.kind === 'program') return thing.gets || null;
     if (thing.kind === 'price') return thing.was ? t('{price} for students, usually {was}', { price: rupees(thing.price), was: rupees(thing.was) }) : t('A student price');
@@ -195,6 +196,9 @@ export const localAnswer = (t, { ask, short }) => {
     const cards = entries.map(e => (layout === 'plan' ? { ...cardOf(t, e, ask), why: '' } : cardOf(t, e, ask)));
     if (layout === 'detail') return { layout, lead: t('About'), word: shortName(cards[0].thing.title), text: detailText(t, cards[0].thing, ask.wants), cards, next: [t('Anything like it?'), t('How do squads work?')], by: 'app' };
     if (ask.surprise && cards.length) return { layout, lead: t('Try'), word: t('this one'), text: entries[0].liked ? t('One I think you’d like, and two more if it isn’t the night for it.') : t('Not your usual, which is the point. Two safer ones are next to it.'), cards, next: [t('Something different'), t('Plan a night out')], by: 'app' };
+    // They typed a name and nothing on the list carries it: say so, rather than pass other shows off as the answer.
+    const unknown = layout === 'picks' && ask.words.length > 0 && !ask.types.length && !ask.moods.length && !ask.kinds && !ask.range && !ask.budget && !ask.free && cards.length > 0 && !entries.some(e => e.match?.any);
+    if (unknown) return { layout, lead: t('Nothing called'), word: ask.words.slice(0, 3).join(' '), text: t('I couldn’t find that on Newbi. Here’s what’s on near you instead.'), cards, next: nextFor(t, ask, layout, cards.length), by: 'app' };
     const head = layout === 'plan'
         ? { lead: ask.rangeWords === 'this weekend' || !ask.rangeWords ? t('Your weekend') : t('Your plan'), word: ask.city ? t('in {city}', { city: ask.city }) : (ask.rangeWords || t('sorted')), text: t('In the order they happen, with what it adds up to.') }
         : layout === 'compare'

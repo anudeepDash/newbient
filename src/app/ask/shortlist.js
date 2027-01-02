@@ -82,10 +82,12 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
         const moods = ask.moods.filter(m => MOODS[m]?.test(text));
         const words = ask.words.filter(w => text.includes(w));
         const inTitle = ask.words.filter(w => String(thing.title || '').toLowerCase().includes(w) || (thing.lineup || []).some(a => String(a).toLowerCase().includes(w)));
-        const near = !GOING_OUT.includes(thing.kind) || thing.kind === 'trips' || !home || !thing.city || isNear(thing.city, home);
+        // A show asked for by name is an answer wherever it is, unless they named a city as well.
+        const near = !GOING_OUT.includes(thing.kind) || thing.kind === 'trips' || !home || !thing.city || isNear(thing.city, home) || (inTitle.length > 0 && !ask.city);
         const days = thing.when ? (thing.when.getTime() - now.getTime()) / DAY : null;
         const overBudget = ask.budget !== null && !thing.free && Number(thing.price) > ask.budget;
-        const kindOk = wanted ? wanted.has(thing.kind) : GOING_OUT.includes(thing.kind);
+        // Something they already have a ticket for only comes up when they ask for it by name.
+        const kindOk = (wanted ? wanted.has(thing.kind) : GOING_OUT.includes(thing.kind)) && (!thing.held || inTitle.length > 0);
         const daysOk = !ask.range || (DATED.includes(thing.kind) ? inRange(thing, ask.range) : true);
         const moneyOk = !overBudget && (!ask.free || thing.free === true);
         const typeOk = !ask.types.length || types.length > 0 || !GOING_OUT.includes(thing.kind);
@@ -95,17 +97,20 @@ export const shortlist = (things = [], ask, { taste = {}, city = '', roles = [],
         const started = Boolean(thing.when) && !thing.until && sameDay(thing.when, now) && mins !== null && mins + 90 < nowMins;
         const timeOk = (!ask.time || mins === null || partOf(mins) === ask.time || !GOING_OUT.includes(thing.kind)) && (!started || inTitle.length > 0);
         const moodOk = !ask.moods.length || moods.length > 0 || types.length > 0 || !GOING_OUT.includes(thing.kind);
-        const score = types.length * 5 + moods.length * 3 + inTitle.length * 4 + (words.length - inTitle.length) * 2
+        // A show or an act they named outweighs everything else: they asked for that one.
+        const score = types.length * 5 + moods.length * 3 + inTitle.length * 10 + (words.length - inTitle.length) * 2
             + Math.min(5, liked) + (near ? 2.5 : -2) + (thing.ours ? 3 : 0) + (thing.featured ? 1.5 : 0) + (thing.promoted ? 0.5 : 0)
             + (days === null ? 0 : days <= 7 ? 1 : days <= 21 ? 0.5 : 0)
             + (ask.budget !== null && !thing.free && !thing.price ? -1.5 : 0)
             + (thing.onSale === false || thing.open === false ? -4 : 0)
             + (Number(thing.rank) || 0) + (before.has(thing.key) ? 8 : 0)
-            + (started ? -6 : 0) + (ask.time && mins === null ? -1 : 0);
+            + (started ? -6 : 0) + (ask.time && mins === null ? -1 : 0)
+            // An act or a venue they follow (./useFollows): as strong a signal as there is.
+            + (thing.followed ? 4 : 0);
         return {
-            thing, score, reason, liked, near, kindOk, daysOk, moneyOk, typeOk, moodOk, timeOk,
-            fit: liked >= 4 ? 3 : liked >= 2 ? 2 : liked > 0 ? 1 : Math.max(0, Math.min(3, Number(thing.fit) || 0)),
-            match: { budget: ask.budget !== null && !overBudget && (thing.free || Number(thing.price) > 0), free: ask.free && thing.free === true, type: types[0] || null, mood: moods[0] || null, words: inTitle },
+            thing, score, reason: thing.followed ? { tag: `follow:${thing.followed}`, why: 'follows' } : reason, liked, near, kindOk, daysOk, moneyOk, typeOk, moodOk, timeOk,
+            fit: thing.followed || liked >= 4 ? 3 : liked >= 2 ? 2 : liked > 0 ? 1 : Math.max(0, Math.min(3, Number(thing.fit) || 0)),
+            match: { any: words.length, budget: ask.budget !== null && !overBudget && (thing.free || Number(thing.price) > 0), free: ask.free && thing.free === true, type: types[0] || null, mood: moods[0] || null, words: inTitle },
         };
     });
     const soonest = (a, b) => (a.thing.when?.getTime() ?? Infinity) - (b.thing.when?.getTime() ?? Infinity);

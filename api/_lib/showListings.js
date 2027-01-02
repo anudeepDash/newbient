@@ -8,6 +8,8 @@
  *   GET  /api/forms?type=shows&action=mine              ids of shows you're going to, and which to remind you about
  *   POST /api/forms?type=shows&action=going             { id, on }: signed in
  *   POST /api/forms?type=shows&action=remind            { id, on }: a reminder the day before; signed in and going
+ *   GET  /api/forms?type=shows&action=follows           artists and venues you follow (showFollows.js)
+ *   POST /api/forms?type=shows&action=follow            { kind, name, on }: be told when they list a new show; signed in
  *   POST /api/forms?type=shows&action=my-link           { id }: an approved creator's own counted link to a show
  *   POST /api/forms?type=shows&action=report            { id, what }: signed in, one each
  *   GET  /api/forms?type=shows&action=picks             your city, types of show, the weekend note and what Home learned
@@ -724,10 +726,13 @@ export const handleShows = async (req, res, { db = getDb(), verify, staff, reade
             return res.status(200).json({ success: true, taste: await saveTaste(db, user.uid, req.body || {}) });
         }
         if (action === 'mine') return res.status(200).json({ success: true, ...(await mineGoing(db, user.uid)) });
+        // Artists and venues someone follows, to be told when a new show of theirs is listed (showFollows.js).
+        if (action === 'follows') return res.status(200).json({ success: true, ...(await (await import('./showFollows.js')).mineFollows(db, user.uid)) });
         if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
         const body = req.body || {};
         if (action === 'going') return res.status(200).json({ success: true, ...(await setGoing(db, body, user.uid)) });
         if (action === 'remind') return res.status(200).json({ success: true, ...(await setReminder(db, body, user.uid)) });
+        if (action === 'follow') return res.status(200).json({ success: true, ...(await (await import('./showFollows.js')).setFollow(db, body, user.uid)) });
         if (action === 'my-link') return res.status(200).json({ success: true, ...(await creatorLink(db, body, user.uid)) });
         if (action === 'report') return res.status(200).json({ success: true, ...(await reportShow(db, body, user.uid)) });
         if (ADMIN[action]) {

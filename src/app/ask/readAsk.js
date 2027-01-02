@@ -13,7 +13,7 @@ import { typesIn } from '../../lib/showListings';
  *       budget: 1000, free: false, people: null, time: null, wants: [], surprise: false,
  *       kinds: null, types: [], moods: ['loud'], plan: false, compare: false, words: ['loud'] }
  * about: 'find' (look something up), or one the phone answers itself: 'brief', 'points',
- * 'knows', and 'squads' and 'going' (how those two work).
+ * 'knows', 'tune' (choosing what they like), 'follow' (being told when an artist or venue announces), and 'squads' and 'going' (how those two work).
  */
 
 const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -175,12 +175,18 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     // About their own things: answered on the phone, never sent anywhere.
     const mine = has(/\b(my|mine|mera|meri|mere|i have|do i|for me to do|am i)\b/);
     let about = 'find';
-    if (has(/\b(what do you know|know about me|how do you (pick|choose|decide|rank)|what you know|my data|forget (me|what)|why (this|these|did you pick))\b/)) about = 'knows';
+    // "Tell me when Prateek Kuhad announces", "follow antiSOCIAL": who to follow, as they typed it.
+    const who = q.match(/\b(?:(?:tell|notify|alert|ping|message) me|let me know) (?:when|if|once|whenever)\s+(.+?)\s+(?:announces?|plays?|is playing|comes?|is coming|has|have|tours?|performs?|is performing|adds?|lists?)\b/)
+        || q.match(/^\s*(?:please\s+)?follow\s+(.+?)\s*$/);
+    const followName = who ? who[1].replace(/\b(the artist|the venue|any|new|shows?|gigs?|concerts?)\b/g, ' ').replace(/[?.!]+$/, '').replace(/\s+/g, ' ').trim().slice(0, 50) : '';
+    if (followName.length >= 2) about = 'follow';
+    else if (has(/\b(who do i follow|my follows|who am i following|unfollow|what do you know|know about me|how do you (pick|choose|decide|rank)|what you know|my data|forget (me|what)|why (this|these|did you pick))\b/)) about = 'knows';
     else if (has(/\b(pending|due|to ?do|deadline|deadlines|deliverable|deliverables|whats waiting|what is waiting|needs? me|need to do|have to do|remind me|my brief|brief me|catch me up|baaki|karna hai)\b/)
         || (mine && has(/\b(task|tasks|ticket|tickets|pass|passes|booking|bookings|payout|payouts|payment)\b/) && !has(/\b(how|earn|get paid|kaise)\b/))) about = 'brief';
     // How two things in the app work, which few people have found: answered here, with the steps.
     else if ((has(/\bsquads?\b/) && (raw.split(/\s+/).length <= 3 || has(/\b(how|what|whats|start|make|create|works?|kya|kaise|explain|link|join|invite)\b/))) || (has(/\b(how|can i|what if|kaise)\b/) && has(/\b(with|invite|bring|tell) (my |the |some )?(friends?|group|gang|crew|dost|doston)\b/))) about = 'squads';
     else if (has(/\b(im going|i am going|mark(ing)? (it |as )?going|going button|remind(er|ers)?( me)?)\b/) && has(/\b(how|what|whats|where|kya|kaise|does|do i|can i|set|get)\b/)) about = 'going';
+    else if (has(/\b(set|change|edit|update|pick|choose|rate|tune) (what i like|what im into|my (taste|tastes|likes|picks|genres|interests))\b/) || has(/^\s*(what am i into|my taste|tune my picks)\s*\??\s*$/)) about = 'tune';
     else if (has(/\b(points|streak)\b/) && (mine || has(/\b(how many|balance|earn|more|fastest|kaise)\b/))) about = 'points';
 
     const taken = new Set([...(city ? city.toLowerCase().split(' ') : []), ...DAYS, ...DAYS.map(d => d.slice(0, 3)), ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);
@@ -189,7 +195,7 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     return {
         text: raw, about,
         range: days?.range || null, rangeWords: days?.words || null,
-        city, budget, free, people, time, wants,
+        city, budget, free, people, time, wants, followName,
         surprise: has(/\b(surprise me|dealers choice|you (pick|choose|decide)|pick (one|something|anything) for me|anything good|kuch bhi)\b/),
         kinds: kinds.length ? kinds : null, types, moods,
         plan: has(/\b(plan|itinerary|schedule|line up my|map out)\b/),

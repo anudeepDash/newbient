@@ -31,10 +31,10 @@ export async function askServer({ q, items, earlier = [], city = '', roles = [],
         if (res.ok && data?.success && data.answer) {
             if (remembered.size > 40) remembered.clear();
             remembered.set(key, { ...data.answer, by: data.by || 'ai' });
-            return { ok: true, answer: { ...data.answer, by: data.by || 'ai' } };
+            return { ok: true, answer: { ...data.answer, by: data.by || 'ai' }, points: Number(data.points) || 0 };
         }
         if (res.status === 404) off = true;
-        return { ok: false, limit: res.status === 429 ? data?.limit || 'burst' : null };
+        return { ok: false, limit: res.status === 429 ? data?.limit || 'burst' : null, points: Number(data?.points) || 0 };
     } catch {
         return { ok: false, limit: null };
     } finally {

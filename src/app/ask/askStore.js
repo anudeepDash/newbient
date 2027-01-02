@@ -8,9 +8,10 @@ import { create } from 'zustand';
  *
  *   used: it has been opened, so its code is loaded and it stays in the page
  *   turns: [{ id, q, answer }]   answer is null while it's being worked out (./localAnswer for its shape)
+ *   booking: the id of our event being booked from the chat, if one is
  *   restored: the account (or 'guest') whose saved thread has been read this visit
  */
-const useAskStore = create(() => ({ open: false, used: false, turns: [], uid: null, restored: undefined }));
+const useAskStore = create(() => ({ open: false, used: false, turns: [], uid: null, restored: undefined, booking: null }));
 const { setState: set, getState: get } = useAskStore;
 
 let n = 0;
@@ -21,6 +22,9 @@ const keyFor = (uid) => `nb-ask-thread:${uid || 'guest'}`;
 export const useAsk = useAskStore;
 export const openAsk = () => set({ open: true, used: true });
 export const closeAsk = () => set({ open: false });
+/* Checkout for one of our own events, opened over the chat (./AskBooking). */
+export const startBooking = (eventId) => set({ booking: eventId });
+export const closeBooking = () => set({ booking: null });
 export const addTurn = (q) => {
     const id = `t${++n}`;
     set(s => ({ turns: [...s.turns, { id, q, answer: null }].slice(-20) }));

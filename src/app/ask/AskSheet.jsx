@@ -16,6 +16,7 @@ import { completeAnswer, earlierOf, localAnswer } from './localAnswer';
 import { useAskData } from './useAskData';
 import { markSeen } from './useBrief';
 import { Answer, Greeting } from './AskAnswers';
+import AskBooking from './AskBooking';
 import { Face, Mine, TalkingN, Thinking } from './AskParts';
 import { FILL, LINE, SUB } from './askLook';
 
@@ -82,6 +83,7 @@ const Thread = ({ onAsk }) => {
             }
             const started = Date.now();
             let answer;
+            let earned = 0;
             if (ask.about !== 'find') {
                 answer = localAnswer(t, { ask, short: { list: [], answers: 0 } });
             } else {
@@ -91,6 +93,7 @@ const Thread = ({ onAsk }) => {
                 const res = short.list.length
                     ? await askServer({ q: pending.q, items: short.list.map(toAskItem), earlier: earlierOf(prior), city: ask.city || d.city, roles: d.roles, today: todayOf(), people: ask.people })
                     : { ok: false, limit: null };
+                earned = res.points || 0;
                 answer = (res.ok && completeAnswer(t, res.answer, { ask, short })) || {
                     ...localAnswer(t, { ask, short }),
                     note: res.limit === 'day' ? t('That’s today’s AI answers used up, so these are the app’s own picks.') : res.limit === 'burst' ? t('That was a lot of questions at once, so these are the app’s own picks.') : null,
@@ -98,7 +101,7 @@ const Thread = ({ onAsk }) => {
             }
             // Long enough to read as thinking, not a flicker.
             await wait(Math.max(0, 550 - (Date.now() - started)));
-            setAnswer(pending.id, { ...answer, ask });
+            setAnswer(pending.id, { ...answer, ask, ...(earned ? { points: earned } : {}) });
         })();
     }, [pending, ready, t]);
 
@@ -214,6 +217,7 @@ const AskSheet = () => {
             )}
         >
             <Thread onAsk={ask} />
+            <AskBooking />
         </Sheet>
     );
 };

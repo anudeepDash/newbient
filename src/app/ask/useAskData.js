@@ -13,6 +13,8 @@ import { tasteFrom } from '../../lib/taste';
 import { ALL_CITIES } from '../../lib/cityGeo';
 import { campaignThings, campusThings } from './askThings';
 import { useBrief } from './useBrief';
+import { useGuestLikes } from './askLikes';
+import { followedOn, useFollows } from './useFollows';
 
 /*
  * Everything Ask Newbi can answer from, read while the sheet is open:
@@ -39,7 +41,10 @@ export const useAskData = () => {
     const { mineAll, outreach, campusHome, isCreator, isStudent } = brief;
 
     const going = useMemo(() => items.filter(i => goingIds.some(id => i.key === `listing:${id}`)), [items, goingIds]);
-    const taste = useMemo(() => tasteFrom({ picks, passes, going, learned }), [picks, passes, going, learned]);
+    // What they said they're into: their saved picks, else what they tapped in the chat on this device.
+    const guestLikes = useGuestLikes();
+    const likes = useMemo(() => (picks?.types?.length ? picks.types : guestLikes), [picks, guestLikes]);
+    const taste = useMemo(() => tasteFrom({ picks: { ...(picks || {}), types: likes }, passes, going, learned }), [picks, likes, passes, going, learned]);
     const tickets = useMemo(() => ticketRows({ passes, going }), [passes, going]);
 
     const city = near.city || profile?.city || '';
@@ -50,19 +55,22 @@ export const useAskData = () => {
     }, [allCampaigns, mineAll, outreach, creator, profile, city, location]);
     const campus = useMemo(() => campusThings(campusHome), [campusHome]);
 
+    const { list: follows } = useFollows();
     const things = useMemo(() => {
         const have = new Set(items.map(i => i.key));
         // Giveaways aren't on Home's list; they are ours, like guestlists.
         const giveaways = (feed || []).filter(i => i.type === 'giveaway' && i.key && !have.has(i.key)).map(i => ({ ...fromFeed(i, location), ours: true }));
-        // What they already hold a ticket for isn't suggested again.
         const held = new Set(tickets.filter(r => r.pass).map(r => String(r.title || '').toLowerCase()));
-        return [...items.filter(i => i.to && !held.has(String(i.title || '').toLowerCase())), ...giveaways, ...campaigns, ...campus];
-    }, [items, feed, campaigns, campus, tickets, location]);
+        // What they already hold a ticket for isn't suggested again, but it is still there when they ask for it by name.
+        const all = [...items.filter(i => i.to).map(i => (held.has(String(i.title || '').toLowerCase()) ? { ...i, held: true } : i)), ...giveaways, ...campaigns, ...campus];
+        // A show by an act, or at a venue, they follow says so and comes first.
+        return follows.length ? all.map((x) => { const followed = followedOn(x, follows); return followed ? { ...x, followed } : x; }) : all;
+    }, [items, feed, campaigns, campus, tickets, location, follows]);
 
     const cities = useMemo(() => [...new Set([...ALL_CITIES, ...things.map(x => x.heldIn || x.city).filter(Boolean)])], [things]);
     const roles = useMemo(() => [isCreator && 'creator', isStudent && 'student'].filter(Boolean), [isCreator, isStudent]);
     const name = (profile?.name || authUser?.displayName || '').trim().split(/\s+/)[0] || '';
     const photo = profile?.photoURL || authUser?.photoURL || null;
 
-    return { things, loaded, taste, city, near, cities, roles, picks, learned, tickets, going, brief, name, photo, signedIn: Boolean(authUser), location };
+    return { things, loaded, taste, city, near, cities, roles, picks, likes, follows, learned, tickets, going, brief, name, photo, signedIn: Boolean(authUser), location };
 };

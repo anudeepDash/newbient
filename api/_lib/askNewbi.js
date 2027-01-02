@@ -21,6 +21,7 @@
  */
 import { createHash } from 'node:crypto';
 import { allowedADay, askChain } from './askModels.js';
+import { grantAskPoints } from './nbPoints.js';
 
 export const ASK_ACTIONS = new Set(['ask-newbi', 'ask-feedback']);
 
@@ -133,6 +134,9 @@ HOW NEWBI WORKS (for "none" answers; if it isn't here, say you aren't sure and w
 - Shows marked as sold on another app open that app's ticket page from the show's page on Newbi.
 - I'm going: on a show sold on another app, its page has an "I'm going" button. It saves the show under Your tickets on Home, and "Remind me" then sends a reminder the day before and a note if the date, time or venue changes. Shows Newbi sells don't need it: the ticket does the same.
 - Squads: every show, event and trip page has "Going with friends?". It starts a squad: one link to share in a group chat. Friends tap "I'm in" and everyone sees who is coming, by first name. Up to 30 people. The link is the only way in.
+- Following: on a show's answer there is a chip for each artist and for the venue. Tap one, or ask "tell me when <artist> announces", and Newbi sends a notification the day a new show of theirs is listed.
+- Booking: shows and trips that Newbi sells ("ours": true) can be booked right in this chat with "Book now". Shows on other apps open that app's ticket page.
+- NB points: the first question asked here each day gives 5 points to someone signed in. A daily check-in gives more.
 - Guestlists and giveaways are free. A guestlist puts your name on the door list; a giveaway picks winners.
 - Creators: apply from a campaign's page. If you are picked, its tasks open. You send a link or proof for each task, the team reviews it, and may ask for another take. When the team asks where to pay you, a "Get paid" card appears on Home to add your payout details.
 - Campus: verify as a student once, then tasks, brand programmes and student prices open. Tasks earn NB points. A daily streak earns points too.
@@ -295,7 +299,8 @@ export const handleAskFeedback = async (req, res, { db, token = null, now = Date
 
 /**
  * POST /api/ai { action: 'ask-newbi', q, items, earlier, today, city, roles, people }
- * → 200 { success: true, answer: { layout, lead, word, text, picks: [{ key, why }], next }, by }
+ * → 200 { success: true, answer: { layout, lead, word, text, picks: [{ key, why }], next }, by, points }
+ *   points: NB points just given for today's first question (signed in only), else 0
  * → 429 { success: false, limit: 'day' | 'burst' }   the app answers with its own picks
  * → 503 { success: false }                           nobody answered: the same
  * `ask({ system, user, may, ok })` resolves to { text, who } or null (tests pass their own).
@@ -325,6 +330,9 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
     const people = Number.isInteger(body.people) && body.people >= 1 && body.people <= 50 ? body.people : null;
     // The time in India, so "tonight" leaves out what has already started.
     const nowTime = new Date(now + 330 * 60000).toISOString().slice(11, 16);
+    // A few NB points for the first question of their day, whether or not an AI ends up answering it.
+    const points = token?.uid ? await grantAskPoints(db, token.uid, now).catch((e) => { console.warn('[ask-newbi] points not given:', e?.message || e); return 0; }) : 0;
+
     const { system, user } = buildPrompt({ q, items, earlier, today, city: str(body.city, 40), roles, people, nowTime });
     const startedAt = Date.now();
     let got = null;
@@ -338,7 +346,7 @@ export const handleAskNewbi = async (req, res, { db, token = null, ask = askChai
         console.warn('[ask-newbi] AI failed:', e?.message || e);
     }
     const answer = got ? parseAnswer(got.text, items) : null;
-    if (!answer) return reply(503, { success: false, error: 'Newbi is busy right now.' });
+    if (!answer) return reply(503, { success: false, error: 'Newbi is busy right now.', points });
     console.info(`[ask-newbi] ${got.who} ${got.model || ''} ${Date.now() - startedAt}ms ${answer.layout} ${answer.picks.length}`);
-    return reply(200, { success: true, answer, by: got.who });
+    return reply(200, { success: true, answer, by: got.who, points });
 };
