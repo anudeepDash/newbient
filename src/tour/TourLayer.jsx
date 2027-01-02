@@ -26,6 +26,7 @@ import './tour.css';
  *   fromPath  the address → a step's path (stripAppBase in the app)
  *   nextOf    (id) → the id of the tour to offer at the end; `next` on the tour if not given
  *   hasTab    (id) → whether this person has that tab (for a step's `tab`)
+ *   keep      { target, line }: where the tours are kept, lit and said at the end of every one
  *
  * A step: { path, target, title, body, click, go, inside, optional, missing }
  *   path      the page it's on; the film cuts there when the scene starts
@@ -48,6 +49,8 @@ const FLY_MS = 880;
 const EASE_X = 'cubic-bezier(0.5, 0, 0.2, 1)';
 const EASE_Y = 'cubic-bezier(0.34, -0.22, 0.28, 1.2)';
 const LAUNCH_MS = 760; // it winds up on its button before it goes
+const GATHER_MS = 430; // and swallows its bubble before it heads home
+const HOME_MS = 1180; // the way home: up over the app, two turns, and down into its button
 // What it leaves behind in the air: [how far behind in ms, size, how solid]
 const TRAIL = [[45, 0.62, 0.9], [90, 0.52, 0.7], [140, 0.43, 0.52], [195, 0.34, 0.36], [255, 0.26, 0.22], [320, 0.19, 0.12]];
 
@@ -90,13 +93,16 @@ const bring = (el) => {
 const sendEscape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 /* Something in flight: moved across and down by two boxes, each with its own easing, which is what bends the path. */
-const Flyer = ({ x, y, fly, behind = 0, children }) => (
+const Flyer = ({ x, y, fly, behind = 0, arc = 0, children }) => (
     <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${Math.round(x)}px, 0, 0)`, transition: fly ? `transform ${FLY_MS}ms ${EASE_X} ${behind}ms` : 'none' }}>
-        <div style={{ transform: `translate3d(0, ${Math.round(y)}px, 0)`, transition: fly ? `transform ${FLY_MS}ms ${EASE_Y} ${behind}ms` : 'none' }}>{children}</div>
+        <div style={{ transform: `translate3d(0, ${Math.round(y)}px, 0)`, transition: fly ? `transform ${FLY_MS}ms ${arc ? EASE : EASE_Y} ${behind}ms` : 'none' }}>
+            {/* `arc`: how high it leaps on the way home, on top of wherever it's going. */}
+            <div className={arc ? 'nb-tour-arc' : undefined} style={arc ? { '--nb-arc': `${arc}px`, animationDuration: `${HOME_MS}ms`, animationDelay: `${behind}ms` } : undefined}>{children}</div>
+        </div>
     </div>
 );
 
-const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
+const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab, keep }) => {
     // Settled once, as the film starts, so the scenes don't renumber while it plays.
     const [tour] = useState(() => ({ ...whole, steps: whole.steps.filter(s => !s.tab || hasTab(s.tab)) }));
     const navigate = useNavigate();
@@ -114,11 +120,15 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
     const [glide, setGlide] = useState(true);
     const [aloft, setAloft] = useState(false); // the N. has left its button
     const [turns, setTurns] = useState(0); // one turn for every flight
+    const [arc, setArc] = useState(0);
+    const [gathering, setGathering] = useState(false); // the N. pulling its bubble in, about to go home
+    const [keepBox, setKeepBox] = useState(null); // where the tours are kept, lit at the end
     const [spot, setSpot] = useState(null); // where the bubble sits: { x, y, below }
     // Where the N. lives, looked up again when it's needed: the button is redrawn as pages change.
     const [home, setHome] = useState(homeSpot);
     const targetRef = useRef(null);
     const bubbleRef = useRef(null);
+    const flyerRef = useRef(null);
     const live = useRef({});
     const playing = phase === 'play';
     live.current = { step, at, i, playing, here: fromPath(location.pathname) };
@@ -216,29 +226,55 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
         return () => { alive = false; cancelAnimationFrame(frame); };
     }, [tour.id, i, at.i, total]);
 
+    // The end: light up where the tours are kept, so the last thing they see is where to find this again.
+    useEffect(() => {
+        if (!wrapped || !keep?.target) return undefined;
+        let frame = 0;
+        const follow = () => {
+            const el = findTarget(keep.target);
+            const r = el?.getBoundingClientRect();
+            setKeepBox(b => (!r ? null : b && Math.abs(b.x - r.left) < 0.5 && Math.abs(b.y - r.top) < 0.5 && Math.abs(b.w - r.width) < 0.5 ? b : { x: r.left, y: r.top, w: r.width, h: r.height, round: 28 }));
+            frame = requestAnimationFrame(follow);
+        };
+        // A moment for a sheet to close first: the tab bar may be behind it.
+        const timer = setTimeout(follow, 320);
+        return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
+    }, [wrapped, keep]);
+
     // Leaving a scene inside a sheet for one that isn't closes the sheet.
     const leave = useCallback((to) => { if (step.inside && !(to && to.inside)) sendEscape(); }, [step]);
     const onward = useCallback(() => {
-        if (last) { markTourSeen(tour.id); setBox(null); setPhase('wrap'); } else stepTour(1);
+        if (last) { markTourSeen(tour.id); setBox(null); setGlide(true); setTurns(t => t + 1); setPhase('wrap'); } else stepTour(1);
     }, [last, tour.id]);
     const goNext = useCallback(() => {
-        if (!playing) return;
+        if (!playing || gathering) return;
         const el = targetRef.current;
         leave(tour.steps[i + 1]);
         if (step.click && el) el.click();
         onward();
-    }, [playing, leave, tour.steps, i, step, onward]);
-    const goBack = useCallback(() => { if (playing && i > 0) { leave(tour.steps[i - 1]); stepTour(-1); } }, [playing, leave, tour.steps, i]);
-    // The N. flies home, then the film is over.
+    }, [playing, gathering, leave, tour.steps, i, step, onward]);
+    const goBack = useCallback(() => { if (playing && !gathering && i > 0) { leave(tour.steps[i - 1]); stepTour(-1); } }, [playing, gathering, leave, tour.steps, i]);
+    // The take-off run backwards: the N. swallows its bubble and swells, leaps up over the app while the light
+    // closes in on its button, drops in with two rings, and the real button bounces awake as the dark lifts.
     const end = useCallback(() => {
-        if (phase === 'home') return;
+        if (phase === 'home' || gathering) return;
         if (playing) leave(null);
-        setHome(homeSpot());
-        setGlide(true);
-        setTurns(t => t + 1);
-        setPhase('home');
-        setTimeout(stopTour, still() ? 0 : FLY_MS + 260);
-    }, [phase, playing, leave]);
+        setGathering(true);
+        setTimeout(() => {
+            setHome(homeSpot());
+            setGlide(true);
+            setTurns(t => t + 2);
+            // As high as there's room for above where it's leaving from.
+            setArc(still() ? 0 : clamp((flyerRef.current?.getBoundingClientRect().top || 0) - 70, 70, 330));
+            setPhase('home');
+            setTimeout(() => {
+                stopTour();
+                const root = document.documentElement;
+                root.classList.add('nb-docked');
+                setTimeout(() => root.classList.remove('nb-docked'), 700);
+            }, still() ? 0 : HOME_MS + 440);
+        }, still() || phase === 'title' || phase === 'launch' ? 0 : GATHER_MS);
+    }, [phase, gathering, playing, leave]);
     const nextFilm = useCallback(() => { startTour(next.id); }, [next]);
 
     // A scene you do: the lit thing takes the tap itself, and that moves the film on.
@@ -269,15 +305,19 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const lit = playing && box;
+    const homing = phase === 'home';
+    const spotBox = playing ? box : wrapped ? keepBox : null;
+    const lit = Boolean(spotBox);
 
     // The lit area: the target with a little room, kept on screen. With no target it closes to nothing, mid-screen.
     const hole = lit ? (() => {
-        const x = clamp(box.x - PAD, 4, vw - 12);
-        const y = clamp(box.y - PAD, 4, vh - 12);
-        return { x, y, w: Math.max(0, Math.min(box.x + box.w + PAD, vw - 4) - x), h: Math.max(0, Math.min(box.y + box.h + PAD, vh - 4) - y), round: box.round };
+        const x = clamp(spotBox.x - PAD, 4, vw - 12);
+        const y = clamp(spotBox.y - PAD, 4, vh - 12);
+        return { x, y, w: Math.max(0, Math.min(spotBox.x + spotBox.w + PAD, vw - 4) - x), h: Math.max(0, Math.min(spotBox.y + spotBox.h + PAD, vh - 4) - y), round: spotBox.round };
+    // Going home, the light closes to a circle round the button, and the N. drops into it.
+    })() : homing ? { x: home.x - 6, y: home.y - 6, w: home.size + 12, h: home.size + 12, round: home.size }
     // Until the N. has left its button the light is shut there, so it opens out from the button as the N. goes.
-    })() : aloft ? { x: vw / 2, y: vh * 0.42, w: 0, h: 0, round: 0 } : { x: home.x + home.size / 2, y: home.y + home.size / 2, w: 0, h: 0, round: 0 };
+        : aloft ? { x: vw / 2, y: vh * 0.42, w: 0, h: 0, round: 0 } : { x: home.x + home.size / 2, y: home.y + home.size / 2, w: 0, h: 0, round: 0 };
 
     // Where the N. lands and talks from: under the lit thing when there's room, else over it.
     const bubbleW = Math.min(vw - 24, 430);
@@ -327,14 +367,14 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
             ) : <div className="pointer-events-auto absolute inset-0" />}
 
             {/* The dark, with the lit thing cut out of it. It glides from one to the next. */}
-            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${hole.x}px, ${hole.y}px, 0)`, width: hole.w, height: hole.h, borderRadius: hole.round, boxShadow: '0 0 0 200vmax rgba(3, 4, 6, 0.8)', transition: move }}>
-                {lit && <i className="absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_2px_#39FF14,0_0_34px_2px_rgba(57,255,20,0.45)]" />}
+            <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${hole.x}px, ${hole.y}px, 0)`, width: hole.w, height: hole.h, borderRadius: hole.round, boxShadow: '0 0 0 200vmax rgba(3, 4, 6, 0.8)', transition: homing && !still() ? `${move}, opacity 380ms ease-out ${HOME_MS}ms` : move }}>
+                {(lit || homing) && <i className="absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_2px_#39FF14,0_0_34px_2px_rgba(57,255,20,0.45)]" />}
                 {lit && arrived && step.click && <i key={i} className="nb-tour-ring absolute -inset-1 rounded-[inherit] border-2 border-neon-green" />}
             </div>
             <div aria-hidden="true" className="nb-tour-fade pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
 
             {/* A cut: black while the page changes, and behind the opening and closing cards. */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut || phase === 'title' ? 1 : wrapped ? 0.86 : 0 }} />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-500" style={{ opacity: cut || phase === 'title' ? 1 : wrapped && !keepBox ? 0.86 : 0 }} />
 
             {/* Letterbox. */}
             <div aria-hidden="true" className="nb-tour-bar absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+1.5rem)] bg-black lg:h-14" style={{ transform: `translate3d(0, ${barTop ? 0 : -110}%, 0)` }} />
@@ -360,7 +400,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
                         key={wrapped ? 'wrap' : i}
                         role="dialog"
                         aria-label={wrapped ? `${tour.title}: done` : `${tour.title}, scene ${i + 1} of ${total}`}
-                        className={cn('rounded-[1.6rem] border-2 border-black bg-[#0d0f14] px-5 text-white shadow-[0_0_0_2px_#fff,0_26px_60px_-18px_rgba(0,0,0,0.9)]', spot.below ? 'pb-4 pt-9' : 'pb-9 pt-5', arrived || wrapped ? 'nb-tour-say' : 'invisible')}
+                        className={cn('rounded-[1.6rem] border-2 border-black bg-[#0d0f14] px-5 text-white shadow-[0_0_0_2px_#fff,0_26px_60px_-18px_rgba(0,0,0,0.9)]', spot.below ? 'pb-4 pt-9' : 'pb-9 pt-5', gathering ? 'nb-tour-gulp' : arrived || wrapped ? 'nb-tour-say' : 'invisible')}
                         style={{ transformOrigin: `${Math.round(nb.x - spot.x + N / 2)}px ${spot.below ? '0' : '100%'}` }}
                     >
                         {wrapped ? (
@@ -370,7 +410,7 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
                                     <h2 className="flex-1 font-heading text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em]">That’s a <Sticker subtle>wrap.</Sticker></h2>
                                     <span aria-hidden="true" className="nb-tour-stamp shrink-0 -rotate-[10deg] rounded-[10px] border-[3px] border-neon-green px-2.5 py-1 font-heading text-[15px] font-extrabold uppercase tracking-[0.08em] text-neon-green">Seen it</span>
                                 </div>
-                                <p className="mt-2 text-[15px] leading-[1.45] text-zinc-300">{next ? 'There’s more to see, whenever you like.' : 'Every tour stays here, whenever you want one again.'}</p>
+                                <p className="mt-2 text-[15px] leading-[1.45] text-zinc-300">{keep?.line || 'You can watch it again any time.'}</p>
                                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
                                     {next ? <button type="button" onClick={nextFilm} data-tour-next className={GO}>Next: {next.title}<ChevronRight size={16} /></button> : <button type="button" onClick={end} data-tour-next className={GO}>Done</button>}
                                     {next && <button type="button" onClick={end} className={LINK}>That’s enough</button>}
@@ -409,19 +449,21 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
                 <i key={wait} aria-hidden="true" className="nb-tour-wave pointer-events-none absolute rounded-full border-2 border-neon-green" style={{ left: home.x, top: home.y, width: home.size, height: home.size, animationDelay: `${wait}s` }} />
             ))}
             {/* And one as it docks again. */}
-            {phase === 'home' && <i aria-hidden="true" className="nb-tour-wave pointer-events-none absolute rounded-full border-2 border-neon-green" style={{ left: home.x, top: home.y, width: home.size, height: home.size, animationDelay: `${(FLY_MS - 60) / 1000}s` }} />}
+            {homing && [0, 0.15].map(after => (
+                <i key={after} aria-hidden="true" className="nb-tour-wave pointer-events-none absolute rounded-full border-2 border-neon-green" style={{ left: home.x, top: home.y, width: home.size, height: home.size, animationDelay: `${(HOME_MS - 30) / 1000 + after}s` }} />
+            ))}
 
             {/* What the N. leaves in the air behind it: each a little later than the last, so they only show in flight. */}
             {!still() && TRAIL.map(([behind, size, solid]) => (
-                <Flyer key={behind} x={nb.x} y={nb.y} fly={fly} behind={behind}>
+                <Flyer key={behind} x={nb.x} y={nb.y} fly={fly} behind={behind} arc={homing ? arc : 0}>
                     <span className="block rounded-full" style={{ width: N, height: N, background: 'radial-gradient(circle, rgba(57,255,20,0.95) 0%, rgba(57,255,20,0.4) 42%, rgba(57,255,20,0) 70%)', opacity: aloft || phase === 'home' ? solid : 0, transform: `scale(${size * nb.scale})`, transition: fly ? `transform ${FLY_MS}ms ${EASE} ${behind}ms` : 'none' }} />
                 </Flyer>
             ))}
 
             {/* The N. */}
-            <Flyer x={nb.x} y={nb.y} fly={fly}>
-                <div style={{ width: N, height: N, transform: `scale(${nb.scale}) rotate(${turns * 360}deg)`, transition: fly ? `transform ${FLY_MS}ms ${EASE}` : 'none' }}>
-                    <div className={cn('h-full w-full', phase === 'launch' && 'nb-tour-charge')}>
+            <Flyer x={nb.x} y={nb.y} fly={fly} arc={homing ? arc : 0}>
+                <div ref={flyerRef} style={{ width: N, height: N, transform: `scale(${nb.scale}) rotate(${turns * 360}deg)`, transition: fly ? `transform ${homing ? HOME_MS : FLY_MS}ms ${EASE}` : 'none' }}>
+                    <div className={cn('h-full w-full', phase === 'launch' ? 'nb-tour-charge' : gathering && !homing ? 'nb-tour-swell' : homing && 'nb-tour-dock')} style={homing ? { animationDelay: `${HOME_MS - 20}ms` } : undefined}>
                         <Newbi talking={speaking} landed={arrived && playing ? i : null} />
                     </div>
                 </div>
@@ -431,12 +473,12 @@ const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
     );
 };
 
-const TourLayer = ({ tours, toPath = (p) => p, fromPath = (p) => p, nextOf, hasTab = () => true }) => {
+const TourLayer = ({ tours, toPath = (p) => p, fromPath = (p) => p, nextOf, hasTab = () => true, keep }) => {
     const at = useTour();
     const tour = at ? tours[at.id] : null;
     if (!tour) return null;
     const next = nextOf ? nextOf(tour.id) : tour.next;
-    return <Run key={tour.id} tour={tour} at={at} next={next ? tours[next] : null} toPath={toPath} fromPath={fromPath} hasTab={hasTab} />;
+    return <Run key={tour.id} tour={tour} at={at} next={next ? tours[next] : null} toPath={toPath} fromPath={fromPath} hasTab={hasTab} keep={keep} />;
 };
 
 export default TourLayer;

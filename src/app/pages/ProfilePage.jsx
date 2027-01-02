@@ -178,6 +178,12 @@ const PathRows = () => {
     );
 };
 
+/* The tours, kept here for whoever wants one again: every tour ends by pointing at this tab (guide/AppTour.jsx). */
+const TourRow = () => {
+    const t = useT();
+    return <Row icon={CirclePlay} title={t('Take a tour')} to={appPath('/guide')}>{t('Newbi shows you around again, any time')}</Row>;
+};
+
 const More = () => {
     const t = useT();
     const { search } = useLocation();
@@ -194,7 +200,7 @@ const More = () => {
                 <PathRows />
                 {/* ?picks=1: "Change what I get" on the weekend note opens it straight away. */}
                 <PicksRow plain startOpen={new URLSearchParams(search).get('picks') === '1'} />
-                <Row icon={CirclePlay} title={t('Take a tour')} to={appPath(isCreator ? '/guide/creator' : '/guide')}>{t('Newbi shows you around, on the real screens')}</Row>
+                <TourRow />
                 {isPresent(whatsapp) && <Row icon={WhatsAppLogo} title={t('WhatsApp community')} href={whatsapp}>{t('First word on drops, guestlists and giveaways')}</Row>}
                 {/* 1 to 7 January. */}
                 {newYearFor() && <Row icon={PartyPopper} title={t('New Year fireworks')} onClick={replayNewYear}>{t('Play them again')}</Row>}
@@ -262,7 +268,7 @@ const ProfilePage = () => {
                 <div className="space-y-12 pt-6 lg:max-w-[50%] lg:pr-8">
                     <section className="space-y-1">
                         <Heading title={t('More than shows')} />
-                        <div className={HAIR}><PathRows /></div>
+                        <div className={HAIR}><PathRows /><TourRow /></div>
                     </section>
                     <div data-tour="you-settings"><Settings /></div>
                 </div>
