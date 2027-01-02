@@ -32,6 +32,8 @@ const notched = (edge) => {
     return { WebkitMask: value, mask: value };
 };
 const PIECE = 'relative overflow-hidden bg-white dark:bg-[#12151d]';
+// In a sheet: a step lighter than the panel in the dark, or its edges and notches disappear (as on PassTicket).
+const PIECE_IN_SHEET = 'relative overflow-hidden bg-white dark:bg-[#1b1f2a]';
 
 /* A labelled detail on the ticket: a quiet label over its value. */
 const LABEL = 'text-[13px] text-gray-600 dark:text-zinc-400';
@@ -51,8 +53,11 @@ const clock = (at) => {
     return d && !Number.isNaN(d.getTime()) ? format(d, 'EEE d MMM, h:mm a') : null;
 };
 
-/* bare: no outer frame or width cap, for inside a sheet (which supplies them). */
-const PassView = ({ pass, token, offline = false, bare = false }) => {
+/*
+ * bare: no outer frame or width cap, for inside a sheet (which supplies them).
+ * pendingText: what a pass that isn't ready yet is waiting for (the booked screen: the payment).
+ */
+const PassView = ({ pass, token, offline = false, bare = false, pendingText }) => {
     const t = useT();
     const event = pass.event || {};
     const title = event.title || pass.campaignTitle || t('Your pass');
@@ -91,11 +96,12 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
     return (
         <article
             className={cn('relative mx-auto w-full', !bare && 'max-w-md')}
-            // The shadow follows the notched outline (a box-shadow would be cut by the masks).
-            style={{ filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.28))' }}
+            // The shadow follows the notched outline (a box-shadow would be cut by the masks). Inside a
+            // sheet it's kept tight: a wide one was cut off in a straight line under the sheet's header.
+            style={{ filter: bare ? 'drop-shadow(0 12px 10px rgba(0,0,0,0.16))' : 'drop-shadow(0 18px 40px rgba(0,0,0,0.28))' }}
         >
             {/* ── The ticket ── */}
-            <div className={cn(PIECE, 'rounded-t-[1.75rem] rounded-b-xl')} style={notched('bottom')}>
+            <div className={cn(bare ? PIECE_IN_SHEET : PIECE, 'rounded-t-[1.75rem] rounded-b-xl')} style={notched('bottom')}>
                 {!over && !revoked && <PosterGlow image={event.image} color={event.ambientColor} height="80%" strength={0.8} />}
                 {isPresent(event.image) ? (
                     <div className="relative aspect-video w-full overflow-hidden" style={{ WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent)', maskImage: 'linear-gradient(to bottom, #000 78%, transparent)' }}>
@@ -145,7 +151,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
             </div>
 
             {/* ── The stub ── */}
-            <div className={cn(PIECE, 'rounded-b-[1.75rem] rounded-t-xl px-5 pb-6 pt-5')} style={notched('top')}>
+            <div className={cn(bare ? PIECE_IN_SHEET : PIECE, 'rounded-b-[1.75rem] rounded-t-xl px-5 pb-6 pt-5')} style={notched('top')}>
                 {revoked ? (
                     <p className="flex justify-center gap-2 py-3 text-[15px] font-bold text-red-700 dark:text-red-300">
                         <Ban size={17} className="icon-first-line" /> <span>{t('This pass was cancelled.')}</span>
@@ -168,7 +174,7 @@ const PassView = ({ pass, token, offline = false, bare = false }) => {
                     </div>
                 ) : pending ? (
                     <p className="flex justify-center gap-2 py-3 text-[15px] font-semibold text-amber-800 dark:text-amber-300">
-                        <Hourglass size={17} className="icon-first-line" /> <span>{t('Waiting for approval. We’ll send your pass as soon as you’re in.')}</span>
+                        <Hourglass size={17} className="icon-first-line" /> <span>{pendingText || t('Waiting for approval. We’ll send your pass as soon as you’re in.')}</span>
                     </p>
                 ) : qrOff ? (
                     <div className="flex items-start gap-3 py-1">

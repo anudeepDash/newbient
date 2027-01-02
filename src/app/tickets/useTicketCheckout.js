@@ -333,6 +333,7 @@ export function useTicketCheckout(event, { open }) {
             count,
             people,
             lines,
+            name: customer.name,
             email: customer.email,
             emailed: done.emailed,
             flagged: Boolean(done.overCapacity || done.couponRejected),

@@ -15,7 +15,7 @@ import { bookerGenderCheck, travellerGendersProblem, travellerNamesProblem } fro
 import PickTickets from './PickTickets';
 import ReviewOrder from './ReviewOrder';
 import PayOnline from './PayOnline';
-import TicketDone from './TicketDone';
+import TicketDone, { DoneHeading } from './TicketDone';
 import { dayLabel, termsOf, timeRange, venueName } from './eventDetails';
 import { ErrorText, rupees, StepDots } from './ticketParts';
 
@@ -202,7 +202,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
     })();
 
     const back = { review: 'tickets', pay: 'review' }[co.step];
-    const header = co.step === 'done' ? undefined : (
+    const header = co.step === 'done' ? (co.result ? <DoneHeading result={co.result} event={event} /> : undefined) : (
         <div className="flex min-w-0 items-center gap-2">
             {back && (
                 <button

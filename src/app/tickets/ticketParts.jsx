@@ -131,7 +131,7 @@ export const Section = ({ title, action, note, children, ...rest }) => (
             {action}
         </div>
         {isPresent(note) && <p className={cn('mt-1.5 text-[14px] leading-snug', MUTED)}>{note}</p>}
-        <div className="mt-2">{children}</div>
+        {children && <div className="mt-2">{children}</div>}
     </section>
 );
 

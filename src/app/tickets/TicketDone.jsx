@@ -1,158 +1,148 @@
 import React, { useEffect, useState } from 'react';
-import CircleCheck from '../../icons/circle-check';
-import Hourglass from '../../icons/hourglass';
-import Copy from '../../icons/copy';
-import Check from '../../icons/check';
+import { format } from 'date-fns';
 import CalendarPlus from '../../icons/calendar-plus';
 import Navigation from '../../icons/navigation';
-import Circle from '../../icons/circle';
-import { Stat, StatRow } from '../../components/app';
+import { Button } from '../../components/app';
 import { copyToClipboard } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';
-import { Notice } from '../creator/ui';
 import { useT } from '../../i18n';
+import { eventTiers, isTrip, ticketDeliveryOf } from '../../lib/ticketing';
+import { orderPassDays } from '../../lib/ticketSegments';
+import { landingUrl } from '../host';
+import { HAIR, MUTED, TEXT_LINK } from '../creator/home/plain';
+import PassView from '../passes/PassView';
 import { directionsUrl, googleCalendarUrl, icsDataUrl, platform } from './eventDetails';
-import { rupees } from './ticketParts';
-import { PassQr } from '../passes/passParts';
-import { isTrip, ticketDeliveryOf } from '../../lib/ticketing';
-import { format } from 'date-fns';
+import { Line, LINK, rupees, Section } from './ticketParts';
 
 /*
  * Booking done. A free or card-paid order has its pass at /p/{ref} already;
  * an order whose payment isn't confirmed yet waits ("on verification"), then
  * the pass appears there and is sent by email and WhatsApp.
+ *
+ * The screen is the ticket itself: the same one the pass page opens (PassView),
+ * with the show's poster, the QR code on its stub and the reference. The sheet's
+ * header says how it went (DoneHeading), and under the ticket is what's left to
+ * do and what was paid.
  */
 
-const Timeline = ({ steps }) => (
-    <ol className="space-y-0">
-        {steps.map((s, i) => (
-            <li key={s.label} className="relative flex gap-3 pb-4 last:pb-0">
-                {i < steps.length - 1 && <span className={cn('absolute left-[11px] top-6 h-[calc(100%-16px)] w-0.5', s.done ? 'bg-emerald-500/50 dark:bg-neon-green/40' : 'bg-black/10 dark:bg-white/10')} aria-hidden="true" />}
-                <span className={cn('relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
-                    s.done ? 'bg-emerald-500 text-white dark:bg-neon-green dark:text-black' : s.now ? 'bg-amber-400 text-white' : 'bg-black/[0.06] text-gray-400 dark:bg-white/[0.08]')}>
-                    {s.done ? <Check size={14} strokeWidth={3} /> : s.now ? <Hourglass size={12} /> : <Circle size={8} />}
-                </span>
-                <div className="min-w-0 pt-0.5">
-                    <p className={cn('text-[14px] font-bold', !s.done && !s.now && 'text-gray-600 dark:text-zinc-400')}>{s.label}</p>
-                    {s.hint && <p className="text-[12.5px] text-gray-600 dark:text-zinc-400">{s.hint}</p>}
-                </div>
-            </li>
-        ))}
-    </ol>
-);
+const day = (d) => format(new Date(`${String(d).slice(0, 10)}T12:00:00`), 'EEE, d MMM');
+const isConfirmed = (result) => result.status !== 'pending';
+
+/* The ticket, drawn from the order just placed: the same shape as the pass the server makes (ensureOrderPass in api/_lib/passes.js). */
+const passFrom = (result, event = {}) => {
+    const lines = result.lines || [];
+    const delivery = ticketDeliveryOf(event);
+    const trip = isTrip(event);
+    const date = String(event.date || '').slice(0, 10);
+    const when = orderPassDays({ date: event.date }, eventTiers(event), lines.map(l => ({ id: l.id, count: l.count })));
+    const back = String(event.endDate || '').slice(0, 10);
+    return {
+        ref: result.bookingRef,
+        source: 'order',
+        status: isConfirmed(result) ? 'issued' : 'pending',
+        qr: delivery === 'qr',
+        mode: delivery,
+        qty: result.people || result.count,
+        holderName: result.name,
+        tier: lines.map(l => (lines.length > 1 || l.count > 1 ? `${l.count}× ${l.name}` : l.name)).join(', '),
+        event: {
+            trip,
+            title: event.title,
+            date: when?.date || event.date,
+            lastDate: when?.multiDay ? when.days[when.days.length - 1] : trip && back > date ? back : undefined,
+            time: event.time,
+            venue: event.location || event.venue,
+            city: event.city,
+            image: event.hubImage || event.image || event.poster,
+            ambientColor: event.ambientColor,
+        },
+    };
+};
+
+/* The sheet's header on this step: how it went, in one big line, and where the ticket went. */
+export const DoneHeading = ({ result, event }) => {
+    const t = useT();
+    const trip = isTrip(event);
+    const confirmed = isConfirmed(result);
+    return (
+        <div role="status">
+            <h2 className="font-heading text-[32px] font-black leading-[1.05] tracking-[-0.03em]">
+                {!confirmed ? t('Confirming your payment') : trip ? t('Your trip is booked!') : t('You’re in!')}
+            </h2>
+            <p className={cn('mt-1.5 text-[15px] leading-snug [overflow-wrap:anywhere]', MUTED)}>
+                {confirmed
+                    ? (result.emailed && result.email ? t('Also sent to {email}', { email: result.email }) : t('It’s saved in the app, under You.'))
+                    // An order the team has to look at can take longer, so it isn't promised in minutes.
+                    : result.flagged ? t('The team will look at this order first, and will contact you if anything needs sorting out.') : t('This usually takes a few minutes.')}
+            </p>
+        </div>
+    );
+};
 
 const TicketDone = ({ result, event }) => {
     const t = useT();
     const [copied, setCopied] = useState(false);
-    const confirmed = result.status !== 'pending';
-    const Icon = confirmed ? CircleCheck : Hourglass;
-    // What the event gives: a QR ticket, a confirmation without a QR, or a place on the guestlist.
-    const delivery = ticketDeliveryOf(event);
+    const confirmed = isConfirmed(result);
     // A Ghumi Ghumi India trip: a booking and a pickup point, not a ticket and a gate.
     const trip = isTrip(event);
-    const hasQr = delivery === 'qr';
     const directions = event ? directionsUrl(event) : '';
-    const gcal = event ? googleCalendarUrl(event, { ref: result.bookingRef }) : '';
-    const ics = event ? icsDataUrl(event, { ref: result.bookingRef, url: typeof window !== 'undefined' ? window.location.origin : '' }) : '';
     const apple = platform() === 'ios';
+    const calendar = !event ? '' : apple
+        ? icsDataUrl(event, { ref: result.bookingRef, url: typeof window !== 'undefined' ? window.location.origin : '' })
+        : googleCalendarUrl(event, { ref: result.bookingRef });
 
-    // A little celebration when the pass is ready (skipped for reduced motion).
+    // A little celebration when the ticket is ready (skipped for reduced motion). Above the sheet, which sits at 400.
     useEffect(() => {
         if (!confirmed || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        import('canvas-confetti').then(m => m.default({ particleCount: 90, spread: 70, origin: { y: 0.3 }, colors: ['#39FF14', '#22c55e', '#ffffff', '#facc15'] })).catch(() => {});
-    }, [confirmed]);
+        import('canvas-confetti').then(m => m.default({ particleCount: 110, spread: 80, startVelocity: 42, origin: { y: 0.3 }, colors: trip ? ['#D4FF3F', '#3D3BF3', '#FF6BB5', '#ffffff'] : ['#39FF14', '#22c55e', '#ffffff', '#facc15'], zIndex: 1000 })).catch(() => {});
+    }, [confirmed, trip]);
 
     const copy = async () => {
         if (await copyToClipboard(result.bookingRef)) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
     };
 
     return (
-        <div className="space-y-5 pt-2">
-            <div className="flex flex-col items-center text-center">
-                <span className="flex h-16 w-16 items-center justify-center">
-                    <Icon size={52} variant="sticker" accent={confirmed ? '#39FF14' : '#FBBF24'} className="-rotate-6" />
-                </span>
-                <h3 className="mt-3 font-heading text-[26px] font-black tracking-tight">{confirmed ? (trip ? t('Your trip is booked!') : t('You’re in!')) : t('Confirming your payment')}</h3>
-                <p className="mt-1 max-w-sm text-[15px] text-gray-600 dark:text-zinc-400">
-                    {confirmed
-                        ? delivery === 'guestlist'
-                            ? (result.emailed && result.email ? t('Your name is on the guestlist. We’ve also emailed the details to {email}.', { email: result.email }) : t('Your name is on the guestlist.'))
-                            : delivery === 'confirmation'
-                                ? (result.emailed && result.email ? t('Your booking is confirmed. We’ve also emailed it to {email}.', { email: result.email }) : t('Your booking is confirmed.'))
-                                : (result.emailed && result.email ? t('Your pass is ready. We’ve also emailed it to {email}.', { email: result.email }) : t('Your pass is ready.'))
-                        : trip ? t('We’re confirming your payment. Your booking comes to the app, email and WhatsApp as soon as it’s done.') : t('We’re confirming your payment. Your ticket comes to the app, email and WhatsApp as soon as it’s done.')}
-                </p>
+        <div className="space-y-9 pb-2 pt-3">
+            <div className="motion-safe:animate-dialog-in">
+                <PassView
+                    bare
+                    pass={passFrom(result, event)}
+                    pendingText={trip ? t('Your booking comes to the app, email and WhatsApp as soon as the payment is confirmed.') : t('Your ticket comes to the app, email and WhatsApp as soon as the payment is confirmed.')}
+                />
             </div>
 
-            {confirmed && result.bookingRef && hasQr && (
-                <section className="space-y-2 text-center">
-                    <PassQr value={result.bookingRef} size={208} />
-                    <p className="text-[13px] text-gray-600 dark:text-zinc-400">{trip ? t('Show this QR code at the pickup point.') : t('Show this QR code at the entrance.')}</p>
-                </section>
-            )}
-            {confirmed && !hasQr && (
-                <p className="rounded-2xl bg-black/[0.03] px-4 py-3 text-center text-[14px] text-gray-600 dark:bg-white/[0.05] dark:text-zinc-300">
-                    {trip ? t('There’s no QR code for this trip. Give your name or booking reference at the pickup point.') : delivery === 'guestlist' ? t('There’s no QR code for this event. Give your name at the entrance.') : t('There’s no QR code for this event. Give your name or booking reference at the entrance.')}
-                </p>
-            )}
-
-            <button type="button" onClick={copy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-black/[0.12] px-4 py-3 text-left dark:border-white/[0.14]">
-                <span className="min-w-0">
-                    <span className="block text-[12px] font-semibold text-gray-600 dark:text-zinc-400">{t('Booking reference')}</span>
-                    <span className="block truncate font-mono text-[20px] font-black tracking-wider">{result.bookingRef}</span>
-                </span>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-gray-500 dark:text-zinc-400 dark:bg-white/[0.06]">
-                    {copied ? <Check size={17} className="text-emerald-600 dark:text-neon-green" /> : <Copy size={17} />}
-                </span>
-                <span className="sr-only">{copied ? t('Copied') : t('Copy booking reference')}</span>
-            </button>
-
-            {!confirmed && (
-                <section className="rounded-3xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
-                    <Timeline steps={[
-                        { label: t('Booking placed'), done: true },
-                        { label: t('Payment check'), now: true, hint: t('Usually within a few minutes.') },
-                        { label: trip ? t('Booking confirmed') : delivery === 'guestlist' ? t('Added to the guestlist') : t('Ticket issued'), hint: hasQr ? t('Your QR pass, in the app') : t('Your confirmation, in the app') },
-                    ]} />
-                </section>
-            )}
-
-            <StatRow>
-                <Stat label={trip ? t('Packages') : t('Tickets')} value={result.count} />
-                <Stat label={t('People')} value={result.people > result.count ? result.people : null} />
-                <Stat label={confirmed ? (result.balance > 0 ? t('Paid now') : t('Paid')) : t('Amount')} value={result.total > 0 ? rupees(result.total) : t('Free')} tone="accent" />
-            </StatRow>
+            {/* They share the row, and wrap on a narrow phone. */}
+            <div className="flex flex-wrap gap-2">
+                {calendar && (
+                    <Button variant="secondary" icon={CalendarPlus} className="flex-auto whitespace-nowrap px-4" href={calendar} {...(apple ? { download: 'newbi-event.ics' } : { target: '_blank', rel: 'noopener noreferrer' })}>{t('Add to calendar')}</Button>
+                )}
+                {directions && <Button variant="secondary" icon={Navigation} className="flex-auto whitespace-nowrap px-4" href={directions} target="_blank" rel="noopener noreferrer">{t('Directions')}</Button>}
+            </div>
 
             {trip && confirmed && (
                 // What's left before the trip: the balance (if they paid part) and every traveller's details.
-                <section className="rounded-3xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
-                    <p className="text-[15px] font-extrabold">{result.balance > 0 ? t('{amount} left to pay', { amount: rupees(result.balance) }) : t('One thing left')}</p>
-                    <p className="mt-1 text-[13.5px] leading-snug text-gray-700 dark:text-zinc-300">
-                        {result.balance > 0
-                            ? t('Pay the balance and add every traveller’s ID and an emergency contact{by}. Open your booking to do it; we’ll remind you too.', { by: result.dueDate ? ` ${t('by')} ${format(new Date(`${result.dueDate}T12:00:00`), 'EEE, d MMM')}` : '' })
-                            : t('Add every traveller’s ID and an emergency contact from your booking{by}.', { by: event?.balanceDueDate ? ` ${t('by')} ${format(new Date(`${String(event.balanceDueDate).slice(0, 10)}T12:00:00`), 'EEE, d MMM')}` : ` ${t('before the trip')}` })}
-                    </p>
-                </section>
+                <Section
+                    title={result.balance > 0 ? t('{amount} left to pay', { amount: rupees(result.balance) }) : t('One thing left')}
+                    note={result.balance > 0
+                        ? t('Pay the balance and add every traveller’s ID and an emergency contact{by}. Open your booking to do it; we’ll remind you too.', { by: result.dueDate ? ` ${t('by')} ${day(result.dueDate)}` : '' })
+                        : t('Add every traveller’s ID and an emergency contact from your booking{by}.', { by: event?.balanceDueDate ? ` ${t('by')} ${day(event.balanceDueDate)}` : ` ${t('before the trip')}` })}
+                />
             )}
 
-            {(gcal || directions) && (
-                // Each keeps its label on one line and they share the row; on the narrowest phones they stack.
-                <div className="flex flex-wrap gap-2">
-                    {(apple ? ics : gcal) && (
-                        <a href={apple ? ics : gcal} {...(apple ? { download: 'newbi-event.ics' } : { target: '_blank', rel: 'noopener noreferrer' })}
-                            className="flex min-h-[48px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
-                            <CalendarPlus size={16} /> {t('Add to calendar')}
-                        </a>
-                    )}
-                    {directions && (
-                        <a href={directions} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-black/[0.04] px-3 text-[14px] font-bold dark:bg-white/[0.06]">
-                            <Navigation size={16} /> {t('Directions')}
-                        </a>
+            <div>
+                <div className={cn(HAIR, 'border-y border-black/[0.08] dark:border-white/[0.1]')}>
+                    {result.total > 0 && <Line label={!confirmed ? t('Amount') : result.balance > 0 ? t('Paid now') : t('Paid')} value={rupees(result.total)} />}
+                    {/* The code itself is on the ticket's stub, just above. */}
+                    {result.bookingRef && (
+                        <Line label={t('Booking reference')}>
+                            <button type="button" onClick={copy} aria-label={t('Copy booking reference')} className={LINK}>{copied ? t('Copied') : t('Copy')}</button>
+                        </Line>
                     )}
                 </div>
-            )}
-
-            {result.flagged && <Notice tone="warn">{t('The team will look at this order before confirming it, and will contact you if anything needs sorting out.')}</Notice>}
+                <p className={cn('mt-3 text-[14px]', MUTED)}>
+                    {t('Something not right?')} <a href={landingUrl('/contact')} target="_blank" rel="noopener noreferrer" className={cn(TEXT_LINK, '!text-[14px]')}>{t('Get help')}</a>
+                </p>
+            </div>
         </div>
     );
 };
