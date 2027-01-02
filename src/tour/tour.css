@@ -27,6 +27,8 @@
 .nb-tour-thud { animation: nb-tour-thud 0.5s ease-out both; }
 /* The Ask Newbi button is empty while its N. is out giving the tour. */
 html.nb-touring .nb-ask { visibility: hidden; }
+/* The N. hopping off its button to ask something, and back. */
+.nb-tour-hop { transition: transform 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
 /* The N. is flying home: everything else leaves. */
 .nb-tour-out .nb-tour-fade { opacity: 0; }
 
@@ -34,4 +36,5 @@ html.nb-touring .nb-ask { visibility: hidden; }
   .nb-tour-fade, .nb-tour-bar, .nb-tour-rise, .nb-tour-say, .nb-tour-stamp { animation: none; transition: none; }
   .nb-tour-ring, .nb-tour-ping, .nb-tour-blink, .nb-tour-wave, .nb-tour-thud { animation: none; opacity: 0; }
   .nb-tour-charge { animation: none; }
+  .nb-tour-hop { transition: none; }
 }

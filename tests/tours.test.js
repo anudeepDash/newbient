@@ -69,17 +69,27 @@ describe('the live tours', () => {
     });
 });
 
-describe('what comes after the first tour', () => {
-    const next = (creator, campus) => nextTour('basics', { creator, campus });
-    it('is the part they came for', () => {
-        expect(next(null, null)).toBe('home');
-        expect(next('picked', null)).toBe('join');
-        expect(next('is', null)).toBe('campaigns');
-        expect(next(null, 'picked')).toBe('verify');
-        expect(next(null, 'is')).toBe('campustasks');
+describe('what the N. offers next', () => {
+    const after = (id, creator, campus, ...seen) => nextTour(id, { creator, campus }, new Set(seen));
+    it('after the first tour is the part they came for', () => {
+        expect(after('basics', null, null)).toBe('home');
+        expect(after('basics', 'picked', null)).toBe('join');
+        expect(after('basics', 'is', null)).toBe('campaigns');
+        expect(after('basics', null, 'picked')).toBe('verify');
+        expect(after('basics', null, 'is')).toBe('campustasks');
     });
-    it('is the usual one after every other tour', () => {
-        expect(nextTour('home', { creator: 'is', campus: 'is' })).toBe('explore');
-        expect(nextTour('you', { creator: null, campus: null })).toBe(null);
+    it('goes from one part to the other for someone who is both', () => {
+        expect(after('join', 'picked', 'picked', 'join')).toBe('verify');
+        expect(after('verify', 'picked', 'picked', 'verify')).toBe('join');
+        // Both starts seen: deeper into the one just finished, then what's left of the other.
+        expect(after('verify', 'picked', 'picked', 'join', 'verify')).toBe('campustasks');
+        expect(after('campusmore', 'picked', 'picked', 'join', 'verify', 'campustasks', 'campusmore')).toBe('campaigns');
+        expect(after('campusmore', 'is', 'is', 'campustasks', 'campusmore')).toBe('campaigns');
+    });
+    it('carries on through a part, and ends with the first tour if they skipped it', () => {
+        expect(after('join', 'picked', null, 'join')).toBe('campaigns');
+        expect(after('grow', 'picked', null, 'grow')).toBe('basics');
+        expect(after('grow', 'picked', null, 'grow', 'basics')).toBe(null);
+        expect(after('you', null, null, 'you', 'basics')).toBe(null);
     });
 });

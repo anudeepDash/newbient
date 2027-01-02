@@ -31,8 +31,17 @@ const setRunning = (next) => {
     tell();
 };
 
+/*
+ * The N. offering a tour after the welcome film: { creator, campus, wait }, what they said
+ * they're here for and how many ms until it asks. In memory only, so it's asked once.
+ */
+let offer = null;
+export const offerTour = (who, wait = 0) => { offer = { ...who, wait }; tell(); };
+export const dropOffer = () => { if (offer) { offer = null; tell(); } };
+export const useTourOffer = () => useSyncExternalStore(subscribe, () => offer, () => null);
+
 /* Starts a tour (at a step, for a link that answers one question). */
-export const startTour = (id, i = 0) => setRunning({ id, i, dir: 1 });
+export const startTour = (id, i = 0) => { offer = null; setRunning({ id, i, dir: 1 }); };
 /* Moves by `delta` steps; `dir` remembers which way, so a step that can't be shown is passed over that way. */
 export const stepTour = (delta) => {
     const at = readRunning();
@@ -60,4 +69,4 @@ export const useSeenTours = () => useSyncExternalStore(subscribe, readSeen, () =
 const isQuiet = () => { try { return window.localStorage.getItem(QUIET) === '1'; } catch { return true; } };
 export const hushTourNote = () => { try { window.localStorage.setItem(QUIET, '1'); } catch { /* nothing to do */ } tell(); };
 /* Whether to show Home's one-line pointer to the tour: until it's waved away or a tour has been finished. */
-export const useTourNote = () => useSyncExternalStore(subscribe, () => !isQuiet() && readSeen().size === 0 && !readRunning(), () => false);
+export const useTourNote = () => useSyncExternalStore(subscribe, () => !isQuiet() && readSeen().size === 0 && !readRunning() && !offer, () => false);

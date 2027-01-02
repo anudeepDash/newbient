@@ -4,9 +4,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import X from '../icons/x';
 import ChevronRight from '../icons/chevron-right';
 import Sticker from '../components/brand/Sticker';
-import newbiIcon from '../assets/logo/newbi-icon.svg';
 import { cn } from '../lib/utils';
-import { findTarget, isPinned } from './find';
+import { findTarget, homeSpot, isPinned } from './find';
+import { Newbi, Sentence } from './Newbi';
+import { GO, LINK } from './look';
 import { markTourSeen, startTour, stepTour, stopTour, useTour } from './store';
 import './tour.css';
 
@@ -49,13 +50,9 @@ const EASE_Y = 'cubic-bezier(0.34, -0.22, 0.28, 1.2)';
 const LAUNCH_MS = 760; // it winds up on its button before it goes
 // What it leaves behind in the air: [how far behind in ms, size, how solid]
 const TRAIL = [[45, 0.62, 0.9], [90, 0.52, 0.7], [140, 0.43, 0.52], [195, 0.34, 0.36], [255, 0.26, 0.22], [320, 0.19, 0.12]];
-const HOME = 'button.nb-ask'; // where the N. lives (src/app/ask/AskButton.jsx)
 
 const still = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), Math.max(lo, hi));
-
-/* 'The flame is your *streak.*' → the starred words are the green sticker. */
-const Sentence = ({ text }) => String(text).split('*').map((part, n) => (n % 2 ? <Sticker key={n} subtle>{part}</Sticker> : <React.Fragment key={n}>{part}</React.Fragment>));
 
 /* A line said a few letters at a time; a tap on it says the rest at once. */
 const useSpoken = (text, on) => {
@@ -92,35 +89,12 @@ const bring = (el) => {
 
 const sendEscape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-/* Where the N. lives on this page: the Ask Newbi button, else the bottom corner. */
-const homeSpot = () => {
-    const button = [...document.querySelectorAll(HOME)].find(b => b.getBoundingClientRect().width > 8);
-    if (button) {
-        const r = button.getBoundingClientRect();
-        return { x: r.left, y: r.top, size: r.width, button };
-    }
-    return { x: window.innerWidth - 84, y: window.innerHeight - 84, size: 60, button: null };
-};
-
 /* Something in flight: moved across and down by two boxes, each with its own easing, which is what bends the path. */
 const Flyer = ({ x, y, fly, behind = 0, children }) => (
     <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${Math.round(x)}px, 0, 0)`, transition: fly ? `transform ${FLY_MS}ms ${EASE_X} ${behind}ms` : 'none' }}>
         <div style={{ transform: `translate3d(0, ${Math.round(y)}px, 0)`, transition: fly ? `transform ${FLY_MS}ms ${EASE_Y} ${behind}ms` : 'none' }}>{children}</div>
     </div>
 );
-
-/* The N. itself: the same mark as the Ask Newbi button, without its "Ask" bubble. `landed` rings once as it touches down. */
-const Newbi = ({ talking, landed }) => (
-    <span aria-hidden="true" className="relative block h-full w-full">
-        {landed != null && <span key={landed} className="nb-tour-thud absolute inset-0 rounded-full border-2 border-neon-green" />}
-        <span className="absolute inset-0 rounded-full bg-[#08090b]" style={{ border: '2.5px solid #fff', boxShadow: '0 0 0 2px #000, 0 10px 26px -4px rgba(0,0,0,0.7)' }} />
-        <span className={cn('absolute inset-0 rounded-full border-2 border-neon-green', talking ? 'nb-tour-ping' : 'opacity-0')} />
-        <img src={newbiIcon} alt="" className="absolute left-1/2 top-[51%] h-auto w-[56%] -translate-x-1/2 -translate-y-1/2" />
-    </span>
-);
-
-const LINK = 'inline-flex min-h-10 items-center text-[14px] font-bold text-zinc-300 underline decoration-white/25 underline-offset-4 hover:text-white';
-const GO = 'inline-flex h-11 items-center justify-center gap-1 rounded-full border-2 border-black bg-neon-green px-5 font-heading text-[15px] font-bold text-black shadow-[3px_3px_0_rgba(255,255,255,0.9)] transition-transform active:translate-y-px active:shadow-[1px_1px_0_rgba(255,255,255,0.9)]';
 
 const Run = ({ tour: whole, at, next, toPath, fromPath, hasTab }) => {
     // Settled once, as the film starts, so the scenes don't renumber while it plays.

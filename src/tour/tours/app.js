@@ -183,17 +183,28 @@ export const APP_TOURS = {
     },
 };
 
+/* Where each part starts for this person: a creator already in goes to campaigns, a verified student to tasks. */
+export const firstTours = (who) => [
+    who.creator && (who.creator === 'is' ? 'campaigns' : 'join'),
+    who.campus && (who.campus === 'is' ? 'campustasks' : 'verify'),
+].filter(Boolean);
+
 /*
- * What to offer when a tour ends. After the first one, the part they came for: a creator
- * goes on to campaigns (or to applying, if they aren't one yet), a student to Campus, and
- * everyone else to Home. `who` is app/guide/who.js.
+ * What to offer when a tour ends. `who` is app/guide/who.js, `seen` the ids already finished.
+ *   after the first tour   the part they came for, else Home
+ *   here for both parts    the start of one, then the start of the other, then deeper into each
+ *   a part is finished     what's left of their other part, then the first tour if they skipped it
  */
-export const nextTour = (id, who) => {
-    if (id === 'basics') {
-        if (who.creator) return who.creator === 'is' ? 'campaigns' : 'join';
-        if (who.campus) return who.campus === 'is' ? 'campustasks' : 'verify';
-    }
-    return APP_TOURS[id]?.next || null;
+export const nextTour = (id, who, seen = new Set()) => {
+    const starts = firstTours(who);
+    const fresh = (list) => list.find(t => t !== id && !seen.has(t)) || null;
+    if (id === 'basics') return fresh(starts) || 'home';
+    if (starts.length > 1 && starts.includes(id) && fresh(starts)) return fresh(starts);
+    const own = APP_TOURS[id]?.next;
+    if (own) return own;
+    const mine = APP_TRACKS.filter(t => t.tab && who[t.tab] && !t.tours.includes(id)).flatMap(t => t.tours)
+        .filter(t => !(t === 'join' && who.creator === 'is') && !(t === 'verify' && who.campus === 'is'));
+    return fresh(mine) || fresh(['basics']);
 };
 
 // `tab`: the tours are offered to people who have that tab. `also` names them for everyone else.

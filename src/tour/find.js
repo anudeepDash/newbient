@@ -57,3 +57,17 @@ export const isPinned = (el) => {
     }
     return false;
 };
+
+/*
+ * Where the N. lives on this page: the Ask Newbi button (src/app/ask/AskButton.jsx). Without
+ * one (Ask Newbi not switched on for them, or the admin) it's the bottom corner, clear of the
+ * tab bar on phones.
+ */
+export const homeSpot = () => {
+    const button = [...document.querySelectorAll('button.nb-ask')].find(b => b.getBoundingClientRect().width > 8);
+    if (button) {
+        const r = button.getBoundingClientRect();
+        return { x: r.left, y: r.top, size: r.width };
+    }
+    return { x: window.innerWidth - 76, y: window.innerHeight - (window.innerWidth < 1024 ? 156 : 84), size: 56 };
+};

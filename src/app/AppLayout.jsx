@@ -30,10 +30,12 @@ import AskButton from './ask/AskButton';
 import { useAskOn } from './ask/askOn';
 import { useAsk } from './ask/askStore';
 import { useT } from '../i18n';
-import { useTour } from '../tour/store';
+import { useTour, useTourOffer } from '../tour/store';
 
 // The live tour (src/tour): its code and words load only once someone starts one.
 const AppTour = lazy(() => import('./guide/AppTour'));
+// The N. asking, after the welcome film, whether to show them around.
+const TourOffer = lazy(() => import('./guide/TourOffer'));
 
 /*
  * The app shell (app.newbi.live, or /app on localhost).
@@ -98,6 +100,7 @@ const AppLayout = () => {
     const { isDark, toggleTheme } = useTheme();
     const [bellOpen, setBellOpen] = useState(false);
     const touring = Boolean(useTour());
+    const offering = Boolean(useTourOffer());
 
     const askOn = useAskOn();
     // Once opened it stays in the page, so the thread is there when it's opened again.
@@ -306,9 +309,10 @@ const AppLayout = () => {
             <PointsSheet />
             <SignInSheet />
             <WeekendWish />
-            {/* Not over the welcome film or a tour: the fireworks wait for them. */}
-            <NewYear auto={onTabPage && welcomed && !touring} />
+            {/* Not over the welcome film or a tour: or while the N. is asking: the fireworks wait for them. */}
+            <NewYear auto={onTabPage && welcomed && !touring && !offering} />
             {touring && <Suspense fallback={null}><AppTour /></Suspense>}
+            {offering && <Suspense fallback={null}><TourOffer /></Suspense>}
         </div>
     );
 };

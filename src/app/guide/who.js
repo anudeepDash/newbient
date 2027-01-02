@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useAppStore, hasCapability } from '../../lib/store/appStore';
+import { usePaths } from '../paths/paths';
 
 /*
  * Who the tours are for. The tab bar is the one place that decides what someone has
@@ -21,15 +22,13 @@ const watchBar = (fn) => {
 };
 export const useExtraTabs = () => useSyncExternalStore(watchBar, extraTabs, () => '');
 
-/* What they said on their first visit ("I'm a creator", "I'm a student"), kept on this phone under nb-paths. */
-const picked = (id) => { try { return Boolean(JSON.parse(window.localStorage.getItem('nb-paths') || '{}').picked?.[id]); } catch { return false; } };
-
-/* { creator, campus }: 'is' (approved or verified), 'picked' (said so, not there yet) or null (here for the shows). */
+/* { creator, campus }: 'is' (approved or verified), 'picked' (said so in the welcome film or on You, not there yet) or null (here for the shows). */
 export const useWho = () => {
     const isCreator = useAppStore(s => hasCapability(s, 'creator'));
     const isCampus = useAppStore(s => hasCapability(s, 'campus'));
+    const { picked } = usePaths();
     return useMemo(() => ({
-        creator: isCreator ? 'is' : picked('creator') ? 'picked' : null,
-        campus: isCampus ? 'is' : picked('campus') ? 'picked' : null,
-    }), [isCreator, isCampus]);
+        creator: isCreator ? 'is' : picked.creator ? 'picked' : null,
+        campus: isCampus ? 'is' : picked.campus ? 'picked' : null,
+    }), [isCreator, isCampus, picked]);
 };
