@@ -45,6 +45,9 @@ describe('admin navigation', () => {
         // Student IDs: only the roles the server lets in.
         expect(paths('admin').filter(p => p.startsWith('/admin/campus'))).toHaveLength(4);
         expect(paths('editor').some(p => p.startsWith('/admin/campus'))).toBe(false);
+        // Everyone's NB points, with their names: admins, not editors or the gate.
+        expect(paths('admin')).toContain('/admin/points');
+        ['editor', 'scanner', 'blog_writer'].forEach(role => expect(paths(role)).not.toContain('/admin/points'));
         const community = getAdminNav('founder', { community: true }).find(g => g.id === 'community');
         expect(community.path).toBe('/admin/giveaways');
         // Ghumi Ghumi's own team sees trips and nothing of Newbi's.

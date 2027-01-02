@@ -49,6 +49,8 @@ import { GHUMI_ROLES, GHUMI_ONLY_ROLE } from '../lib/trips';
 
 const NOT_SCANNER = { deny: [...SCANNER_ROLES] };
 const CAMPUS_ROLES = ['founder', 'super_admin', 'developer', 'admin'];
+// Everyone's NB points, with their names and numbers (pages/Admin/PointsLeaderboard.jsx).
+export const POINTS_ROLES = CAMPUS_ROLES;
 const OPERATIONS = { deny: [...SCANNER_ROLES, 'blog_writer'] };
 
 /*
@@ -147,6 +149,7 @@ export const ADMIN_NAV_GROUPS = [
             { id: 'giveaways', name: 'Giveaways', path: '/admin/giveaways', icon: Gift, card: 'giveaways', ...OPERATIONS },
             { id: 'forms', name: 'Forms', path: '/admin/forms', icon: ClipboardList, card: 'forms_public', ...OPERATIONS },
             { id: 'users', name: 'App users', path: '/admin/users', icon: UserRound, card: 'admins', deny: [...SCANNER_ROLES, ...CONTENT_ROLES], match: ['/admin/active-users'] },
+            { id: 'points', name: 'NB points', path: '/admin/points', icon: Trophy, roles: POINTS_ROLES },
         ],
     },
     {
