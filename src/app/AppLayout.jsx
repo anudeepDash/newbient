@@ -12,6 +12,7 @@ import { useSafariChrome } from '../hooks/useSafariChrome';
 import { useAppStore, useAppSession, hasCapability } from '../lib/store/appStore';
 import { visibleTabs, moduleForPath, warmPages } from './modules';
 import { pathForPage, pickPath, shownTabs, usePaths } from './paths/paths';
+import { usePathsSync } from './paths/useWelcome';
 import { visibleUnreadCount } from '../lib/store/notifications';
 import { appPath, stripAppBase, landingUrl } from './host';
 import { AuthResumer } from './auth/AuthGate';
@@ -145,6 +146,8 @@ const AppLayout = () => {
     // Home, Explore and You for everyone. Creator and Campus are there for a creator, a verified
     // student, someone who picked them (paths.js), and while you're on one of their pages.
     const { picked, seen: welcomed } = usePaths();
+    // The film plays once for a person: this phone and their account keep each other told.
+    usePathsSync();
     const activeModule = moduleForPath(path);
     const activeId = activeModule?.id;
     const tabs = useMemo(

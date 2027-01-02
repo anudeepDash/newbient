@@ -11,8 +11,11 @@ import { useSyncExternalStore } from 'react';
  *   since    when they first got here (ms): the two cards are on Home for the first
  *            three days only, then they are the rows on You (owner, 2027-01-02)
  *
- * Kept on this phone only. It holds a choice they made and the day they arrived, nothing
- * we watched them do.
+ *   replay   dev only, never saved: play the film again whatever was seen before
+ *
+ * Kept on this phone, and for someone signed in on their account too (useWelcome.js), so
+ * the film plays once for a person and not again on their next phone. It holds a choice
+ * they made and the day they arrived, nothing we watched them do.
  */
 const KEY = 'nb-paths';
 const EMPTY = { seen: false, picked: {}, closed: {}, since: null };
@@ -29,7 +32,7 @@ let state = typeof window === 'undefined' ? EMPTY : read();
 const listeners = new Set();
 const write = (next) => {
     state = next;
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked: it holds for this visit */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...next, replay: undefined })); } catch { /* storage blocked: it holds for this visit */ }
     listeners.forEach(l => l());
 };
 const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
@@ -37,11 +40,22 @@ const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); }
 export const usePaths = () => useSyncExternalStore(subscribe, () => state, () => EMPTY);
 export const pickPath = (id, on = true) => { if (Boolean(state.picked[id]) !== on) write({ ...state, picked: { ...state.picked, [id]: on } }); };
 export const closePath = (id) => write({ ...state, closed: { ...state.closed, [id]: true } });
-export const markPathsSeen = () => write({ ...state, seen: true, since: state.since || Date.now() });
+export const markPathsSeen = () => write({ ...state, seen: true, replay: false, since: state.since || Date.now() });
+/* Their account says the film has played (on another phone): this phone takes that as seen, from that day. */
+export const adoptPaths = ({ since } = {}) => write({ ...state, seen: true, since: Math.min(state.since || Infinity, since || Date.now()) });
 /* Starts the three days for someone who never had the film (a phone that blocked storage before, say). */
 export const startPathsClock = () => { if (!state.since) write({ ...state, since: Date.now() }); };
 /* Back to a first visit (the "Play the first visit again" row on You, dev only). */
-export const resetPaths = () => write(EMPTY);
+export const resetPaths = () => write({ ...EMPTY, replay: true });
+
+/*
+ * Whether the welcome film plays now: once we know who they are, and only if neither this
+ * phone nor their account has seen it. Everyone gets it once, creators and students too.
+ */
+export const welcomeDue = ({ known, seen, onAccount, replay }) => Boolean(known && (replay || (!seen && !onAccount)));
+/* Tabs picked here that their account doesn't have yet, and the other way round. Picks are only ever added. */
+export const picksToSave = (picked = {}, saved = {}) => ['creator', 'campus'].filter(id => picked[id] && !saved[id]);
+export const picksToAdopt = (picked = {}, saved = {}) => ['creator', 'campus'].filter(id => saved[id] && !picked[id]);
 
 /*
  * The tabs for the bar, out of every tab the shell could show (modules.js visibleTabs, which

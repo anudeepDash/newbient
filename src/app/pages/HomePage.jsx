@@ -37,7 +37,8 @@ import CampusLead from '../campus/CampusLead';
 import HomeCampus from '../campus/HomeCampus';
 import { useCampusOn } from '../campus/launch';
 import PathCards from '../paths/PathCards';
-import { markPathsSeen, usePaths } from '../paths/paths';
+import { usePaths } from '../paths/paths';
+import { useWelcomeDue } from '../paths/useWelcome';
 import { campusOnHome, todayIST } from '../campus/campusRows';
 import { useCampusHome, useCampusBrands } from '../campus/useCampus';
 import WeekendCard from '../picks/WeekendCard';
@@ -153,13 +154,12 @@ const HomePage = () => {
 
     // ── What leads ──
     const isStudent = useCapability('campus');
-    // The first visit plays the welcome film, which ends on "what's you?". A creator or a
-    // student already knows Newbi: no film. Decided once we know who they are, so it never flashes.
+    // The first visit plays the welcome film, which ends on "what brings you here?". Once for a
+    // person, creators and students too: this phone remembers it, and so does their account
+    // (paths/useWelcome), and it waits until we know who they are, so it never flashes by.
     const paths = usePaths();
     const campusOn = useCampusOn();
-    const known = useAppStore(s => s.authReady && (!s.authUser || (s.profileLoaded && s.creatorLoaded)));
-    const firstVisit = known && !paths.seen && !isCreator && !isStudent;
-    useEffect(() => { if (known && !paths.seen && (isCreator || isStudent)) markPathsSeen(); }, [known, paths.seen, isCreator, isStudent]);
+    const firstVisit = useWelcomeDue();
     const { home: campusHome, error: campusError } = useCampusHome();
     const campusBrands = useCampusBrands();
     const campus = useMemo(() => (campusHome ? campusOnHome({ ...campusHome, brands: campusBrands, today: todayIST() }) : null), [campusHome, campusBrands]);

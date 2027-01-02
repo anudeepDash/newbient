@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { visibleTabs } from '../src/app/modules.js';
-import { CARD_DAYS, cardsOpen, pathForPage, shownTabs } from '../src/app/paths/paths.js';
+import { CARD_DAYS, cardsOpen, pathForPage, picksToAdopt, picksToSave, shownTabs, welcomeDue } from '../src/app/paths/paths.js';
 
 const labels = tabs => tabs.map(t => t.label);
 const nobody = () => visibleTabs(() => false);
@@ -43,5 +43,27 @@ describe('tabs by who you are', () => {
         expect(cardsOpen(first, first + 2 * day + 23 * 3600000)).toBe(true);
         expect(cardsOpen(first, first + 3 * day)).toBe(false);
         expect(cardsOpen(first, first + 30 * day)).toBe(false);
+    });
+
+    it('plays the welcome film once for a person, and not again', () => {
+        // Not before we know who they are.
+        expect(welcomeDue({ known: false, seen: false, onAccount: false })).toBe(false);
+        // A first visit.
+        expect(welcomeDue({ known: true, seen: false, onAccount: false })).toBe(true);
+        // Seen on this phone.
+        expect(welcomeDue({ known: true, seen: true, onAccount: false })).toBe(false);
+        // A new phone, but their account has seen it.
+        expect(welcomeDue({ known: true, seen: false, onAccount: true })).toBe(false);
+        // The dev-only replay plays it whatever was seen.
+        expect(welcomeDue({ known: true, seen: true, onAccount: true, replay: true })).toBe(true);
+    });
+
+    it('only ever adds picked tabs between a phone and the account', () => {
+        expect(picksToSave({ creator: true }, {})).toEqual(['creator']);
+        expect(picksToSave({ creator: true, campus: true }, { creator: true })).toEqual(['campus']);
+        expect(picksToSave({ creator: false }, { creator: true })).toEqual([]);
+        expect(picksToAdopt({}, { campus: true })).toEqual(['campus']);
+        expect(picksToAdopt({ campus: true }, { campus: true })).toEqual([]);
+        expect(picksToAdopt({ creator: true }, {})).toEqual([]);
     });
 });

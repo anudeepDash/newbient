@@ -6,6 +6,7 @@ import Sticker from '../../components/brand/Sticker';
 import { Button } from '../../components/app';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
+import { useCapability } from '../../lib/store/appStore';
 import town from '../../assets/landing/stage/8.webp';
 import townAtNight from '../../assets/landing/stage/encore.webp';
 import logo from '../../assets/logo/newbi-logo.svg';
@@ -29,8 +30,8 @@ import { PATHS, flyToTab, markPathsSeen, pickPath } from './paths';
  *            side under it. The part of town they add lights up; on "Let's go" the camera
  *            dives in as the film lifts and what they added drops into the tab bar.
  *
- * A tap moves on, Skip goes straight to the choice, and it never plays again on this
- * phone (paths.js `seen`). One picture under one camera; what moves is a transform or an
+ * A tap moves on, Skip goes straight to the choice, and it plays once for a person: this
+ * phone remembers (paths.js `seen`) and so does their account (useWelcome.js). One picture under one camera; what moves is a transform or an
  * opacity (index.css nb-welcome-*), and reduced motion gets still scenes.
  *
  *   campus  whether Campus can be seen at all (launch.js): without it, no campus scene or sticker
@@ -123,6 +124,10 @@ const LINE = 'text-[17px] leading-snug text-zinc-300';
 
 const Welcome = ({ campus = true }) => {
     const t = useT();
+    // Everyone sees the film once. A creator or a student isn't asked to add what they already have.
+    const isCreator = useCapability('creator');
+    const isStudent = useCapability('campus');
+    const offer = { creator: !isCreator, campus: campus && !isStudent };
     const scenes = useMemo(() => SCENES.filter(s => campus || s.id !== 'campus'), [campus]);
     const last = scenes.length - 1;
     const [at, setAt] = useState(0);
@@ -164,7 +169,7 @@ const Welcome = ({ campus = true }) => {
     // The camera dives in as the film lifts, then what they picked flies down into the bar, one after the other.
     const finish = () => {
         if (leaving) return;
-        const chosen = Object.keys(PATHS).filter(id => picked[id]).map(id => ({ id, from: refs[id].current?.getBoundingClientRect() }));
+        const chosen = Object.keys(PATHS).filter(id => offer[id] && picked[id]).map(id => ({ id, from: refs[id].current?.getBoundingClientRect() }));
         setLeaving(true);
         setTimeout(() => {
             markPathsSeen();
@@ -317,10 +322,12 @@ const Welcome = ({ campus = true }) => {
                                     <div className="mt-5 space-y-2.5">
                                         {/* Shows: for everyone, so it is already ticked. */}
                                         <Choice label={t('I’m here for shows')} line={t('Concerts, festivals and guestlists.')} on delay={1.25} reduced={reduced} />
-                                        <div className="grid grid-cols-2 gap-2.5">
-                                            <Choice ref={refs.creator} label={t(CHOICES.creator.label)} line={t(CHOICES.creator.line)} on={Boolean(picked.creator)} delay={1.4} reduced={reduced} onClick={toggle('creator')} />
-                                            {campus && <Choice ref={refs.campus} label={t(CHOICES.campus.label)} line={t(CHOICES.campus.line)} on={Boolean(picked.campus)} delay={1.5} reduced={reduced} onClick={toggle('campus')} />}
-                                        </div>
+                                        {(offer.creator || offer.campus) && (
+                                            <div className={cn('grid gap-2.5', offer.creator && offer.campus ? 'grid-cols-2' : 'grid-cols-1')}>
+                                                {offer.creator && <Choice ref={refs.creator} label={t(CHOICES.creator.label)} line={t(CHOICES.creator.line)} on={Boolean(picked.creator)} delay={1.4} reduced={reduced} onClick={toggle('creator')} />}
+                                                {offer.campus && <Choice ref={refs.campus} label={t(CHOICES.campus.label)} line={t(CHOICES.campus.line)} on={Boolean(picked.campus)} delay={1.5} reduced={reduced} onClick={toggle('campus')} />}
+                                            </div>
+                                        )}
                                     </div>
                                     <Rise reduced={reduced} delay={1.7} className="pt-6">
                                         <Button size="lg" className="w-full" onClick={finish}>{t('Let’s go')}</Button>
