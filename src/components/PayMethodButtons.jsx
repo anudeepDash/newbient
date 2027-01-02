@@ -9,7 +9,7 @@ import { cn } from '../lib/utils';
  * One button per way to pay. Each opens Razorpay straight on that method
  * (see razorpayMethodOptions), so the window is short and focused.
  */
-const METHODS = [
+export const METHODS = [
     ['upi', Smartphone, 'UPI', 'GPay, PhonePe, Paytm'],
     ['card', CreditCard, 'Card', 'Credit & debit'],
     ['netbanking', Landmark, 'Netbanking', 'All major banks'],

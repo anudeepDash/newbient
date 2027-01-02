@@ -156,10 +156,10 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
             return (
                 <div className="space-y-3">
                     <ErrorText>{co.error}</ErrorText>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-black/[0.035] px-3 py-2.5 dark:bg-white/[0.05]">
+                    <label className="flex cursor-pointer items-start gap-3 py-0.5">
                         <input type="checkbox" checked={co.agreed} onChange={(e) => { co.setAgreed(e.target.checked); co.setError(''); }}
                             className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-600" />
-                        <span className="text-[13px] leading-snug text-gray-700 dark:text-zinc-300">
+                        <span className="text-[14px] font-medium leading-snug text-gray-800 dark:text-zinc-200">
                             {trip
                                 ? (termsOf(event).length ? t('I agree to the terms above for this trip.') : t('I understand my spot is confirmed once the booking goes through.'))
                                 : termsOf(event).length ? t('I agree to the terms above and that entry needs a valid ticket.') : t('I understand entry needs a valid ticket and the venue’s entry rules apply.')}
@@ -240,9 +240,9 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
             >
                 <div ref={topRef} className="scroll-mt-4" />
                 {event && co.step === 'tickets' && booker.blocked && (
-                    <div role="alert" className="mb-4 rounded-3xl border border-red-500/25 bg-red-500/[0.07] p-4">
-                        <p className="text-[15px] font-extrabold text-red-700 dark:text-red-300">{co.onlyGender === 'female' ? t('This is a women-only trip') : t('This is a men-only trip')}</p>
-                        <p className="mt-1 text-[13.5px] leading-snug text-gray-700 dark:text-zinc-300">
+                    <div role="alert" className="mb-7 mt-1">
+                        <p className="font-heading text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-red-700 dark:text-red-400">{co.onlyGender === 'female' ? t('This is a women-only trip') : t('This is a men-only trip')}</p>
+                        <p className="mt-1 text-[15px] leading-snug text-gray-600 dark:text-zinc-400">
                             {t('Your profile says you’re {gender}, so this trip can’t be booked from your account. If that’s wrong, change it in your profile.', { gender: t(profile?.gender || '') })}
                         </p>
                     </div>
@@ -252,6 +252,7 @@ const TicketSheet = ({ event, open, onClose, startTier = null, theme }) => {
                     <ReviewOrder
                         event={event}
                         co={co}
+                        theme={theme}
                         customer={customer()}
                         needsEmail={needsEmail}
                         email={email}

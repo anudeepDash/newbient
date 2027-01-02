@@ -25,7 +25,7 @@
  *       goes through to the booked screen.
  */
 import { useStore } from '../lib/store';
-import { linesAdmit, priceCart } from '../lib/ticketing';
+import { applyCoupon, linesAdmit, priceCart } from '../lib/ticketing';
 import { tripDeposit, tripPlatformFee } from '../lib/trips';
 import { applySampleData } from './previewData';
 import { sampleTripService } from './sampleTrip';
@@ -74,11 +74,18 @@ const sampleTicketService = () => {
         if (!event && !sampleRef) return real(input, init);
 
         const free = event?.payments?.free === true;
-        const availability = { soldOut: false, tiers: {}, total: { remaining: null }, payments: { gateway: !free, free } };
+        // Made-up coupons on a paid sample, so coupons at checkout can be looked at. A sale with `noOffers` shows none.
+        const sampleCoupons = [
+            { code: 'SAMPLE500', discountType: 'flat', discountValue: 500, expiryDate: null },
+            { code: 'SAMPLE10', discountType: 'percentage', discountValue: 10, expiryDate: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10) },
+        ];
+        const couponFor = (code) => (free ? null : sampleCoupons.find(c => c.code === code) || null);
+        const availability = { soldOut: false, tiers: {}, total: { remaining: null }, payments: { gateway: !free, free }, offers: free || event?.noOffers ? [] : sampleCoupons };
         // Priced by the same rules as the server, a trip's platform fee and part payment included.
         const { lines, subtotal } = priceCart(event, Object.fromEntries((body.items || []).map(it => [it.id, it.count])));
         const platformFee = free ? 0 : tripPlatformFee(event, linesAdmit(lines), subtotal);
-        const total = free ? 0 : subtotal + platformFee;
+        const off = applyCoupon(free ? 0 : subtotal, couponFor(body.couponCode)).discount;
+        const total = free ? 0 : subtotal - off + platformFee;
         const deposit = tripDeposit(event, lines, free ? 0 : subtotal, new Date(), platformFee);
         const part = deposit.available ? deposit : null;
         const action = body.action;
@@ -87,7 +94,11 @@ const sampleTicketService = () => {
         if (action === 'ticket-availability') return json({ success: true, availability });
         if (action === 'ticket-check') return json({ success: true, availability, bookingRef: 'SAMPLE-0001', platformFee, total, part });
         if (action === 'ticket-order') return json({ success: true, bookingRef: 'SAMPLE-0001', status: 'confirmed', totalAmount: 0, emailed: false });
-        if (action === 'ticket-coupon') return json({ success: false, code: 'COUPON_INVALID', error: 'Coupons are off for sample sales.' }, 400);
+        if (action === 'ticket-coupon') {
+            return couponFor(body.code)
+                ? json({ success: true, coupon: couponFor(body.code) })
+                : json({ success: false, code: 'COUPON_INVALID', error: 'That coupon code doesn’t exist.' }, 400);
+        }
         return json({ success: false, code: 'SAMPLE', error: 'This is a sample sale, so payment is switched off here.' }, 400);
     };
 };

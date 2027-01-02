@@ -2,8 +2,14 @@ import React from 'react';
 import Minus from '../../icons/minus';
 import Plus from '../../icons/plus';
 import ChevronDown from '../../icons/chevron-down';
+import Lock from '../../icons/lock';
 import { cn } from '../../lib/utils';
 import { isPresent } from '../../lib/present';
+import { sizedImage } from '../../lib/image';
+import { useT } from '../../i18n';
+import { landingUrl } from '../host';
+import { MUTED, TEXT_LINK } from '../creator/home/plain';
+import { dayLabel, timeRange, venueName } from './eventDetails';
 
 /* Small pieces shared by the ticket sheet's steps. Each renders nothing when empty. */
 
@@ -106,5 +112,88 @@ export const StepDots = ({ steps, current }) => {
                 </li>
             ))}
         </ol>
+    );
+};
+
+/*
+ * The booking sheet's plain look, shared by its steps: each step is written on the sheet
+ * itself, like a receipt. Words and hairlines, no boxes, tiles or glows (the same look as
+ * the creator page and You). The only shapes are the poster, the fields and the buttons.
+ */
+export const ACCENT = 'text-emerald-700 dark:text-neon-green';
+/* An underlined word beside a section's title: Change, Edit. */
+export const LINK = cn(TEXT_LINK, '-my-3 !text-[14px]');
+
+export const Section = ({ title, action, note, children, ...rest }) => (
+    <section {...rest}>
+        <div className="flex items-baseline justify-between gap-4">
+            <h3 className="font-heading text-[20px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h3>
+            {action}
+        </div>
+        {isPresent(note) && <p className={cn('mt-1.5 text-[14px] leading-snug', MUTED)}>{note}</p>}
+        <div className="mt-2">{children}</div>
+    </section>
+);
+
+/* One line of the receipt: what it is on the left, what it costs (or what to do about it) on the right. */
+export const Line = ({ label, hint, value, tone, quiet, children }) => (
+    <div className="flex items-baseline justify-between gap-4 py-3.5">
+        <div className="min-w-0">
+            <p className={cn('text-[15px] leading-snug', quiet ? MUTED : 'font-semibold')}>{label}</p>
+            {isPresent(hint) && <p className={cn('mt-0.5 text-[13px] leading-snug', tone === 'accent' ? ACCENT : MUTED)}>{hint}</p>}
+        </div>
+        <div className="flex shrink-0 items-baseline gap-4">
+            {children}
+            {isPresent(value) && <span className={cn('text-[15px] font-bold tabular-nums', tone === 'accent' && ACCENT, quiet && tone !== 'accent' && MUTED)}>{value}</span>}
+        </div>
+    </div>
+);
+
+/* What's being booked: the poster, then the day, the name and the place in plain words. */
+export const ShowHeader = ({ event }) => {
+    const when = [dayLabel(event), timeRange(event)].filter(isPresent).join(' · ');
+    const where = [venueName(event), event?.city].filter(isPresent).join(', ');
+    const image = event?.hubImage || event?.image || event?.poster;
+    return (
+        <header className="flex items-start gap-4">
+            {/* A smaller picture on the narrowest phones, so the name and place beside it aren't cut short. */}
+            {image && <img src={sizedImage(image, 320)} alt="" className="aspect-video w-28 shrink-0 rounded-2xl object-cover max-[359px]:w-20" />}
+            <div className="min-w-0">
+                {when && <p className={cn('text-[13px] font-medium leading-snug', MUTED)}>{when}</p>}
+                <p className="mt-0.5 line-clamp-3 font-heading text-[18px] font-extrabold leading-[1.15] tracking-[-0.02em]">{event?.title}</p>
+                {where && <p className={cn('mt-1 line-clamp-2 text-[14px] leading-snug', MUTED)}>{where}</p>}
+            </div>
+        </header>
+    );
+};
+
+/*
+ * How a step ends: what keeps the payment safe, who runs the site, and where the refund
+ * policy, the terms and a person to ask are. Plain words under a hairline; no logo beside a
+ * grey sentence (that read as a made-up badge). The links open in a new tab, so the booking
+ * stays where it is. `paid`: money changes hands on this booking. The promise is worded as on
+ * the Privacy page: card and bank details (we do keep the Razorpay payment reference).
+ */
+const FOOT_LINK = 'inline-flex min-h-11 items-center text-[13px] font-semibold underline decoration-black/25 underline-offset-4 transition-opacity hover:decoration-current active:opacity-60 dark:decoration-white/30';
+export const Assurance = ({ paid = true }) => {
+    const t = useT();
+    return (
+        <footer className="border-t border-black/[0.08] pt-6 dark:border-white/[0.1]">
+            {paid && (
+                <div className="mb-4 flex items-start gap-3">
+                    <Lock size={20} aria-hidden="true" className="mt-px shrink-0" />
+                    <div className="min-w-0">
+                        <p className="text-[15px] font-bold leading-snug">{t('Secured by Razorpay')}</p>
+                        <p className={cn('mt-0.5 text-[14px] leading-snug', MUTED)}>{t('Your card and bank details never reach Newbi.')}</p>
+                    </div>
+                </div>
+            )}
+            <p className={cn('text-[13px] leading-snug', MUTED)}>{t('newbi.live is owned and operated by Newbi Entertainment & Marketing LLP.')}</p>
+            <nav aria-label={t('Help and policies')} className="flex flex-wrap gap-x-5">
+                <a href={landingUrl('/refund-policy')} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>{t('Refund policy')}</a>
+                <a href={landingUrl('/terms')} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>{t('Terms')}</a>
+                <a href={landingUrl('/contact')} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>{t('Help')}</a>
+            </nav>
+        </footer>
     );
 };
