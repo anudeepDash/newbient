@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import X from '../../icons/x';
 import { SectionHeader, GLASS } from '../pages/parts';
@@ -7,12 +7,13 @@ import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import reel from '../../assets/landing/reel-3d.webp';
 import college from '../../assets/landing/campus-3d.webp';
-import { PATHS, closePath, flyToTab, pickPath, usePaths } from './paths';
+import { PATHS, closePath, creatorCardOpen, flyToTab, pickPath, startPathsClock, usePaths } from './paths';
 
 /*
  * Creator and Campus on Home, for people who are neither: two small cards under the
  * shows, side by side. Tapping one puts its tab in the bar and opens it; the cross is
- * "Not me" and the card is gone for good on this phone (the rows on You stay).
+ * "Not me" and the card is gone for good on this phone (the rows on You stay). The creator
+ * card is there for someone's first three days, then only its row on You is left.
  *
  *   isCreator, isStudent  already one: no card for it
  *   campus                whether Campus can be seen at all (launch.js)
@@ -48,9 +49,11 @@ const PathCard = ({ path }) => {
 
 const PathCards = ({ isCreator, isStudent, campus = true }) => {
     const t = useT();
-    const { picked, closed } = usePaths();
+    const { picked, closed, since } = usePaths();
+    useEffect(() => { startPathsClock(); }, []);
     const show = [
-        !isCreator && !picked.creator && !closed.creator && PATHS.creator,
+        // For the first three days only; after that it is the row on You.
+        !isCreator && !picked.creator && !closed.creator && creatorCardOpen(since) && PATHS.creator,
         campus && !isStudent && !picked.campus && !closed.campus && PATHS.campus,
     ].filter(Boolean);
     if (!show.length) return null;

@@ -291,7 +291,7 @@ const HomePage = () => {
                 </section>
             )}
 
-            {/* Open campaigns are for creators, and for someone who said "I'm a creator". */}
+            {/* Open campaigns are for creators, and for someone who picked "Join as creator". */}
             {!isCreator && paths.picked.creator && campaignsSection}
 
             {/* Under the shows: the two other things Newbi does, then the community. */}

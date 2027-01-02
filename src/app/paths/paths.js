@@ -8,11 +8,18 @@ import { useSyncExternalStore } from 'react';
  *   seen     the welcome film (Welcome.jsx) has played, or wasn't needed
  *   picked   { creator, campus }: tabs they asked for
  *   closed   { creator, campus }: cards on Home they closed ("Not me")
+ *   since    when they first got here (ms): the creator card is on Home for its first
+ *            three days only, then it is the row on You (owner, 2027-01-02)
  *
- * Kept on this phone only. It holds a choice they made, nothing we watched them do.
+ * Kept on this phone only. It holds a choice they made and the day they arrived, nothing
+ * we watched them do.
  */
 const KEY = 'nb-paths';
-const EMPTY = { seen: false, picked: {}, closed: {} };
+const EMPTY = { seen: false, picked: {}, closed: {}, since: null };
+
+/* How long "Join as creator" stays on Home, counted from the first visit. */
+export const CREATOR_CARD_DAYS = 3;
+export const creatorCardOpen = (since, now = Date.now()) => !since || now - since < CREATOR_CARD_DAYS * 86400000;
 
 const read = () => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return EMPTY; }
@@ -30,7 +37,9 @@ const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); }
 export const usePaths = () => useSyncExternalStore(subscribe, () => state, () => EMPTY);
 export const pickPath = (id, on = true) => { if (Boolean(state.picked[id]) !== on) write({ ...state, picked: { ...state.picked, [id]: on } }); };
 export const closePath = (id) => write({ ...state, closed: { ...state.closed, [id]: true } });
-export const markPathsSeen = () => write({ ...state, seen: true });
+export const markPathsSeen = () => write({ ...state, seen: true, since: state.since || Date.now() });
+/* Starts the three days for someone who never had the film (a phone that blocked storage before, say). */
+export const startPathsClock = () => { if (!state.since) write({ ...state, since: Date.now() }); };
 /* Back to a first visit (the "Play the first visit again" row on You, dev only). */
 export const resetPaths = () => write(EMPTY);
 
@@ -46,7 +55,7 @@ export const pathForPage = (path = '') => (/^\/creator\/apply(\/|$)/.test(path) 
 
 /* The two paths, in the words used everywhere they're offered. */
 export const PATHS = {
-    creator: { id: 'creator', to: '/creator', label: 'I’m a creator', tab: 'Creator', text: 'Passes and paid work for posting about shows.' },
+    creator: { id: 'creator', to: '/creator', label: 'Join as creator', tab: 'Creator', text: 'Passes and paid work for posting about shows.' },
     campus: { id: 'campus', to: '/campus', label: 'I’m a student', tab: 'Campus', text: 'Student prices, and tasks that earn points.' },
 };
 

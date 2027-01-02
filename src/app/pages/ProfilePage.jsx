@@ -169,7 +169,7 @@ const PathRows = () => {
     const go = (id, to) => () => { pickPath(id); navigate(appPath(to)); };
     return (
         <>
-            {!isCreator && <Row icon={Zap} title={t('I’m a creator')} onClick={go('creator', '/creator')}>{t('Passes and paid work for posting about shows')}</Row>}
+            {!isCreator && <Row icon={Zap} title={t('Join as creator')} onClick={go('creator', '/creator')}>{t('Passes and paid work for posting about shows')}</Row>}
             {campusOn && !isStudent && <Row icon={GraduationCap} title={t('I’m a student')} onClick={go('campus', '/campus')}>{t('Student prices, and tasks that earn points')}</Row>}
             {/* While developing: play the welcome film again. */}
             {import.meta.env.DEV && <Row icon={Sparkles} title="Play the first visit again" onClick={() => { resetPaths(); navigate(appPath('/')); }}>Dev only: clears what was picked on this phone</Row>}
