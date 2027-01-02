@@ -18,6 +18,19 @@ them, and gets cards back. Code: `src/app/ask/` (the app) and `api/_lib/askNewbi
 5. The app draws the cards from its own data (`localAnswer.js`). If no AI answers, the
    top of the app's own list is shown, so the chat never comes back empty.
 
+## I'm going and squads
+
+People don't find these on their own, so the chat is where they meet them
+(`src/app/ask/AskGoing.jsx`):
+
+- The big ticket in an answer has two buttons: **I'm going** (shows sold on other apps)
+  and **Go with friends** (starts a squad; shows, our events and trips). A tip under the
+  first such ticket says what they do, once.
+- "How do squads work?" and "How does I'm going work?" are answered on the phone, step by
+  step, with a ticket to try it on. The greeting and every plan offer the squads question.
+- The AI's handbook explains both, and tells it to suggest a squad when someone mentions
+  friends or a group.
+
 ## Turning it on
 
 | Step | Where | What |

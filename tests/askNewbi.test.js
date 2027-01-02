@@ -42,6 +42,9 @@ describe('Ask Newbi: what the AI is sent', () => {
         expect(sent.EARLIER[0].showed).toEqual(['n2']);
         expect(user).not.toContain('listing:a');
         expect(system).toContain('ANSWER WITH JSON ONLY');
+        // The two things people haven't found are in the handbook, so it can explain and suggest them.
+        expect(system).toMatch(/I'm going: on a show sold on another app/);
+        expect(system).toMatch(/Squads: every show, event and trip page/);
     });
 });
 

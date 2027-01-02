@@ -138,6 +138,8 @@ const nextFor = (t, ask, layout, count) => {
     const out = [];
     if (ask.kinds?.includes('campaign')) return [t('What’s pending for me?'), t('How do I get paid?')];
     if (ask.kinds?.includes('campus')) return [t('How do I earn more points?'), t('Cheap shows for students')];
+    // A plan is usually for more than one: the way to take friends along.
+    if (layout === 'plan') out.push(t('How do squads work?'));
     if (layout !== 'plan' && count >= 2) out.push(ask.rangeWords === 'this weekend' ? t('Plan my weekend') : t('Plan a night out'));
     if (layout !== 'compare' && count >= 2) out.push(t('Compare the top two'));
     if (!ask.free && out.length < 2) out.push(t('Only free ones'));

@@ -73,6 +73,17 @@ describe('Ask Newbi: reading money, city and what it is about', () => {
         expect(read('tickets for techno this weekend').about).toBe('find');
         expect(read('how do i get paid').about).toBe('find');
     });
+    it('knows a question about squads or I’m going from a search that only mentions friends', () => {
+        expect(read('how do squads work?').about).toBe('squads');
+        expect(read('squads').about).toBe('squads');
+        expect(read('how can i go with my friends').about).toBe('squads');
+        expect(read('what does i’m going do').about).toBe('going');
+        expect(read('how do i get a reminder').about).toBe('going');
+        expect(read('a trip with my girls').about).toBe('find');
+        expect(read('something for me and 4 friends on saturday').about).toBe('find');
+        expect(read('shows my squad would love this weekend in pune').about).toBe('find');
+        expect(localAnswer(t, { ask: read('how do squads work?'), short: { list: [], answers: 0 } }).layout).toBe('squads');
+    });
     it('reads the kind, the mood and the ask to plan or compare', () => {
         expect(read('any campaigns for me').kinds).toEqual(['campaign']);
         expect(read('a trip with my girls').kinds).toEqual(['trips']);
@@ -180,6 +191,8 @@ describe('Ask Newbi: the app’s own answer', () => {
         expect(plan.days[0].stops[0]).toMatchObject({ time: '4:00', ap: 'PM', gap: '5 hours to the next one' });
         expect(plan.total).toBe(plan.bill.reduce((sum, b) => sum + (b.amount || 0), 0));
         expect(plan.bill.every(b => b.label)).toBe(true);
+        // A plan is for more than one, so it offers to explain squads.
+        expect(a.next).toContain('How do squads work?');
     });
     it('compares two and marks the cheaper', () => {
         const { answer: a } = answer('compare shows this weekend');

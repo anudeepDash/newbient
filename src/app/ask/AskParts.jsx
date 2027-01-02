@@ -13,6 +13,7 @@ import { cn } from '../../lib/utils';
 import { reasonText } from '../home/ForYou';
 import { useT } from '../../i18n';
 import { CARD, DASH, FILL, GREEN, HEAD, LINE, SUB, lineOf, linkOf, rupees } from './askLook';
+import { GoingBar } from './AskGoing';
 
 const TAP = { WebkitTapHighlightColor: 'transparent' };
 
@@ -242,6 +243,7 @@ export const Ticket = ({ card, who }) => {
             {thing.kind === 'campaign' && <Checks checks={thing.checks} />}
             <Perf />
             <Foot thing={thing} t={t} />
+            <GoingBar thing={thing} />
         </article>
     );
 };

@@ -123,6 +123,8 @@ export const fromListing = (l, from) => ({
     // Listed for students: picked for Campus by the team, or with a student price.
     // The app its tickets are sold on ("SkillBox"), to say so.
     platform: l.platform || null,
+    // How many people said they're going.
+    goingCount: Number(l.going) || 0,
     campus: l.campus === true || l.student === true,
     studentPrice: l.student === true,
     to: appPath(`/shows/${encodeURIComponent(l.id)}`),

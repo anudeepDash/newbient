@@ -28,3 +28,12 @@ export const lineOf = (t, thing, { short = false } = {}) => {
 /* Opens the thing's own page: over the chat when it is a sheet, in place of it when it is a page. */
 export const linkOf = (thing) => ({ to: thing.to || thing.card?.to || '#', state: thing.linkState || thing.card?.linkState });
 
+
+/* Which of the two a thing can have: { listing, squad: { kind, id } } or null. */
+export const goingFor = (thing) => {
+    const key = String(thing?.key || '');
+    if (thing?.onSale === false && !key.startsWith('listing:')) return null;
+    if (key.startsWith('listing:')) return { listing: key.slice(8), squad: { kind: 'show', id: key.slice(8) } };
+    if (key.startsWith('show:')) return { listing: null, squad: { kind: 'event', id: key.slice(5) } };
+    return null;
+};

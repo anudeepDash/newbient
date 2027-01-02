@@ -12,6 +12,8 @@ import { typesIn } from '../../lib/showListings';
  *   → { about: 'find', range: [Sat, Mon), rangeWords: 'this weekend', city: 'Pune',
  *       budget: 1000, free: false, kinds: null, types: [], moods: ['loud'], plan: false,
  *       compare: false, words: ['loud'] }
+ * about: 'find' (look something up), or one the phone answers itself: 'brief', 'points',
+ * 'knows', and 'squads' and 'going' (how those two work).
  */
 
 const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -141,6 +143,9 @@ export const readAsk = (text, { now = new Date(), cities = ALL_CITIES } = {}) =>
     if (has(/\b(what do you know|know about me|how do you (pick|choose|decide|rank)|what you know|my data|forget (me|what)|why (this|these|did you pick))\b/)) about = 'knows';
     else if (has(/\b(pending|due|to ?do|deadline|deadlines|deliverable|deliverables|whats waiting|what is waiting|needs? me|need to do|have to do|remind me|my brief|brief me|catch me up|baaki|karna hai)\b/)
         || (mine && has(/\b(task|tasks|ticket|tickets|pass|passes|booking|bookings|payout|payouts|payment)\b/) && !has(/\b(how|earn|get paid|kaise)\b/))) about = 'brief';
+    // How two things in the app work, which few people have found: answered here, with the steps.
+    else if ((has(/\bsquads?\b/) && (raw.split(/\s+/).length <= 3 || has(/\b(how|what|whats|start|make|create|works?|kya|kaise|explain|link|join|invite)\b/))) || (has(/\b(how|can i|what if|kaise)\b/) && has(/\b(with|invite|bring|tell) (my |the |some )?(friends?|group|gang|crew|dost|doston)\b/))) about = 'squads';
+    else if (has(/\b(im going|i am going|mark(ing)? (it |as )?going|going button|remind(er|ers)?( me)?)\b/) && has(/\b(how|what|whats|where|kya|kaise|does|do i|can i|set|get)\b/)) about = 'going';
     else if (has(/\b(points|streak)\b/) && (mine || has(/\b(how many|balance|earn|more|fastest|kaise)\b/))) about = 'points';
 
     const taken = new Set([...(city ? city.toLowerCase().split(' ') : []), ...DAYS, ...DAYS.map(d => d.slice(0, 3)), ...MONTHS, ...MONTHS.map(m => m.slice(0, 3))]);

@@ -16,8 +16,9 @@ import CitySheet from '../explore/CitySheet';
 import { rankForHome } from '../../lib/taste';
 import { useT } from '../../i18n';
 import { planOf, versusOf } from './localAnswer';
+import { GoingTip } from './AskGoing';
 import { Chips, Face, ForYou, Go, MiniTicket, Perf, Pic, Row, RowCard, Ticket, Title } from './AskParts';
-import { CARD, FILL, GREEN, HEAD, LINE, SUB, linkOf, rupees } from './askLook';
+import { CARD, FILL, GREEN, HEAD, LINE, SUB, goingFor, linkOf, rupees } from './askLook';
 
 /*
  * Ask Newbi's answers, one block per layout (./localAnswer for the shape):
@@ -27,6 +28,7 @@ import { CARD, FILL, GREEN, HEAD, LINE, SUB, linkOf, rupees } from './askLook';
  *   brief     what is waiting on them, from their own account (never from the AI)
  *   points    a student's quickest points
  *   knows     what the app uses to choose for them, and how to change or clear it
+ *   squads, going   how those two work, step by step, with a ticket to try it on
  *   none      words only: how something works, or a question that isn't about Newbi
  * and the greeting the sheet opens on.
  */
@@ -45,6 +47,7 @@ const Picks = ({ answer, who, first }) => {
     return (
         <>
             <Ticket card={cards[0]} who={who} />
+            <GoingTip thing={cards[0].thing} />
             {cards.length > 1 && <Row>{cards.slice(1).map(c => <MiniTicket key={c.thing.key} card={c} who={who} />)}</Row>}
         </>
     );
@@ -205,7 +208,8 @@ const wordsOf = (t, m) => {
 const briefRows = (t, data) => {
     const moves = data.brief.moves.map(m => ({ m, words: wordsOf(t, m) })).filter(r => r.words);
     const fresh = data.things.filter(x => x.kind === 'campaign' && x.isNew && x.open).slice(0, 2);
-    const ticket = data.tickets.find(r => r.pass && r.days !== null && r.days <= 30) || null;
+    // Their next night out: a pass, or a show they said they're going to.
+    const ticket = data.tickets.find(r => (r.pass || r.show) && r.days !== null && r.days <= 30) || null;
     return { moves, fresh, ticket };
 };
 
@@ -253,8 +257,8 @@ const Brief = ({ data, onAsk, opening = false }) => {
                             first={!n && !fresh.length}
                             title={ticket.title}
                             line={<><span className={cn('font-bold', GREEN)}>{ticket.days === 0 ? t('You’re going · today') : ticket.days === 1 ? t('You’re going · tomorrow') : t('You’re going · in {n} days', { n: ticket.days })}</span>{ticket.when ? ` · ${dayText(ticket.when)}` : ''}</>}
-                            to={appPath(`/p/${ticket.pass.ref}`)} state={{ backgroundLocation: data.location }}
-                            end={<span role="img" aria-label={t('Open your pass')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-black ring-1 ring-black/10"><QrCode size={22} /></span>}
+                            {...(ticket.pass ? { to: appPath(`/p/${ticket.pass.ref}`), state: { backgroundLocation: data.location } } : linkOf(ticket.show))}
+                            end={ticket.pass ? <span role="img" aria-label={t('Open your pass')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-black ring-1 ring-black/10"><QrCode size={22} /></span> : undefined}
                         />
                     )}
                 </List>
@@ -374,6 +378,65 @@ const Knows = ({ data, onAsk }) => {
     );
 };
 
+/* ── How "I'm going" and squads work ── */
+
+const HOW = {
+    squads: {
+        lead: 'Going with', word: 'friends',
+        text: 'A squad is one link for your group chat. It shows who’s in, so nobody has to keep count.',
+        steps: [
+            ['Open any show, event or trip', 'Or tap Go with friends on a ticket right here.'],
+            ['Start a squad', 'It takes one tap. You get a link that is only for your group.'],
+            ['Share it', 'There’s a WhatsApp button. Up to 30 people can join.'],
+            ['Friends tap “I’m in”', 'Everyone sees first names only, and the show is saved for each of them.'],
+        ],
+        next: ['How does I’m going work?', 'What’s on this weekend'],
+    },
+    going: {
+        lead: 'How', word: 'I’m going', after: 'works',
+        text: 'It’s for shows sold on other apps, so Newbi still knows your plans.',
+        steps: [
+            ['Tap I’m going', 'On a show’s page, or on a ticket right here.'],
+            ['It’s saved for you', 'Under Your tickets on Home, and I use it to pick better for you.'],
+            ['Turn on Remind me', 'On the show’s page. You get a reminder the day before, and a note if the date, time or venue changes.'],
+            ['Bring people', 'Start a squad from the same page to get your friends in.'],
+        ],
+        next: ['How do squads work?', 'What’s on this weekend'],
+    },
+};
+
+const How = ({ topic, data, onAsk }) => {
+    const t = useT();
+    const who = { name: data.name, photo: data.photo };
+    const how = HOW[topic];
+    // A few to try it on: shows that have the buttons, the ones that suit them first.
+    const tryOn = useMemo(() => rankForHome(data.things.filter(x => goingFor(x) && (topic === 'squads' || goingFor(x).listing)), { taste: data.taste, city: data.city, max: 3 }).map(r => ({ thing: r.item, why: '', me: r.reason })), [data.things, data.taste, data.city, topic]);
+    return (
+        <>
+            <Title lead={t(how.lead)} word={t(how.word)} after={how.after ? ` ${t(how.after)}` : null} text={t(how.text)} />
+            <ol className={cn('shrink-0 rounded-[22px] px-4 py-1', CARD)}>
+                {how.steps.map(([title, line], i) => (
+                    <li key={title} className={cn('flex gap-3.5 py-3', i > 0 && 'border-t', LINE)}>
+                        <span className={cn(HEAD, 'w-6 shrink-0 text-[22px] leading-[26px]', GREEN)}>{i + 1}</span>
+                        <span className="min-w-0">
+                            <span className="block text-[15px] font-semibold leading-5">{t(title)}</span>
+                            <span className={cn('mt-0.5 block text-[13px] leading-[18px]', SUB)}>{t(line)}</span>
+                        </span>
+                    </li>
+                ))}
+            </ol>
+            {tryOn.length > 0 && (
+                <>
+                    <h3 className={cn('shrink-0 text-[13px] font-semibold leading-4', SUB)}>{t('Try it on one of these')}</h3>
+                    <Ticket card={tryOn[0]} who={who} />
+                    {tryOn.length > 1 && <Row>{tryOn.slice(1).map(c => <MiniTicket key={c.thing.key} card={c} who={who} />)}</Row>}
+                </>
+            )}
+            <Chips items={how.next.map(x => t(x))} onPick={onAsk} />
+        </>
+    );
+};
+
 /* ── The greeting the sheet opens on ── */
 
 export const Greeting = ({ data, onAsk }) => {
@@ -387,6 +450,8 @@ export const Greeting = ({ data, onAsk }) => {
         t('What’s on this weekend'),
         isCreator ? t('Any campaigns for me?') : null,
         isStudent ? t('How do I earn more points?') : null,
+        // Few people have found squads, so the chat offers to explain them.
+        t('How do squads work?'),
         t('Something free near me'),
         data.things.some(x => x.kind === 'trips') ? t('A trip I can book') : null,
         t('Plan my weekend'),
@@ -421,6 +486,7 @@ export const Answer = ({ answer, data, onAsk, first }) => {
     if (answer.layout === 'brief') return <Brief data={data} onAsk={onAsk} />;
     if (answer.layout === 'knows') return <Knows data={data} onAsk={onAsk} />;
     if (answer.layout === 'points') return <Points data={data} onAsk={onAsk} />;
+    if (answer.layout === 'squads' || answer.layout === 'going') return <How topic={answer.layout} data={data} onAsk={onAsk} />;
     const personal = answer.layout === 'plan' && data.tickets.length === 0 && data.signedIn ? t('You have nothing else booked on these days.') : null;
     return (
         <>
